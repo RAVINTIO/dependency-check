@@ -65,8 +65,9 @@ function toRepoEntry({ fullName, archived, status, reason, packages }) {
 /** HTML entities for the characters that would start raw HTML in Markdown. */
 const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 
-/** Control, bidi, and zero-width characters, which a terminal or a renderer may act on or hide. */
-const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u2029\u2066-\u2069\ufeff]/g;
+/** Control, bidi, invisible format, soft hyphen, and tag characters, which a terminal or a renderer may act on or hide. */
+const CONTROL_CHARS =
+  /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}]/gu;
 
 /** The most characters of one value that the Markdown report shows. */
 const MAX_CELL_CHARS = 300;
@@ -79,7 +80,7 @@ const MAX_CELL_CHARS = 300;
  * @param {unknown} value
  */
 function escapeMarkdown(value) {
-  const chars = Array.from(String(value).replace(/\r\n|\r|\n/g, ' ').replace(CONTROL_CHARS, '?'));
+  const chars = Array.from(String(value).replace(/\r\n|[\r\n\u2028\u2029]/g, ' ').replace(CONTROL_CHARS, '?'));
   const text = chars.length > MAX_CELL_CHARS ? `${chars.slice(0, MAX_CELL_CHARS).join('')}...` : chars.join('');
   return text
     .replace(/[&<>]/g, (char) => HTML_ENTITIES[char])

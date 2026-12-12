@@ -372,7 +372,7 @@ describe('req-019-report-writer: improve cycle 1 fixes', () => {
     const repos = sampleRepos();
     repos[0].packages[1].name = `a${String.fromCharCode(0x202e)}b${String.fromCharCode(0x200b)}c${String.fromCharCode(0x2028)}d${String.fromCharCode(0xfeff)}e`;
     const markdown = renderMarkdown(buildReport({ repos, warnThreshold: 20, generatedAt, tool }));
-    assert.ok(markdown.includes('| a?b?c?d?e |'), markdown);
+    assert.ok(markdown.includes('| a?b?c d?e |'), markdown);
   });
 });
 
