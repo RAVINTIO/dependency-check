@@ -88,3 +88,7 @@ P0 exchange (version): Q: Which version? / A: 0.3.5, a patch bump. The round fix
 - GREEN: U2 (code, 2026-12-12T10:49:23Z)
 - Done: U2 (code, primary, high, 2026-12-12T10:49:23Z)
 - Deviation: the v2-with-link fixture drops its versionless entry, and its test no longer expects a silent skip. ADR-0014 makes that entry skip the repo. (2026-12-12T10:49:23Z)
+- RED: U1 (code, 2026-12-12T10:50:05Z)
+- GREEN: U1 (code, 2026-12-12T10:50:06Z)
+- Done: U1 (code, primary, high, 2026-12-12T10:50:06Z)
+- Deviation: U1 ran in a subagent, so its test and fix commits landed after GREEN. RED: 7 of 10 failed. One req-004 test now expects an ELOOP lockfile to skip with exit 0, as ADR-0014 sets. (2026-12-12T10:50:06Z)
