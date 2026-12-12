@@ -7,8 +7,8 @@
 - Install Node.js 22 or later.
 - To scan GitHub, create a token that can read your repos and the repos of your organisations.
 - If an organisation enforces SAML SSO, authorise the token for that organisation.
-- Allow HTTPS calls to `api.osv.dev`. The scanner looks up known advisories there and sends it no token.
-- If your network sends HTTPS through a proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`. Node.js `fetch` ignores the proxy otherwise, and every OSV lookup fails.
+- Allow HTTPS calls to `api.osv.dev`, `api.first.org`, and `raw.githubusercontent.com`. The scanner reads advisories, EPSS scores, and the CISA KEV list there, and sends them no token.
+- If your network sends HTTPS through a proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`. Node.js `fetch` ignores the proxy otherwise, and every advisory lookup fails.
 
 ## Scan every repo
 
@@ -62,3 +62,14 @@ The `known-vulnerability` check looks up each package version in OSV. Each advis
 
 - In the JSON report, an advisory finding also holds `advisory` with the id, aliases, severity, lowest fixed version, and OSV link.
 - If OSV fails or times out, each package version in that repo gets a `warn` finding worth 20 points. Its reason starts with `vulnerability data unavailable`. Run the scan again later.
+
+## Read the exploit weight
+
+The check also weighs each advisory by how likely an attacker is to use it.
+
+- If CISA lists a CVE of the advisory in KEV, the finding gets `block` with at least 80 points. Its reason says `Listed in CISA KEV.`.
+- An EPSS score of 0.5 or more adds 30 points. A score of 0.1 or more adds 15. The reason shows the score, such as `EPSS 0.62.`.
+- Malware findings stay at `block` with 100 points.
+- If the fix needs a higher major version, or a higher minor version under `0.x`, the reason says `a breaking upgrade`.
+- The JSON `advisory` also holds `cves`, `epss`, `kev`, and `breakingFix`.
+- If EPSS or KEV fails, findings keep their OSV weight. Each affected package version gets an `info` finding that starts with `exploit data unavailable`.

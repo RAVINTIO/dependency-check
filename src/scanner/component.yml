@@ -46,6 +46,12 @@ contract:
     - name: "OSV API"
       type: "http"
       description: "POST /v1/querybatch and GET /v1/vulns/{id}, with no token"
+    - name: "FIRST EPSS API"
+      type: "http"
+      description: "GET /data/v1/epss?cve={list}, with no token"
+    - name: "CISA KEV catalogue"
+      type: "http"
+      description: "GET raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json, with no token"
   outputs:
     - name: "scan report"
       type: "file"
@@ -57,11 +63,11 @@ data:
   ownsData: true
   dataContract: "src/scanner/docs/data-contract.md"
   tables: []
-  schemaVersion: "1.1.0"
+  schemaVersion: "1.2.0"
   migrationPath: "src/scanner/docs/migrations/"
 scope:
   inScope:
-    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing and known-vulnerability checks, scoring, reports, and the CLI"
+    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing and known-vulnerability checks with EPSS and KEV weighting, scoring, reports, and the CLI"
   outOfScope:
     - "Other ecosystems, nested lockfiles, a web UI, and scheduled runs"
   deferred:
@@ -75,6 +81,8 @@ risk:
     - "R-006 OSV outage"
     - "R-007 crafted OSV answer"
     - "R-008 token sent to OSV"
+    - "R-010 KEV file moves"
+    - "R-013 token sent to EPSS or KEV"
 quality:
   testCoverage:
     unit: 0
