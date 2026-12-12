@@ -102,3 +102,7 @@ P0 exchange (version): Q: Which version? / A: 0.3.1, a patch bump. The round fix
 - GREEN: U4 living docs (docs, 2026-12-12T09:41:52Z)
 - Done: U4 living docs (docs, inline, none, 2026-12-12T09:41:52Z)
 - Docs check: ship ok after the data contract, usage, ADR-0010, and index edits. (2026-12-12T09:41:52Z)
+- Review: 3 findings confirmed and fixed test first. EPSS text cut, aliases guarded, and quoted keys kept whole. (2026-12-12T09:44:29Z)
+- Deviation: the local reader now opens the lockfile once, which closes a stat and read race. (2026-12-12T09:44:29Z)
+- Deviation: bidi and line separator characters show as ? in reasons. Backlog 0000029 holds the unread response bodies. (2026-12-12T09:44:29Z)
+- Tests run: the full suite passes 281 of 281 after the review fixes. (2026-12-12T09:44:29Z)

@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "2 backlog entries across 2 themes."
+summary: "3 backlog entries across 3 themes."
 ---
 # Backlog index
 
@@ -11,6 +11,12 @@ summary: "2 backlog entries across 2 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000013 | lockfile v1 support | medium | open | 2026-12-12 |
+
+## network-clients
+
+| Id | Entry | Priority | Status | Filed |
+|----|-------|----------|--------|-------|
+| 0000029 | cancel unused response bodies | low | open | 2026-12-12 |
 
 ## scan-reports
 
