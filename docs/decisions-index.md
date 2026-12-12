@@ -14,6 +14,8 @@
 | [ADR-0006](adr/0006-finding-advisory-field.md) | An optional advisory object on findings | accepted |
 | [ADR-0007](adr/0007-exploit-weighting-with-epss-and-kev.md) | Exploit weighting with EPSS and the CISA KEV list | accepted |
 | [ADR-0008](adr/0008-exploit-fields-on-advisory.md) | Exploit fields on the advisory object | accepted |
+| [ADR-0009](adr/0009-bug-hunt-rounds.md) | Five bug-hunt rounds | proposed |
+| [ADR-0010](adr/0010-lockfile-and-advisory-input-rules.md) | Lockfile and advisory input rules | proposed |
 
 ## Status key
 

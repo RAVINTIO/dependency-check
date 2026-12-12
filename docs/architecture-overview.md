@@ -48,3 +48,5 @@ flowchart LR
 - ADR-0006: Each advisory finding carries an optional `advisory` object. The report `schemaVersion` stays 1.
 - ADR-0007: EPSS and the CISA KEV list weight each advisory. A KEV listing blocks.
 - ADR-0008: The `advisory` object gains `cves`, `epss`, `kev`, and `breakingFix`.
+- ADR-0009: Five bug-hunt rounds run before the remaining roadmap rows.
+- ADR-0010: Duplicate lockfile entries merge, and an odd or oversized lockfile skips its repo with a safe reason.
