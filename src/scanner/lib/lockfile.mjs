@@ -15,7 +15,8 @@ const SUPPORTED_VERSIONS = [2, 3];
 const PACKAGE_NAME = /^(?:@[a-z0-9._~-]+\/)?[a-z0-9._~-]+$/i;
 
 // eslint-disable-next-line no-control-regex
-const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/g;
+// Control, zero-width, bidi, and line separator characters. Each one shows as ? in a reason.
+const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g;
 
 const ROOT_DEPENDENCY_FIELDS = [
   'dependencies',
@@ -103,7 +104,8 @@ function isPlainObject(value) {
  */
 function quote(value) {
   const safe = value.replace(CONTROL_CHARS, '?');
-  return safe.length > MAX_QUOTED_CHARS ? `${safe.slice(0, MAX_QUOTED_CHARS)}...` : safe;
+  const chars = Array.from(safe);
+  return chars.length > MAX_QUOTED_CHARS ? `${chars.slice(0, MAX_QUOTED_CHARS).join('')}...` : safe;
 }
 
 /**
