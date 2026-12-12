@@ -3,6 +3,7 @@
 // No output from this file holds the token.
 
 import { realpathSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -48,8 +49,8 @@ function parseCommandLine(argv) {
       allowPositionals: true,
       strict: true,
       options: {
-        out: { type: 'string', default: DEFAULT_OUT_DIR },
-        path: { type: 'string' },
+        out: { type: 'string', multiple: true },
+        path: { type: 'string', multiple: true },
         'warn-threshold': { type: 'string', multiple: true },
       },
     });
@@ -61,13 +62,27 @@ function parseCommandLine(argv) {
   if (positionals.length !== 1 || positionals[0] !== 'scan') {
     throw new UsageError('The only command is scan.');
   }
-  const thresholds = values['warn-threshold'] ?? [];
-  if (thresholds.length > 1) throw new UsageError('--warn-threshold appears more than once.');
+  const out = singleValue('--out', values.out);
   return {
-    out: /** @type {string} */ (values.out),
-    path: values.path,
-    warnThreshold: parseWarnThreshold(thresholds[0]),
+    out: out ?? DEFAULT_OUT_DIR,
+    path: singleValue('--path', values.path),
+    warnThreshold: parseWarnThreshold(singleValue('--warn-threshold', values['warn-threshold'], true)),
   };
+}
+
+/**
+ * Picks the one value of an option that may appear at most once.
+ * @param {string} name The option as typed, such as `--out`.
+ * @param {string[] | undefined} values
+ * @param {boolean} [allowEmpty] Lets an empty value through to a later check.
+ * @returns {string | undefined}
+ * @throws {UsageError} If the option repeats or its value is empty.
+ */
+function singleValue(name, values = [], allowEmpty = false) {
+  if (values.length > 1) throw new UsageError(`${name} appears more than once.`);
+  const [value] = values;
+  if (value === '' && !allowEmpty) throw new UsageError(`${name} needs a value.`);
+  return value;
 }
 
 /**
@@ -136,6 +151,14 @@ export async function main(argv, env, io) {
   }
   if (options.path === undefined && UNSAFE_TOKEN_CHARS.test(/** @type {string} */ (token))) {
     stderr.write('GITHUB_TOKEN holds whitespace or a control character. Set it to the token alone.\n');
+    return EXIT_USAGE;
+  }
+
+  try {
+    await mkdir(options.out, { recursive: true });
+  } catch (error) {
+    const code = /** @type {NodeJS.ErrnoException} */ (error).code ?? 'unknown error';
+    stderr.write(`--out folder could not be made: ${options.out} (${code}).\n`);
     return EXIT_USAGE;
   }
 
@@ -208,6 +231,22 @@ function scanFailed(stderr, error, token) {
 }
 
 /**
+ * Makes a stream ignore EPIPE, which it raises when the reader closes the pipe.
+ * The exit code then follows the scan. Any other stream error goes to onFailure.
+ * @param {{ on(event: 'error', listener: (error: NodeJS.ErrnoException) => void): unknown }} stream
+ * @param {(error: NodeJS.ErrnoException) => void} [onFailure] Defaults to setting exit code 2.
+ * @returns {void}
+ */
+export function ignoreBrokenPipe(stream, onFailure = () => {
+  process.exitCode = EXIT_USAGE;
+}) {
+  stream.on('error', (error) => {
+    if (error?.code === 'EPIPE') return;
+    onFailure(error);
+  });
+}
+
+/**
  * Replaces the token, and the token without its outer whitespace, with a marker.
  * @param {string} text
  * @param {string | undefined} token
@@ -222,9 +261,13 @@ function redact(text, token) {
 }
 
 if (isEntryScript()) {
-  process.exitCode = await main(process.argv.slice(2), process.env, {
+  ignoreBrokenPipe(process.stdout);
+  ignoreBrokenPipe(process.stderr);
+  const code = await main(process.argv.slice(2), process.env, {
     stdout: process.stdout,
     stderr: process.stderr,
     fetch: globalThis.fetch,
   });
+  // A stream error before this point has already set exit code 2. It stays.
+  if (process.exitCode === undefined) process.exitCode = code;
 }
