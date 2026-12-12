@@ -167,7 +167,10 @@ describe('req-004-scan-cli: dependency-check scan', () => {
     assert.equal(result.code, 0);
     // One repo list, two lockfiles, and one OSV batch. The second repo reuses the OSV cache.
     // No advisory names a CVE, so the scan sends no EPSS or KEV request.
-    assert.equal(calls.length, 4);
+    // The registry gets one call per name, 4 names across both repos.
+    const registry = calls.filter(({ url }) => url.origin === 'https://registry.npmjs.org');
+    assert.equal(calls.length - registry.length, 4);
+    assert.equal(registry.length, 4);
     assert.ok(!result.stdout.includes(FAKE_TOKEN));
     assert.ok(!result.stderr.includes(FAKE_TOKEN));
     const files = await readdir(outDir);

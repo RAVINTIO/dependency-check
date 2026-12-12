@@ -24,6 +24,7 @@ import {
   fakeOsv,
   generateLockfile,
   readV3Lockfile,
+  registryFor,
 } from './fixtures/cli/fake-github.mjs';
 
 const TOKEN = 'ghp_fake-token-for-scan-tests';
@@ -343,8 +344,8 @@ describe('req-007-advisory-reporting: runScan with the known-vulnerability check
       github.calls.map(({ url }) => url.origin),
       [API_BASE, API_BASE],
     );
-    // Two OSV calls, one EPSS call, and one KEV download.
-    assert.equal(osv.calls.length, 4);
+    // Two OSV calls, one EPSS call, and one KEV download, beside the registry calls.
+    assert.equal(osv.calls.length - registryCalls(osv.calls).length, 4);
     assert.equal(packageNamed(report, 'a').findings[0]?.advisory?.fixedIn, '1.4.2');
   });
 
@@ -367,8 +368,8 @@ describe('req-007-advisory-reporting: runScan with the known-vulnerability check
       pkg.findings.some((finding) => finding.checkId === 'known-vulnerability'),
     );
     assert.equal(flagged.length, 100);
-    // 101 OSV calls, one EPSS call, and one KEV download.
-    assert.equal(osv.calls.length, 103);
+    // 101 OSV calls, one EPSS call, and one KEV download, beside the registry calls.
+    assert.equal(osv.calls.length - registryCalls(osv.calls).length, 103);
     assert.ok(elapsed < 2000, `scan took ${elapsed.toFixed(0)} ms`);
   });
 
@@ -477,7 +478,7 @@ describe('req-010-exploit-reporting: runScan with the EPSS and KEV feeds', () =>
     await runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW });
 
     assert.deepEqual(
-      calls.map(({ url }) => url.origin),
+      calls.filter((call) => !registryCalls([call]).length).map(({ url }) => url.origin),
       [API_BASE, API_BASE, OSV_API_BASE],
     );
   });
@@ -973,6 +974,148 @@ describe('req-021-partial-results: improve cycle 1 fixes', () => {
     }
     for (const code of ['EMFILE', 'ENFILE', 'EAGAIN', 'EIO', undefined]) {
       assert.equal(scan.openFailureReason(code), null, String(code));
+    }
+  });
+});
+
+/**
+ * Lists the calls that went to the npm registry.
+ * @param {Array<{ url: URL, init: RequestInit | undefined }>} calls
+ * @param {string} [registryUrl]
+ */
+function registryCalls(calls, registryUrl = 'https://registry.npmjs.org') {
+  return calls.filter(({ url }) => url.origin === new URL(registryUrl).origin);
+}
+
+/**
+ * Finds the registry-identity findings of one package version.
+ * @param {any} pkg
+ */
+function identityOf(pkg) {
+  return pkg.findings.filter((/** @type {any} */ finding) => finding.checkId === 'registry-identity');
+}
+
+describe('REQ-028 registry wiring: runScan with the registry-identity check', () => {
+  it('AC-1 sends registry requests through osvFetch with no Authorization header, never the GitHub fetch', async () => {
+    const lockfile = await readV3Lockfile();
+    const github = fakeGitHub({ 'acme/app': lockfile });
+    const feeds = fakeOsv({ registry: registryFor([lockfile]) });
+
+    const report = await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, osvFetch: feeds.fetch, now: NOW });
+
+    assert.deepEqual(
+      github.calls.map(({ url }) => url.origin),
+      [API_BASE, API_BASE],
+    );
+    const calls = registryCalls(feeds.calls);
+    assert.deepEqual(calls.map(({ url }) => url.pathname).sort(), ['/@acme%2Fwidgets', '/a', '/b', '/test-runner']);
+    for (const { init } of calls) {
+      const headers = new Headers(init?.headers);
+      assert.equal(headers.get('authorization'), null);
+    }
+    for (const pkg of report.repos[0].packages) assert.deepEqual(identityOf(pkg), [], pkg.name);
+  });
+
+  it('AC-1 sends registry requests to registryUrl', async () => {
+    const lockfile = await readV3Lockfile();
+    const registryUrl = 'https://npm.example.test';
+    const feeds = fakeOsv({ registry: registryFor([lockfile]), registryUrl });
+
+    await runScan({ path: fileURLToPath(V3_LOCKFILE_DIR), osvFetch: feeds.fetch, registryUrl, now: NOW });
+
+    assert.equal(registryCalls(feeds.calls, registryUrl).length, 4);
+    assert.equal(registryCalls(feeds.calls).length, 0);
+  });
+
+  it('AC-1 asks for each name once per run across repos', async () => {
+    const lockfile = await readV3Lockfile();
+    const github = fakeGitHub({ 'acme/app': lockfile, 'acme/tools': lockfile });
+
+    await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, now: NOW });
+
+    assert.equal(registryCalls(github.calls).length, 4);
+  });
+
+  it('AC-2 keeps at most 8 registry calls in flight', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-req028-'));
+    const lockfile = generateLockfile(20);
+    await writeFile(path.join(dir, 'package-lock.json'), lockfile, 'utf8');
+    const feeds = fakeOsv({ registry: registryFor([lockfile]) });
+    let inFlight = 0;
+    let peak = 0;
+    /** @type {typeof globalThis.fetch} */
+    const osvFetch = async (input, init) => {
+      if (new URL(String(input)).origin !== 'https://registry.npmjs.org') return feeds.fetch(input, init);
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight -= 1;
+      return feeds.fetch(input, init);
+    };
+
+    await runScan({ path: dir, osvFetch, now: NOW });
+
+    assert.equal(registryCalls(feeds.calls).length, 20);
+    assert.equal(peak, 8);
+  });
+
+  it('AC-3 skips git and other-host entries with an info finding and no registry request', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-req028-'));
+    const lockfile = JSON.stringify({
+      name: 'app',
+      lockfileVersion: 3,
+      packages: {
+        '': { name: 'app', dependencies: { g: '*', priv: '*' } },
+        'node_modules/g': { version: '1.0.0', resolved: 'git+ssh://git@github.com/o/g.git#abc' },
+        'node_modules/priv': {
+          version: '1.0.0',
+          resolved: 'https://npm.example.com/priv/-/priv-1.0.0.tgz',
+          integrity: 'sha512-cHJpdg==',
+        },
+      },
+    });
+    await writeFile(path.join(dir, 'package-lock.json'), lockfile, 'utf8');
+    const feeds = fakeOsv();
+
+    const report = await runScan({ path: dir, osvFetch: feeds.fetch, now: NOW });
+
+    assert.equal(registryCalls(feeds.calls).length, 0);
+    for (const name of ['g', 'priv']) {
+      const [finding, ...rest] = identityOf(packageNamed(report, name));
+      assert.equal(rest.length, 0, name);
+      assert.equal(finding?.severity, 'info', name);
+      assert.equal(finding?.points, 0, name);
+    }
+  });
+
+  it('blocks a version that the registry does not list', async () => {
+    const lockfile = await readV3Lockfile();
+    const registry = registryFor([lockfile]);
+    registry.a = { versions: { '1.0.0': { dist: {} } }, time: {} };
+    const github = fakeGitHub({ 'acme/app': lockfile }, { registry });
+
+    const report = await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, now: NOW });
+
+    const pkg = packageNamed(report, 'a');
+    assert.equal(pkg.decision, 'block');
+    assert.deepEqual(identityOf(pkg), [
+      { checkId: 'registry-identity', severity: 'block', points: 80, reason: 'version 1.4.0 not found in the npm registry' },
+    ]);
+  });
+
+  it('gives each package version an info finding when the registry is down, and sends no call after the first batch', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-req028-'));
+    await writeFile(path.join(dir, 'package-lock.json'), generateLockfile(20), 'utf8');
+    const feeds = fakeOsv({ registry: 'down' });
+
+    const report = await runScan({ path: dir, osvFetch: feeds.fetch, now: NOW });
+
+    // The calls in flight when the first failure lands still finish. No call starts after it.
+    assert.ok(registryCalls(feeds.calls).length <= 8);
+    for (const pkg of report.repos[0].packages) {
+      const [finding] = identityOf(pkg);
+      assert.equal(finding?.severity, 'info', pkg.name);
+      assert.match(finding?.reason ?? '', /^npm registry lookup failed: /, pkg.name);
     }
   });
 });
