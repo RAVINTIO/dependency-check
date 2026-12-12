@@ -106,3 +106,8 @@ Scope Lock complete. All four scenario paths captured.
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- In progress: U1 limit (2026-12-12T08:51:51Z)
+- RED: U1 limit (2026-12-12T08:51:51Z)
+- GREEN: U1 limit (2026-12-12T08:51:52Z)
+- Done: U1 limit (code, inline, none, 2026-12-12T08:51:52Z)
+- Tests run: REQ-009: src/scanner/test/limit.test.mjs, 3 passed (2026-12-12T08:51:52Z)
