@@ -165,3 +165,4 @@ Scope Lock complete. All four scenario paths captured.
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: inline, 26 added lines in 5 docs, 0 changes, prose-check exit 0 (2026-12-12T09:27:06Z)
