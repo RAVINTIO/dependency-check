@@ -1,12 +1,14 @@
 // REGRESSION-CANDIDATE: covers the scan CLI flags, outputs, and exit codes, tagged for human review
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, readFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { EventEmitter } from 'node:events';
+import { mkdtemp, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { main } from '../bin/dependency-check.mjs';
+import * as cli from '../bin/dependency-check.mjs';
 import {
   MALICIOUS_ADVISORY,
   V3_LOCKFILE_DIR,
@@ -17,6 +19,7 @@ import {
   readV3Lockfile,
 } from './fixtures/cli/fake-github.mjs';
 
+const { main } = cli;
 const FAKE_TOKEN = 'ghp_FAKE_TOKEN_123';
 const LOCAL_DIR = fileURLToPath(V3_LOCKFILE_DIR);
 
@@ -399,5 +402,221 @@ describe('req-017-score-rules: regression', () => {
     const result = await run(['scan', '--path', LOCAL_DIR, '--out', out, '--warn-threshold', '1'], {}, { checks: [] });
 
     assert.equal(result.code, 0);
+  });
+});
+
+const CLI_PATH = fileURLToPath(new URL('../bin/dependency-check.mjs', import.meta.url));
+const EMPTY_LOCKFILE = JSON.stringify({ lockfileVersion: 3, packages: { '': {} } });
+
+/** Makes a temp folder whose lockfile lists no package, so a scan makes no network call. */
+async function emptyLockfileDir() {
+  const dir = await tempDir('dependency-check-empty-lock-');
+  await writeFile(path.join(dir, 'package-lock.json'), EMPTY_LOCKFILE, 'utf8');
+  return dir;
+}
+
+/** Builds a fetch that counts its calls and answers each with a 500. */
+function countingFetch() {
+  const counter = { calls: 0 };
+  /** @type {typeof globalThis.fetch} */
+  counter.fetch = async () => {
+    counter.calls += 1;
+    return new Response('{}', { status: 500 });
+  };
+  return counter;
+}
+
+/** Copies the environment without a GitHub token. */
+function envWithoutToken() {
+  const env = { ...process.env };
+  delete env.GITHUB_TOKEN;
+  delete env.GH_TOKEN;
+  return env;
+}
+
+describe('req-020-cli-exit-rules: round 4 fixes', () => {
+  it('AC-1 exits 0 with no stack trace when the stdout pipe closes at once', { timeout: 20000 }, async () => {
+    const dir = await emptyLockfileDir();
+    const out = await tempDir('dependency-check-epipe-out-');
+    const child = spawn(process.execPath, [CLI_PATH, 'scan', '--path', dir, '--out', out], {
+      env: envWithoutToken(),
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    child.stdout.destroy();
+    let stderr = '';
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk;
+    });
+    const code = await new Promise((resolve) => child.on('close', resolve));
+
+    assert.equal(code, 0, stderr);
+    assert.doesNotMatch(stderr, /EPIPE|Unhandled/);
+  });
+
+  it('AC-1 ignoreBrokenPipe ignores EPIPE and reports any other stream error', () => {
+    assert.equal(typeof cli.ignoreBrokenPipe, 'function');
+    const stream = new EventEmitter();
+    const failures = [];
+    cli.ignoreBrokenPipe(stream, (error) => failures.push(error));
+
+    stream.emit('error', Object.assign(new Error('write EPIPE'), { code: 'EPIPE' }));
+    assert.equal(failures.length, 0);
+    const other = Object.assign(new Error('write EIO'), { code: 'EIO' });
+    stream.emit('error', other);
+    assert.deepEqual(failures, [other]);
+  });
+
+  it('AC-2 exits 2 and names --path when the folder is missing', async () => {
+    const missing = path.join(await tempDir('dependency-check-missing-'), 'nope');
+    const result = await run(['scan', '--path', missing, '--out', await tempDir('dependency-check-o-')], {}, { checks: [] });
+
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /--path/);
+    assert.ok(result.stderr.includes(missing));
+  });
+
+  it('AC-2 exits 2 and names --path when it names a file', async () => {
+    const dir = await emptyLockfileDir();
+    const file = path.join(dir, 'package-lock.json');
+    const result = await run(['scan', '--path', file, '--out', await tempDir('dependency-check-o-')], {}, { checks: [] });
+
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /--path is not a folder/);
+  });
+
+  for (const [option, argv] of [
+    ['--path', ['scan', '--path', '']],
+    ['--path', ['scan', '--path=']],
+    ['--out', ['scan', '--path', LOCAL_DIR, '--out', '']],
+    ['--out', ['scan', '--path', LOCAL_DIR, '--out=']],
+  ]) {
+    it(`AC-2 exits 2 for an empty value: ${argv.slice(1).join(' ')}`, async () => {
+      const counter = countingFetch();
+      const result = await run(argv, {}, { fetch: counter.fetch });
+
+      assert.equal(result.code, 2);
+      assert.ok(result.stderr.includes(option), result.stderr);
+      assert.match(result.stderr, /Usage: dependency-check scan/);
+      assert.equal(counter.calls, 0);
+    });
+  }
+
+  for (const option of ['--path', '--out']) {
+    it(`AC-3 exits 2 for a repeated ${option} before any fetch`, async () => {
+      const counter = countingFetch();
+      const a = await tempDir('dependency-check-rep-a-');
+      const b = await tempDir('dependency-check-rep-b-');
+      const argv = option === '--out' ? ['scan', '--out', a, '--out', b] : ['scan', '--path', a, '--path', b];
+      const result = await run(argv, { GITHUB_TOKEN: FAKE_TOKEN }, { fetch: counter.fetch });
+
+      assert.equal(result.code, 2);
+      assert.ok(result.stderr.includes(`${option} appears more than once.`), result.stderr);
+      assert.equal(counter.calls, 0);
+      assert.deepEqual(await readdir(a), []);
+      assert.deepEqual(await readdir(b), []);
+    });
+  }
+
+  it('AC-3 exits 2 and names --out when it names a file, before any fetch', async () => {
+    const dir = await tempDir('dependency-check-outfile-');
+    const file = path.join(dir, 'taken');
+    await writeFile(file, 'x', 'utf8');
+    const counter = countingFetch();
+
+    const result = await run(['scan', '--out', file], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch: counter.fetch });
+
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /--out/);
+    assert.ok(result.stderr.includes(file));
+    assert.equal(counter.calls, 0);
+  });
+
+  it('AC-3 exits 2 for an --out below a file, before a local scan', async () => {
+    const dir = await tempDir('dependency-check-outnested-');
+    const file = path.join(dir, 'taken');
+    await writeFile(file, 'x', 'utf8');
+    const counter = countingFetch();
+
+    const result = await run(['scan', '--path', LOCAL_DIR, '--out', path.join(file, 'sub')], {}, { fetch: counter.fetch });
+
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /--out/);
+    assert.doesNotMatch(result.stderr, /scanned/);
+    assert.equal(counter.calls, 0);
+  });
+});
+
+describe('req-020-cli-exit-rules: regression', () => {
+  it('exits 2 with the usage text for empty argv and makes no fetch', async () => {
+    const counter = countingFetch();
+    const result = await run([], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch: counter.fetch });
+
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /Usage: dependency-check scan/);
+    assert.equal(counter.calls, 0);
+  });
+
+  it('exits 2 and names an unknown flag', async () => {
+    const result = await run(['scan', '--path', LOCAL_DIR, '--outdir', 'x'], {}, { checks: [] });
+
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /--outdir/);
+  });
+
+  it('exits 2 when -- turns the options into extra positionals', async () => {
+    const result = await run(['scan', '--', '--path', LOCAL_DIR], {}, { checks: [] });
+
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /The only command is scan/);
+  });
+
+  it('accepts a trailing -- with nothing after it', async () => {
+    const out = await tempDir('dependency-check-dashdash-');
+    const result = await run(['scan', '--path', LOCAL_DIR, '--out', out, '--'], {}, { checks: [] });
+
+    assert.equal(result.code, 0);
+  });
+
+  it('still exits 2 for a repeated --warn-threshold before any fetch', async () => {
+    const counter = countingFetch();
+    const result = await run(['scan', '--warn-threshold', '5', '--warn-threshold', '5'], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch: counter.fetch });
+
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /--warn-threshold appears more than once/);
+    assert.equal(counter.calls, 0);
+  });
+
+  it('accepts the --path=X and --out=X forms', async () => {
+    const dir = await emptyLockfileDir();
+    const out = await tempDir('dependency-check-eqform-');
+    const result = await run(['scan', `--path=${dir}`, `--out=${out}`], {});
+
+    assert.equal(result.code, 0);
+    assert.equal((await readdir(out)).length, 2);
+  });
+
+  it('creates a nested --out folder before the scan', async () => {
+    const dir = await emptyLockfileDir();
+    const out = path.join(await tempDir('dependency-check-nested-'), 'a', 'b');
+    const result = await run(['scan', '--path', dir, '--out', out], {});
+
+    assert.equal(result.code, 0);
+    assert.ok((await stat(out)).isDirectory());
+  });
+
+  it('accepts an --out folder that already exists', async () => {
+    const dir = await emptyLockfileDir();
+    const out = await tempDir('dependency-check-exists-');
+    const result = await run(['scan', '--path', dir, '--out', out], {});
+
+    assert.equal(result.code, 0);
+  });
+
+  it('keeps the --warn-threshold message for an empty value', async () => {
+    const result = await run(['scan', '--path', LOCAL_DIR, '--warn-threshold='], {}, { checks: [] });
+
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /--warn-threshold takes a whole number/);
   });
 });
