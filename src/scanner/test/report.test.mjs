@@ -150,3 +150,11 @@ describe('req-003-decision-and-audit: writeReport', () => {
     }
   });
 });
+
+describe('req-003-decision-and-audit: Markdown backslash and newline', () => {
+  it('keeps a value with a backslash and a newline inside one line', () => {
+    const repos = [{ fullName: 'acme/a', archived: false, status: 'skipped', reason: 'x\\|y\nz', packages: [] }];
+    const markdown = renderMarkdown(buildReport({ repos, warnThreshold: 20, generatedAt, tool }));
+    assert.ok(markdown.includes('x\\\\\\|y z'), markdown);
+  });
+});

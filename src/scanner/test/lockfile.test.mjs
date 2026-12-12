@@ -196,3 +196,16 @@ describe('req-002-lockfile-inventory: workspace, null, and alias entries', () =>
     assert.equal(packages[0].direct, true);
   });
 });
+
+describe('req-002-lockfile-inventory: non-object input', () => {
+  it('raises LockfileError when the JSON is not an object', () => {
+    assert.throws(() => parseLockfile('null'), LockfileError);
+  });
+
+  it('raises LockfileError when the root entry is null', () => {
+    assert.throws(
+      () => parseLockfile(JSON.stringify({ lockfileVersion: 3, packages: { '': null } })),
+      LockfileError,
+    );
+  });
+});

@@ -48,26 +48,38 @@ export class LockfileError extends Error {
  */
 export function parseLockfile(text) {
   const lockfile = readLockfileJson(text);
+  if (!isObject(lockfile)) throw new LockfileError('lockfile is not a JSON object');
   const { lockfileVersion, packages: entries } = lockfile;
 
   if (typeof lockfileVersion !== 'number' || lockfileVersion < 2) {
     throw new LockfileError(`lockfile version ${lockfileVersion} is not supported`);
   }
-  if (typeof entries !== 'object' || entries === null) {
+  if (!isObject(entries)) {
     throw new LockfileError('lockfile has no packages object');
+  }
+
+  const badPath = Object.keys(entries).find((path) => !isObject(entries[path]));
+  if (badPath !== undefined) {
+    throw new LockfileError(`lockfile entry ${badPath || '(root)'} is not an object`);
   }
 
   const rootNames = listRootNames(entries['']);
   const packages = [];
   for (const [path, entry] of Object.entries(entries)) {
-    if (typeof entry !== 'object' || entry === null) {
-      throw new LockfileError(`lockfile entry ${path || '(root)'} is not an object`);
-    }
     // A path with no node_modules/ segment is the root or a workspace package, not a dependency.
     if (!path.includes(NODE_MODULES) || entry.link === true || !entry.version) continue;
     packages.push(toPackageVersion(path, entry, rootNames));
   }
   return { lockfileVersion, packages };
+}
+
+/**
+ * True for a plain JSON object or array, false for null and primitives.
+ * @param {unknown} value
+ * @returns {value is Record<string, any>}
+ */
+function isObject(value) {
+  return typeof value === 'object' && value !== null;
 }
 
 /**
@@ -107,9 +119,10 @@ function listRootNames(root = {}) {
  * @returns {PackageVersion}
  */
 function toPackageVersion(path, entry, rootNames) {
-  const depth = path.split(NODE_MODULES).length - 1;
+  const segments = path.split(NODE_MODULES);
+  const depth = segments.length - 1;
   // An npm alias stores the real name in the entry. The root lists the alias from the path.
-  const installedName = nameFromPath(path);
+  const installedName = segments.at(-1);
   const name = entry.name ?? installedName;
   return {
     name,
@@ -123,11 +136,3 @@ function toPackageVersion(path, entry, rootNames) {
   };
 }
 
-/**
- * Returns the text after the last `node_modules/` segment. A scoped name keeps its scope.
- * @param {string} path
- * @returns {string}
- */
-function nameFromPath(path) {
-  return path.slice(path.lastIndexOf(NODE_MODULES) + NODE_MODULES.length);
-}

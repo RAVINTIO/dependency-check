@@ -20,7 +20,7 @@ export class GitHubError extends Error {
    */
   constructor(message, status) {
     super(message);
-    this.name = 'GitHubError';
+    this.name = new.target.name;
     /** @type {number} */
     this.status = status;
   }
@@ -29,16 +29,7 @@ export class GitHubError extends Error {
 /**
  * The API rejected the token with a 401.
  */
-export class AuthError extends GitHubError {
-  /**
-   * @param {string} message
-   * @param {number} status
-   */
-  constructor(message, status) {
-    super(message, status);
-    this.name = 'AuthError';
-  }
-}
+export class AuthError extends GitHubError {}
 
 /**
  * The API refused the call because the token has no quota left.
@@ -51,7 +42,6 @@ export class RateLimitError extends GitHubError {
    */
   constructor(message, status, resetAt) {
     super(message, status);
-    this.name = 'RateLimitError';
     /** @type {string | null} */
     this.resetAt = resetAt;
   }

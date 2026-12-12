@@ -63,10 +63,13 @@ function toRepoEntry({ fullName, archived, status, reason, packages }) {
 
 /**
  * Escapes the characters that break a Markdown table or open a code span.
+ * A line break becomes a space, so one value stays on one line.
  * @param {unknown} value
  */
 function escapeMarkdown(value) {
-  return String(value).replace(/[|`]/g, (char) => `\\${char}`);
+  return String(value)
+    .replace(/\r\n|\r|\n/g, ' ')
+    .replace(/[\\|`]/g, (char) => `\\${char}`);
 }
 
 /**

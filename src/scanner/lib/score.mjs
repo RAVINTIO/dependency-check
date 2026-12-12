@@ -24,7 +24,7 @@ export const integrityMissing = {
     if (pkg.integrity) return [];
     return [
       {
-        checkId: 'integrity-missing',
+        checkId: integrityMissing.id,
         severity: 'warn',
         points: 20,
         reason: 'lockfile entry has no integrity hash',
