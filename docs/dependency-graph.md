@@ -18,11 +18,11 @@ flowchart LR
 
 | From | To | Kind | Contract |
 |------|----|------|----------|
-| scanner | GitHub REST API | external API | `GET /user/repos`, `GET /repos/{owner}/{repo}/contents/package-lock.json` |
+| scanner | GitHub REST API | external API | `GET /user/repos`, `GET /repos/{owner}/{repo}/contents/package-lock.json`, `GET /repos/{owner}/{repo}/git/trees/{sha}`, `GET /repos/{owner}/{repo}/contents/{folder}/package.json` |
 | scanner | OSV API | external API | `POST /v1/querybatch`, `GET /v1/vulns/{id}` |
 | scanner | FIRST EPSS API | external API | `GET /data/v1/epss?cve={list}` |
 | scanner | CISA KEV file on GitHub | external file | `GET /cisagov/kev-data/main/known_exploited_vulnerabilities.json` |
-| scanner | npm registry | external API | `GET /{name}`, `GET /-/npm/v1/attestations/{name}@{version}` |
+| scanner | npm registry | external API | `GET /{name}`, `GET /-/npm/v1/attestations/{name}@{version}`, `GET /{name}/-/{file}-{version}.tgz` |
 | scanner | npm-high-impact file on GitHub | external file | `GET /wooorm/npm-high-impact/main/lib/top.js` |
 
 The scanner has no runtime package dependencies.

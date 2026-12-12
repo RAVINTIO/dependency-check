@@ -1,0 +1,20 @@
+doc: docs/provenance-checks.md
+type: reference
+scope: Each check that ties a package version to the source that built it, the cases it covers, its decisions, and its points.
+out_of_scope:
+  - "Checks with no provenance step belong in docs/checks.md."
+  - "How to run a scan belongs in docs/usage.md."
+  - "Design reasons belong in docs/adr/."
+sections:
+  - "Build provenance"
+  - "Source diff"
+limits:
+  words: 1200
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/scanner/lib/checks/build-provenance.mjs"
+  - "src/scanner/lib/checks/source-diff.mjs"
+  - "src/scanner/lib/sigstore.mjs"
+  - "src/scanner/lib/tarball.mjs"
+  - "src/scanner/lib/source-tree.mjs"

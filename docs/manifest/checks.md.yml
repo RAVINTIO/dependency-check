@@ -4,12 +4,12 @@ scope: Each check that the scanner runs, the cases it covers, its decisions, and
 out_of_scope:
   - "How to run a scan belongs in docs/usage.md."
   - "Design reasons belong in docs/adr/."
+  - "The provenance checks belong in docs/provenance-checks.md."
 sections:
   - "Known vulnerabilities"
   - "Exploit weight"
   - "Registry identity"
   - "Name traps"
-  - "Build provenance"
 limits:
   words: 1200
   list_items: 10

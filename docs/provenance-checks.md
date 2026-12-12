@@ -1,0 +1,67 @@
+# Provenance check reference
+
+> This doc lists the checks that tie a package version to the source that built it. The [check reference](checks.md) covers the other network checks.
+
+## Build provenance
+
+The `build-provenance` check verifies npm provenance. A provenance bundle is a Sigstore-signed claim that a GitHub workflow built the tarball from a named repo.
+
+- The check covers each package version that the registry identity check covers.
+- If the npm registry marks the version as attested, the scanner fetches its SLSA provenance bundle once per run.
+- The scanner verifies the bundle with a copy of Sigstore's public trust root that ships in the code.
+
+The check gives each version one finding at most. For an attested version, the first row that applies sets it.
+
+| Case | Decision | Points |
+|------|----------|--------|
+| The registry marks provenance, but the bundle is missing or unreadable | `warn` | 40 |
+| The bundle signature fails | `block` | 100 |
+| The bundle names another package version or another sha512 hash | `block` | 100 |
+| The certificate chain, its validity at log time, the signed log timestamp, or the log entry fails a trust step | `warn` | 40 |
+| The signing certificate names no GitHub Actions source repo | `warn` | 40 |
+| The bundle names a repo other than the one in its signing certificate | `block` | 80 |
+| The signing certificate's repo differs from the GitHub repo in the version's `repository` field | `warn` | 40 |
+| The bundle passes every step | `info` | 0 |
+| A stable version has no provenance, but an earlier stable version of its release line has it | `warn` | 40 |
+
+- The hash comes from the lockfile, or from the registry if the lockfile holds no sha512 hash. If neither holds one, the check compares the name and version only.
+- A subject mismatch blocks even when a trust step fails. A trust failure warns even when the repos differ.
+- A log entry with no signed timestamp, such as one from Rekor v2, fails the trust step.
+- A release line is the major version, or the major and minor under 0. Prereleases and backports on an older major never count as a drop.
+- An unattested version that does not match the drop row gets no finding. The check also skips a version that the registry lacks or fails to return.
+- A 404 from the attestations endpoint counts as a missing bundle.
+- If the endpoint answers 429 or 5xx, or sends no answer, the version gets an `info` finding. It starts with `provenance lookup failed`. Later attestation calls in the run stop.
+
+## Source diff
+
+The `source-diff` check compares a tarball with the commit that built it. It flags tarball files that the source commit lacks, such as code that a stolen publish token added.
+
+- The check covers each version whose provenance bundle passes every step of the build provenance check.
+- The bundle's signing certificate names the source repo and commit. Without both, the check makes no call.
+- The scanner downloads the tarball from the npm registry and checks its sha512 hash before it unzips it.
+- The scanner reads the commit's file tree from the GitHub API, with your token if you set one.
+- The `--no-source-diff` flag turns the check off.
+
+The check finds the package folder in the commit in this order:
+
+1. The `repository.directory` field of the version, if the commit holds a `package.json` there.
+2. The folder whose files match the most tarball files.
+3. The first folder whose `package.json` name matches the package.
+
+The check gives each version one finding at most.
+
+| Case | Decision | Points |
+|------|----------|--------|
+| A tarball file is absent from the commit, and its folder in the commit holds other source files | `warn` | 40 |
+| A root-level script is absent from the commit, such as `install.js` or `setup.sh` | `warn` | 40 |
+| Every other absent file | none | 0 |
+| The commit holds no folder for the package | `info` | 0 |
+| The scanner fails to read the tarball or the tree, or a cap stops the read | `info` | 0 |
+
+- One `warn` counts every flagged file. The reason gives the count, never a path.
+- Build folders such as `dist/` never match, as the commit never holds them.
+- These files never count: `.d.ts`, `.d.mts`, `.d.cts`, `.map`, `.tsbuildinfo`, `package.json`, and licence, readme, changelog, history, notice, authors, and contributors files.
+- A script is a `.js`, `.cjs`, `.mjs`, `.sh`, `.node`, `.py`, `.exe`, `.bat`, or `.ps1` file.
+- If the tarball hash differs from the expected sha512, the check gives no finding. The registry identity check reports it.
+- The scanner downloads 4 tarballs at once at most. A tarball over 64 MB, or over 256 MB unzipped, gets an `info` finding.
+- A GitHub rate limit or network failure stops later tree calls in the run. Each version left gets an `info` finding.

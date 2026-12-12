@@ -63,3 +63,4 @@ flowchart LR
 | ADR-0015 | The scanner checks each package version against the npm registry for existence, hash, tarball URL, and age. An entry on another host sends no call. |
 | ADR-0016 | A name one edit from a popular package warns. A private-host name warns if its public namesake holds other content, unless `--no-public-lookup` stops the lookup. |
 | ADR-0017 | The scanner verifies npm provenance with node:crypto and an embedded Sigstore trust root. A failed signature or a mismatched subject or repo blocks. A trust gap or a dropped attestation warns. |
+| ADR-0018 | For a version with verified provenance, the scanner compares the tarball file list with the signed source commit. A file beside source files that the commit lacks warns. |

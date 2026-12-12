@@ -81,3 +81,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Done: U2 (code, primary, high, 2026-12-12T15:35:11Z)
+- RED: U3 (code, 2026-12-12T15:35:11Z)
+- Done: U1 (code, primary, high, 2026-12-12T15:35:14Z)
+- GREEN: U3 (code, 2026-12-12T15:36:31Z)
+- Done: U3 (code, inline, high, 2026-12-12T15:36:31Z)
+- RED: U4 (code, 2026-12-12T15:38:08Z)
+- GREEN: U4 (code, 2026-12-12T15:38:51Z)
+- Done: U4 (code, inline, high, 2026-12-12T15:38:51Z)
+- RED: U5 (docs, 2026-12-12T15:39:37Z)
+- GREEN: U5 (docs, 2026-12-12T15:39:38Z)
+- Done: U5 (docs, inline, none, 2026-12-12T15:39:38Z)
