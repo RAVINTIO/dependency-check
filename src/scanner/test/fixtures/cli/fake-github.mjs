@@ -7,6 +7,7 @@ import { OSV_API_BASE } from '../../../lib/osv.mjs';
 import { EPSS_API_BASE } from '../../../lib/epss.mjs';
 import { KEV_URL } from '../../../lib/kev.mjs';
 import { REGISTRY_URL } from '../../../lib/registry.mjs';
+import { POPULAR_URL } from '../../../lib/popular.mjs';
 import { parseLockfile } from '../../../lib/lockfile.mjs';
 
 /** The v3 lockfile fixture: three package versions with integrity, one without. */
@@ -47,7 +48,27 @@ function apiRepo(fullName) {
  * @property {string} [kevUrl] The KEV file URL that the fake answers.
  * @property {FakeRegistry} [registry] The packuments the fake npm registry knows, or `'down'` for a 503 on every call.
  * @property {string} [registryUrl] The registry base URL that the fake answers.
+ * @property {string[] | 'down'} [popular] The popular names the fake list holds, or `'down'` for a 503.
+ * @property {string} [popularUrl] The popular list URL that the fake answers.
  */
+
+/** The popular names that the fake list holds by default. */
+export const POPULAR_NAMES = ['express', 'lodash', 'react', 'cross-env', 'request', 'chalk', 'debug'];
+
+/**
+ * Answers the popular list request, or returns null when the request goes elsewhere.
+ * The body has the shape of the npm-high-impact file.
+ * @param {URL} url
+ * @param {string[] | 'down'} popular
+ * @param {string} popularUrl
+ * @returns {Response | null}
+ */
+function answerPopular(url, popular, popularUrl) {
+  if (url.href !== new URL(popularUrl).href) return null;
+  if (popular === 'down') return new Response('unavailable', { status: 503 });
+  const lines = popular.map((name) => `  '${name}',`).join('\n');
+  return new Response(`export const top = [\n${lines}\n]\n`, { status: 200 });
+}
 
 /**
  * @typedef {Record<string, object> | 'down'} FakeRegistry Packuments by package name, or `'down'`.
@@ -179,6 +200,8 @@ export function fakeGitHub(
     kevUrl = KEV_URL,
     registry = registryFor(Object.values(lockfiles).filter((text) => typeof text === 'string')),
     registryUrl = REGISTRY_URL,
+    popular = POPULAR_NAMES,
+    popularUrl = POPULAR_URL,
   } = {},
 ) {
   /** @type {Array<{ url: URL, init: RequestInit | undefined }>} */
@@ -188,7 +211,10 @@ export function fakeGitHub(
     const url = new URL(String(input));
     calls.push({ url, init });
     if (isOsvRequest(url, osvApiBase)) return answerOsv(url, init, osv);
-    const feed = answerFeed(url, { epss, epssApiBase, kev, kevUrl }) ?? answerRegistry(url, registry, registryUrl);
+    const feed =
+      answerFeed(url, { epss, epssApiBase, kev, kevUrl }) ??
+      answerPopular(url, popular, popularUrl) ??
+      answerRegistry(url, registry, registryUrl);
     if (feed) return feed;
     if (url.pathname === '/user/repos') {
       return Response.json(Object.keys(lockfiles).map(apiRepo));
@@ -218,6 +244,8 @@ export function fakeOsv({
   kevUrl = KEV_URL,
   registry = 'down',
   registryUrl = REGISTRY_URL,
+  popular = POPULAR_NAMES,
+  popularUrl = POPULAR_URL,
 } = {}) {
   /** @type {Array<{ url: URL, init: RequestInit | undefined }>} */
   const calls = [];
@@ -226,8 +254,10 @@ export function fakeOsv({
     const url = new URL(String(input));
     const response = isOsvRequest(url, osvApiBase)
       ? answerOsv(url, init, osv)
-      : (answerFeed(url, { epss, epssApiBase, kev, kevUrl }) ?? answerRegistry(url, registry, registryUrl));
-    if (!response) throw new Error('this test must not call any API but OSV, EPSS, KEV, or the npm registry');
+      : (answerFeed(url, { epss, epssApiBase, kev, kevUrl }) ??
+        answerPopular(url, popular, popularUrl) ??
+        answerRegistry(url, registry, registryUrl));
+    if (!response) throw new Error('this test must not call any API but OSV, EPSS, KEV, the popular list, or the npm registry');
     calls.push({ url, init });
     return response;
   };

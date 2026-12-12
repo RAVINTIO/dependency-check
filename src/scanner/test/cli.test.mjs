@@ -168,8 +168,11 @@ describe('req-004-scan-cli: dependency-check scan', () => {
     // One repo list, two lockfiles, and one OSV batch. The second repo reuses the OSV cache.
     // No advisory names a CVE, so the scan sends no EPSS or KEV request.
     // The registry gets one call per name, 4 names across both repos.
+    // The popular names list downloads once per run.
     const registry = calls.filter(({ url }) => url.origin === 'https://registry.npmjs.org');
-    assert.equal(calls.length - registry.length, 4);
+    const lists = calls.filter(({ url }) => url.pathname.endsWith('/lib/top.js'));
+    assert.equal(lists.length, 1);
+    assert.equal(calls.length - registry.length - lists.length, 4);
     assert.equal(registry.length, 4);
     assert.ok(!result.stdout.includes(FAKE_TOKEN));
     assert.ok(!result.stderr.includes(FAKE_TOKEN));
@@ -777,5 +780,55 @@ describe('req-021-partial-results: regression', () => {
 
     assert.equal(result.code, 2);
     assert.deepEqual(await readdir(out), []);
+  });
+});
+
+describe('REQ-032 name traps wiring: the --no-public-lookup flag', () => {
+  it('AC-2 sends no registry request for a private-host name', async () => {
+    const dir = await tempDir('dependency-check-req032-cli-');
+    const outDir = await tempDir('dependency-check-req032-out-');
+    const lockfile = JSON.stringify({
+      name: 'app',
+      lockfileVersion: 3,
+      packages: {
+        '': { name: 'app', dependencies: { 'internal-utils': '*' } },
+        'node_modules/internal-utils': {
+          version: '1.0.0',
+          resolved: 'https://npm.corp.example/internal-utils/-/internal-utils-1.0.0.tgz',
+          integrity: 'sha512-aW50ZXJuYWw=',
+        },
+      },
+    });
+    await writeFile(path.join(dir, 'package-lock.json'), lockfile, 'utf8');
+    const feeds = fakeOsv();
+
+    const result = await run(['scan', '--path', dir, '--out', outDir, '--no-public-lookup'], {}, { fetch: feeds.fetch });
+
+    assert.equal(result.code, 0);
+    assert.equal(feeds.calls.filter(({ url }) => url.pathname === '/internal-utils').length, 0);
+  });
+
+  it('looks up the private-host name without the flag', async () => {
+    const dir = await tempDir('dependency-check-req032-cli-');
+    const outDir = await tempDir('dependency-check-req032-out-');
+    await writeFile(
+      path.join(dir, 'package-lock.json'),
+      JSON.stringify({
+        lockfileVersion: 3,
+        packages: {
+          '': { name: 'app', dependencies: { 'internal-utils': '*' } },
+          'node_modules/internal-utils': {
+            version: '1.0.0',
+            resolved: 'https://npm.corp.example/internal-utils/-/internal-utils-1.0.0.tgz',
+          },
+        },
+      }),
+      'utf8',
+    );
+    const feeds = fakeOsv({ registry: {} });
+
+    await run(['scan', '--path', dir, '--out', outDir], {}, { fetch: feeds.fetch });
+
+    assert.equal(feeds.calls.filter(({ url }) => url.pathname === '/internal-utils').length, 1);
   });
 });

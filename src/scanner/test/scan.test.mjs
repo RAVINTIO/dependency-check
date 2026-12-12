@@ -345,7 +345,7 @@ describe('req-007-advisory-reporting: runScan with the known-vulnerability check
       [API_BASE, API_BASE],
     );
     // Two OSV calls, one EPSS call, and one KEV download, beside the registry calls.
-    assert.equal(osv.calls.length - registryCalls(osv.calls).length, 4);
+    assert.equal(osv.calls.length - registryCalls(osv.calls).length - popularCalls(osv.calls).length, 4);
     assert.equal(packageNamed(report, 'a').findings[0]?.advisory?.fixedIn, '1.4.2');
   });
 
@@ -369,7 +369,7 @@ describe('req-007-advisory-reporting: runScan with the known-vulnerability check
     );
     assert.equal(flagged.length, 100);
     // 101 OSV calls, one EPSS call, and one KEV download, beside the registry calls.
-    assert.equal(osv.calls.length - registryCalls(osv.calls).length, 103);
+    assert.equal(osv.calls.length - registryCalls(osv.calls).length - popularCalls(osv.calls).length, 103);
     assert.ok(elapsed < 2000, `scan took ${elapsed.toFixed(0)} ms`);
   });
 
@@ -478,7 +478,7 @@ describe('req-010-exploit-reporting: runScan with the EPSS and KEV feeds', () =>
     await runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW });
 
     assert.deepEqual(
-      calls.filter((call) => !registryCalls([call]).length).map(({ url }) => url.origin),
+      calls.filter((call) => !registryCalls([call]).length && !popularCalls([call]).length).map(({ url }) => url.origin),
       [API_BASE, API_BASE, OSV_API_BASE],
     );
   });
@@ -979,6 +979,14 @@ describe('req-021-partial-results: improve cycle 1 fixes', () => {
 });
 
 /**
+ * Lists the calls that went to the popular names list.
+ * @param {Array<{ url: URL, init: RequestInit | undefined }>} calls
+ */
+function popularCalls(calls) {
+  return calls.filter(({ url }) => url.hostname === 'raw.githubusercontent.com' && url.pathname.endsWith('/lib/top.js'));
+}
+
+/**
  * Lists the calls that went to the npm registry.
  * @param {Array<{ url: URL, init: RequestInit | undefined }>} calls
  * @param {string} [registryUrl]
@@ -1077,7 +1085,8 @@ describe('REQ-028 registry wiring: runScan with the registry-identity check', ()
     await writeFile(path.join(dir, 'package-lock.json'), lockfile, 'utf8');
     const feeds = fakeOsv();
 
-    const report = await runScan({ path: dir, osvFetch: feeds.fetch, now: NOW });
+    // Public lookup off: the name traps check sends no request for a private name (ADR-0016).
+    const report = await runScan({ path: dir, osvFetch: feeds.fetch, now: NOW, publicLookup: false });
 
     assert.equal(registryCalls(feeds.calls).length, 0);
     for (const name of ['g', 'priv']) {
@@ -1117,5 +1126,100 @@ describe('REQ-028 registry wiring: runScan with the registry-identity check', ()
       assert.equal(finding?.severity, 'info', pkg.name);
       assert.match(finding?.reason ?? '', /^npm registry lookup failed: /, pkg.name);
     }
+  });
+});
+
+/**
+ * Finds the name-traps findings of one package version.
+ * @param {any} pkg
+ */
+function trapsOf(pkg) {
+  return pkg.findings.filter((/** @type {any} */ finding) => finding.checkId === 'name-traps');
+}
+
+/**
+ * Writes a lockfile with one private-host entry and one near-miss name to a temp folder.
+ * @returns {Promise<string>}
+ */
+async function nameTrapsDir() {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-req032-'));
+  const lockfile = JSON.stringify({
+    name: 'app',
+    lockfileVersion: 3,
+    packages: {
+      '': { name: 'app', dependencies: { expresss: '*', 'internal-utils': '*' } },
+      'node_modules/expresss': {
+        version: '1.0.0',
+        resolved: 'https://registry.npmjs.org/expresss/-/expresss-1.0.0.tgz',
+        integrity: 'sha512-ZXhwcmVzc3M=',
+      },
+      'node_modules/internal-utils': {
+        version: '1.0.0',
+        resolved: 'https://npm.corp.example/internal-utils/-/internal-utils-1.0.0.tgz',
+        integrity: 'sha512-aW50ZXJuYWw=',
+      },
+    },
+  });
+  await writeFile(path.join(dir, 'package-lock.json'), lockfile, 'utf8');
+  return dir;
+}
+
+describe('REQ-032 name traps wiring: runScan with the name-traps check', () => {
+  it('AC-1 downloads the popular list once through osvFetch with no Authorization header', async () => {
+    const lockfile = await readV3Lockfile();
+    const github = fakeGitHub({ 'acme/app': lockfile, 'acme/tools': lockfile });
+    const feeds = fakeOsv({ registry: registryFor([lockfile]) });
+
+    await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, osvFetch: feeds.fetch, now: NOW });
+
+    const lists = feeds.calls.filter(({ url }) => url.hostname === 'raw.githubusercontent.com' && url.pathname.endsWith('/lib/top.js'));
+    assert.equal(lists.length, 1);
+    assert.equal(new Headers(lists[0].init?.headers).get('authorization'), null);
+    assert.equal(github.calls.filter(({ url }) => url.pathname.endsWith('/lib/top.js')).length, 0);
+  });
+
+  it('warns on a near-miss name and on a private name with a public twin', async () => {
+    const dir = await nameTrapsDir();
+    const feeds = fakeOsv({
+      registry: {
+        expresss: { versions: { '1.0.0': { dist: { integrity: 'sha512-ZXhwcmVzc3M=' } } }, time: {} },
+        'internal-utils': { versions: { '9.9.9': { dist: {} } }, time: {} },
+      },
+    });
+
+    const report = await runScan({ path: dir, osvFetch: feeds.fetch, now: NOW });
+
+    assert.deepEqual(trapsOf(packageNamed(report, 'expresss')), [
+      { checkId: 'name-traps', severity: 'warn', points: 40, reason: 'name is one edit from popular package express' },
+    ]);
+    const [confusion] = trapsOf(packageNamed(report, 'internal-utils'));
+    assert.equal(confusion?.severity, 'warn');
+    assert.equal(confusion?.points, 40);
+  });
+
+  it('AC-3 gives each package version an info finding when the popular list is down', async () => {
+    const feeds = fakeOsv({ popular: 'down' });
+
+    const report = await runScan({ path: fileURLToPath(V3_LOCKFILE_DIR), osvFetch: feeds.fetch, now: NOW });
+
+    for (const pkg of report.repos[0].packages) {
+      const [finding, ...rest] = trapsOf(pkg);
+      assert.equal(rest.length, 0, pkg.name);
+      assert.equal(finding?.severity, 'info', pkg.name);
+      assert.match(finding?.reason ?? '', /^popular package list unavailable: /, pkg.name);
+    }
+  });
+
+  it('sends the private name to the public registry by default, and not with publicLookup false', async () => {
+    const dir = await nameTrapsDir();
+    const on = fakeOsv({ registry: {} });
+    const off = fakeOsv({ registry: {} });
+
+    await runScan({ path: dir, osvFetch: on.fetch, now: NOW });
+    await runScan({ path: dir, osvFetch: off.fetch, now: NOW, publicLookup: false });
+
+    const asked = (/** @type {typeof on} */ feeds) => registryCalls(feeds.calls).map(({ url }) => url.pathname);
+    assert.ok(asked(on).includes('/internal-utils'));
+    assert.ok(!asked(off).includes('/internal-utils'));
   });
 });
