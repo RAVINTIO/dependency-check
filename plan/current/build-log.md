@@ -173,14 +173,14 @@ Run speed: standard (2026-12-12T02:24:46Z)
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T02:37:59Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T02:40:38Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `159` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Checks: library audit pass with zero dependencies. The stack declares no linter and no type checker. (2026-12-12T02:38:51Z)
 - Checks: node --check passed on every module. Clean-clone npm test passed 82 of 82. (2026-12-12T02:38:51Z)
@@ -194,3 +194,19 @@ Run speed: standard (2026-12-12T02:24:46Z)
 - Done: P3 docs edit pass (content, primary, high, 2026-12-12T02:40:18Z)
 - Docs edit pass: 11 docs reviewed, 6 changed in 1 cycle. prose-check exit 0, docs-check ship exit 0. (2026-12-12T02:40:18Z)
 - Security: 0 critical, 0 high. S-001 medium mitigated in P3 cycle 1. S-003 and S-004 low, accepted. (2026-12-12T02:40:18Z)
+- Complete: P3 (2026-12-12T02:40:38Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T02:40:38Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
