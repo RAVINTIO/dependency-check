@@ -128,10 +128,16 @@ export async function main(argv, env, io) {
       stderr.write(`GitHub could not list the repos. ${error.message}\n`);
       return EXIT_USAGE;
     }
-    throw error;
+    return scanFailed(stderr, error, token);
   }
 
-  const { jsonPath, mdPath } = await writeReport(report, options.out);
+  let jsonPath;
+  let mdPath;
+  try {
+    ({ jsonPath, mdPath } = await writeReport(report, options.out));
+  } catch (error) {
+    return scanFailed(stderr, error, token);
+  }
   const { allow, warn, block } = report.summary;
   stdout.write(`JSON report: ${jsonPath}\nMarkdown report: ${mdPath}\n`);
   stdout.write(`Decisions: allow ${allow}, warn ${warn}, block ${block}\n`);
@@ -150,6 +156,21 @@ function isEntryScript() {
   } catch {
     return false;
   }
+}
+
+/**
+ * Reports an unexpected error without a stack trace and without the token.
+ * It returns the usage code, so a crash never reads as a block.
+ * @param {{ write(chunk: string): unknown }} stderr
+ * @param {unknown} error
+ * @param {string | undefined} token
+ * @returns {number}
+ */
+function scanFailed(stderr, error, token) {
+  const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  const safe = token ? text.replaceAll(token, '[redacted]') : text;
+  stderr.write(`Scan failed. ${safe}\n`);
+  return EXIT_USAGE;
 }
 
 if (isEntryScript()) {

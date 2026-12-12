@@ -174,3 +174,22 @@ describe('req-004-scan-cli: a GitHub error on one repo', () => {
     assert.equal(report.summary.scanned, 1);
   });
 });
+
+describe('req-004-scan-cli: a network failure on one repo', () => {
+  it('lists the repo as skipped with the error name and scans the rest', async () => {
+    const { fetch: base } = fakeGitHub({ 'acme/slow': null, 'acme/app': await readV3Lockfile() });
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input, init) => {
+      if (String(input).includes('/repos/acme/slow/')) {
+        throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+      }
+      return base(input, init);
+    };
+
+    const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW });
+
+    const slow = report.repos.find((repo) => repo.fullName === 'acme/slow');
+    assert.equal(slow?.reason, 'lockfile fetch failed: TimeoutError');
+    assert.equal(report.summary.scanned, 1);
+  });
+});

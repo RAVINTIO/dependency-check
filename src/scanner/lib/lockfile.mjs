@@ -58,14 +58,10 @@ export function parseLockfile(text) {
     throw new LockfileError('lockfile has no packages object');
   }
 
-  const badPath = Object.keys(entries).find((path) => !isObject(entries[path]));
-  if (badPath !== undefined) {
-    throw new LockfileError(`lockfile entry ${badPath || '(root)'} is not an object`);
-  }
-
   const rootNames = listRootNames(entries['']);
   const packages = [];
   for (const [path, entry] of Object.entries(entries)) {
+    if (!isObject(entry)) throw new LockfileError(`lockfile entry ${path || '(root)'} is not an object`);
     // A path with no node_modules/ segment is the root or a workspace package, not a dependency.
     if (!path.includes(NODE_MODULES) || entry.link === true || !entry.version) continue;
     packages.push(toPackageVersion(path, entry, rootNames));
@@ -102,12 +98,12 @@ function readLockfileJson(text) {
 
 /**
  * Collects every package name that the root entry lists.
- * @param {Record<string, any> | undefined} root
+ * @param {Record<string, any> | null | undefined} root
  * @returns {Set<string>}
  */
-function listRootNames(root = {}) {
+function listRootNames(root) {
   return new Set(
-    ROOT_DEPENDENCY_FIELDS.flatMap((field) => Object.keys(root[field] ?? {})),
+    ROOT_DEPENDENCY_FIELDS.flatMap((field) => Object.keys(root?.[field] ?? {})),
   );
 }
 

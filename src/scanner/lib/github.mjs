@@ -65,19 +65,6 @@ export class RateLimitError extends GitHubError {
  */
 
 /**
- * Builds the headers that every call sends.
- * @param {string} token
- * @param {string} accept
- */
-function requestHeaders(token, accept) {
-  return {
-    Authorization: `Bearer ${token}`,
-    Accept: accept,
-    'X-GitHub-Api-Version': API_VERSION,
-  };
-}
-
-/**
  * Reads the quota reset time from the response headers.
  * @param {Headers} headers
  * @returns {string | null}
@@ -117,7 +104,11 @@ function responseError(response, label) {
 function get(fetch, url, token, accept) {
   return fetch(url, {
     method: 'GET',
-    headers: requestHeaders(token, accept),
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: accept,
+      'X-GitHub-Api-Version': API_VERSION,
+    },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 }

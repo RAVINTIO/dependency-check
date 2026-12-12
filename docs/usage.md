@@ -34,7 +34,7 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 |------|---------|
 | 0 | No package version got `block` |
 | 1 | At least one package version got `block` |
-| 2 | A usage error, a missing or rejected token, or a failed repo list |
+| 2 | The scan can't run or finish: a usage error, a token problem, a failed repo list, or an unexpected error |
 | 3 | GitHub rate limit. The message gives the reset time. |
 
 ## Read the report

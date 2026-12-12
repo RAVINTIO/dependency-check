@@ -58,7 +58,7 @@ async function readLocalLockfile(dir) {
  * @property {string} fullName
  * @property {boolean} archived
  * @property {string | null} text The lockfile text, or null if the repo has none.
- * @property {string} [error] Why the scanner could not fetch the lockfile.
+ * @property {string} [reason] Why the lockfile is missing, when the fetch failed.
  */
 
 /**
@@ -82,10 +82,21 @@ async function* githubSources(client) {
       yield { fullName, archived, text: await fetchLockfile({ ...client, repo }) };
     } catch (error) {
       // One failing repo must not stop the scan. Auth and rate limit errors stop it for every repo.
-      if (!(error instanceof GitHubError) || error instanceof AuthError || error instanceof RateLimitError) throw error;
-      yield { fullName, archived, text: null, error: `GitHub error ${error.status}` };
+      if (error instanceof AuthError || error instanceof RateLimitError) throw error;
+      yield { fullName, archived, text: null, reason: fetchFailure(error) };
     }
   }
+}
+
+/**
+ * Names a failed lockfile fetch without its message, which may hold request detail.
+ * @param {unknown} error
+ * @returns {string}
+ */
+function fetchFailure(error) {
+  if (error instanceof GitHubError) return `GitHub error ${error.status}`;
+  const name = error instanceof Error ? error.name : 'unknown error';
+  return `lockfile fetch failed: ${name}`;
 }
 
 /**
@@ -105,9 +116,8 @@ function skipped(fullName, archived, reason) {
  * @param {{ checks: Check[], warnThreshold: number }} policy
  * @returns {Promise<RepoEntry>}
  */
-async function scanLockfile({ fullName, archived, text, error: fetchError }, { checks, warnThreshold }) {
-  if (fetchError) return skipped(fullName, archived, fetchError);
-  if (text === null) return skipped(fullName, archived, NO_LOCKFILE);
+async function scanLockfile({ fullName, archived, text, reason }, { checks, warnThreshold }) {
+  if (text === null) return skipped(fullName, archived, reason ?? NO_LOCKFILE);
 
   let lockfile;
   try {

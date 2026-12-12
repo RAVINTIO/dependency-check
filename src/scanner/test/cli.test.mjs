@@ -183,3 +183,25 @@ describe('req-004-scan-cli: a GitHub error on the repo list', () => {
     assert.ok(!result.stderr.includes(FAKE_TOKEN));
   });
 });
+
+describe('req-004-scan-cli: an unexpected error', () => {
+  it('exits 2, not the block code, when the local lockfile cannot be read', async () => {
+    const dir = await tempDir('req-004-eisdir-');
+    const { mkdir } = await import('node:fs/promises');
+    await mkdir(path.join(dir, 'package-lock.json'));
+    const out = await tempDir('req-004-eisdir-out-');
+    const result = await run(['scan', '--path', dir, '--out', out], {});
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /scan failed/i);
+  });
+
+  it('exits 2 when the network fails on the repo list', async () => {
+    const out = await tempDir('req-004-net-');
+    const fetch = async () => {
+      throw new TypeError('fetch failed');
+    };
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch });
+    assert.equal(result.code, 2);
+    assert.ok(!result.stderr.includes(FAKE_TOKEN));
+  });
+});
