@@ -19,7 +19,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 5 | 0000025-bug-hunt-round-2 | Bug hunt round 2 | Fresh reviewers test every module and explore edge cases. Each confirmed bug gets a failing test and a fix | shipped | [#5](https://github.com/RAVINTIO/dependency-check/pull/5) |
 | 6 | 0000026-bug-hunt-round-3 | Bug hunt round 3 | Fresh reviewers test every module and explore edge cases. Each confirmed bug gets a failing test and a fix | shipped | [#6](https://github.com/RAVINTIO/dependency-check/pull/6) |
 | 7 | 0000027-bug-hunt-round-4 | Bug hunt round 4 | Fresh reviewers test every module and explore edge cases. Each confirmed bug gets a failing test and a fix | shipped | [#7](https://github.com/RAVINTIO/dependency-check/pull/7) |
-| 8 | 0000028-bug-hunt-round-5 | Bug hunt round 5 | Fresh reviewers test every module and explore edge cases. Each confirmed bug gets a failing test and a fix | planned | - |
+| 8 | 0000028-bug-hunt-round-5 | Bug hunt round 5 | Fresh reviewers test every module and explore edge cases. Each confirmed bug gets a failing test and a fix | active | - |
 | 9 | 0000004-registry-identity | Registry identity | The package exists in the registry, the lockfile hash matches, and versions under N days old are flagged | planned | - |
 | 10 | 0000005-name-traps | Name traps | Typosquatting distance to popular names and dependency confusion for private names are flagged | planned | - |
 | 11 | 0000006-build-provenance | Build provenance | npm provenance or a Sigstore attestation is verified, and tarball files absent from the tagged source are flagged | planned | - |
@@ -51,3 +51,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T10:26:36Z: 0000026-bug-hunt-round-3 set to shipped (PR 6 squashed into main).
 - 2026-12-12T10:26:45Z: 0000027-bug-hunt-round-4 set to active (first planned row).
 - 2026-12-12T10:41:12Z: 0000027-bug-hunt-round-4 set to shipped (PR 7 squashed into main).
+- 2026-12-12T10:41:21Z: 0000028-bug-hunt-round-5 set to active (first planned row).
