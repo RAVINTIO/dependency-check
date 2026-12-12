@@ -21,7 +21,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 7 | 0000027-bug-hunt-round-4 | Bug hunt round 4 | Fresh reviewers test every module and explore edge cases. Each confirmed bug gets a failing test and a fix | shipped | [#7](https://github.com/RAVINTIO/dependency-check/pull/7) |
 | 8 | 0000028-bug-hunt-round-5 | Bug hunt round 5 | Fresh reviewers test every module and explore edge cases. Each confirmed bug gets a failing test and a fix | shipped | [#8](https://github.com/RAVINTIO/dependency-check/pull/8) |
 | 9 | 0000004-registry-identity | Registry identity | The package exists in the registry, the lockfile hash matches, and versions under N days old are flagged | shipped | [#9](https://github.com/RAVINTIO/dependency-check/pull/9) |
-| 10 | 0000005-name-traps | Name traps | Typosquatting distance to popular names and dependency confusion for private names are flagged | active | - |
+| 10 | 0000005-name-traps | Name traps | Typosquatting distance to popular names and dependency confusion for private names are flagged | shipped | [#10](https://github.com/RAVINTIO/dependency-check/pull/10) |
 | 11 | 0000006-build-provenance | Build provenance | npm provenance or a Sigstore attestation is verified, and tarball files absent from the tagged source are flagged | planned | - |
 | 12 | 0000007-maintenance-health | Maintenance health | Activity, bus factor, deprecated or archived flags, and the OpenSSF Scorecard feed the score through deps.dev | planned | - |
 | 13 | 0000008-release-behaviour | Release behaviour | Each version is compared with the previous one for install scripts, publisher changes, and size or dependency jumps | planned | - |
@@ -56,3 +56,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T14:37:14Z: 0000004-registry-identity set to active (first planned row).
 - 2026-12-12T14:53:45Z: 0000004-registry-identity set to shipped (PR 9 squashed into main).
 - 2026-12-12T14:53:51Z: 0000005-name-traps set to active (first planned row).
+- 2026-12-12T15:10:00Z: 0000005-name-traps set to shipped (PR 10 squashed into main).
