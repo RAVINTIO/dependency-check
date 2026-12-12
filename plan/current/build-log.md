@@ -26,14 +26,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:41:21Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T10:46:45Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `324` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
-| Agents spawned | `0` |
+| Agents spawned | `2` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Baseline: clean clone of f8b5662, 569 of 569 passed. 2 hunters dispatched in parallel: end-to-end flows, and docs against behaviour. (2026-12-12T10:41:56Z)
 - Track: light. The row is a bug hunt that fixes defects in existing code. (2026-12-12T10:46:44Z)
@@ -47,3 +47,19 @@ P0 exchange (acceptance check): Q: How does the round prove each fix? / A: Each 
 P0 exchange (version): Q: Which version? / A: 0.3.5, a patch bump. The round fixes defects and adds no check area. Source: semver and rounds 1 to 4.
 - Design confirmed: agent (2026-12-12T10:46:44Z)
 - Run speed: standard (2026-12-12T10:46:44Z)
+- Complete: P0 (2026-12-12T10:46:45Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T10:46:45Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
