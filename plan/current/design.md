@@ -41,8 +41,8 @@
 
 | Condition | Decision | Points |
 |-----------|----------|--------|
-| No provenance, and no earlier version has it | no finding | - |
-| No provenance, and an earlier-published version has it | warn | 40 |
+| No provenance, and no earlier stable version of its release line has it | no finding | - |
+| No provenance on a stable version, and an earlier stable version of its release line has it | warn | 40 |
 | Provenance listed, but the endpoint answers 404 or holds no readable SLSA bundle | warn | 40 |
 | The subject purl or sha512 differs from the entry | block | 100 |
 | The DSSE signature fails with the certificate key | block | 100 |

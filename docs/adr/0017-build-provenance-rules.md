@@ -30,7 +30,8 @@ npm provenance is a Sigstore-signed claim that a GitHub workflow built a version
 - A failed subject or signature blocks with 100 points. A SAN repo that differs from the provenance repo blocks with 80.
 - A failed trust step warns with 40 points, so a key rotation cannot block every new package.
 - A provenance repo that differs from the version's repository field warns with 40 points.
-- An unattested version published after an attested version warns with 40 points. An unattested package gets no finding.
+- An unattested stable version warns with 40 points when an earlier stable version of its release line has provenance. A release line is the major, or the major and minor under 0.
+- Prereleases and backports on another major never count, as they often come from another workflow. An unattested package gets no finding.
 - A verified bundle gives a 0-point info finding. A lookup failure gives a 0-point info finding and stops further calls, as ADR-0011 sets.
 - Reasons carry constants only.
 
