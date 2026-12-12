@@ -436,6 +436,14 @@ describe('req-011-lockfile-shapes: regression edges', () => {
     assert.deepEqual(packages.map((entry) => entry.version), ['1.0.0']);
   });
 
+  it('ignores a root dependency field that is not an object', () => {
+    const { packages } = parseLockfile(JSON.stringify({
+      lockfileVersion: 3,
+      packages: { '': { dependencies: 'abc' }, 'node_modules/0': { version: '1.0.0' } },
+    }));
+    assert.equal(packages[0].direct, false);
+  });
+
   it('marks dev, optional, and peer dependencies of the root as direct', () => {
     const { packages } = parseLockfile(JSON.stringify({
       lockfileVersion: 3,

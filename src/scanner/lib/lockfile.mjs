@@ -158,7 +158,8 @@ function readLockfileJson(text) {
  */
 function listRootNames(root) {
   return new Set(
-    ROOT_DEPENDENCY_FIELDS.flatMap((field) => Object.keys(root?.[field] ?? {})),
+    ROOT_DEPENDENCY_FIELDS.flatMap((field) =>
+      isPlainObject(root?.[field]) ? Object.keys(root[field]) : []),
   );
 }
 
