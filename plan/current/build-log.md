@@ -35,3 +35,16 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+
+Baseline: no suite yet. `product.yml` holds no `baselineCommand`, and the repo has no test command.
+
+P0 exchange (problem): Q: Who uses the skeleton and what must it prove? / A: The repo owner runs a CLI that lists every repo across their GitHub organisations and writes one auditable decision per npm dependency version. Source: north-star goal and roadmap row 1.
+P0 exchange (integrations): Q: Which external systems does the skeleton call? / A: GitHub REST API for repo discovery and lockfile fetch. No other feed until row 2. Source: roadmap ADR-0001.
+P0 exchange (ecosystem): Q: Which lockfile format first? / A: npm `package-lock.json` v2 and v3, which list every transitive package with `integrity`. Source: ADR-0001.
+P0 exchange (acceptance): Q: What makes the skeleton testable? / A: Discovery, lockfile parsing, and scoring take an injected `fetch` and plain inputs, so tests run offline against fixtures. Source: good practice.
+P0 exchange (decomposition): Q: Does the row fit the medium budget of 8 points? / A: Discovery M, lockfile parse M, scoring and report M, CLI S: 7 points. One wave. Source: `product.yml` default `releaseSize`.
+P0 exchange (stack): Q: Which stack? / A: Node.js 22 ESM JavaScript with `node:test`, and zero runtime dependencies. A supply-chain scanner should not widen its own attack surface. Source: good practice, ADR to follow in P1.
+P0 exchange (scope): Q: What is out? / A: Every check from areas 1 to 7 except lockfile integrity presence, other ecosystems, a web UI, and scheduled runs. Source: roadmap rows 2 to 12.
+P0 exchange (NFR): Q: What measurable target applies? / A: Scanning a fixture of 1,000 lockfile packages finishes in under 2 seconds. Each GitHub call stays within a 30-second timeout. Source: good practice.
+P0 exchange (security): Q: How does the CLI authenticate, and what data does it hold? / A: A GitHub token from the `GITHUB_TOKEN` environment variable, never logged or written. Reports hold public package metadata and private repo names, classed as internal. Source: CLAUDE.md hard limit 6.
+P0 exchange (components): Q: Which components own which data? / A: One component, `scanner`, owns the scan report files under the output folder. Source: good practice.
