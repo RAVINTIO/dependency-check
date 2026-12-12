@@ -14,6 +14,9 @@ const SUPPORTED_VERSIONS = [2, 3];
 // npm allows uppercase in old package names, so the match ignores case.
 const PACKAGE_NAME = /^(?:@[a-z0-9._~-]+\/)?[a-z0-9._~-]+$/i;
 
+/** A version as npm writes it: letters, digits, and `.+-_`, at most 256 characters (ADR-0014). */
+const PACKAGE_VERSION = /^[0-9A-Za-z.+_-]{1,256}$/;
+
 // eslint-disable-next-line no-control-regex
 // Control, zero-width, bidi, and line separator characters. Each one shows as ? in a reason.
 const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g;
@@ -77,8 +80,9 @@ export function parseLockfile(text) {
     }
     const location = readPackagePath(path);
     // The root, a workspace package, or a key with no valid name: not an installed dependency.
-    if (!location || entry.link === true || entry.version === undefined || entry.version === '') {
-      continue;
+    if (!location || entry.link === true) continue;
+    if (entry.version === undefined || entry.version === '') {
+      throw new LockfileError(`lockfile entry ${quote(path)} has no version`);
     }
     const record = toPackageVersion(path, entry, location, rootNames);
     const key = JSON.stringify([record.name, record.version]);
@@ -228,10 +232,17 @@ function toPackageVersion(path, entry, location, rootNames) {
       `lockfile entry ${quote(path)} has a name that is not a string (${describeType(entry.name)})`,
     );
   }
+  if (!PACKAGE_VERSION.test(entry.version)) {
+    throw new LockfileError(`lockfile entry ${quote(path)} has a version that is not a plain version`);
+  }
   const { installedName, depth, atRoot } = location;
   // An npm alias stores the real name in the entry. The root lists the alias from the path.
+  const name = entry.name ?? installedName;
+  if (!isPackageName(name.split('/'))) {
+    throw new LockfileError(`lockfile entry ${quote(path)} has a name that is not an npm package name`);
+  }
   return {
-    name: entry.name ?? installedName,
+    name,
     version: entry.version,
     path,
     integrity: entry.integrity ?? null,

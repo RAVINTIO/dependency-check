@@ -122,7 +122,7 @@ describe('req-002-lockfile-inventory: version 2 lockfile', () => {
     assert.equal(lockfile.lockfileVersion, 2);
   });
 
-  it('skips link entries and entries without a version', () => {
+  it('skips link entries', () => {
     assert.deepEqual(
       lockfile.packages.map((entry) => entry.path),
       ['node_modules/left-pad', 'node_modules/react'],
