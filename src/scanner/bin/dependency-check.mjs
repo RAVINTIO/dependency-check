@@ -11,7 +11,7 @@ import { checkLocalFolder, runScan } from '../lib/scan.mjs';
 import { writeReport } from '../lib/report.mjs';
 import { AuthError, GitHubError, RateLimitError } from '../lib/github.mjs';
 
-const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N]';
+const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N] [--no-public-lookup]';
 const DEFAULT_OUT_DIR = 'reports';
 const MIN_WARN_THRESHOLD = 1;
 const MAX_WARN_THRESHOLD = 100;
@@ -40,7 +40,7 @@ class UsageError extends Error {}
 /**
  * Parses the command line into scan options.
  * @param {string[]} argv The arguments after the script name.
- * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined }}
+ * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined, publicLookup: boolean }}
  * @throws {UsageError} If a flag, a value, or the command is wrong.
  */
 function parseCommandLine(argv) {
@@ -54,6 +54,7 @@ function parseCommandLine(argv) {
         out: { type: 'string', multiple: true },
         path: { type: 'string', multiple: true },
         'warn-threshold': { type: 'string', multiple: true },
+        'no-public-lookup': { type: 'boolean' },
       },
     });
   } catch (error) {
@@ -69,6 +70,7 @@ function parseCommandLine(argv) {
     out: out ?? DEFAULT_OUT_DIR,
     path: singleValue('--path', values.path),
     warnThreshold: parseWarnThreshold(singleValue('--warn-threshold', values['warn-threshold'], true)),
+    publicLookup: values['no-public-lookup'] !== true,
   };
 }
 
@@ -179,6 +181,7 @@ export async function main(argv, env, io) {
       fetch: io.fetch,
       path: options.path,
       warnThreshold: options.warnThreshold,
+      publicLookup: options.publicLookup,
       checks: io.checks,
       log: (line) => stderr.write(`${line}\n`),
     });
