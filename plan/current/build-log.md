@@ -126,3 +126,6 @@ P0 exchange (version): Q: Which version? / A: 0.3.2, a patch bump. The round fix
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Tests run: the clean clone passes 429 of 429. The baseline check shows no new failures. (2026-12-12T10:07:33Z)
+- Verification: 8 criteria and 2 NFRs verified against a local server or the CLI. 2 rest on tests. (2026-12-12T10:07:33Z)
+- Security: 0 critical, 0 high, 0 open. (2026-12-12T10:07:33Z)
