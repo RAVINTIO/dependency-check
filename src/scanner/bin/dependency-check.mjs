@@ -7,7 +7,7 @@ import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { runScan } from '../lib/scan.mjs';
+import { checkLocalFolder, runScan } from '../lib/scan.mjs';
 import { writeReport } from '../lib/report.mjs';
 import { AuthError, GitHubError, RateLimitError } from '../lib/github.mjs';
 
@@ -152,6 +152,14 @@ export async function main(argv, env, io) {
   if (options.path === undefined && UNSAFE_TOKEN_CHARS.test(/** @type {string} */ (token))) {
     stderr.write('GITHUB_TOKEN holds whitespace or a control character. Set it to the token alone.\n');
     return EXIT_USAGE;
+  }
+
+  if (options.path !== undefined) {
+    try {
+      await checkLocalFolder(options.path);
+    } catch (error) {
+      return scanFailed(stderr, error, token);
+    }
   }
 
   try {

@@ -112,7 +112,7 @@ async function readLocalLockfile(dir) {
  * @returns {Promise<void>}
  * @throws {Error} If the folder is missing or is not a folder.
  */
-async function checkLocalFolder(dir) {
+export async function checkLocalFolder(dir) {
   const missing = new Error(`--path folder not found: ${dir}`);
   if (dir === '') throw missing;
   let info;
