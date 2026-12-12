@@ -12,8 +12,8 @@
 | [ADR-0004](adr/0004-check-plugins-and-decision-rule.md) | Check plug-ins and the decision rule | accepted |
 | [ADR-0005](adr/0005-osv-advisories-and-severity-policy.md) | OSV advisories and the severity policy | accepted |
 | [ADR-0006](adr/0006-finding-advisory-field.md) | An optional advisory object on findings | accepted |
-| [ADR-0007](adr/0007-exploit-weighting-with-epss-and-kev.md) | Exploit weighting with EPSS and the CISA KEV list | proposed |
-| [ADR-0008](adr/0008-exploit-fields-on-advisory.md) | Exploit fields on the advisory object | proposed |
+| [ADR-0007](adr/0007-exploit-weighting-with-epss-and-kev.md) | Exploit weighting with EPSS and the CISA KEV list | accepted |
+| [ADR-0008](adr/0008-exploit-fields-on-advisory.md) | Exploit fields on the advisory object | accepted |
 
 ## Status key
 
