@@ -51,8 +51,13 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 
 Each run writes `scan-{timestamp}.json` and `scan-{timestamp}.md` in the output folder.
 
+- Only your user can read the report files. The scanner writes them with mode 0600.
+- A run never replaces a file. If a report name exists, the scanner adds `-1`, `-2`, and so on, up to `-99`, to both names.
+- If a write fails, the scanner removes the files it made and exits 2.
+
 - The JSON report lists every repo and every package version with its score, decision, and findings.
 - The Markdown report gives the decision counts and the status of each repo. Its tables list only the package versions that did not get `allow`.
+- The Markdown report shows each value as text. It escapes link and emphasis marks, shows control characters as `?`, and cuts a value at 300 characters. The JSON report keeps the full value.
 - Each finding names the check that fired and the reason.
 - A package with no valid integrity hash gets a `warn` worth 20 points. Git, `file:`, `link:`, and bundled packages get an `info` worth 0 points instead, as npm never hashes them.
 - If a check fails on a package, the package gets a `warn` worth 20 points. The finding names the failed check, and the scan goes on.
