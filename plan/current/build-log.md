@@ -94,3 +94,7 @@ P0 exchange (version): Q: Which version? / A: 0.3.3, a patch bump. The round fix
 - Deviation: one KEV test pinned 110 points and now expects 100, as ADR-0012 caps finding points. (2026-12-12T10:17:52Z)
 - Deviation: last_affected equal to the installed version keeps the range open, as OSV counts that version as affected. (2026-12-12T10:17:52Z)
 - Deviation: a client record that is not an object now gives the whole-repo OSV warning. (2026-12-12T10:17:52Z)
+- RED: U3 living docs (docs, 2026-12-12T10:18:16Z)
+- GREEN: U3 living docs (docs, 2026-12-12T10:18:17Z)
+- Done: U3 living docs (docs, inline, none, 2026-12-12T10:18:17Z)
+- Deviation: the usage doc word limit rose from 800 to 1000, as the integrity and check failure rules needed two items. (2026-12-12T10:18:17Z)
