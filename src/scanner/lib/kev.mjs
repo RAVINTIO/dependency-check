@@ -43,6 +43,15 @@ function parseCatalogue(body) {
 }
 
 /**
+ * Copies the catalogue and each entry in it.
+ * @param {Map<string, KevEntry>} catalogue
+ * @returns {Map<string, KevEntry>}
+ */
+function copyCatalogue(catalogue) {
+  return new Map([...catalogue].map(([cve, entry]) => [cve, { ...entry }]));
+}
+
+/**
  * Creates a KEV client with a cache for one run.
  * @param {KevClientOptions} [options]
  * @returns {KevClient}
@@ -53,18 +62,14 @@ export function createKevClient({ fetch = globalThis.fetch, url = KEV_URL } = {}
 
   /**
    * Loads the catalogue. Concurrent and repeat calls share one request.
-   * A failed download drops out of the cache, so a later call retries.
+   * A failed download stays failed for the run, so later calls reject with
+   * the same error and send no request (ADR-0011).
+   * Each call gets its own copy, so a caller can't change the cache.
    * @returns {Promise<Map<string, KevEntry>>}
    */
   function load() {
-    if (catalogue === null) {
-      const pending = getJson(fetch, 'KEV', url).then(parseCatalogue);
-      catalogue = pending;
-      pending.catch(() => {
-        if (catalogue === pending) catalogue = null;
-      });
-    }
-    return catalogue;
+    catalogue ??= getJson(fetch, 'KEV', url).then(parseCatalogue);
+    return catalogue.then(copyCatalogue);
   }
 
   return { load };
