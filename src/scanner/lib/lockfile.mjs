@@ -20,7 +20,7 @@ const ROOT_DEPENDENCY_FIELDS = [
  * @property {string} path The key of the entry in the lockfile `packages` map.
  * @property {string | null} integrity
  * @property {string | null} resolved
- * @property {boolean} direct True at depth 1 when the root entry lists the name.
+ * @property {boolean} direct True at depth 1 when the root entry lists the installed name.
  * @property {boolean} dev
  * @property {number} depth The count of `node_modules/` segments in the path.
  */
@@ -60,7 +60,11 @@ export function parseLockfile(text) {
   const rootNames = listRootNames(entries['']);
   const packages = [];
   for (const [path, entry] of Object.entries(entries)) {
-    if (path === '' || entry.link === true || !entry.version) continue;
+    if (typeof entry !== 'object' || entry === null) {
+      throw new LockfileError(`lockfile entry ${path || '(root)'} is not an object`);
+    }
+    // A path with no node_modules/ segment is the root or a workspace package, not a dependency.
+    if (!path.includes(NODE_MODULES) || entry.link === true || !entry.version) continue;
     packages.push(toPackageVersion(path, entry, rootNames));
   }
   return { lockfileVersion, packages };
@@ -104,14 +108,16 @@ function listRootNames(root = {}) {
  */
 function toPackageVersion(path, entry, rootNames) {
   const depth = path.split(NODE_MODULES).length - 1;
-  const name = entry.name ?? nameFromPath(path);
+  // An npm alias stores the real name in the entry. The root lists the alias from the path.
+  const installedName = nameFromPath(path);
+  const name = entry.name ?? installedName;
   return {
     name,
     version: entry.version,
     path,
     integrity: entry.integrity ?? null,
     resolved: entry.resolved ?? null,
-    direct: depth === 1 && rootNames.has(name),
+    direct: depth === 1 && rootNames.has(installedName),
     dev: entry.dev === true,
     depth,
   };

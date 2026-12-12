@@ -167,3 +167,32 @@ describe('req-002-lockfile-inventory: invalid input', () => {
     assert.ok(new LockfileError('reason') instanceof Error);
   });
 });
+
+describe('req-002-lockfile-inventory: workspace, null, and alias entries', () => {
+  const lockfile = (packages) => JSON.stringify({ lockfileVersion: 3, packages });
+
+  it('skips a workspace entry whose path has no node_modules segment', () => {
+    const { packages } = parseLockfile(lockfile({
+      '': { workspaces: ['packages/*'] },
+      'packages/local-lib': { name: 'local-lib', version: '1.0.0' },
+      'node_modules/left-pad': { version: '1.3.0', integrity: 'sha512-x' },
+    }));
+    assert.deepEqual(packages.map((entry) => entry.path), ['node_modules/left-pad']);
+  });
+
+  it('raises LockfileError on an entry that is not an object', () => {
+    assert.throws(
+      () => parseLockfile(lockfile({ '': {}, 'node_modules/a': null })),
+      (error) => error instanceof LockfileError && /node_modules\/a/.test(error.message),
+    );
+  });
+
+  it('marks an aliased package that the root lists as direct', () => {
+    const { packages } = parseLockfile(lockfile({
+      '': { dependencies: { alias: 'npm:real-name@^1.0.0' } },
+      'node_modules/alias': { name: 'real-name', version: '1.0.0', integrity: 'sha512-y' },
+    }));
+    assert.equal(packages[0].name, 'real-name');
+    assert.equal(packages[0].direct, true);
+  });
+});

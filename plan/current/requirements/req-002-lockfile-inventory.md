@@ -19,9 +19,9 @@ As a repo owner, I see every direct and transitive npm package version per repo,
 - It returns the lockfile text, or `null` on a 404 response.
 - `parseLockfile(text)` returns `{ lockfileVersion, packages }` for `lockfileVersion` 2 or 3.
 - Each package record holds `name`, `version`, `path`, `integrity`, `resolved`, `direct`, `dev`, and `depth`.
-- `depth` counts the `node_modules/` segments in the path. `direct` is true at depth 1 when the root entry lists the name.
-- The parser skips the root entry, `link: true` entries, and entries with no `version`.
-- Invalid JSON, a missing `packages` map, or `lockfileVersion` below 2 raises `LockfileError` with the reason.
+- `depth` counts the `node_modules/` segments in the path. `direct` is true at depth 1 when the root entry lists the installed name from the path. An npm alias keeps its real name in `name`.
+- The parser skips the root entry, workspace entries with no `node_modules/` segment, `link: true` entries, and entries with no `version`.
+- Invalid JSON, a missing `packages` map, an entry that is not an object, or `lockfileVersion` below 2 raises `LockfileError` with the reason.
 
 ## Acceptance Criteria
 - [ ] AC-1: Version 3 lockfile
