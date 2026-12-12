@@ -1,6 +1,8 @@
 // Parses an npm lockfile (version 2 or 3) into one record per package version.
 // The parser never logs the raw lockfile text.
 
+import { HIDDEN_CHARS } from './hidden.mjs';
+
 /** The longest lockfile text the parser accepts, in characters. */
 export const MAX_LOCKFILE_CHARS = 50_000_000;
 
@@ -17,9 +19,8 @@ const PACKAGE_NAME = /^(?:@[a-z0-9._~-]+\/)?[a-z0-9._~-]+$/i;
 /** A version as npm writes it: letters, digits, and `.+-_`, at most 256 characters (ADR-0014). */
 const PACKAGE_VERSION = /^[0-9A-Za-z.+_-]{1,256}$/;
 
-// eslint-disable-next-line no-control-regex
-// Control, zero-width, bidi, and line separator characters. Each one shows as ? in a reason.
-const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g;
+// Hidden characters (ADR-0014). Each one shows as ? in a reason.
+const CONTROL_CHARS = HIDDEN_CHARS;
 
 const ROOT_DEPENDENCY_FIELDS = [
   'dependencies',

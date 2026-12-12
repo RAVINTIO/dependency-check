@@ -6,6 +6,8 @@ import { randomBytes } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+import { HIDDEN_CHARS } from './hidden.mjs';
+
 /** @typedef {import('./score.mjs').Finding} Finding */
 /** @typedef {import('./score.mjs').Decision} Decision */
 /**
@@ -65,9 +67,8 @@ function toRepoEntry({ fullName, archived, status, reason, packages }) {
 /** HTML entities for the characters that would start raw HTML in Markdown. */
 const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 
-/** Control, bidi, invisible format, soft hyphen, and tag characters, which a terminal or a renderer may act on or hide. */
-const CONTROL_CHARS =
-  /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb\u{e0000}-\u{e007f}]/gu;
+/** Hidden characters, which a terminal or a renderer may act on or hide. */
+const CONTROL_CHARS = HIDDEN_CHARS;
 
 /** The most characters of one value that the Markdown report shows. */
 const MAX_CELL_CHARS = 300;
