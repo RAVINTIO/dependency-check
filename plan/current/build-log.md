@@ -98,3 +98,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (code, 2026-12-12T15:01:03Z)
 - Done: U3 (code, primary, high, 2026-12-12T15:01:03Z)
 - Docs: the check sections moved from usage.md to docs/checks.md, as usage.md passed its 1300-word limit. Usage limit set to 900. (2026-12-12T15:02:04Z)
+- RED: U4 (docs, 2026-12-12T15:02:05Z)
+- GREEN: U4 (docs, 2026-12-12T15:02:06Z)
+- Done: U4 (docs, inline, none, 2026-12-12T15:02:06Z)
