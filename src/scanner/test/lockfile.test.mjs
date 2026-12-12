@@ -516,3 +516,26 @@ describe('req-012-safe-lockfile-reads: AC-3 safe reasons', () => {
     );
   });
 });
+
+describe('req-012-safe-lockfile-reads: improve cycle 1 fixes', () => {
+  const reasonFor = (key) => {
+    try {
+      parseLockfile(JSON.stringify({ lockfileVersion: 3, packages: { [key]: 5 } }));
+    } catch (error) {
+      return error.message;
+    }
+    throw new Error('no error');
+  };
+
+  it('never splits a surrogate pair at the 80-character cap', () => {
+    const message = reasonFor(`node_modules/${'x'.repeat(66)}\u{1F600}tail`);
+    assert.ok(message.isWellFormed(), 'reason holds a lone surrogate');
+  });
+
+  it('replaces bidi and line separator characters with ?', () => {
+    const odd = [0x202e, 0x2028, 0x2029, 0x200b].map((code) => String.fromCharCode(code));
+    const message = reasonFor(`node_modules/a${odd[0]}b${odd[1]}c${odd[2]}d${odd[3]}e`);
+    for (const char of odd) assert.ok(!message.includes(char), `reason holds U+${char.charCodeAt(0).toString(16)}`);
+    assert.match(message, /a\?b\?c\?d\?e/);
+  });
+});
