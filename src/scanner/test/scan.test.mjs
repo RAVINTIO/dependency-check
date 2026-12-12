@@ -662,3 +662,80 @@ describe('req-012-safe-lockfile-reads: AC-2 oversized files', () => {
     assert.ok(!JSON.stringify(report).includes(TOKEN));
   });
 });
+
+describe('req-014-github-failure-paths: round 2 fixes', () => {
+  it('G-1 stops the scan on a 429 on a lockfile', async () => {
+    const { fetch: base, calls } = fakeGitHub({ 'acme/a': null, 'acme/b': null, 'acme/c': null });
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input, init) =>
+      String(input).includes('/contents/')
+        ? new Response('{}', { status: 429, headers: { 'retry-after': '60' } })
+        : base(input, init);
+
+    await assert.rejects(runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW }), (err) => {
+      assert.ok(err instanceof RateLimitError);
+      assert.equal(typeof err.resetAt, 'string');
+      return true;
+    });
+    assert.equal(calls.length, 1);
+  });
+
+  it('G-2 stops the scan with a null reset on a lockfile rate limit with an out of range reset', async () => {
+    const { fetch: base } = fakeGitHub({ 'acme/a': null, 'acme/b': null });
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input, init) =>
+      String(input).includes('/contents/')
+        ? new Response('{}', { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1e20' } })
+        : base(input, init);
+
+    await assert.rejects(runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW }), (err) => {
+      assert.ok(err instanceof RateLimitError);
+      assert.equal(err.resetAt, null);
+      return true;
+    });
+  });
+
+  it('G-5/G-6 reports only valid repos with a boolean archived flag', async () => {
+    const lockfile = await readV3Lockfile();
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.pathname === '/user/repos') {
+        const repo = (name, extra = {}) => ({
+          full_name: `acme/${name}`, name, owner: { login: 'acme' }, default_branch: 'main', private: false, ...extra,
+        });
+        return Response.json([null, repo('x', { full_name: undefined }), repo('a', { archived: 'yes' }), repo('b', { default_branch: null })]);
+      }
+      return new Response(lockfile, { status: 200 });
+    };
+
+    const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW, checks: [] });
+
+    assert.deepEqual(report.repos.map((r) => [r.fullName, r.archived, r.status]), [
+      ['acme/a', false, 'scanned'],
+      ['acme/b', false, 'scanned'],
+    ]);
+  });
+});
+
+describe('req-014-github-failure-paths: regression', () => {
+  it('skips a repo whose lockfile fetch returns 500 and scans the rest', async () => {
+    const { fetch: base } = fakeGitHub({ 'acme/a': await readV3Lockfile(), 'acme/b': await readV3Lockfile() });
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input, init) =>
+      String(input).includes('/repos/acme/a/') ? new Response('{}', { status: 500 }) : base(input, init);
+
+    const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW, checks: [] });
+
+    assert.equal(report.repos.find((r) => r.fullName === 'acme/a')?.reason, 'GitHub error 500');
+    assert.equal(report.summary.scanned, 1);
+  });
+
+  it('reports no repos for an empty repo list', async () => {
+    const { fetch } = fakeGitHub({});
+
+    const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW, checks: [] });
+
+    assert.deepEqual(report.repos, []);
+  });
+});

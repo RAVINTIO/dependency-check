@@ -7,9 +7,11 @@ import {
   OSV_API_BASE,
   BATCH_SIZE,
   TIMEOUT_MS,
+  MAX_PAGES,
   OsvError,
   createOsvClient,
 } from '../lib/osv.mjs';
+import { MAX_BODY_BYTES } from '../lib/body.mjs';
 
 const API_BASE = 'https://osv.example.test';
 const fixtureDir = new URL('./fixtures/osv/', import.meta.url);
@@ -429,5 +431,254 @@ describe('req-005-osv-lookup: improve cycle 1 fixes', () => {
     const client = createOsvClient({ fetch, apiBase: API_BASE });
     await assert.rejects(client.lookup([{ name: 'a', version: '1.0.0' }]), OsvError);
     assert.ok(calls.length <= 10, `sent ${calls.length} calls`);
+  });
+});
+
+/**
+ * Builds a body stream that records whether the client cancelled it.
+ * @param {string} text
+ */
+function trackedBody(text) {
+  const state = { cancelled: false, sent: false };
+  const bytes = new TextEncoder().encode(text);
+  const stream = new ReadableStream(
+    {
+      pull(controller) {
+        if (state.sent) controller.close();
+        else controller.enqueue(bytes);
+        state.sent = true;
+      },
+      cancel() {
+        state.cancelled = true;
+      },
+    },
+    { highWaterMark: 0 },
+  );
+  return { stream, state };
+}
+
+describe('req-015-osv-failure-paths: round 2 fixes', () => {
+  const one = [{ name: 'a', version: '1.0.0' }];
+
+  it('O-1 drops advisory ids made only of dots', async () => {
+    const { fetch } = fakeFetch(() => json({ results: [{ vulns: vulns(['.', '..', '...', 'GHSA-1', 'a..b', '.x']) }] }));
+    const result = await createOsvClient({ fetch, apiBase: API_BASE }).lookup(one);
+    assert.deepEqual(result.get('a@1.0.0'), ['GHSA-1', 'a..b', '.x']);
+  });
+
+  it('O-1 drops aliases made only of dots', async () => {
+    const { fetch } = fakeFetch(() => json({ id: 'GHSA-1', aliases: ['..', 'CVE-2026-1', '.'] }));
+    const record = await createOsvClient({ fetch, apiBase: API_BASE }).getVuln('GHSA-1');
+    assert.deepEqual(record.aliases, ['CVE-2026-1']);
+  });
+
+  for (const status of [404, 500, 503]) {
+    it(`O-2 cancels the body of a ${status} record answer`, async () => {
+      const { stream, state } = trackedBody('error page');
+      const { fetch } = fakeFetch(() => new Response(stream, { status }));
+      await assert.rejects(createOsvClient({ fetch, apiBase: API_BASE }).getVuln('GHSA-1'), OsvError);
+      assert.equal(state.cancelled, true);
+    });
+  }
+
+  it('O-2 cancels the body of a failed batch answer', async () => {
+    const { stream, state } = trackedBody('busy');
+    const { fetch } = fakeFetch(() => new Response(stream, { status: 502 }));
+    await assert.rejects(createOsvClient({ fetch, apiBase: API_BASE }).lookup(one), OsvError);
+    assert.equal(state.cancelled, true);
+  });
+
+  it('O-3 names the read error when the body stream fails', async () => {
+    const { fetch } = fakeFetch(
+      () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode('{"id":'));
+              controller.error(new DOMException('The operation timed out.', 'TimeoutError'));
+            },
+          }),
+        ),
+    );
+    const client = createOsvClient({ fetch, apiBase: API_BASE });
+    await assert.rejects(client.getVuln('GHSA-1'), (error) => {
+      assert.ok(error instanceof OsvError);
+      assert.match(error.message, /^OSV GET \/v1\/vulns\/GHSA-1 /);
+      assert.match(error.message, /TimeoutError/);
+      assert.doesNotMatch(error.message, /JSON/);
+      return true;
+    });
+  });
+
+  it('O-3 refuses a body that declares more than 50,000,000 bytes and cancels it', async () => {
+    assert.equal(MAX_BODY_BYTES, 50_000_000);
+    const { stream, state } = trackedBody('{}');
+    const { fetch } = fakeFetch(
+      () => new Response(stream, { status: 200, headers: { 'content-length': String(MAX_BODY_BYTES + 1) } }),
+    );
+    await assert.rejects(createOsvClient({ fetch, apiBase: API_BASE }).getVuln('GHSA-1'), (error) => {
+      assert.ok(error instanceof OsvError);
+      assert.match(error.message, /larger than 50000000 bytes/);
+      return true;
+    });
+    assert.equal(state.cancelled, true);
+  });
+
+  it('O-3 refuses a streamed batch body past 50,000,000 bytes', async () => {
+    const chunk = new Uint8Array(1_000_000).fill(0x20);
+    let sent = 0;
+    const { fetch } = fakeFetch(
+      () =>
+        new Response(
+          new ReadableStream(
+            {
+              pull(controller) {
+                if (sent >= MAX_BODY_BYTES + 10 * chunk.byteLength) return controller.close();
+                sent += chunk.byteLength;
+                controller.enqueue(chunk);
+              },
+            },
+            { highWaterMark: 0 },
+          ),
+        ),
+    );
+    await assert.rejects(createOsvClient({ fetch, apiBase: API_BASE }).lookup(one), /larger than 50000000 bytes/);
+    assert.ok(sent <= MAX_BODY_BYTES + chunk.byteLength, `read ${sent} bytes`);
+  });
+
+  for (const [label, body] of [
+    ['a string', 'abc'],
+    ['an array', [1, 2]],
+    ['null', null],
+    ['a number', 5],
+  ]) {
+    it(`O-5 raises OsvError for a record body that is ${label}`, async () => {
+      const { fetch } = fakeFetch(() => json(body));
+      await assert.rejects(createOsvClient({ fetch, apiBase: API_BASE }).getVuln('GHSA-1'), (error) => {
+        assert.ok(error instanceof OsvError);
+        assert.match(error.message, /^OSV GET \/v1\/vulns\/GHSA-1 .*not a JSON object/);
+        return true;
+      });
+    });
+  }
+
+  for (const token of [123, true, {}, ['t']]) {
+    it(`S-4 raises OsvError for a next_page_token of ${JSON.stringify(token)}`, async () => {
+      const { fetch, calls } = fakeFetch(() => json({ results: [{ vulns: vulns(['A-1']), next_page_token: token }] }));
+      await assert.rejects(createOsvClient({ fetch, apiBase: API_BASE }).lookup(one), (error) => {
+        assert.ok(error instanceof OsvError);
+        assert.match(error.message, /next_page_token/);
+        return true;
+      });
+      assert.equal(calls.length, 1);
+    });
+  }
+
+  it('S-5 names the cause code of a network failure', async () => {
+    const { fetch } = fakeFetch(() => {
+      throw new TypeError('fetch failed', { cause: Object.assign(new Error('connect refused'), { code: 'ECONNREFUSED' }) });
+    });
+    const client = createOsvClient({ fetch, apiBase: API_BASE });
+    await assert.rejects(client.lookup(one), (error) => {
+      assert.ok(error instanceof OsvError);
+      assert.equal(error.status, null);
+      assert.equal(error.message, 'OSV POST /v1/querybatch failed: TypeError (ECONNREFUSED)');
+      return true;
+    });
+    await assert.rejects(client.getVuln('GHSA-1'), {
+      message: 'OSV GET /v1/vulns/GHSA-1 failed: TypeError (ECONNREFUSED)',
+    });
+  });
+
+  it('S-5 keeps the plain error name when the cause has no code', async () => {
+    const { fetch } = fakeFetch(() => {
+      throw new TypeError('fetch failed', { cause: new Error('ECONNREFUSED') });
+    });
+    await assert.rejects(createOsvClient({ fetch, apiBase: API_BASE }).getVuln('GHSA-1'), {
+      message: 'OSV GET /v1/vulns/GHSA-1 failed: TypeError',
+    });
+  });
+});
+
+describe('req-015-osv-failure-paths: regression', () => {
+  const one = [{ name: 'a', version: '1.0.0' }];
+
+  for (const [count, sizes] of [
+    [0, []],
+    [1, [1]],
+    [1000, [1000]],
+    [1001, [1000, 1]],
+    [2500, [1000, 1000, 500]],
+  ]) {
+    it(`splits ${count} package versions into batches of ${JSON.stringify(sizes)}`, async () => {
+      const { fetch, calls } = fakeFetch(emptyBatch);
+      const result = await createOsvClient({ fetch, apiBase: API_BASE }).lookup(packageVersions(count));
+      assert.equal(result.size, count);
+      assert.deepEqual(
+        calls.map((call) => call.body.queries.length),
+        sizes,
+      );
+    });
+  }
+
+  for (const [label, results] of [
+    ['short', []],
+    ['long', [{}, {}]],
+    ['null', null],
+  ]) {
+    it(`raises OsvError for a ${label} results list`, async () => {
+      const { fetch } = fakeFetch(() => json({ results }));
+      await assert.rejects(createOsvClient({ fetch, apiBase: API_BASE }).lookup(one), OsvError);
+    });
+  }
+
+  it('follows exactly 10 pages and raises OsvError on the 11th', async () => {
+    assert.equal(MAX_PAGES, 10);
+    let pages = 0;
+    const { fetch } = fakeFetch(() => {
+      pages += 1;
+      return json({ results: [{ vulns: vulns([`A-${pages}`, 'A-1']), next_page_token: pages < 10 ? 'more' : '' }] });
+    });
+    const result = await createOsvClient({ fetch, apiBase: API_BASE }).lookup(one);
+    assert.equal(pages, 10);
+    assert.deepEqual(
+      result.get('a@1.0.0'),
+      Array.from({ length: 10 }, (_, i) => `A-${i + 1}`),
+    );
+
+    const endless = fakeFetch(() => json({ results: [{ next_page_token: 'more' }] }));
+    await assert.rejects(createOsvClient({ fetch: endless.fetch, apiBase: API_BASE }).lookup(one), OsvError);
+    assert.equal(endless.calls.length, 10);
+  });
+
+  it('ends paging at an empty token', async () => {
+    const { fetch, calls } = fakeFetch(() => json({ results: [{ vulns: vulns(['A-1']), next_page_token: '' }] }));
+    const result = await createOsvClient({ fetch, apiBase: API_BASE }).lookup(one);
+    assert.deepEqual(result.get('a@1.0.0'), ['A-1']);
+    assert.equal(calls.length, 1);
+  });
+
+  it('shares one request among concurrent and repeat getVuln calls', async () => {
+    const { fetch, calls } = fakeFetch(() => json({ id: 'GHSA-1' }));
+    const client = createOsvClient({ fetch, apiBase: API_BASE });
+    await Promise.all([client.getVuln('GHSA-1'), client.getVuln('GHSA-1')]);
+    await client.getVuln('GHSA-1');
+    assert.equal(calls.length, 1);
+  });
+
+  it('retries after concurrent getVuln calls fail together', async () => {
+    let attempt = 0;
+    const { fetch } = fakeFetch(() => {
+      attempt += 1;
+      return attempt === 1 ? new Response('busy', { status: 500 }) : json({ id: 'GHSA-1' });
+    });
+    const client = createOsvClient({ fetch, apiBase: API_BASE });
+    const settled = await Promise.allSettled([client.getVuln('GHSA-1'), client.getVuln('GHSA-1')]);
+    assert.deepEqual(
+      settled.map((entry) => entry.status),
+      ['rejected', 'rejected'],
+    );
+    assert.equal((await client.getVuln('GHSA-1')).id, 'GHSA-1');
+    assert.equal(attempt, 2);
   });
 });

@@ -20,6 +20,9 @@ const EXIT_BLOCK = 1;
 const EXIT_USAGE = 2;
 const EXIT_RATE_LIMIT = 3;
 
+/** Matches any whitespace or control character. A real token holds none. */
+const UNSAFE_TOKEN_CHARS = /[\s\p{Cc}]/u;
+
 /**
  * @typedef {object} Io
  * @property {{ write: (chunk: string) => unknown }} stdout
@@ -103,6 +106,10 @@ export async function main(argv, env, io) {
     stderr.write(`Set GITHUB_TOKEN to scan your GitHub repos, or pass --path to scan a local folder.\n${USAGE}\n`);
     return EXIT_USAGE;
   }
+  if (options.path === undefined && UNSAFE_TOKEN_CHARS.test(/** @type {string} */ (token))) {
+    stderr.write('GITHUB_TOKEN holds whitespace or a control character. Set it to the token alone.\n');
+    return EXIT_USAGE;
+  }
 
   let report;
   try {
@@ -116,16 +123,16 @@ export async function main(argv, env, io) {
     });
   } catch (error) {
     if (error instanceof AuthError) {
-      stderr.write(`GitHub rejected the token in GITHUB_TOKEN. ${error.message}\n`);
+      stderr.write(`GitHub rejected the token in GITHUB_TOKEN. ${redact(error.message, token)}\n`);
       return EXIT_USAGE;
     }
     if (error instanceof RateLimitError) {
       const resetAt = error.resetAt ?? 'an unknown time';
-      stderr.write(`GitHub rate limit reached. The quota resets at ${resetAt}. ${error.message}\n`);
+      stderr.write(`GitHub rate limit reached. The quota resets at ${resetAt}. ${redact(error.message, token)}\n`);
       return EXIT_RATE_LIMIT;
     }
     if (error instanceof GitHubError) {
-      stderr.write(`GitHub could not list the repos. ${error.message}\n`);
+      stderr.write(`GitHub could not list the repos. ${redact(error.message, token)}\n`);
       return EXIT_USAGE;
     }
     return scanFailed(stderr, error, token);
@@ -168,9 +175,22 @@ function isEntryScript() {
  */
 function scanFailed(stderr, error, token) {
   const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-  const safe = token ? text.replaceAll(token, '[redacted]') : text;
-  stderr.write(`Scan failed. ${safe}\n`);
+  stderr.write(`Scan failed. ${redact(text, token)}\n`);
   return EXIT_USAGE;
+}
+
+/**
+ * Replaces the token, and the token without its outer whitespace, with a marker.
+ * @param {string} text
+ * @param {string | undefined} token
+ * @returns {string}
+ */
+function redact(text, token) {
+  let safe = text;
+  for (const value of [token, token?.trim()]) {
+    if (value) safe = safe.replaceAll(value, '[redacted]');
+  }
+  return safe;
 }
 
 if (isEntryScript()) {

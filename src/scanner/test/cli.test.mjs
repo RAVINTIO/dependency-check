@@ -226,3 +226,128 @@ describe('req-007-advisory-reporting: dependency-check scan with OSV advisories'
     assert.match(markdown, /\| b \| 2\.0\.1 \| 100 \| block \|.*MAL-2026-0001 malicious advisory/);
   });
 });
+
+/**
+ * Returns a fetch that answers the repo list with `repos` names and each lockfile with `lockfile`.
+ * @param {string[]} names
+ * @param {() => Response} lockfile
+ */
+function listThen(names, lockfile) {
+  /** @type {typeof globalThis.fetch} */
+  return async (input) => {
+    const url = new URL(String(input));
+    if (url.pathname === '/user/repos') {
+      return Response.json(names.map((name) => ({
+        full_name: `acme/${name}`, name, owner: { login: 'acme' }, default_branch: 'main', archived: false, private: false,
+      })));
+    }
+    return lockfile();
+  };
+}
+
+describe('req-014-github-failure-paths: round 2 fixes', () => {
+  it('AC-1 exits 3 and names the reset time on a 429 on the repo list', async () => {
+    const out = await tempDir('req-014-429-');
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch: failingFetch(429, { 'retry-after': '60' }) });
+    assert.equal(result.code, 3);
+    assert.match(result.stderr, /resets at \d{4}-\d{2}-\d{2}T/);
+    assert.ok(!result.stderr.includes(FAKE_TOKEN));
+    assert.deepEqual(await readdir(out), []);
+  });
+
+  it('AC-1 exits 3 and names the reset time on a 403 with retry-after on a lockfile', async () => {
+    const out = await tempDir('req-014-403-');
+    const fetch = listThen(['a', 'b'], () => new Response('{}', { status: 403, headers: { 'retry-after': '60' } }));
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch, checks: [] });
+    assert.equal(result.code, 3);
+    assert.match(result.stderr, /resets at \d{4}-\d{2}-\d{2}T/);
+    assert.deepEqual(await readdir(out), []);
+  });
+
+  it('G-2 exits 3 with an unknown reset time on an out of range reset on a lockfile', async () => {
+    const out = await tempDir('req-014-reset-');
+    const headers = { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1e20' };
+    const fetch = listThen(['a'], () => new Response('{}', { status: 403, headers }));
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch, checks: [] });
+    assert.equal(result.code, 3);
+    assert.match(result.stderr, /an unknown time/);
+  });
+
+  it('G-5 exits 2 and names the shape when the repo list is not an array', async () => {
+    const out = await tempDir('req-014-shape-');
+    const fetch = async () => Response.json({ items: [] });
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch });
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /an object/);
+  });
+
+  for (const token of ['ghp_SECRET\nTAIL ', 'ghp_SECRET\nTAIL', ' ghp_SECRET\0TAIL', 'ghp_SECRETTAIL\r', 'ghp_SECRET TAIL', 'ghp_SECRET\tTAIL']) {
+    it(`AC-3 G-7 refuses the token ${JSON.stringify(token)} before any request and never quotes it`, async () => {
+      const out = await tempDir('req-014-token-');
+      let calls = 0;
+      const fetch = async () => {
+        calls += 1;
+        throw new Error('no request may go out');
+      };
+      const result = await run(['scan', '--out', out], { GITHUB_TOKEN: token }, { fetch });
+      assert.equal(result.code, 2);
+      assert.equal(calls, 0);
+      assert.match(result.stderr, /GITHUB_TOKEN/);
+      for (const part of ['SECRET', 'TAIL', 'ghp_']) assert.ok(!result.stderr.includes(part), `stderr holds ${part}`);
+      assert.equal(result.stdout, '');
+    });
+  }
+
+  it('G-7 redacts the trimmed token in error text', async () => {
+    const out = await tempDir('req-014-redact-');
+    const fetch = async () => {
+      throw new Error(`boom ${FAKE_TOKEN}`);
+    };
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch });
+    assert.equal(result.code, 2);
+    assert.ok(!result.stderr.includes(FAKE_TOKEN));
+    assert.match(result.stderr, /\[redacted\]/);
+  });
+
+  it('G-7 still scans a local folder with no token check', async () => {
+    const out = await tempDir('req-014-local-');
+    const result = await run(['scan', '--path', LOCAL_DIR, '--out', out], { GITHUB_TOKEN: 'bad token\n' }, { checks: [] });
+    assert.equal(result.code, 0);
+  });
+});
+
+describe('req-014-github-failure-paths: regression', () => {
+  const cases = [
+    ['a 401', failingFetch(401), 2],
+    ['a primary rate limit', failingFetch(403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1765000000' }), 3],
+    ['a 5xx', failingFetch(502), 2],
+    ['a network error', async () => { throw new TypeError('fetch failed'); }, 2],
+    ['a timeout', async () => { throw new DOMException('timeout', 'TimeoutError'); }, 2],
+    ['a body that is not JSON', async () => new Response('<html>oops', { status: 200 }), 2],
+    ['an empty list', async () => Response.json([]), 0],
+  ];
+  for (const [label, fetch, code] of cases) {
+    it(`exits ${code} on ${label} on the repo list and keeps the token out`, async () => {
+      const out = await tempDir('req-014-reg-');
+      const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch, checks: [] });
+      assert.equal(result.code, code);
+      assert.ok(!result.stderr.includes(FAKE_TOKEN));
+      assert.ok(!result.stdout.includes(FAKE_TOKEN));
+    });
+  }
+
+  it('names the primary rate limit reset time', async () => {
+    const out = await tempDir('req-014-reg-primary-');
+    const fetch = failingFetch(403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1765000000' });
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch });
+    assert.ok(result.stderr.includes(new Date(1765000000 * 1000).toISOString()));
+  });
+
+  it('exits 0 and skips a repo whose lockfile fetch returns 500', async () => {
+    const out = await tempDir('req-014-reg-500-');
+    const fetch = listThen(['a'], () => new Response('{}', { status: 500 }));
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch, checks: [] });
+    assert.equal(result.code, 0);
+    assert.match(result.stderr, /skipped acme\/a: GitHub error 500/);
+  });
+});

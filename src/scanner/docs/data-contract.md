@@ -2,7 +2,7 @@
 title: "Data Contract: scanner"
 summary: "Defines the precise schema of the scan report files that the scanner owns."
 status: "active"
-version: "0.3.1"
+version: "0.3.2"
 ---
 # Data Contract - scanner
 
