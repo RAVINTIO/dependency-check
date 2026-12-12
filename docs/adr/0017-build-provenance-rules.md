@@ -1,7 +1,7 @@
 ---
 title: "ADR 0017: Build provenance rules"
 summary: "How the scanner verifies npm provenance with an embedded Sigstore trust root, and flags a version that drops it."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.6.0"
 ---
