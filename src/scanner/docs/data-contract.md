@@ -61,7 +61,7 @@ version: "0.3.0"
 - `score` equals the sum of finding points, capped at 100.
 - No field holds the GitHub token.
 - `advisory` appears only on a `known-vulnerability` finding from an OSV record.
-- `advisory.epss` is null or holds `score` and `percentile` from 0 to 1. `advisory.kev` is null when KEV data failed or the scan has no KEV client. It is false when the repo holds no CVE.
+- `advisory.epss` is null or holds `score` and `percentile` from 0 to 1. `advisory.kev` is null when KEV data failed or the scan has no KEV client. Otherwise it is true only when the KEV list holds a CVE of the advisory.
 - Each name and version pair appears once per repo. The scanner merges duplicate lockfile copies into one entry.
 - A merged entry is `direct` if any copy is direct. It is `dev` only if every copy is dev.
 
