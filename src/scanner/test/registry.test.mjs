@@ -73,7 +73,7 @@ describe('REQ-025 registry client', () => {
       calls.map((call) => call.url.pathname),
       ['/a', '/@s%2Fb'],
     );
-    assert.deepEqual(first, { found: true, versions: { '1.0.0': { dist: {} } }, time: packumentBody.time });
+    assert.deepEqual(first, { found: true, versions: { '1.0.0': { dist: {}, provenance: false, repository: null } }, time: packumentBody.time });
     assert.equal(second, first);
     assert.equal(later, first);
     assert.equal(scoped.found, true);
@@ -277,10 +277,42 @@ describe('REQ-025 registry client review fixes', () => {
     assert.deepEqual(await client.packument('a'), {
       found: true,
       versions: {
-        '1.0.0': { dist: { integrity: 'sha512-AA==', shasum: 'ab'.repeat(20) } },
-        '2.0.0': { dist: {} },
+        '1.0.0': { dist: { integrity: 'sha512-AA==', shasum: 'ab'.repeat(20) }, provenance: false, repository: null },
+        '2.0.0': { dist: {}, provenance: false, repository: null },
       },
       time: { created: '2020-01-01T00:00:00.000Z', '1.0.0': '2020-01-02T00:00:00.000Z' },
     });
+  });
+});
+
+describe('REQ-036 provenance wiring: slim cache', () => {
+  it('AC-2 keeps the provenance mark and the repository URL of each version', async () => {
+    const body = {
+      versions: {
+        '1.0.0': {
+          dist: { attestations: { url: 'u', provenance: { predicateType: 'https://slsa.dev/provenance/v1' } } },
+          repository: { type: 'git', url: 'git+https://github.com/acme/a.git' },
+        },
+        '1.1.0': {
+          dist: { attestations: { url: 'u', provenance: { predicateType: 'https://slsa.dev/provenance/v0.2' } } },
+          repository: 'acme/a',
+        },
+        '1.2.0': { dist: { attestations: { url: 'u', provenance: { predicateType: 'https://example.com/other' } } } },
+        '1.3.0': { dist: { attestations: 'yes' }, repository: { url: 7 } },
+      },
+    };
+    const { fetch } = fakeFetch(() => json(body));
+    const client = createRegistryClient({ fetch, url: BASE });
+    const { versions } = await client.packument('a');
+
+    assert.deepEqual(
+      Object.fromEntries(Object.entries(versions).map(([v, m]) => [v, [m.provenance, m.repository]])),
+      {
+        '1.0.0': [true, 'git+https://github.com/acme/a.git'],
+        '1.1.0': [true, 'acme/a'],
+        '1.2.0': [false, null],
+        '1.3.0': [false, null],
+      },
+    );
   });
 });

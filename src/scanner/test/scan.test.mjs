@@ -1260,3 +1260,79 @@ describe('REQ-032 name traps wiring: separate failure state', () => {
     ]);
   });
 });
+
+const PROVENANCE_INTEGRITY = `sha512-${Buffer.alloc(64, 7).toString('base64')}`;
+const PROVENANCE_LOCKFILE = JSON.stringify({
+  lockfileVersion: 3,
+  packages: {
+    '': { name: 'app', dependencies: { widget: '1.0.0' } },
+    'node_modules/widget': {
+      version: '1.0.0',
+      resolved: 'https://registry.npmjs.org/widget/-/widget-1.0.0.tgz',
+      integrity: PROVENANCE_INTEGRITY,
+    },
+  },
+});
+const ATTESTED_REGISTRY = {
+  widget: {
+    versions: {
+      '1.0.0': {
+        dist: {
+          integrity: PROVENANCE_INTEGRITY,
+          attestations: { url: 'x', provenance: { predicateType: 'https://slsa.dev/provenance/v1' } },
+        },
+      },
+    },
+    time: { '1.0.0': '2020-01-01T00:00:00.000Z' },
+  },
+};
+const isAttestationCall = (/** @type {{ url: URL }} */ { url }) => url.pathname.startsWith('/-/npm/v1/attestations/');
+const provenanceOf = (pkg) => pkg.findings.filter((finding) => finding.checkId === 'build-provenance');
+
+async function provenanceDir() {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'provenance-'));
+  await writeFile(path.join(dir, 'package-lock.json'), PROVENANCE_LOCKFILE, 'utf8');
+  return dir;
+}
+
+describe('REQ-036 provenance wiring: runScan with the build-provenance check', () => {
+  it('AC-1 sends the attestation call through osvFetch with no Authorization header', async () => {
+    const github = fakeGitHub({ 'acme/app': PROVENANCE_LOCKFILE });
+    const feeds = fakeOsv({ registry: ATTESTED_REGISTRY });
+
+    const report = await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, osvFetch: feeds.fetch, now: NOW });
+
+    const calls = feeds.calls.filter(isAttestationCall);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url.pathname, '/-/npm/v1/attestations/widget@1.0.0');
+    assert.equal(new Headers(calls[0].init?.headers).get('authorization'), null);
+    assert.equal(github.calls.filter(isAttestationCall).length, 0);
+    // The fake registry serves no bundle for the marked version.
+    assert.equal(provenanceOf(report.repos[0].packages[0])[0]?.severity, 'warn');
+  });
+
+  it('AC-3 gives each attested version an info finding when the attestations path answers 503', async () => {
+    const feeds = fakeOsv({ registry: ATTESTED_REGISTRY });
+    const osvFetch = async (/** @type {any} */ input, /** @type {any} */ init) =>
+      new URL(String(input)).pathname.startsWith('/-/npm/v1/attestations/')
+        ? Response.json({ error: 'down' }, { status: 503 })
+        : feeds.fetch(input, init);
+
+    const report = await runScan({ path: await provenanceDir(), osvFetch, now: NOW });
+
+    const findings = provenanceOf(report.repos[0].packages[0]);
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0].severity, 'info');
+    assert.match(findings[0].reason, /^provenance lookup failed: /);
+    assert.equal(report.repos[0].status, 'scanned');
+  });
+
+  it('sends no attestation call for versions without the provenance mark', async () => {
+    const lockfile = await readV3Lockfile();
+    const feeds = fakeOsv({ registry: registryFor([lockfile]) });
+
+    await runScan({ path: fileURLToPath(V3_LOCKFILE_DIR), osvFetch: feeds.fetch, now: NOW });
+
+    assert.equal(feeds.calls.filter(isAttestationCall).length, 0);
+  });
+});
