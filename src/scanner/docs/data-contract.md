@@ -50,7 +50,7 @@ version: "0.3.3"
 | findings | array | no | `[]` | each holds `checkId`, `severity`, `points`, `reason`, and an optional `advisory` |
 
 **Indexes:**
-- None. Each run writes a new file pair with mode 0600, and never replaces a file.
+- None. Each run writes its own file pair with mode 0600 and never replaces a file.
 
 **Relationships:**
 - None.

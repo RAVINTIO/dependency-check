@@ -21,19 +21,20 @@ The Markdown report leaves link syntax and control characters in package names. 
 ## Decision
 
 - `writeReport` opens each temporary file with a random name, exclusive create, and mode 0600.
-- It links each temporary file to its report name, so it never replaces a file. On a clash, it moves to the next stem suffix, `-1` to `-99`.
+- It links each temporary file to its report name, so it never replaces a file. On a clash, it moves the pair to the next stem suffix, from `-1` to `-99`.
 - If a write fails, it removes every file the call made, then raises the first error. A failed cleanup never fails a finished write.
-- The Markdown report replaces control, bidi, and zero-width characters with `?`. It escapes link and emphasis characters, and cuts each value at 300 characters.
+- The Markdown report replaces control, bidi, and zero-width characters with `?`, and a line break with a space.
+- It escapes HTML and Markdown link and emphasis characters. It cuts each value at 300 characters and adds `...`.
 - The CLI ignores EPIPE on its output streams, so the exit code follows the scan.
-- `runScan` raises an error for a `--path` that is missing or not a folder.
-- The CLI refuses an empty or repeated `--path` or `--out`. It checks `--path`, then creates the output folder, before the scan.
+- `checkLocalFolder` raises an error for a `--path` that is missing or not a folder. `runScan` and the CLI both call it.
+- The CLI refuses a repeated flag and an empty `--path` or `--out`. It checks `--path`, then creates the output folder, before the scan.
 
 ## Alternatives Considered
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | Open the report name with exclusive create and write in place | No hard link needed | A reader can see a partial file | The atomic write rule from ADR-0003 stays |
-| Fail on a name clash | Simplest rule | A fast second run fails | A suffix keeps both reports |
+| Fail on a name clash | No suffix search | A fast second run fails | A suffix keeps both reports |
 | Exit 2 on EPIPE | Flags the lost output | The report files exist, and the scan result is known | The exit code must follow the scan |
 
 ## Affected Components
