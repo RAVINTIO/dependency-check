@@ -105,7 +105,7 @@ P0 exchange (version): Q: Which version? / A: 0.3.4, a patch bump. The round fix
 | Wall clock (s) | `147` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -140,10 +140,10 @@ P0 exchange (version): Q: Which version? / A: 0.3.4, a patch bump. The round fix
 | Total phases completed | `5` |
 | Total wall clock | `13` |
 | Total wall clock (s) | `792` |
-| Total agents spawned | `4` |
+| Total agents spawned | `5` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `2` |
-| Primary tier agent calls | `4` |
+| Primary tier agent calls | `5` |
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `4` |
 | Phases skipped | `none` |
