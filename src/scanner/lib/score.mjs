@@ -63,7 +63,7 @@ const UNHASHED_SOURCES = [
  * @param {PackageVersion} pkg
  * @returns {string | null}
  */
-function unhashedSource(pkg) {
+export function unhashedSource(pkg) {
   if (pkg.inBundle === true) return 'bundled';
   if (typeof pkg.resolved !== 'string') return null;
   const match = UNHASHED_SOURCES.find(({ pattern }) => pattern.test(pkg.resolved ?? ''));
