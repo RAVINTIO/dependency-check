@@ -187,10 +187,12 @@ describe('req-004-scan-cli: a GitHub error on the repo list', () => {
 
 describe('req-004-scan-cli: an unexpected error', () => {
   it('exits 2, not the block code, when the local lockfile cannot be read', async () => {
-    const dir = await tempDir('req-004-eisdir-');
-    const { mkdir } = await import('node:fs/promises');
-    await mkdir(path.join(dir, 'package-lock.json'));
-    const out = await tempDir('req-004-eisdir-out-');
+    // A self-referencing symlink fails stat with ELOOP, even as root.
+    // A directory at this path is a skipped repo since REQ-012 AC-1.
+    const dir = await tempDir('req-004-eloop-');
+    const { symlink } = await import('node:fs/promises');
+    await symlink('package-lock.json', path.join(dir, 'package-lock.json'));
+    const out = await tempDir('req-004-eloop-out-');
     const result = await run(['scan', '--path', dir, '--out', out], {});
     assert.equal(result.code, 2);
     assert.match(result.stderr, /scan failed/i);
