@@ -36,3 +36,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: clean-clone npm test, 83 passed, 0 failed (2026-12-12T02:51:51Z)
+- Backlog 0000013: left. Lockfile v1 support does not serve this row. (2026-12-12T02:52:22Z)
+- Backlog 0000015: left. Report file mode does not serve this row. (2026-12-12T02:52:22Z)
+- Backlog 0000017: left. The lockfile body cap does not serve this row. (2026-12-12T02:52:22Z)
