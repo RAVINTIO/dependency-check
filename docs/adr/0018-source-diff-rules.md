@@ -1,7 +1,7 @@
 ---
 title: "ADR 0018: Source diff rules"
 summary: "How the scanner compares a verified tarball with its source commit, and which absent files warn."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.7.0"
 ---
