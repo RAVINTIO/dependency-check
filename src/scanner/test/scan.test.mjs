@@ -156,3 +156,21 @@ describe('req-004-scan-cli: runScan with a local path', () => {
     assert.ok(elapsed < 2000, `scan took ${elapsed.toFixed(0)} ms`);
   });
 });
+
+describe('req-004-scan-cli: a GitHub error on one repo', () => {
+  it('lists the repo as skipped with the status and scans the rest', async () => {
+    const { fetch: base } = fakeGitHub({ 'acme/app': await readV3Lockfile(), 'acme/broken': null });
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input, init) =>
+      String(input).includes('/repos/acme/broken/')
+        ? new Response('{}', { status: 500 })
+        : base(input, init);
+
+    const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW });
+
+    const broken = report.repos.find((repo) => repo.fullName === 'acme/broken');
+    assert.equal(broken?.status, 'skipped');
+    assert.equal(broken?.reason, 'GitHub error 500');
+    assert.equal(report.summary.scanned, 1);
+  });
+});

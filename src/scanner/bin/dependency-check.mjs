@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util';
 
 import { runScan } from '../lib/scan.mjs';
 import { writeReport } from '../lib/report.mjs';
-import { AuthError, RateLimitError } from '../lib/github.mjs';
+import { AuthError, GitHubError, RateLimitError } from '../lib/github.mjs';
 
 const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N]';
 const DEFAULT_OUT_DIR = 'reports';
@@ -123,6 +123,10 @@ export async function main(argv, env, io) {
       const resetAt = error.resetAt ?? 'an unknown time';
       stderr.write(`GitHub rate limit reached. The quota resets at ${resetAt}. ${error.message}\n`);
       return EXIT_RATE_LIMIT;
+    }
+    if (error instanceof GitHubError) {
+      stderr.write(`GitHub could not list the repos. ${error.message}\n`);
+      return EXIT_USAGE;
     }
     throw error;
   }

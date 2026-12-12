@@ -173,3 +173,13 @@ describe('req-004-scan-cli: dependency-check scan', () => {
     }
   });
 });
+
+describe('req-004-scan-cli: a GitHub error on the repo list', () => {
+  it('exits 2 and names the status when the repo list fails', async () => {
+    const out = await tempDir('req-004-list-fail-');
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch: failingFetch(500) });
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /500/);
+    assert.ok(!result.stderr.includes(FAKE_TOKEN));
+  });
+});

@@ -4,7 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { listRepos, fetchLockfile } from './github.mjs';
+import { listRepos, fetchLockfile, GitHubError, AuthError, RateLimitError } from './github.mjs';
 import { parseLockfile, LockfileError } from './lockfile.mjs';
 import { scorePackage, DEFAULT_CHECKS, DEFAULT_WARN_THRESHOLD } from './score.mjs';
 import { buildReport } from './report.mjs';
@@ -58,6 +58,7 @@ async function readLocalLockfile(dir) {
  * @property {string} fullName
  * @property {boolean} archived
  * @property {string | null} text The lockfile text, or null if the repo has none.
+ * @property {string} [error] Why the scanner could not fetch the lockfile.
  */
 
 /**
@@ -76,7 +77,14 @@ async function* localSources(dir) {
  */
 async function* githubSources(client) {
   for (const repo of await listRepos(client)) {
-    yield { fullName: repo.fullName, archived: repo.archived, text: await fetchLockfile({ ...client, repo }) };
+    const { fullName, archived } = repo;
+    try {
+      yield { fullName, archived, text: await fetchLockfile({ ...client, repo }) };
+    } catch (error) {
+      // One failing repo must not stop the scan. Auth and rate limit errors stop it for every repo.
+      if (!(error instanceof GitHubError) || error instanceof AuthError || error instanceof RateLimitError) throw error;
+      yield { fullName, archived, text: null, error: `GitHub error ${error.status}` };
+    }
   }
 }
 
@@ -97,7 +105,8 @@ function skipped(fullName, archived, reason) {
  * @param {{ checks: Check[], warnThreshold: number }} policy
  * @returns {Promise<RepoEntry>}
  */
-async function scanLockfile({ fullName, archived, text }, { checks, warnThreshold }) {
+async function scanLockfile({ fullName, archived, text, error: fetchError }, { checks, warnThreshold }) {
+  if (fetchError) return skipped(fullName, archived, fetchError);
   if (text === null) return skipped(fullName, archived, NO_LOCKFILE);
 
   let lockfile;
@@ -130,7 +139,8 @@ function progressLine(entry) {
 
 /**
  * Runs the scan on a local folder or on every repo the token can reach.
- * An AuthError or a RateLimitError stops the scan and propagates.
+ * An AuthError, a RateLimitError, or a failed repo list stops the scan and propagates.
+ * Any other GitHub error on one repo marks that repo as skipped.
  * @param {ScanOptions} options
  * @returns {Promise<ScanReport>}
  */

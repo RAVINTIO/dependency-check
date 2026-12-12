@@ -19,8 +19,9 @@ As a repo owner, I run one command for the whole scan, so that I can repeat it o
 - Without `--path`, the CLI reads `GITHUB_TOKEN`, lists repos, and scans each repo's root lockfile.
 - With `--path`, the CLI scans `DIR/package-lock.json` and needs no token.
 - A repo with no lockfile or an invalid one gets status `skipped` with the reason, and the scan goes on.
+- A GitHub error on one repo's lockfile, other than auth or rate limit, gets status `skipped` with reason `GitHub error {status}`.
 - The CLI prints the report paths and the decision counts to stdout, and progress to stderr.
-- Exit codes: 0 with no `block`, 1 with at least one `block`, 2 for a usage or auth error, 3 for a rate limit.
+- A GitHub error on one repo's lockfile gets status `skipped` with reason `GitHub error {status}`. Auth and rate limit errors still stop the scan.
 - No output, report, or error message holds the token value.
 
 ## Acceptance Criteria
