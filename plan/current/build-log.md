@@ -118,3 +118,5 @@ P0 exchange (version): Q: Which version? / A: 0.3.5, a patch bump. The round fix
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: a subagent made 12 changes to 4 docs in 1 cycle. prose-check exit 0. (2026-12-12T14:34:36Z)
+- Clean clone: 614 of 614 passed. Baseline check: no new failures. (2026-12-12T14:34:36Z)
