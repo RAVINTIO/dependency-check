@@ -74,14 +74,14 @@ P0 exchange (version): Q: Which version? / A: 0.3.2, a patch bump. The round fix
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T09:54:59Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T10:05:35Z` |
+| Wall clock | `10` |
+| Wall clock (s) | `636` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `4` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - In progress: U1 body reader (inline) (2026-12-12T09:54:59Z)
 - RED: U1 body reader (code, 2026-12-12T09:55:30Z)
@@ -110,3 +110,19 @@ P0 exchange (version): Q: Which version? / A: 0.3.2, a patch bump. The round fix
 - Review: 1 finding confirmed and fixed test first. A repo whose every advisory record answers 404 now gets the warning. (2026-12-12T10:05:34Z)
 - Review: a locked body now gives a read BodyError. Concurrent EPSS lookups stay out of scope, as the scan runs them one after another. (2026-12-12T10:05:34Z)
 - Tests run: the full suite passes 429 of 429 after the review fixes. (2026-12-12T10:05:34Z)
+- Complete: P2 (2026-12-12T10:05:35Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T10:05:35Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
