@@ -26,20 +26,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T14:37:14Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T14:39:47Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `153` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
-- Baseline: clean-clone npm test, 614 passed, 0 failed (2026-12-12T14:39:32Z) (2026-12-12T14:39:32Z)
-- Backlog 0000013: left. Lockfile v1 support does not serve this row. (2026-12-12T14:39:32Z) (2026-12-12T14:39:32Z)
-- Backlog 0000030: left. Shrinkwrap lockfiles do not serve this row. (2026-12-12T14:39:32Z) (2026-12-12T14:39:32Z)
-- Backlog 0000031: left. A fail-closed empty scan does not serve this row. (2026-12-12T14:39:32Z) (2026-12-12T14:39:32Z)
-- Backlog 0000032: left. Workspace direct dependencies do not serve this row. (2026-12-12T14:39:32Z) (2026-12-12T14:39:32Z)
+- Baseline: clean-clone npm test, 614 passed, 0 failed (2026-12-12T14:39:32Z)
+- Backlog 0000013: left. Lockfile v1 support does not serve this row. (2026-12-12T14:39:32Z)
+- Backlog 0000030: left. Shrinkwrap lockfiles do not serve this row. (2026-12-12T14:39:32Z)
+- Backlog 0000031: left. A fail-closed empty scan does not serve this row. (2026-12-12T14:39:32Z)
+- Backlog 0000032: left. Workspace direct dependencies do not serve this row. (2026-12-12T14:39:32Z)
 - P0 exchange (problem): Q: What must this row add? / A: Each package version gets checked against the npm registry for existence, hash, tarball URL, and age. Source: north-star area 1 and roadmap row 9. (2026-12-12T14:39:32Z)
 - P0 exchange (integrations): Q: Which source? / A: The full packument from registry.npmjs.org, which holds every version, its hashes, and its publish date. Source: north-star tip to reuse registry APIs. (2026-12-12T14:39:32Z)
 - P0 exchange (calls): Q: How to keep the call count low? / A: One call per unique name per run, a run-wide cache, and at most 8 calls at once. Source: good practice and ADR-0010. (2026-12-12T14:39:32Z)
@@ -55,5 +55,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (cross-session continuity): Registry data lives in memory only, so a rerun repeats the lookups. [source: agent] (2026-12-12T14:39:32Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-12T14:39:32Z)
 - Design confirmed: agent (2026-12-12T14:39:32Z)
-- Design confirmed: agent (2026-12-12T14:39:32Z) (2026-12-12T14:39:32Z)
-- Run speed: standard (2026-12-12T14:39:32Z) (2026-12-12T14:39:32Z)
+- Run speed: standard (2026-12-12T14:39:32Z)
+- Complete: P0 (2026-12-12T14:39:47Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T14:39:47Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
