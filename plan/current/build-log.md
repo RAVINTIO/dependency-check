@@ -71,14 +71,14 @@ P0 exchange (version): Q: Which version? / A: 0.3.5, a patch bump. The round fix
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:47:58Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T10:55:11Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `433` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - RED: U4 (code, 2026-12-12T10:48:33Z)
 - GREEN: U4 (code, 2026-12-12T10:48:43Z)
@@ -100,3 +100,21 @@ P0 exchange (version): Q: Which version? / A: 0.3.5, a patch bump. The round fix
 - RED: U5 (docs, 2026-12-12T10:50:48Z)
 - GREEN: U5 (docs, 2026-12-12T10:50:49Z)
 - Done: U5 (docs, inline, none, 2026-12-12T10:50:49Z)
+- P2 review: 3 gaps fixed in 672979f and bcdd065, with tests in fd55d56 and 3b2235d. Transient open errors stop the scan, and one hidden character rule covers reports and reasons. (2026-12-12T10:55:11Z)
+- P2 review: 2 design notes accepted. A partial JSON report has no marker (R-026), and a versionless git entry skips its repo (A-010). (2026-12-12T10:55:11Z)
+- Complete: P2 (2026-12-12T10:55:11Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T10:55:11Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
