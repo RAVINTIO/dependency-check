@@ -1,7 +1,8 @@
 // Runs one scan: finds each lockfile, prepares the checks, scores each package version, and builds the report.
 // The scan never logs the token and never sends it to OSV, EPSS, or KEV.
 
-import { readFile, stat } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { open, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import {
@@ -29,6 +30,7 @@ const LOCKFILE_NAME = 'package-lock.json';
 const NO_LOCKFILE = `no ${LOCKFILE_NAME}`;
 const NOT_A_FILE = `${LOCKFILE_NAME} is not a file`;
 const TOO_LARGE = `lockfile is larger than ${MAX_LOCKFILE_CHARS} bytes`;
+const CHANGED = `${LOCKFILE_NAME} changed during the read`;
 const PACKAGE_JSON_URL = new URL('../../../package.json', import.meta.url);
 
 /**
@@ -57,23 +59,40 @@ async function toolVersion() {
 }
 
 /**
- * Reads the lockfile in a local folder. It checks the type and size first,
- * so a FIFO, a directory, or a huge file never reaches a read.
+ * Reads the lockfile in a local folder. It opens the file once without blocking,
+ * then checks the type and size on that handle. A FIFO, a directory, or a huge
+ * file never reaches a read, even if the path changes after the check.
  * @param {string} dir
  * @returns {Promise<{ text: string | null, reason?: string }>} The text, or null with the skip reason.
  */
 async function readLocalLockfile(dir) {
   const file = path.join(dir, LOCKFILE_NAME);
-  let info;
+  let handle;
   try {
-    info = await stat(file);
+    handle = await open(file, constants.O_RDONLY | constants.O_NONBLOCK);
   } catch (error) {
-    if (/** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') return { text: null };
+    const code = /** @type {NodeJS.ErrnoException} */ (error).code;
+    if (code === 'ENOENT') return { text: null };
+    if (code === 'EISDIR') return { text: null, reason: NOT_A_FILE };
     throw error;
   }
-  if (!info.isFile()) return { text: null, reason: NOT_A_FILE };
-  if (info.size > MAX_LOCKFILE_CHARS) return { text: null, reason: TOO_LARGE };
-  return { text: await readFile(file, 'utf8') };
+  try {
+    const info = await handle.stat();
+    if (!info.isFile()) return { text: null, reason: NOT_A_FILE };
+    if (info.size > MAX_LOCKFILE_CHARS) return { text: null, reason: TOO_LARGE };
+    // Read one byte past the stat size. A file that grew after the stat then skips.
+    const buffer = Buffer.alloc(info.size + 1);
+    let length = 0;
+    for (;;) {
+      const { bytesRead } = await handle.read(buffer, length, buffer.length - length, length);
+      if (bytesRead === 0) break;
+      length += bytesRead;
+      if (length > info.size) return { text: null, reason: CHANGED };
+    }
+    return { text: buffer.toString('utf8', 0, length) };
+  } finally {
+    await handle.close();
+  }
 }
 
 /**
