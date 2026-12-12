@@ -284,3 +284,41 @@ describe('req-019-report-writer: round 4 fixes', () => {
     assert.ok(row.includes('...'), row);
   });
 });
+
+describe('req-019-report-writer: regression', () => {
+  it('keeps a repo name with CR and LF on one heading line', () => {
+    const repos = [{ fullName: 'acme/a\r\n# injected\rx', archived: false, status: 'scanned', packages: [] }];
+    const markdown = renderMarkdown(buildReport({ repos, warnThreshold: 20, generatedAt, tool }));
+    assert.ok(!markdown.split('\n').includes('# injected'), markdown);
+    assert.ok(markdown.includes('## acme/a # injected x'), markdown);
+  });
+
+  it('gives zero counts for an empty scan', () => {
+    const report = buildReport({ repos: [], warnThreshold: 20, generatedAt, tool });
+    assert.deepEqual(report.summary, { repos: 0, scanned: 0, skipped: 0, allow: 0, warn: 0, block: 0 });
+    assert.ok(renderMarkdown(report).length > 0);
+  });
+
+  it('counts skipped repos with no decisions, and drops extra fields', () => {
+    const repos = sampleRepos();
+    repos[1].extra = 'TOKEN';
+    const report = buildReport({ repos, warnThreshold: 20, generatedAt, tool });
+    assert.equal(report.summary.repos, report.summary.scanned + report.summary.skipped);
+    assert.equal(report.summary.allow + report.summary.warn + report.summary.block, 3);
+    assert.ok(!JSON.stringify(report).includes('TOKEN'));
+  });
+
+  it('fails when the output path is a file', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'req-019-report-'));
+    try {
+      const file = path.join(root, 'file');
+      await fs.writeFile(file, 'x');
+      await assert.rejects(
+        writeReport(buildReport({ repos: [], warnThreshold: 20, generatedAt, tool }), file),
+        { code: 'EEXIST' },
+      );
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+});
