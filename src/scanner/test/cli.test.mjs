@@ -620,3 +620,15 @@ describe('req-020-cli-exit-rules: regression', () => {
     assert.match(result.stderr, /--warn-threshold takes a whole number/);
   });
 });
+
+describe('req-020-cli-exit-rules: improve cycle 1 fixes', () => {
+  it('creates no --out folder when --path is missing', async () => {
+    const root = await tempDir('dependency-check-noout-');
+    const out = path.join(root, 'o');
+    const result = await run(['scan', '--path', path.join(root, 'nope'), '--out', out], {}, { checks: [] });
+
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /--path folder not found/);
+    await assert.rejects(stat(out), { code: 'ENOENT' });
+  });
+});

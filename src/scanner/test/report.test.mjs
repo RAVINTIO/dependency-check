@@ -322,3 +322,56 @@ describe('req-019-report-writer: regression', () => {
     }
   });
 });
+
+describe('req-019-report-writer: improve cycle 1 fixes', () => {
+  const tempRoot = () => fs.mkdtemp(path.join(os.tmpdir(), 'req-019-report-'));
+  const sampleReport = () => buildReport({ repos: sampleRepos(), warnThreshold: 20, generatedAt, tool });
+
+  it('opens each temporary file with exclusive create and mode 0600', async () => {
+    const root = await tempRoot();
+    try {
+      const opens = [];
+      const spyFs = { ...fs, open: (file, flags, mode) => { opens.push([flags, mode]); return fs.open(file, flags, mode); } };
+      await writeReport(sampleReport(), root, { fs: spyFs });
+      assert.deepEqual(opens, [['wx', 0o600], ['wx', 0o600]]);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps the first error and tries to remove every temporary file', async () => {
+    const root = await tempRoot();
+    try {
+      const removed = [];
+      const failingFs = {
+        ...fs,
+        link: async () => { throw Object.assign(new Error('no links'), { code: 'EPERM' }); },
+        rm: async (file, options) => { removed.push(file); await fs.rm(file, options); throw Object.assign(new Error('busy'), { code: 'EBUSY' }); },
+      };
+      await assert.rejects(writeReport(sampleReport(), root, { fs: failingFs }), { code: 'EPERM' });
+      assert.equal(removed.length, 2);
+      assert.deepEqual(await fs.readdir(root), []);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('returns both paths when a temporary file cleanup fails after the links', async () => {
+    const root = await tempRoot();
+    try {
+      const failingFs = { ...fs, rm: async () => { throw Object.assign(new Error('denied'), { code: 'EACCES' }); } };
+      const { jsonPath, mdPath } = await writeReport(sampleReport(), root, { fs: failingFs });
+      assert.ok(await fs.stat(jsonPath));
+      assert.ok(await fs.stat(mdPath));
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('shows bidi and zero-width characters as ?', () => {
+    const repos = sampleRepos();
+    repos[0].packages[1].name = `a${String.fromCharCode(0x202e)}b${String.fromCharCode(0x200b)}c${String.fromCharCode(0x2028)}d${String.fromCharCode(0xfeff)}e`;
+    const markdown = renderMarkdown(buildReport({ repos, warnThreshold: 20, generatedAt, tool }));
+    assert.ok(markdown.includes('| a?b?c?d?e |'), markdown);
+  });
+});
