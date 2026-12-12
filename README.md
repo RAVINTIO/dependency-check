@@ -7,6 +7,7 @@
 - Integrity: a registry package with no valid hash gets a `warn`. Git, `file:`, `link:`, and bundled entries carry no hash, so they pass with an `info` finding.
 - Known vulnerabilities: the scanner looks up each package version in OSV and blocks malware. CISA KEV and EPSS raise the weight of an advisory.
 - Registry identity: the scanner checks each package version against the npm registry. A missing unscoped package, a missing version, or a hash or URL that differs gets a `block`. A version under 7 days old or a package under 30 days old gets a `warn`.
+- Name traps: a name one edit from a popular package gets a `warn`. So does a private name whose public namesake holds other content.
 
 ## Quick start
 
@@ -20,6 +21,7 @@ To scan one local folder with no token, run `node src/scanner/bin/dependency-che
 ## Learn more
 
 - The [usage guide](docs/usage.md) covers flags, exit codes, and the report.
+- The [check reference](docs/checks.md) lists each check, its decisions, and its points.
 - The [data contract](src/scanner/docs/data-contract.md) defines the report schema.
 - The [decisions index](docs/decisions-index.md) lists the design decisions.
 

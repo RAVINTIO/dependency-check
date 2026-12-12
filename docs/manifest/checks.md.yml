@@ -1,0 +1,18 @@
+doc: docs/checks.md
+type: reference
+scope: Each check that the scanner runs, the cases it covers, its decisions, and its points.
+out_of_scope:
+  - "How to run a scan belongs in docs/usage.md."
+  - "Design reasons belong in docs/adr/."
+sections:
+  - "Known vulnerabilities"
+  - "Exploit weight"
+  - "Registry identity"
+  - "Name traps"
+limits:
+  words: 1200
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/scanner/lib/checks/*.mjs"
+  - "src/scanner/lib/score.mjs"

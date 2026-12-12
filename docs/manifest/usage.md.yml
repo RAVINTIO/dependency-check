@@ -11,14 +11,10 @@ sections:
   - "Flags"
   - "Exit codes"
   - "Read the report"
-  - "Read the advisory findings"
-  - "Read the registry identity findings"
-  - "Read the exploit weight"
 limits:
-  words: 1300
+  words: 900
   list_items: 10
 owner: ravintio-implement
 update_when:
   - "src/scanner/bin/*.mjs"
   - "src/scanner/lib/scan.mjs"
-  - "src/scanner/lib/checks/*.mjs"

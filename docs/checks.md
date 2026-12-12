@@ -1,0 +1,66 @@
+# Check reference
+
+> This doc lists each check that the scanner runs, when it fires, and how many points it gives.
+
+## Known vulnerabilities
+
+The `known-vulnerability` check looks up each package version in OSV. Each advisory gives one finding.
+
+| Advisory | Decision | Points |
+|----------|----------|--------|
+| Malware: a `MAL-` id or CWE-506 | `block` | 100 |
+| `CRITICAL` | `block` | 60 |
+| `HIGH` | `warn` | 40 |
+| `MODERATE` | `warn` | 20 |
+| `LOW` | `info` | 5 |
+| Any other label | `warn` | 20 |
+
+- In the JSON report, an advisory finding also holds `advisory` with the id, aliases, severity, lowest fixed version, and OSV link.
+- If OSV fails or times out, each package version in that repo gets a `warn` finding worth 20 points. Its reason starts with `vulnerability data unavailable`. Run the scan again later. The scan leaves out an advisory that OSV answers with 404. If every advisory of a package version answers 404, that package version gets the warning.
+
+## Exploit weight
+
+The check also weighs each advisory by how likely an attacker is to use it.
+
+- If CISA lists a CVE of the advisory in KEV, the finding gets `block` with at least 80 points. Its reason says `Listed in CISA KEV.`.
+- An EPSS score of 0.5 or more adds 30 points. A score of 0.1 or more adds 15. The reason shows the score, such as `EPSS 0.62.`.
+- Malware findings stay at `block` with 100 points.
+- If the fix needs a higher major version, or a higher minor version under `0.x`, the reason says `a breaking upgrade`.
+- The JSON `advisory` also holds `cves`, `epss`, `kev`, and `breakingFix`.
+- If EPSS or KEV fails, the other feed still applies. After an EPSS failure, findings keep any EPSS score fetched earlier in the run. Each affected package version gets an `info` finding that starts with `exploit data unavailable`. The scanner never retries a failed feed during a run.
+
+## Registry identity
+
+The `registry-identity` check compares each package version with the npm registry. It fetches each package name once per run, with at most 8 calls at once.
+
+| Case | Decision | Points |
+|------|----------|--------|
+| The registry does not know an unscoped package | `block` | 80 |
+| Two lockfile copies of the version differ in hash or URL | `block` | 100 |
+| The registry lists no such version | `block` | 80 |
+| The lockfile hash differs from the registry hash | `block` | 100 |
+| The `resolved` URL names another package or version | `block` | 80 |
+| The `resolved` URL uses plain HTTP | `warn` | 20 |
+| The version is under 7 days old | `warn` | 20 |
+| The package is under 30 days old | `warn` | 20 |
+
+- The check compares hashes only where the lockfile and the registry share an algorithm. With no shared algorithm, the package version gets an `info` finding.
+- Git, `file:`, `link:`, and bundled packages get an `info` finding and no registry call. So does a package with no `resolved` URL.
+- A scoped package that the registry does not know gets an `info` finding. The registry answers 404 to a private package when the call has no token.
+- A package that resolves to any host but `registry.npmjs.org` or `registry.yarnpkg.com` gets an `info` finding and no registry call. A private package name never reaches the public registry.
+- After a network failure, a timeout, a 429, or a 5xx answer, the scanner sends no more registry calls in that run. Packages fetched before the failure keep their findings. Each affected package version gets an `info` finding that starts with `npm registry lookup failed`.
+
+## Name traps
+
+The `name-traps` check looks for 2 tricks that get an attacker's package installed.
+
+- Typosquatting: the scanner downloads the [npm-high-impact](https://github.com/wooorm/npm-high-impact) list once per run. An unscoped name of 4 or more characters gets a `warn` worth 40 points in 2 cases:
+  - It is one edit from one of the top 5,000 names. An edit is an insert, delete, change, or swap of neighbours.
+  - It matches a top name once both drop `-`, `_`, and `.`.
+- A name on the list never gets this finding. Neither does a `file:` or `link:` package.
+- Dependency confusion: for a package on another registry host, the scanner looks up its name on the public registry.
+  - A public package with the same version and hash is a mirror copy and gets no finding.
+  - A public package without that version or hash gets a `warn` worth 40 points.
+  - A name the public registry lacks gets an `info` finding. Use a scope you own, or publish a placeholder.
+- To keep private names off the public registry, pass `--no-public-lookup`. The dependency confusion rule then sends nothing.
+- If the list download fails, each package version gets an `info` finding that starts with `popular package list unavailable`.
