@@ -97,14 +97,14 @@ Scope Lock complete. All four scenario paths captured.
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T08:51:37Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T09:25:44Z` |
+| Wall clock | `34` |
+| Wall clock (s) | `2047` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `4` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `2` |
 | Notes | `none` |
 - In progress: U1 limit (2026-12-12T08:51:51Z)
 - RED: U1 limit (2026-12-12T08:51:51Z)
@@ -146,3 +146,22 @@ Scope Lock complete. All four scenario paths captured.
 - Done: REQ-010 improve cycle 1 (code, primary, medium, 2026-12-12T09:25:11Z)
 - In progress: U5 living docs (2026-12-12T09:25:11Z)
 - RED: U5 living docs (2026-12-12T09:25:11Z)
+- GREEN: U5 living docs (2026-12-12T09:25:43Z)
+- Done: U5 living docs (docs, inline, none, 2026-12-12T09:25:43Z)
+- Tests run: full suite: npm test, 212 passed (2026-12-12T09:25:44Z)
+- Complete: P2 (2026-12-12T09:25:44Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T09:25:44Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
