@@ -107,14 +107,30 @@ P0 exchange (version): Q: Which version? / A: 0.3.3, a patch bump. The round fix
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:21:56Z` |
+| End | `2026-12-12T10:24:53Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `177` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `1` |
+| MCP calls | `0` |
+| Parallel task batches | `1` |
+| Notes | `none` |
+- Docs edit pass: a subagent made 10 changes to 4 docs over 2 cycles. prose-check exit 0. (2026-12-12T10:24:42Z)
+- Clean clone: 528 of 528 passed. Baseline check: no new failures. (2026-12-12T10:24:42Z)
+- Complete: P3 (2026-12-12T10:24:53Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T10:24:53Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-implement |
+| Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
-- Docs edit pass: a subagent made 10 changes to 4 docs over 2 cycles. prose-check exit 0. (2026-12-12T10:24:42Z)
-- Clean clone: 528 of 528 passed. Baseline check: no new failures. (2026-12-12T10:24:42Z)
