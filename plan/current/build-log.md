@@ -91,3 +91,7 @@ Run speed: standard (2026-12-12T02:24:46Z)
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Batches: 3 from the concurrency plan. Each requirement runs as one TDD track subagent that loads test-writer, implementer, and refactor in sequence. (2026-12-12T02:28:08Z)
+- In progress: REQ-001 TDD track (2026-12-12T02:28:08Z)
+- In progress: REQ-002 TDD track (2026-12-12T02:28:08Z)
+- In progress: REQ-003 TDD track (2026-12-12T02:28:08Z)
