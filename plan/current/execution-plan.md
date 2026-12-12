@@ -77,6 +77,10 @@ flowchart LR
 | package.json | new | U4 |
 | .github/workflows/test.yml | new | U5 |
 | docs/usage.md | new | U6 |
+| docs/architecture-overview.md | new | U6 |
+| docs/component-registry.md | new | U6 |
+| docs/decisions-index.md | new | U6 |
+| docs/dependency-graph.md | new | U6 |
 
 ## Concurrency plan
 
@@ -87,7 +91,7 @@ flowchart LR
 | U3 | none | src/scanner/lib/score.mjs, src/scanner/lib/report.mjs, src/scanner/test/score.test.mjs, src/scanner/test/report.test.mjs | 1 | none | none |
 | U4 | U1, U2, U3 | src/scanner/lib/scan.mjs, src/scanner/bin/dependency-check.mjs, package.json, src/scanner/test/cli.test.mjs | 2 | Wires the three batch 1 modules together | none |
 | U5 | U4 | .github/workflows/test.yml | 3 | none | none |
-| U6 | U4 | docs/usage.md, docs/manifest/usage.yml, docs/manifest/README.md | 3 | none | none |
+| U6 | U4 | docs/usage.md, docs/architecture-overview.md, docs/component-registry.md, docs/decisions-index.md, docs/dependency-graph.md, their manifests in docs/manifest/, docs/manifest/README.md | 3 | none | none |
 
 ## Assumptions
 
