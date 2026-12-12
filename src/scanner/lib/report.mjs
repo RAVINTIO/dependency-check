@@ -65,8 +65,8 @@ function toRepoEntry({ fullName, archived, status, reason, packages }) {
 /** HTML entities for the characters that would start raw HTML in Markdown. */
 const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 
-/** C0 and C1 control characters, which a terminal or a renderer may act on. */
-const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/g;
+/** Control, bidi, and zero-width characters, which a terminal or a renderer may act on or hide. */
+const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u2029\u2066-\u2069\ufeff]/g;
 
 /** The most characters of one value that the Markdown report shows. */
 const MAX_CELL_CHARS = 300;
@@ -154,10 +154,30 @@ const MAX_STEM_SUFFIX = 99;
  */
 async function writeExclusive(files, filePath, content) {
   const handle = await files.open(filePath, 'wx', 0o600);
+  let failure;
   try {
     await handle.writeFile(content, 'utf8');
-  } finally {
+  } catch (error) {
+    failure = error;
+  }
+  try {
     await handle.close();
+  } catch (error) {
+    failure ??= error;
+  }
+  if (failure) throw failure;
+}
+
+/**
+ * Removes a file this call made. A failed removal never hides the result or the first error.
+ * @param {typeof fs} files
+ * @param {string} filePath
+ */
+async function removeQuietly(files, filePath) {
+  try {
+    await files.rm(filePath, { force: true });
+  } catch {
+    // The caller already holds the result or the error that matters.
   }
 }
 
@@ -212,14 +232,14 @@ export async function writeReport(report, outDir, { fs: files = fs } = {}) {
       try {
         mdLinked = await linkNew(files, tmp.md, mdPath);
       } catch (error) {
-        await files.rm(jsonPath, { force: true });
+        await removeQuietly(files, jsonPath);
         throw error;
       }
       if (mdLinked) return { jsonPath, mdPath };
-      await files.rm(jsonPath, { force: true });
+      await removeQuietly(files, jsonPath);
     }
     throw new Error(`Every report name from ${base} to ${base}-${MAX_STEM_SUFFIX} exists in ${outDir}.`);
   } finally {
-    for (const temp of temps) await files.rm(temp, { force: true });
+    for (const temp of temps) await removeQuietly(files, temp);
   }
 }
