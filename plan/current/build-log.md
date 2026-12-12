@@ -100,9 +100,9 @@ P0 exchange (version): Q: Which version? / A: 0.3.4, a patch bump. The round fix
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:37:08Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T10:39:35Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `147` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -112,3 +112,19 @@ P0 exchange (version): Q: Which version? / A: 0.3.4, a patch bump. The round fix
 - P2 review: 4 low findings fixed in the last 4 P2 commits. Cleanup keeps the first error, bidi characters show as ?, and the CLI checks --path before --out. (2026-12-12T10:37:14Z)
 - Docs edit pass: a subagent made 10 changes to 4 docs in 1 cycle. prose-check exit 0. (2026-12-12T10:39:24Z)
 - Clean clone: 569 of 569 passed. Baseline check: no new failures. (2026-12-12T10:39:24Z)
+- Complete: P3 (2026-12-12T10:39:35Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T10:39:35Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
