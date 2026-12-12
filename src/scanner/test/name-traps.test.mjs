@@ -343,7 +343,7 @@ describe('name-traps review fixes', () => {
     assert.deepEqual(findings, [CONFUSION_WARN]);
   });
 
-  it('advises a placeholder, not a scope, for a scoped private name', async () => {
+  it('advises claiming the scope for a scoped private name', async () => {
     const check = createNameTrapsCheck({ popular: fakePopular(), registry: fakeRegistry() });
 
     const [finding] = await check.run(privateEntry('@acme/x'), {});
