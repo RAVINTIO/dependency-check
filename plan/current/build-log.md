@@ -55,12 +55,31 @@ P0 exchange (version): Q: Which version? / A: 0.3.3, a patch bump. The round fix
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:12:59Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T10:13:58Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `59` |
 | Model tier | primary |
 | Skills loaded | ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Consistency check: clean. (2026-12-12T10:13:58Z)
+- Complete: P1 (2026-12-12T10:13:58Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T10:13:58Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- In progress: U1 REQ-017 TDD track (2026-12-12T10:13:58Z)
+- In progress: U2 REQ-018 TDD track (2026-12-12T10:13:58Z)
