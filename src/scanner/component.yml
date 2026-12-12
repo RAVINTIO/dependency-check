@@ -1,0 +1,90 @@
+# RAVINTIO Component Manifest
+id: "scanner"
+name: "Dependency Scanner"
+feature: "0000001-scan-skeleton"
+version: "0.1.0"
+status: "planned"
+type: "component-pack"
+domain: "supply-chain-security"
+summary: "Finds the owner's GitHub repos, scores each npm package version, and writes an auditable decision report."
+systemContext: "A local CLI that the repo owner runs. It reads GitHub and package feeds and writes report files. No other component exists yet."
+responsibilities:
+  - "List every repo that the token can reach"
+  - "Parse npm lockfiles into package version records"
+  - "Run checks, score, and decide allow, warn, or block per package version"
+  - "Write JSON and Markdown scan reports"
+exceptions:
+  - "Never changes a scanned repo or opens a pull request"
+  - "Never stores or logs the GitHub token"
+purpose:
+  notResponsibleFor:
+    - "Fixing or upgrading dependencies"
+    - "Scheduling scans"
+stack:
+  language: "javascript"
+  runtime: "node"
+  framework: "none"
+  frontend: "none"
+  styling: "none"
+  componentLibrary: "none"
+  database: "none"
+  orm: "none"
+  testing: "node-test"
+  iac: "none"
+  cloud: "none"
+  compute: "none"
+  ci: "github-actions"
+contract:
+  apiSpec: "none"
+  inputs:
+    - name: "dependency-check scan"
+      type: "cli"
+      description: "Flags --out, --path, and --warn-threshold, and the GITHUB_TOKEN env var"
+    - name: "GitHub REST API"
+      type: "http"
+      description: "GET /user/repos and GET /repos/{owner}/{repo}/contents/package-lock.json"
+  outputs:
+    - name: "scan report"
+      type: "file"
+      description: "scan-{timestamp}.json (schemaVersion 1) and scan-{timestamp}.md"
+  consumedBy: []
+  consumes: []
+  breakingChangePolicy: "requires-adr"
+data:
+  ownsData: true
+  dataContract: "src/scanner/docs/data-contract.md"
+  tables: []
+  schemaVersion: "1.0.0"
+  migrationPath: "src/scanner/docs/migrations/"
+scope:
+  inScope:
+    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing check, scoring, reports, and the CLI"
+  outOfScope:
+    - "Other ecosystems, nested lockfiles, a web UI, and scheduled runs"
+  deferred:
+    - "Lockfile v1"
+risk:
+  level: "low"
+  items:
+    - "R-001 token leak"
+    - "R-002 rate limit"
+    - "R-003 crafted lockfile"
+quality:
+  testCoverage:
+    unit: 0
+    integration: 0
+    e2e: 0
+  techDebt: []
+  quirks: []
+pipeline:
+  templateVersion: "1.0.0"
+  featureMode: "greenfield"
+  domainKnowledgePath: "plan/current"
+metadata:
+  createdAt: "2026-12-12T02:26:10Z"
+  updatedAt: "2026-12-12T02:26:10Z"
+  createdBy: "agent"
+  lastModifiedBy: "agent"
+  skill: "ravintio-plan"
+  tool: "claude-code"
+  model: "primary tier"
