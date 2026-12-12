@@ -1,0 +1,20 @@
+doc: docs/usage.md
+type: how-to
+scope: How to run a scan, its flags, its exit codes, and how to read the report.
+out_of_scope:
+  - "Design reasons belong in docs/adr/."
+  - "The report schema belongs in src/scanner/docs/data-contract.md."
+sections:
+  - "Before you start"
+  - "Scan every repo"
+  - "Scan one folder"
+  - "Flags"
+  - "Exit codes"
+  - "Read the report"
+limits:
+  words: 600
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/scanner/bin/*.mjs"
+  - "src/scanner/lib/scan.mjs"

@@ -1,0 +1,182 @@
+#!/usr/bin/env node
+// The dependency-check command line. It runs one scan and writes the report files.
+// No output from this file holds the token.
+
+import { realpathSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+
+import { runScan } from '../lib/scan.mjs';
+import { writeReport } from '../lib/report.mjs';
+import { AuthError, GitHubError, RateLimitError } from '../lib/github.mjs';
+
+const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N]';
+const DEFAULT_OUT_DIR = 'reports';
+const MIN_WARN_THRESHOLD = 1;
+const MAX_WARN_THRESHOLD = 100;
+
+const EXIT_OK = 0;
+const EXIT_BLOCK = 1;
+const EXIT_USAGE = 2;
+const EXIT_RATE_LIMIT = 3;
+
+/**
+ * @typedef {object} Io
+ * @property {{ write: (chunk: string) => unknown }} stdout
+ * @property {{ write: (chunk: string) => unknown }} stderr
+ * @property {typeof globalThis.fetch} fetch
+ * @property {import('../lib/score.mjs').Check[]} [checks] Replaces the default checks. Tests use it.
+ */
+
+/** Raised when the command line doesn't match the usage. */
+class UsageError extends Error {}
+
+/**
+ * Parses the command line into scan options.
+ * @param {string[]} argv The arguments after the script name.
+ * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined }}
+ * @throws {UsageError} If a flag, a value, or the command is wrong.
+ */
+function parseCommandLine(argv) {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      strict: true,
+      options: {
+        out: { type: 'string', default: DEFAULT_OUT_DIR },
+        path: { type: 'string' },
+        'warn-threshold': { type: 'string' },
+      },
+    });
+  } catch (error) {
+    throw new UsageError(/** @type {Error} */ (error).message);
+  }
+
+  const { values, positionals } = parsed;
+  if (positionals.length !== 1 || positionals[0] !== 'scan') {
+    throw new UsageError('The only command is scan.');
+  }
+  return {
+    out: /** @type {string} */ (values.out),
+    path: values.path,
+    warnThreshold: parseWarnThreshold(values['warn-threshold']),
+  };
+}
+
+/**
+ * Checks that the threshold holds digits only and falls within 1 to 100.
+ * @param {string | undefined} raw
+ * @returns {number | undefined}
+ */
+function parseWarnThreshold(raw) {
+  if (raw === undefined) return undefined;
+  const value = Number(raw);
+  if (!/^\d+$/.test(raw) || value < MIN_WARN_THRESHOLD || value > MAX_WARN_THRESHOLD) {
+    throw new UsageError(`--warn-threshold takes a whole number from ${MIN_WARN_THRESHOLD} to ${MAX_WARN_THRESHOLD}.`);
+  }
+  return value;
+}
+
+/**
+ * Runs the command line and returns the exit code.
+ * @param {string[]} argv The arguments after the script name.
+ * @param {Record<string, string | undefined>} env
+ * @param {Io} io
+ * @returns {Promise<number>}
+ */
+export async function main(argv, env, io) {
+  const { stdout, stderr } = io;
+
+  let options;
+  try {
+    options = parseCommandLine(argv);
+  } catch (error) {
+    if (!(error instanceof UsageError)) throw error;
+    stderr.write(`${error.message}\n${USAGE}\n`);
+    return EXIT_USAGE;
+  }
+
+  const token = env.GITHUB_TOKEN;
+  if (options.path === undefined && !token) {
+    stderr.write(`Set GITHUB_TOKEN to scan your GitHub repos, or pass --path to scan a local folder.\n${USAGE}\n`);
+    return EXIT_USAGE;
+  }
+
+  let report;
+  try {
+    report = await runScan({
+      token,
+      fetch: io.fetch,
+      path: options.path,
+      warnThreshold: options.warnThreshold,
+      checks: io.checks,
+      log: (line) => stderr.write(`${line}\n`),
+    });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      stderr.write(`GitHub rejected the token in GITHUB_TOKEN. ${error.message}\n`);
+      return EXIT_USAGE;
+    }
+    if (error instanceof RateLimitError) {
+      const resetAt = error.resetAt ?? 'an unknown time';
+      stderr.write(`GitHub rate limit reached. The quota resets at ${resetAt}. ${error.message}\n`);
+      return EXIT_RATE_LIMIT;
+    }
+    if (error instanceof GitHubError) {
+      stderr.write(`GitHub could not list the repos. ${error.message}\n`);
+      return EXIT_USAGE;
+    }
+    return scanFailed(stderr, error, token);
+  }
+
+  let jsonPath;
+  let mdPath;
+  try {
+    ({ jsonPath, mdPath } = await writeReport(report, options.out));
+  } catch (error) {
+    return scanFailed(stderr, error, token);
+  }
+  const { allow, warn, block } = report.summary;
+  stdout.write(`JSON report: ${jsonPath}\nMarkdown report: ${mdPath}\n`);
+  stdout.write(`Decisions: allow ${allow}, warn ${warn}, block ${block}\n`);
+  return block > 0 ? EXIT_BLOCK : EXIT_OK;
+}
+
+/**
+ * Tells whether this file runs as the entry script, through a symlink or not.
+ * @returns {boolean}
+ */
+function isEntryScript() {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(entry)).href;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Reports an unexpected error without a stack trace and without the token.
+ * It returns the usage code, so a crash never reads as a block.
+ * @param {{ write(chunk: string): unknown }} stderr
+ * @param {unknown} error
+ * @param {string | undefined} token
+ * @returns {number}
+ */
+function scanFailed(stderr, error, token) {
+  const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  const safe = token ? text.replaceAll(token, '[redacted]') : text;
+  stderr.write(`Scan failed. ${safe}\n`);
+  return EXIT_USAGE;
+}
+
+if (isEntryScript()) {
+  process.exitCode = await main(process.argv.slice(2), process.env, {
+    stdout: process.stdout,
+    stderr: process.stderr,
+    fetch: globalThis.fetch,
+  });
+}

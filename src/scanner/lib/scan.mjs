@@ -1,0 +1,186 @@
+// Runs one scan: finds each lockfile, scores each package version, and builds the report.
+// The scan never logs the token.
+
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
+import { listRepos, fetchLockfile, GitHubError, AuthError, RateLimitError } from './github.mjs';
+import { parseLockfile, LockfileError } from './lockfile.mjs';
+import { scorePackage, DEFAULT_CHECKS, DEFAULT_WARN_THRESHOLD } from './score.mjs';
+import { buildReport } from './report.mjs';
+
+/** @typedef {import('./score.mjs').Check} Check */
+/** @typedef {import('./report.mjs').RepoEntry} RepoEntry */
+/** @typedef {import('./report.mjs').ScanReport} ScanReport */
+
+const TOOL_NAME = 'dependency-check';
+const LOCKFILE_NAME = 'package-lock.json';
+const NO_LOCKFILE = `no ${LOCKFILE_NAME}`;
+const PACKAGE_JSON_URL = new URL('../../../package.json', import.meta.url);
+
+/**
+ * @typedef {object} ScanOptions
+ * @property {string} [token] The GitHub token. A local scan needs none.
+ * @property {typeof globalThis.fetch} [fetch]
+ * @property {string} [apiBase]
+ * @property {string} [path] A folder that holds a package-lock.json. It replaces the GitHub scan.
+ * @property {number} [warnThreshold]
+ * @property {Check[]} [checks]
+ * @property {() => Date} [now]
+ * @property {(line: string) => void} [log] Receives one progress line per repo.
+ */
+
+/**
+ * Reads the tool version from the repo-root package.json.
+ * @returns {Promise<string>}
+ */
+async function toolVersion() {
+  const { version } = JSON.parse(await readFile(PACKAGE_JSON_URL, 'utf8'));
+  return version;
+}
+
+/**
+ * Reads the lockfile in a local folder.
+ * @param {string} dir
+ * @returns {Promise<string | null>} The lockfile text, or null if the folder has none.
+ */
+async function readLocalLockfile(dir) {
+  try {
+    return await readFile(path.join(dir, LOCKFILE_NAME), 'utf8');
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+/**
+ * @typedef {object} LockfileSource
+ * @property {string} fullName
+ * @property {boolean} archived
+ * @property {string | null} text The lockfile text, or null if the repo has none.
+ * @property {string} [reason] Why the lockfile is missing, when the fetch failed.
+ */
+
+/**
+ * Yields the lockfile of a local folder as one source.
+ * @param {string} dir
+ * @returns {AsyncGenerator<LockfileSource>}
+ */
+async function* localSources(dir) {
+  yield { fullName: `local:${dir}`, archived: false, text: await readLocalLockfile(dir) };
+}
+
+/**
+ * Yields the lockfile of each repo the token can reach, one fetch at a time.
+ * @param {import('./github.mjs').ClientOptions} client
+ * @returns {AsyncGenerator<LockfileSource>}
+ */
+async function* githubSources(client) {
+  for (const repo of await listRepos(client)) {
+    const { fullName, archived } = repo;
+    try {
+      yield { fullName, archived, text: await fetchLockfile({ ...client, repo }) };
+    } catch (error) {
+      // One failing repo must not stop the scan. Auth and rate limit errors stop it for every repo.
+      if (error instanceof AuthError || error instanceof RateLimitError) throw error;
+      yield { fullName, archived, text: null, reason: fetchFailure(error) };
+    }
+  }
+}
+
+/**
+ * Names a failed lockfile fetch without its message, which may hold request detail.
+ * @param {unknown} error
+ * @returns {string}
+ */
+function fetchFailure(error) {
+  if (error instanceof GitHubError) return `GitHub error ${error.status}`;
+  const name = error instanceof Error ? error.name : 'unknown error';
+  return `lockfile fetch failed: ${name}`;
+}
+
+/**
+ * Builds a skipped repo entry.
+ * @param {string} fullName
+ * @param {boolean} archived
+ * @param {string} reason
+ * @returns {RepoEntry}
+ */
+function skipped(fullName, archived, reason) {
+  return { fullName, archived, status: 'skipped', reason, packages: [] };
+}
+
+/**
+ * Parses one lockfile and scores each package version in it.
+ * @param {LockfileSource} source
+ * @param {{ checks: Check[], warnThreshold: number }} policy
+ * @returns {Promise<RepoEntry>}
+ */
+async function scanLockfile({ fullName, archived, text, reason }, { checks, warnThreshold }) {
+  if (text === null) return skipped(fullName, archived, reason ?? NO_LOCKFILE);
+
+  let lockfile;
+  try {
+    lockfile = parseLockfile(text);
+  } catch (error) {
+    if (error instanceof LockfileError) return skipped(fullName, archived, `invalid lockfile: ${error.message}`);
+    throw error;
+  }
+
+  const context = { repo: fullName };
+  const packages = [];
+  for (const pkg of lockfile.packages) {
+    const { score, decision, findings } = await scorePackage(pkg, { checks, warnThreshold, context });
+    const { name, version, direct, dev, depth } = pkg;
+    packages.push({ name, version, direct, dev, depth, score, decision, findings });
+  }
+  return { fullName, archived, status: 'scanned', packages };
+}
+
+/**
+ * Describes the outcome for one repo in a single progress line.
+ * @param {RepoEntry} entry
+ * @returns {string}
+ */
+function progressLine(entry) {
+  if (entry.status === 'skipped') return `skipped ${entry.fullName}: ${entry.reason}`;
+  return `scanned ${entry.fullName}: ${entry.packages.length} package versions`;
+}
+
+/**
+ * Runs the scan on a local folder or on every repo the token can reach.
+ * An AuthError, a RateLimitError, or a failed repo list stops the scan and propagates.
+ * Any other GitHub error on one repo marks that repo as skipped.
+ * @param {ScanOptions} options
+ * @returns {Promise<ScanReport>}
+ */
+export async function runScan({
+  token,
+  fetch = globalThis.fetch,
+  apiBase,
+  path: localPath,
+  warnThreshold = DEFAULT_WARN_THRESHOLD,
+  checks = DEFAULT_CHECKS,
+  now = () => new Date(),
+  log = () => {},
+}) {
+  const sources =
+    localPath === undefined
+      ? githubSources({ token: /** @type {string} */ (token), fetch, apiBase })
+      : localSources(localPath);
+
+  /** @type {RepoEntry[]} */
+  const repos = [];
+  for await (const source of sources) {
+    const entry = await scanLockfile(source, { checks, warnThreshold });
+    log(progressLine(entry));
+    repos.push(entry);
+  }
+
+  return buildReport({
+    repos,
+    warnThreshold,
+    generatedAt: now().toISOString(),
+    tool: { name: TOOL_NAME, version: await toolVersion() },
+  });
+}

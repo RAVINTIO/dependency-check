@@ -1,0 +1,14 @@
+# Doc manifests
+
+Each file under `docs/` has one manifest in this folder. The manifest fixes the scope and rules of the doc.
+Read the manifest before you edit a doc. `manifest.schema.json` describes each field.
+A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, then remove that key.
+
+## Docs
+
+- `docs/adr/`: one file per architecture decision. Manifest: `adr.yml`.
+- `docs/architecture-overview.md`: components, data, and key decisions.
+- `docs/component-registry.md`: one row per component.
+- `docs/decisions-index.md`: one row per ADR.
+- `docs/dependency-graph.md`: component and external dependencies.
+- `docs/usage.md`: how to run a scan.

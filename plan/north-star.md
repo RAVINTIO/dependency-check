@@ -1,0 +1,80 @@
+---
+title: "North Star"
+status: "active"
+speed: "standard"
+---
+# North Star
+
+> The human writes this file. A few loose lines are enough. The agent plans, builds, and merges features towards it without a human gate. The agent stops only for a real risk or a north-star conflict.
+
+## Goal
+
+Create a solution that will find all my GitHub repos across organisations. One by one, it reviews the dependencies within each repo to ensure the packages are viable and safe to use.
+
+I'd organise the checks into seven areas, each answering one question about the package. Your scanner then produces a risk score and a decision for each dependency: **allow, warn or block**.
+
+### 1. Is it the real package? (identity)
+
+- **Exists and matches its lockfile:** the package exists in the registry, and the resolved version's hash matches what's in the lockfile.
+- **Not a name trap:** check how close the name is to popular packages (typosquatting). Also check whether a private internal name appears on a public registry (dependency confusion).
+- **Not brand new:** flag packages or versions under N days old. This is the main signal for slopsquatting.
+- **Verifiable build origin:** check for npm provenance or a Sigstore attestation. It proves the package came from a build of the repository it names as its source.
+- **Source matches the registry:** compare the published tarball with the source repo's tagged release, looking for files that appear only in the published version.
+
+### 2. Is it known to be bad? (vulnerabilities)
+
+- **Known vulnerabilities:** check advisories (OSV, the GitHub Advisory Database, NVD) and malicious-package feeds (OSV's MAL- entries).
+- **Prioritise by real-world risk:** weight vulnerabilities by EPSS score (the likelihood they'll be exploited) and by whether they're on the CISA Known Exploited Vulnerabilities list.
+- **Reachability:** does your code actually call the vulnerable function? This cuts noise dramatically.
+- **Fix available:** is there a patched version, and is the upgrade a breaking change?
+
+### 3. Is it still looked after? (maintenance)
+
+- **Activity:** last release and last commit dates, plus how quickly issues and pull requests get a response.
+- **Bus factor:** the number of active maintainers.
+- **Official status:** deprecated, archived or abandoned flags.
+- **OpenSSF Scorecard:** it covers branch protection, code review, CI and signed releases.
+
+### 4. Has something suspicious changed? (behaviour)
+
+- **Install scripts:** new or changed preinstall or postinstall scripts.
+- **New capabilities:** newly added network, filesystem, child-process or `eval` use, or obfuscated or minified code where there wasn't any before.
+- **Maintainer changes:** an ownership transfer or a new publisher. Account takeovers often show up this way.
+- **Sudden size or dependency jumps:** a big increase in package size or in the number of packages it depends on.
+- **Inconsistent versions:** a patch release (x.y.Z) that adds large new features.
+
+### 5. Is it popular, or popular for the wrong reasons? (reputation)
+
+- **Downloads and dependents,** compared with how old the package is.
+- **Suspicious growth:** download spikes on a new package can be fake popularity.
+
+### 6. Can we legally use it? (licence and compliance)
+
+- **Allowed licence:** the licence is on your approved list, and it hasn't changed since the version you last approved.
+- **Inventory:** the dependency appears in your SBOM (software bill of materials).
+
+### 7. Does your own policy allow it?
+
+- **Approved list:** the package is on your allowlist or registry approved list.
+- **Not unused:** flag dependencies nothing actually imports. They add risk for no benefit.
+- **Depth:** score the transitive dependencies too, not only the direct ones.
+
+### Design tips
+
+- **Score every version, not only the package once.** A safe package can become unsafe through a single release.
+- **Use existing data sources rather than building your own:** deps.dev, OSV, OpenSSF Scorecard and the registry APIs already provide most of this.
+- **Keep each decision auditable:** record which checks fired and why the scanner allowed or blocked each package.
+
+## Limits
+
+None.
+
+## Quality bar
+
+Pack defaults.
+
+## Status
+
+`status` in the front matter takes `active` or `achieved`. The agent sets `achieved` when the roadmap holds no planned feature. Set it back to `active`, and extend the goal, to restart the loop.
+
+`speed` takes `standard` or `fast`. A missing or unknown value counts as `standard`.

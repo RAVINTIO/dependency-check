@@ -1,0 +1,11 @@
+# product.yml: product-level version manifest.
+id: "dependency-check"
+name: "Dependency Check"
+version: "0.1.0"
+feature: "0000001-scan-skeleton"
+versionPolicy: "max-component-version"
+releaseSize: "medium"
+baselineCommand: "npm test"
+components:
+  - id: "scanner"
+    path: "src/scanner/component.yml"

@@ -1,0 +1,68 @@
+---
+title: "Data Contract: scanner"
+summary: "Defines the precise schema of the scan report files that the scanner owns."
+status: "active"
+version: "0.1.0"
+---
+# Data Contract - scanner
+
+**Component:** scanner
+**Feature:** 0000001-scan-skeleton
+**Owner:** scanner
+**Schema Version:** 1.0.0
+
+> This is the authoritative schema definition for this component's data. The scanner stores no tables. It writes JSON report files.
+
+## Tables
+
+### scan report (`scan-{timestamp}.json`)
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| schemaVersion | integer | no | 1 | equals 1 |
+| generatedAt | string | no | none | ISO-8601 UTC |
+| tool | object | no | none | `name` and `version` |
+| policy | object | no | none | `warnThreshold` from 1 to 100 |
+| summary | object | no | none | `repos`, `scanned`, `skipped`, `allow`, `warn`, `block` counts |
+| repos | array | no | `[]` | one entry per repo |
+
+### repo entry
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| fullName | string | no | none | `owner/name`, or `local:{path}` for a local scan |
+| archived | boolean | no | false | none |
+| status | string | no | none | `scanned` or `skipped` |
+| reason | string | yes | none | present when status is `skipped` |
+| packages | array | no | `[]` | one entry per package version |
+
+### package entry
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| name | string | no | none | npm package name |
+| version | string | no | none | npm version |
+| direct | boolean | no | false | none |
+| dev | boolean | no | false | none |
+| depth | integer | no | none | 1 or more |
+| score | integer | no | 0 | 0 to 100 |
+| decision | string | no | none | `allow`, `warn`, or `block` |
+| findings | array | no | `[]` | each holds `checkId`, `severity`, `points`, `reason` |
+
+**Indexes:**
+- None. Each run writes a new file.
+
+**Relationships:**
+- None.
+
+## Invariants
+
+- `decision` is `block` when any finding has severity `block`.
+- `score` equals the sum of finding points, capped at 100.
+- No field holds the GitHub token.
+
+## Migration History
+
+| ID | Version | Description | Status | Destructive |
+|----|---------|------------|--------|------------|
+| M-001 | 1.0.0 | Initial schema | applied | no |

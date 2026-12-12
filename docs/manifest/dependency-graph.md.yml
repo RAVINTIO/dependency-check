@@ -1,0 +1,14 @@
+doc: docs/dependency-graph.md
+type: reference
+scope: The dependencies between components and on external services.
+out_of_scope:
+  - "Package dependencies of a scanned repo belong in a scan report."
+sections:
+  - "Graph"
+  - "Edges"
+limits:
+  words: 300
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/*/component.yml"
