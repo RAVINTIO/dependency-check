@@ -1,7 +1,7 @@
 ---
 title: "ADR 0011: Network failure rules from bug hunt round 2"
 summary: "Bug hunt round 2 rules for GitHub rate limits, repo list bounds, withdrawn OSV records, feed failures, body sizes, and token checks."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.3.2"
 ---

@@ -16,7 +16,7 @@
 | [ADR-0008](adr/0008-exploit-fields-on-advisory.md) | Exploit fields on the advisory object | accepted |
 | [ADR-0009](adr/0009-bug-hunt-rounds.md) | Five bug-hunt rounds | accepted |
 | [ADR-0010](adr/0010-lockfile-and-advisory-input-rules.md) | Lockfile and advisory input rules | accepted |
-| [ADR-0011](adr/0011-network-failure-rules.md) | Network failure rules | proposed |
+| [ADR-0011](adr/0011-network-failure-rules.md) | Network failure rules | accepted |
 
 ## Status key
 
