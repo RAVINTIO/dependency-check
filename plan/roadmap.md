@@ -12,7 +12,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 
 | Order | Feature id | Title | Outcome towards the north star | Status | PR |
 |-------|-----------|-------|-------------------------------|--------|----|
-| 1 | 0000001-scan-skeleton | Scan skeleton | A CLI lists every repo across the human's organisations, reads each npm lockfile, and writes an auditable allow, warn, or block decision per dependency version | active | - |
+| 1 | 0000001-scan-skeleton | Scan skeleton | A CLI lists every repo across the human's organisations, reads each npm lockfile, and writes an auditable allow, warn, or block decision per dependency version | shipped | [#1](https://github.com/RAVINTIO/dependency-check/pull/1) |
 | 2 | 0000002-known-vulnerabilities | Known vulnerabilities | Each version is checked against OSV advisories and MAL- malicious-package entries, and a fix version is reported | planned | - |
 | 3 | 0000003-exploit-priority | Exploit priority | Vulnerability weight uses the EPSS score and the CISA Known Exploited Vulnerabilities list, and flags a breaking-change upgrade | planned | - |
 | 4 | 0000004-registry-identity | Registry identity | The package exists in the registry, the lockfile hash matches, and versions under N days old are flagged | planned | - |
@@ -31,3 +31,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 
 - 2026-12-12T02:22:31Z: roadmap written from the north star.
 - 2026-12-12T02:23:03Z: 0000001-scan-skeleton set to active (first planned row).
+- 2026-12-12T02:43:02Z: 0000001-scan-skeleton set to shipped (PR 1 squashed into main).
