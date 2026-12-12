@@ -51,4 +51,6 @@ No check reported a missing program.
 
 ## Docs edit pass
 
-- Pending.
+- A subagent reviewed 4 changed docs with 81 added lines. It made 13 changes in 1 cycle, plus one wording fix.
+- The changes corrected 3 claims that did not match the code, such as which rate limits exit 3.
+- Final `prose-check.mjs` exit code: 0.
