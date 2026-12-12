@@ -4,7 +4,18 @@
 /** The longest lockfile text the parser accepts, in characters. */
 export const MAX_LOCKFILE_CHARS = 50_000_000;
 
-const NODE_MODULES = 'node_modules/';
+/** The most characters of a lockfile value that an error reason quotes. */
+const MAX_QUOTED_CHARS = 80;
+
+const NODE_MODULES = 'node_modules';
+
+const SUPPORTED_VERSIONS = [2, 3];
+
+// npm allows uppercase in old package names, so the match ignores case.
+const PACKAGE_NAME = /^(?:@[a-z0-9._~-]+\/)?[a-z0-9._~-]+$/i;
+
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/g;
 
 const ROOT_DEPENDENCY_FIELDS = [
   'dependencies',
@@ -17,18 +28,18 @@ const ROOT_DEPENDENCY_FIELDS = [
  * @typedef {object} PackageVersion
  * @property {string} name
  * @property {string} version
- * @property {string} path The key of the entry in the lockfile `packages` map.
+ * @property {string} path The lockfile key of the copy with the lowest depth.
  * @property {string | null} integrity
  * @property {string | null} resolved
- * @property {boolean} direct True at depth 1 when the root entry lists the installed name.
- * @property {boolean} dev
- * @property {number} depth The count of `node_modules/` segments in the path.
+ * @property {boolean} direct True when any copy sits at depth 1 under the root and the root lists it.
+ * @property {boolean} dev True only when every copy is dev.
+ * @property {number} depth The lowest count of `node_modules` segments over every copy.
  */
 
 /**
  * @typedef {object} Lockfile
  * @property {number} lockfileVersion
- * @property {PackageVersion[]} packages In lockfile key order.
+ * @property {PackageVersion[]} packages One per name and version, in first-seen key order.
  */
 
 /** Raised when the scanner can't read a lockfile. The message states the reason. */
@@ -48,40 +59,84 @@ export class LockfileError extends Error {
  */
 export function parseLockfile(text) {
   const lockfile = readLockfileJson(text);
-  if (!isObject(lockfile)) throw new LockfileError('lockfile is not a JSON object');
+  if (!isPlainObject(lockfile)) throw new LockfileError('lockfile is not a JSON object');
   const { lockfileVersion, packages: entries } = lockfile;
 
-  if (typeof lockfileVersion !== 'number' || lockfileVersion < 2) {
-    throw new LockfileError(`lockfile version ${lockfileVersion} is not supported`);
-  }
-  if (!isObject(entries)) {
-    throw new LockfileError('lockfile has no packages object');
-  }
+  checkLockfileVersion(lockfileVersion);
+  if (entries === undefined) throw new LockfileError('lockfile has no packages object');
+  if (!isPlainObject(entries)) throw new LockfileError('lockfile packages is not an object');
 
   const rootNames = listRootNames(entries['']);
-  const packages = [];
+  /** @type {Map<string, PackageVersion>} */
+  const byNameAndVersion = new Map();
   for (const [path, entry] of Object.entries(entries)) {
-    if (!isObject(entry)) throw new LockfileError(`lockfile entry ${path || '(root)'} is not an object`);
-    // A path with no node_modules/ segment is the root or a workspace package, not a dependency.
-    if (!path.includes(NODE_MODULES) || entry.link === true || !entry.version) continue;
-    packages.push(toPackageVersion(path, entry, rootNames));
+    if (!isPlainObject(entry)) {
+      throw new LockfileError(`lockfile entry ${quote(path || '(root)')} is not an object`);
+    }
+    const location = readPackagePath(path);
+    // The root, a workspace package, or a key with no valid name: not an installed dependency.
+    if (!location || entry.link === true || entry.version === undefined || entry.version === '') {
+      continue;
+    }
+    const record = toPackageVersion(path, entry, location, rootNames);
+    const key = JSON.stringify([record.name, record.version]);
+    const seen = byNameAndVersion.get(key);
+    byNameAndVersion.set(key, seen ? mergeCopies(seen, record) : record);
   }
-  return { lockfileVersion, packages };
+  return { lockfileVersion, packages: [...byNameAndVersion.values()] };
 }
 
 /**
- * True for a plain JSON object or array, false for null and primitives.
+ * True for a JSON object that is not an array.
  * @param {unknown} value
  * @returns {value is Record<string, any>}
  */
-function isObject(value) {
-  return typeof value === 'object' && value !== null;
+function isPlainObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**
- * Checks the size of the text and parses it as JSON.
+ * Makes a lockfile value safe to quote in a reason: control characters become `?`,
+ * and the text stops at MAX_QUOTED_CHARS.
+ * @param {string} value
+ * @returns {string}
+ */
+function quote(value) {
+  const safe = value.replace(CONTROL_CHARS, '?');
+  return safe.length > MAX_QUOTED_CHARS ? `${safe.slice(0, MAX_QUOTED_CHARS)}...` : safe;
+}
+
+/**
+ * Names the JSON type of a value for a reason, without quoting the value.
+ * @param {unknown} value
+ * @returns {string}
+ */
+function describeType(value) {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'an array';
+  return typeof value === 'object' ? 'an object' : `a ${typeof value}`;
+}
+
+/**
+ * Checks that the lockfile version is the integer 2 or 3.
+ * @param {unknown} version
+ * @returns {asserts version is number}
+ */
+function checkLockfileVersion(version) {
+  if (version === undefined) throw new LockfileError('lockfile has no lockfile version');
+  if (typeof version !== 'number') {
+    throw new LockfileError(`lockfile version is ${describeType(version)}, not an integer`);
+  }
+  if (!Number.isInteger(version)) throw new LockfileError('lockfile version is not an integer');
+  if (!SUPPORTED_VERSIONS.includes(version)) {
+    throw new LockfileError(`lockfile version ${version} is not supported`);
+  }
+}
+
+/**
+ * Strips a leading UTF-8 BOM, checks the size of the text, and parses it as JSON.
  * @param {string} text
- * @returns {Record<string, any>}
+ * @returns {unknown}
  */
 function readLockfileJson(text) {
   if (text.length > MAX_LOCKFILE_CHARS) {
@@ -90,7 +145,7 @@ function readLockfileJson(text) {
     );
   }
   try {
-    return JSON.parse(text);
+    return JSON.parse(text.startsWith('﻿') ? text.slice(1) : text);
   } catch {
     throw new LockfileError('lockfile is not valid JSON');
   }
@@ -108,27 +163,93 @@ function listRootNames(root) {
 }
 
 /**
+ * @typedef {object} PackagePath
+ * @property {string} installedName The name after the last `node_modules` segment.
+ * @property {number} depth The count of `node_modules` segments.
+ * @property {boolean} atRoot True when the path starts with `node_modules/`.
+ */
+
+/**
+ * Reads a lockfile key as an optional workspace prefix and then one or more
+ * `node_modules/{name}` groups, where a name is one segment or two for a scope.
+ * @param {string} path
+ * @returns {PackagePath | null} Null when the key is not a valid package path.
+ */
+function readPackagePath(path) {
+  const segments = path.split('/');
+  let index = segments.indexOf(NODE_MODULES);
+  if (index === -1 || segments.slice(0, index).some((segment) => segment === '')) return null;
+  const atRoot = index === 0;
+  let depth = 0;
+  let installedName = '';
+  while (index < segments.length) {
+    if (segments[index] !== NODE_MODULES) return null;
+    const scoped = segments[index + 1]?.startsWith('@');
+    const nameSegments = segments.slice(index + 1, index + (scoped ? 3 : 2));
+    installedName = nameSegments.join('/');
+    if (nameSegments.length !== (scoped ? 2 : 1) || !isPackageName(nameSegments)) return null;
+    depth += 1;
+    index += 1 + nameSegments.length;
+  }
+  return { installedName, depth, atRoot };
+}
+
+/**
+ * True when the segments form a valid npm package name.
+ * @param {string[]} nameSegments
+ * @returns {boolean}
+ */
+function isPackageName(nameSegments) {
+  const bare = nameSegments.map((segment) => segment.replace(/^@/, ''));
+  if (bare.some((segment) => segment === '.' || segment === '..')) return false;
+  return PACKAGE_NAME.test(nameSegments.join('/'));
+}
+
+/**
  * Builds one package version record from a lockfile entry.
  * @param {string} path
  * @param {Record<string, any>} entry
+ * @param {PackagePath} location
  * @param {Set<string>} rootNames
  * @returns {PackageVersion}
  */
-function toPackageVersion(path, entry, rootNames) {
-  const segments = path.split(NODE_MODULES);
-  const depth = segments.length - 1;
+function toPackageVersion(path, entry, location, rootNames) {
+  if (typeof entry.version !== 'string') {
+    throw new LockfileError(
+      `lockfile entry ${quote(path)} has a version that is not a string (${describeType(entry.version)})`,
+    );
+  }
+  if (entry.name !== undefined && typeof entry.name !== 'string') {
+    throw new LockfileError(
+      `lockfile entry ${quote(path)} has a name that is not a string (${describeType(entry.name)})`,
+    );
+  }
+  const { installedName, depth, atRoot } = location;
   // An npm alias stores the real name in the entry. The root lists the alias from the path.
-  const installedName = segments.at(-1);
-  const name = entry.name ?? installedName;
   return {
-    name,
+    name: entry.name ?? installedName,
     version: entry.version,
     path,
     integrity: entry.integrity ?? null,
     resolved: entry.resolved ?? null,
-    direct: depth === 1 && rootNames.has(installedName),
+    direct: atRoot && depth === 1 && rootNames.has(installedName),
     dev: entry.dev === true,
     depth,
   };
 }
 
+/**
+ * Merges two copies of one name and version. The lower-depth copy supplies the
+ * path, integrity, and resolved fields; the first-seen copy wins a tie.
+ * @param {PackageVersion} seen
+ * @param {PackageVersion} copy
+ * @returns {PackageVersion}
+ */
+function mergeCopies(seen, copy) {
+  const base = copy.depth < seen.depth ? copy : seen;
+  return {
+    ...base,
+    direct: seen.direct || copy.direct,
+    dev: seen.dev && copy.dev,
+  };
+}
