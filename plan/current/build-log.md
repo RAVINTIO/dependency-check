@@ -111,3 +111,5 @@ Scope Lock complete. All four scenario paths captured.
 - GREEN: U1 limit (2026-12-12T08:51:52Z)
 - Done: U1 limit (code, inline, none, 2026-12-12T08:51:52Z)
 - Tests run: REQ-009: src/scanner/test/limit.test.mjs, 3 passed (2026-12-12T08:51:52Z)
+- In progress: REQ-008 TDD track (2026-12-12T08:52:00Z)
+- In progress: REQ-009 TDD track (2026-12-12T08:52:00Z)
