@@ -157,9 +157,9 @@ describe('req-017-score-rules: round 3 fixes', () => {
     assert.deepEqual(decide([/** @type {any} */ (missing), finding(10)], 20), { score: 10, decision: 'allow' });
   });
 
-  it('S-1 rounds the capped score to an integer', () => {
-    assert.deepEqual(decide([finding(19.5)], 20), { score: 20, decision: 'warn' });
-    assert.deepEqual(decide([finding(10.3), finding(9.6)], 20), { score: 20, decision: 'warn' });
+  it('S-1 floors each finding to an integer before the sum', () => {
+    assert.deepEqual(decide([finding(19.5)], 20), { score: 19, decision: 'allow' });
+    assert.deepEqual(decide([finding(10.3), finding(9.6)], 20), { score: 19, decision: 'allow' });
     assert.deepEqual(decide([finding(0.4)], 20), { score: 0, decision: 'allow' });
   });
 

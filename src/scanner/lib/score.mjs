@@ -115,13 +115,13 @@ export const integrityMissing = {
 export const DEFAULT_CHECKS = [integrityMissing];
 
 /**
- * Counts a finding's points: a finite number clamped to 0..100, else 0.
+ * Counts a finding's points: a finite number clamped to 0..100 and floored, else 0.
  * @param {unknown} points
  * @returns {number}
  */
 function countedPoints(points) {
   if (typeof points !== 'number' || !Number.isFinite(points)) return 0;
-  return Math.min(Math.max(points, 0), MAX_POINTS);
+  return Math.floor(Math.min(Math.max(points, 0), MAX_POINTS));
 }
 
 /**
@@ -133,7 +133,7 @@ function countedPoints(points) {
  */
 export function decide(findings, warnThreshold = DEFAULT_WARN_THRESHOLD) {
   const total = findings.reduce((sum, finding) => sum + countedPoints(finding.points), 0);
-  const score = Math.round(Math.min(total, MAX_SCORE));
+  const score = Math.min(total, MAX_SCORE);
   if (findings.some((finding) => finding.severity === 'block')) return { score, decision: 'block' };
   if (score >= warnThreshold) return { score, decision: 'warn' };
   return { score, decision: 'allow' };
@@ -174,7 +174,22 @@ async function runCheck(check, pkg, context) {
     return [checkFailure(check, errorName(error))];
   }
   if (!Array.isArray(result)) return [checkFailure(check, 'result is not an array')];
-  return result;
+  if (!result.every(isFinding)) return [checkFailure(check, 'result holds a value that is not a finding')];
+  // Each finding carries the points the score counts, so the report and the score agree.
+  return result.map((finding) => ({ ...finding, points: countedPoints(finding.points) }));
+}
+
+const SEVERITIES = new Set(['block', 'warn', 'info']);
+
+/**
+ * Tells whether a value has the finding shape in the data contract.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function isFinding(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
+  const finding = /** @type {Record<string, unknown>} */ (value);
+  return typeof finding.checkId === 'string' && SEVERITIES.has(/** @type {string} */ (finding.severity)) && typeof finding.reason === 'string';
 }
 
 /**
