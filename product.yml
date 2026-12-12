@@ -1,8 +1,8 @@
 # product.yml: product-level version manifest.
 id: "dependency-check"
 name: "Dependency Check"
-version: "0.2.0"
-feature: "0000002-known-vulnerabilities"
+version: "0.3.0"
+feature: "0000003-exploit-priority"
 versionPolicy: "max-component-version"
 releaseSize: "medium"
 baselineCommand: "npm test"

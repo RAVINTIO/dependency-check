@@ -2,7 +2,7 @@
 id: "scanner"
 name: "Dependency Scanner"
 feature: "0000001-scan-skeleton"
-version: "0.2.0"
+version: "0.3.0"
 status: "active"
 type: "component-pack"
 domain: "supply-chain-security"
@@ -93,10 +93,10 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "greenfield"
-  domainKnowledgePath: "plan/_archive/0000002-known-vulnerabilities-2026-12-12"
+  domainKnowledgePath: "plan/_archive/0000003-exploit-priority-2026-12-12"
 metadata:
   createdAt: "2026-12-12T02:26:10Z"
-  updatedAt: "2026-12-12T03:09:17Z"
+  updatedAt: "2026-12-12T09:27:53Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-ship"
