@@ -48,3 +48,12 @@ P0 exchange (scope): Q: What is out? / A: Every check from areas 1 to 7 except l
 P0 exchange (NFR): Q: What measurable target applies? / A: Scanning a fixture of 1,000 lockfile packages finishes in under 2 seconds. Each GitHub call stays within a 30-second timeout. Source: good practice.
 P0 exchange (security): Q: How does the CLI authenticate, and what data does it hold? / A: A GitHub token from the `GITHUB_TOKEN` environment variable, never logged or written. Reports hold public package metadata and private repo names, classed as internal. Source: CLAUDE.md hard limit 6.
 P0 exchange (components): Q: Which components own which data? / A: One component, `scanner`, owns the scan report files under the output folder. Source: good practice.
+Scope Lock (happy path): The owner runs one command and gets a JSON and Markdown report with a decision per package version. [source: agent]
+
+Scope Lock (first-run path): The CLI creates the output folder and needs no prior state. [source: agent]
+
+Scope Lock (error path): A missing token exits 2 with a plain message, and the report lists a repo with no valid lockfile as skipped. [source: agent]
+
+Scope Lock (cross-session continuity): Reports land through a temporary file and rename, so an interrupted run leaves no partial file. [source: agent]
+
+Scope Lock complete. All four scenario paths captured.
