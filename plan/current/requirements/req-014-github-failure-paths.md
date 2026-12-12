@@ -17,7 +17,7 @@ As a repo owner, I get exit 3 on any GitHub rate limit, so that I know to wait a
 ## Functional Requirements
 - A 429, or a 403 with `retry-after`, raises `RateLimitError`. The reset time is now plus `retry-after` seconds.
 - An `x-ratelimit-reset` value that is empty or out of range gives a null reset time, not an exception.
-- The repo list stops when a page adds no new repo. It raises `GitHubError` after 1,000 pages.
+- The repo list ends when a page adds no new repo, with no error. It raises `GitHubError` after 1,000 pages.
 - A repo list body that is not an array raises `GitHubError` that names the shape.
 - The list leaves out a record without a string `full_name`. `archived` is true only when the record holds `true`. A non-string `default_branch` fetches the default branch with no `ref`.
 - The CLI refuses a token with whitespace or control characters before any request, without quoting it.
@@ -31,7 +31,7 @@ As a repo owner, I get exit 3 on any GitHub rate limit, so that I know to wait a
 - [ ] AC-2: Bounded and checked list
   - Given a server that always returns 100 records, and records without `full_name` or with `archived: "yes"`
   - When the scan lists repos
-  - Then the list stops with an error, and the report holds only valid repos with boolean `archived`
+  - Then the list ends when a page adds no new repo, and the report holds only valid repos with boolean `archived`
 - [ ] AC-3: Token safety
   - Given `GITHUB_TOKEN` with a newline and a trailing space
   - When the CLI starts
