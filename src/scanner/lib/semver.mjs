@@ -1,19 +1,32 @@
 // Compares npm versions by the semver order. The scanner uses it to find the fix version.
 
 /**
- * Splits a version into its numeric core and its prerelease identifiers.
- * Build metadata and a leading `v` do not affect the order.
+ * Splits a version into its core parts and its prerelease identifiers, as text.
+ * Build metadata and a leading `=` or `v` do not affect the order.
  * @param {string} version
- * @returns {{ core: number[], prerelease: string[] }}
+ * @returns {{ core: string[], prerelease: string[] }}
  */
 function parseVersion(version) {
-  const [withoutBuild] = String(version).trim().replace(/^v/i, '').split('+');
+  const [withoutBuild] = String(version).trim().replace(/^=?v?/i, '').split('+');
   const dash = withoutBuild.indexOf('-');
   const coreText = dash === -1 ? withoutBuild : withoutBuild.slice(0, dash);
   const prereleaseText = dash === -1 ? '' : withoutBuild.slice(dash + 1);
-  const parts = coreText.split('.').map((part) => Number.parseInt(part, 10) || 0);
-  while (parts.length < 3) parts.push(0);
-  return { core: parts.slice(0, 3), prerelease: prereleaseText ? prereleaseText.split('.') : [] };
+  // A part reads as its leading digits, and a part with none reads as 0.
+  const core = coreText.split('.').map((part) => /^\d*/.exec(part)?.[0] || '0');
+  return { core, prerelease: prereleaseText ? prereleaseText.split('.') : [] };
+}
+
+/**
+ * Compares two digit strings by value, with no limit on their length.
+ * @param {string} a
+ * @param {string} b
+ * @returns {number}
+ */
+function compareDigits(a, b) {
+  const left = a.replace(/^0+/, '');
+  const right = b.replace(/^0+/, '');
+  if (left.length !== right.length) return left.length < right.length ? -1 : 1;
+  return left < right ? -1 : left > right ? 1 : 0;
 }
 
 /**
@@ -25,13 +38,14 @@ function parseVersion(version) {
 function compareIdentifiers(a, b) {
   const aNumeric = /^\d+$/.test(a);
   const bNumeric = /^\d+$/.test(b);
-  if (aNumeric && bNumeric) return Math.sign(Number(a) - Number(b));
+  if (aNumeric && bNumeric) return compareDigits(a, b);
   if (aNumeric !== bNumeric) return aNumeric ? -1 : 1;
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /**
  * Returns -1, 0, or 1 as `a` sorts before, with, or after `b`.
+ * Every core part counts, and a missing part reads as 0.
  * @param {string} a
  * @param {string} b
  * @returns {-1 | 0 | 1}
@@ -39,8 +53,10 @@ function compareIdentifiers(a, b) {
 export function compareVersions(a, b) {
   const left = parseVersion(a);
   const right = parseVersion(b);
-  for (let i = 0; i < 3; i++) {
-    if (left.core[i] !== right.core[i]) return left.core[i] < right.core[i] ? -1 : 1;
+  const coreLength = Math.max(left.core.length, right.core.length, 3);
+  for (let i = 0; i < coreLength; i++) {
+    const order = compareDigits(left.core[i] ?? '0', right.core[i] ?? '0');
+    if (order !== 0) return /** @type {-1 | 1} */ (order);
   }
   // A release sorts after any prerelease of the same core.
   if (!left.prerelease.length) return right.prerelease.length ? 1 : 0;

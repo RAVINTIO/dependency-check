@@ -739,3 +739,119 @@ describe('req-014-github-failure-paths: regression', () => {
     assert.deepEqual(report.repos, []);
   });
 });
+
+/** A lockfile with a registry, git, file:, bundled, and bad-integrity entry. */
+const MIXED_SOURCES_LOCKFILE = JSON.stringify({
+  lockfileVersion: 3,
+  packages: {
+    '': { dependencies: { reg: '1', g: 'x', f: 'file:../f', bad: '1' } },
+    'node_modules/reg': { version: '1.0.0', integrity: 'sha512-abc', resolved: 'https://registry.npmjs.org/reg/-/reg-1.0.0.tgz' },
+    'node_modules/g': { version: '2.0.0', resolved: 'git+ssh://git@github.com/x/g.git#abc' },
+    'node_modules/f': { version: '1.0.0', resolved: 'file:../f' },
+    'node_modules/reg/node_modules/bun': { version: '1.0.0', inBundle: true },
+    'node_modules/bad': { version: '1.0.0', integrity: 'garbage', resolved: 'https://registry.npmjs.org/bad/-/bad-1.0.0.tgz' },
+  },
+});
+
+/** Writes the mixed-source lockfile into a new temp folder. */
+async function mixedSourcesDir() {
+  const dir = await tempDir('mixed');
+  await writeFile(path.join(dir, 'package-lock.json'), MIXED_SOURCES_LOCKFILE, 'utf8');
+  return dir;
+}
+
+describe('req-017-score-rules: round 3 fixes', () => {
+  for (const warnThreshold of [null, 0, NaN, '20', 'abc', -5, 101, 1000, 2.5, Infinity]) {
+    it(`S-2 AC-3 raises RangeError for warnThreshold ${String(warnThreshold)}`, async () => {
+      const dir = await mixedSourcesDir();
+      await assert.rejects(
+        runScan({ path: dir, checks: [], now: NOW, warnThreshold: /** @type {any} */ (warnThreshold) }),
+        RangeError,
+      );
+    });
+  }
+
+  it('S-2 uses the default threshold when warnThreshold is undefined', async () => {
+    const dir = await mixedSourcesDir();
+    const report = await runScan({ path: dir, checks: [], now: NOW, warnThreshold: undefined });
+    assert.equal(report.policy.warnThreshold, 20);
+  });
+
+  it('S-3 AC-2 a check that throws on one package warns that package and the scan goes on', async () => {
+    const dir = await mixedSourcesDir();
+    const check = {
+      id: 'flaky',
+      run(/** @type {{ name: string }} */ pkg) {
+        if (pkg.name === 'g') throw new Error('run boom');
+        return [];
+      },
+    };
+    const report = await runScan({ path: dir, checks: [check], now: NOW });
+    const g = report.repos[0].packages.find((p) => p.name === 'g');
+    assert.deepEqual(g?.findings, [{ checkId: 'flaky', severity: 'warn', points: 20, reason: 'check flaky failed: Error' }]);
+    assert.equal(g?.decision, 'warn');
+    assert.equal(report.repos[0].packages.filter((p) => p.findings.length > 0).length, 1);
+  });
+
+  it('S-3 AC-2 a check whose prepare throws warns every package and other checks still run', async () => {
+    const dir = await mixedSourcesDir();
+    let otherRuns = 0;
+    const broken = { id: 'broken', prepare() { throw new TypeError('prep boom'); }, run: () => [] };
+    const other = { id: 'other', run: () => { otherRuns += 1; return []; } };
+    const report = await runScan({ path: dir, checks: [broken, other], now: NOW });
+    const { packages } = report.repos[0];
+    assert.equal(packages.length, 5);
+    assert.equal(otherRuns, 5);
+    for (const pkg of packages) {
+      assert.deepEqual(pkg.findings, [{ checkId: 'broken', severity: 'warn', points: 20, reason: 'check broken failed: TypeError' }]);
+    }
+    assert.equal(report.summary.warn, 5);
+  });
+
+  it('S-3 a check that returns null warns and the scan goes on', async () => {
+    const dir = await mixedSourcesDir();
+    const report = await runScan({ path: dir, checks: [{ id: 'nul', run: () => null }], now: NOW });
+    assert.equal(report.summary.warn, 5);
+  });
+
+  it('S-4 AC-3 gives git, file: and bundled entries info and bad integrity warn', async () => {
+    const dir = await mixedSourcesDir();
+    const report = await runScan({ path: dir, checks: DEFAULT_CHECKS, now: NOW });
+    const byName = Object.fromEntries(report.repos[0].packages.map((p) => [p.name, p]));
+    for (const name of ['g', 'f']) {
+      assert.equal(byName[name].findings[0].severity, 'info', name);
+      assert.equal(byName[name].findings[0].points, 0, name);
+      assert.equal(byName[name].decision, 'allow', name);
+    }
+    assert.equal(byName.bad.findings[0].severity, 'warn');
+    assert.equal(byName.bad.decision, 'warn');
+    assert.deepEqual(byName.reg.findings, []);
+  });
+
+  it('S-1 keeps a NaN-point score a number in the report', async () => {
+    const dir = await mixedSourcesDir();
+    const nan = { id: 'n', run: () => [{ checkId: 'n', severity: 'warn', points: NaN, reason: 'r' }] };
+    const report = await runScan({ path: dir, checks: [nan], now: NOW });
+    assert.equal(report.repos[0].packages[0].score, 0);
+  });
+});
+
+describe('req-017-score-rules: regression', () => {
+  it('summary counts match the package decisions', async () => {
+    const dir = await mixedSourcesDir();
+    const report = await runScan({ path: dir, checks: DEFAULT_CHECKS, now: NOW });
+    const counts = { allow: 0, warn: 0, block: 0 };
+    for (const pkg of report.repos[0].packages) counts[pkg.decision] += 1;
+    assert.equal(report.summary.allow, counts.allow);
+    assert.equal(report.summary.warn, counts.warn);
+    assert.equal(report.summary.block, counts.block);
+  });
+
+  it('accepts warnThreshold 1 and 100', async () => {
+    const dir = await mixedSourcesDir();
+    for (const warnThreshold of [1, 100]) {
+      const report = await runScan({ path: dir, checks: [], now: NOW, warnThreshold });
+      assert.equal(report.policy.warnThreshold, warnThreshold);
+    }
+  });
+});

@@ -32,6 +32,8 @@ const NOT_A_FILE = `${LOCKFILE_NAME} is not a file`;
 const TOO_LARGE = `lockfile is larger than ${MAX_LOCKFILE_CHARS} bytes`;
 const CHANGED = `${LOCKFILE_NAME} changed during the read`;
 const PACKAGE_JSON_URL = new URL('../../../package.json', import.meta.url);
+const MIN_WARN_THRESHOLD = 1;
+const MAX_WARN_THRESHOLD = 100;
 
 /**
  * @typedef {object} ScanOptions
@@ -39,7 +41,7 @@ const PACKAGE_JSON_URL = new URL('../../../package.json', import.meta.url);
  * @property {typeof globalThis.fetch} [fetch]
  * @property {string} [apiBase]
  * @property {string} [path] A folder that holds a package-lock.json. It replaces the GitHub scan.
- * @property {number} [warnThreshold]
+ * @property {number} [warnThreshold] A whole number from 1 to 100. It defaults to DEFAULT_WARN_THRESHOLD.
  * @property {Check[]} [checks] Replaces the default checks, which include the known-vulnerability check.
  * @property {string} [osvApiBase]
  * @property {typeof globalThis.fetch} [osvFetch] The fetch for OSV, EPSS, and KEV calls. It defaults to `fetch`.
@@ -171,10 +173,10 @@ async function scanLockfile({ fullName, archived, text, reason }, { checks, warn
   }
 
   const context = { repo: fullName };
-  await prepareChecks(checks, lockfile.packages, context);
+  const failed = await prepareChecks(checks, lockfile.packages, context);
   const packages = [];
   for (const pkg of lockfile.packages) {
-    const { score, decision, findings } = await scorePackage(pkg, { checks, warnThreshold, context });
+    const { score, decision, findings } = await scorePackage(pkg, { checks, warnThreshold, context, failed });
     const { name, version, direct, dev, depth } = pkg;
     packages.push({ name, version, direct, dev, depth, score, decision, findings });
   }
@@ -218,6 +220,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl }) {
  * Any other GitHub error on one repo marks that repo as skipped.
  * @param {ScanOptions} options
  * @returns {Promise<ScanReport>}
+ * @throws {RangeError} If warnThreshold is not a whole number from 1 to 100.
  */
 export async function runScan({
   token,
@@ -233,6 +236,13 @@ export async function runScan({
   now = () => new Date(),
   log = () => {},
 }) {
+  if (
+    !Number.isInteger(warnThreshold) ||
+    warnThreshold < MIN_WARN_THRESHOLD ||
+    warnThreshold > MAX_WARN_THRESHOLD
+  ) {
+    throw new RangeError(`warnThreshold must be a whole number from ${MIN_WARN_THRESHOLD} to ${MAX_WARN_THRESHOLD}`);
+  }
   const activeChecks = checks ?? defaultChecks({ fetch: osvFetch, osvApiBase, epssApiBase, kevUrl });
   const sources =
     localPath === undefined

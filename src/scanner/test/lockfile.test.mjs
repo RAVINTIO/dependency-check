@@ -60,6 +60,7 @@ describe('req-002-lockfile-inventory: AC-1 version 3 lockfile', () => {
       resolved: 'https://registry.npmjs.org/@acme/widgets/-/widgets-2.1.3.tgz',
       direct: true,
       dev: false,
+      inBundle: false,
       depth: 1,
     });
   });
@@ -82,6 +83,7 @@ describe('req-002-lockfile-inventory: AC-1 version 3 lockfile', () => {
       resolved: 'https://registry.npmjs.org/b/-/b-2.0.1.tgz',
       direct: false,
       dev: false,
+      inBundle: false,
       depth: 2,
     });
   });
@@ -537,5 +539,47 @@ describe('req-012-safe-lockfile-reads: improve cycle 1 fixes', () => {
     const message = reasonFor(`node_modules/a${odd[0]}b${odd[1]}c${odd[2]}d${odd[3]}e`);
     for (const char of odd) assert.ok(!message.includes(char), `reason holds U+${char.charCodeAt(0).toString(16)}`);
     assert.match(message, /a\?b\?c\?d\?e/);
+  });
+});
+
+describe('req-017-score-rules: improve cycle 1 fixes', () => {
+  const parse = (packages) => parseLockfile(JSON.stringify({ lockfileVersion: 3, packages: { '': {}, ...packages } })).packages;
+
+  it('keeps inBundle on a bundled entry so the integrity rule can read it', () => {
+    const [pkg] = parse({ 'node_modules/a/node_modules/b': { version: '1.0.0', inBundle: true } });
+    assert.equal(pkg.inBundle, true);
+  });
+
+  it('sets inBundle false when the entry is not bundled', () => {
+    const [pkg] = parse({ 'node_modules/a': { version: '1.0.0' } });
+    assert.equal(pkg.inBundle, false);
+  });
+
+  it('merges inBundle as true only when every copy is bundled', () => {
+    const [pkg] = parse({
+      'node_modules/a/node_modules/b': { version: '1.0.0', inBundle: true },
+      'node_modules/b': { version: '1.0.0' },
+    });
+    assert.equal(pkg.inBundle, false);
+  });
+});
+
+describe('req-017-score-rules: improve cycle 1 merge fixes', () => {
+  it('keeps a hash from any copy when the lowest-depth copy has none', () => {
+    const { packages } = parseLockfile(
+      JSON.stringify({
+        lockfileVersion: 3,
+        packages: {
+          '': {},
+          'node_modules/a': { version: '1.0.0' },
+          'node_modules/a/node_modules/b': { version: '1.0.0', inBundle: true },
+          'node_modules/c': { version: '1.0.0' },
+          'node_modules/c/node_modules/x': { version: '1.0.0' },
+          'node_modules/c/node_modules/x/node_modules/b': { version: '1.0.0', integrity: 'sha512-BB==' },
+        },
+      }),
+    );
+    const b = packages.find((p) => p.name === 'b');
+    assert.equal(b.integrity, 'sha512-BB==');
   });
 });

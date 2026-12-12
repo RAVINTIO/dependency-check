@@ -63,3 +63,41 @@ describe('req-013-advisory-shapes: regression', () => {
     assert.equal(compareVersions('1.0.0-rc.1+build-5', '1.0.0-rc.1'), 0);
   });
 });
+
+describe('req-018-advisory-rules: round 3 fixes', () => {
+  it('A-4 AC-3 reads every core part', () => {
+    assert.equal(compareVersions('1.2.3.4', '1.2.3.5'), -1);
+    assert.equal(compareVersions('1.2.3.5', '1.2.3.4'), 1);
+    assert.equal(compareVersions('1.2.3.0', '1.2.3'), 0);
+  });
+
+  it('A-4 AC-3 orders core numbers past 2^53 as digit strings', () => {
+    assert.equal(compareVersions('9007199254740993.0.0', '9007199254740992.0.0'), 1);
+    assert.equal(compareVersions('1.0.99999999999999999999', '1.0.100000000000000000000'), -1);
+    assert.equal(compareVersions('01.2.3', '1.2.3'), 0);
+  });
+
+  it('A-4 orders numeric prerelease ids past 2^53 as digit strings', () => {
+    assert.equal(compareVersions('1.0.0-rc.9007199254740993', '1.0.0-rc.9007199254740992'), 1);
+    assert.equal(compareVersions('1.0.0-rc.9007199254740992', '1.0.0-rc.9007199254740993'), -1);
+  });
+
+  it('A-4 strips a leading = like a leading v', () => {
+    assert.equal(compareVersions('=1.0.1', '1.0.0'), 1);
+    assert.equal(compareVersions('=1.0.0', '1.0.0'), 0);
+  });
+});
+
+describe('req-018-advisory-rules: regression', () => {
+  it('orders a prerelease before its release and by its ids', () => {
+    assert.equal(compareVersions('1.0.0-alpha', '1.0.0'), -1);
+    assert.equal(compareVersions('1.0.0-alpha.1', '1.0.0-alpha'), 1);
+    assert.equal(compareVersions('1.0.0-1', '1.0.0-a'), -1);
+  });
+
+  it('ignores build metadata and a leading v', () => {
+    assert.equal(compareVersions('1.0.0+b1', '1.0.0+b2'), 0);
+    assert.equal(compareVersions('1.0.0-x+y-z', '1.0.0-x'), 0);
+    assert.equal(compareVersions('v1.2.3', '1.2.3'), 0);
+  });
+});

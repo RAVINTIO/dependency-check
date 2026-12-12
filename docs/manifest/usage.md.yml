@@ -14,7 +14,7 @@ sections:
   - "Read the advisory findings"
   - "Read the exploit weight"
 limits:
-  words: 800
+  words: 1000
   list_items: 10
 owner: ravintio-implement
 update_when:

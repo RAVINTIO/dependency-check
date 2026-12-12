@@ -2,7 +2,7 @@
 title: "Data Contract: scanner"
 summary: "Defines the precise schema of the scan report files that the scanner owns."
 status: "active"
-version: "0.3.2"
+version: "0.3.3"
 ---
 # Data Contract - scanner
 
@@ -58,7 +58,8 @@ version: "0.3.2"
 ## Invariants
 
 - `decision` is `block` when any finding has severity `block`.
-- `score` equals the sum of finding points, capped at 100.
+- Each finding's `points` is an integer from 0 to 100. The scorer clamps and floors the value a check returns. It counts a value that is not a finite number as 0.
+- `score` is the sum of finding points, capped at 100.
 - No field holds the GitHub token.
 - `advisory` appears only on a `known-vulnerability` finding from an OSV record.
 - `advisory.epss` is null or holds `score` and `percentile` from 0 to 1. `advisory.kev` is null when KEV data failed or the scan has no KEV client. Otherwise it is true only when the KEV list holds a CVE of the advisory.
