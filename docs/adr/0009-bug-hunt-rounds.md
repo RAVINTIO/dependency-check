@@ -1,7 +1,7 @@
 ---
 title: "ADR 0009: Five bug hunt rounds before the remaining check areas"
 summary: "The human set a bug hunt as the current priority with a fixed round count. The agent sets 5 rounds, each a full P0 to P4 feature."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.3.0"
 ---

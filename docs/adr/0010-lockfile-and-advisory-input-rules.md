@@ -1,7 +1,7 @@
 ---
 title: "ADR 0010: Lockfile and advisory input rules from bug hunt round 1"
 summary: "Bug hunt round 1 rules for duplicate lockfile entries, odd lockfiles, 0.0.x breaking fixes, and the KEV flag."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.3.0"
 ---
