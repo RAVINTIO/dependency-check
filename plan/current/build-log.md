@@ -57,3 +57,5 @@ Scope Lock (error path): A missing token exits 2 with a plain message, and the r
 Scope Lock (cross-session continuity): Reports land through a temporary file and rename, so an interrupted run leaves no partial file. [source: agent]
 
 Scope Lock complete. All four scenario paths captured.
+- Design confirmed: agent (2026-12-12T02:24:46Z)
+Run speed: standard (2026-12-12T02:24:46Z)
