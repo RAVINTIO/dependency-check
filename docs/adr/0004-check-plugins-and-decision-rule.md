@@ -1,7 +1,7 @@
 ---
 title: "ADR 0004: Check plug-ins and the decision rule"
 summary: "Each check is a plug-in that returns findings with severity and points. A block finding forces block. Otherwise the capped score against the warn threshold decides warn or allow."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.1.0"
 ---

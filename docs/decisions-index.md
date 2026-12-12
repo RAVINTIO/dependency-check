@@ -7,9 +7,9 @@
 | ADR | Title | Status |
 |-----|-------|--------|
 | [ADR-0001](adr/0001-roadmap-split.md) | Roadmap split for the dependency-check north star | accepted |
-| [ADR-0002](adr/0002-node-zero-dependency-stack.md) | Node.js 22 with zero runtime dependencies | proposed |
-| [ADR-0003](adr/0003-scanner-owns-scan-reports.md) | The scanner owns the scan report files | proposed |
-| [ADR-0004](adr/0004-check-plugins-and-decision-rule.md) | Check plug-ins and the decision rule | proposed |
+| [ADR-0002](adr/0002-node-zero-dependency-stack.md) | Node.js 22 with zero runtime dependencies | accepted |
+| [ADR-0003](adr/0003-scanner-owns-scan-reports.md) | The scanner owns the scan report files | accepted |
+| [ADR-0004](adr/0004-check-plugins-and-decision-rule.md) | Check plug-ins and the decision rule | accepted |
 
 ## Status key
 

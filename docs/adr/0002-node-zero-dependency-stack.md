@@ -1,7 +1,7 @@
 ---
 title: "ADR 0002: Node.js 22 with zero runtime dependencies"
 summary: "The scanner runs on Node.js 22 as plain ESM JavaScript with node:test and no runtime dependencies, so the tool adds no supply-chain risk of its own."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.1.0"
 ---

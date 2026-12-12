@@ -79,7 +79,7 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "greenfield"
-  domainKnowledgePath: "plan/current"
+  domainKnowledgePath: "plan/_archive/0000001-scan-skeleton-2026-12-12"
 metadata:
   createdAt: "2026-12-12T02:26:10Z"
   updatedAt: "2026-12-12T02:41:01Z"

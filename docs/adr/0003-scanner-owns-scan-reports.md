@@ -1,7 +1,7 @@
 ---
 title: "ADR 0003: The scanner owns the scan report files"
 summary: "The scanner component alone writes the scan report files. Each run writes new timestamped files through a temporary file and a rename."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.1.0"
 ---
