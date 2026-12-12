@@ -336,3 +336,275 @@ describe('req-012-safe-lockfile-reads: NFR-015 stops reading at the cap', () => 
     });
   });
 });
+
+/**
+ * Builds a body stream that records whether a reader cancelled it.
+ * @param {string} text
+ */
+function trackedBody(text) {
+  const state = { cancelled: false };
+  const stream = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new TextEncoder().encode(text));
+    },
+    cancel() {
+      state.cancelled = true;
+    },
+  }, { highWaterMark: 0 });
+  return { stream, state };
+}
+
+/**
+ * Returns a fetch that answers every repo list page from `page`, and counts the calls.
+ * @param {(page: number) => unknown} page
+ */
+function pagedFetch(page) {
+  const state = { calls: 0 };
+  /** @type {typeof globalThis.fetch} */
+  const fetch = async (input) => {
+    state.calls += 1;
+    if (state.calls > 1001) throw new Error('the repo list must stop by page 1000');
+    const url = new URL(String(input));
+    return Response.json(page(Number(url.searchParams.get('page'))));
+  };
+  return { fetch, state };
+}
+
+/**
+ * Runs `call` and checks that it raises RateLimitError with a reset `seconds` after the call.
+ * @param {() => Promise<unknown>} call
+ * @param {number} status
+ * @param {number} seconds
+ */
+async function assertRetryAfter(call, status, seconds) {
+  const before = Date.now();
+  let caught;
+  try {
+    await call();
+  } catch (error) {
+    caught = error;
+  }
+  const after = Date.now();
+  assert.ok(caught instanceof RateLimitError, `expected RateLimitError, got ${caught}`);
+  assert.equal(caught.status, status);
+  assert.equal(typeof caught.resetAt, 'string');
+  const reset = Date.parse(/** @type {string} */ (caught.resetAt));
+  assert.ok(reset >= Math.floor(before / 1000) * 1000 + seconds * 1000 - 1000, `reset ${caught.resetAt} too early`);
+  assert.ok(reset <= after + seconds * 1000, `reset ${caught.resetAt} too late`);
+}
+
+describe('req-014-github-failure-paths: round 2 fixes', () => {
+  const repo = { owner: 'acme', name: 'app', defaultBranch: 'main' };
+
+  it('G-1 raises RateLimitError on a 429 with retry-after on the repo list', async () => {
+    const { fetch } = fakeFetch([failure(429, { 'retry-after': '30' })]);
+    await assertRetryAfter(() => listRepos({ token: TOKEN, fetch, apiBase: API_BASE }), 429, 30);
+  });
+
+  it('G-1 raises RateLimitError on a 429 with no rate limit headers', async () => {
+    const { fetch } = fakeFetch([failure(429)]);
+    await assert.rejects(listRepos({ token: TOKEN, fetch, apiBase: API_BASE }), (err) => {
+      assert.ok(err instanceof RateLimitError);
+      assert.equal(err.resetAt, null);
+      assert.ok(!err.message.includes(TOKEN));
+      return true;
+    });
+  });
+
+  it('G-1 raises RateLimitError on a 403 with retry-after and quota left on the repo list', async () => {
+    const { fetch } = fakeFetch([failure(403, { 'retry-after': '60', 'x-ratelimit-remaining': '4000' })]);
+    await assertRetryAfter(() => listRepos({ token: TOKEN, fetch, apiBase: API_BASE }), 403, 60);
+  });
+
+  it('G-1 raises RateLimitError on a 403 with retry-after on a lockfile', async () => {
+    const { fetch } = fakeFetch([failure(403, { 'retry-after': '60' })]);
+    await assertRetryAfter(() => fetchLockfile({ token: TOKEN, fetch, apiBase: API_BASE, repo }), 403, 60);
+  });
+
+  it('G-1 raises RateLimitError on a 429 on a lockfile', async () => {
+    const { fetch } = fakeFetch([failure(429, { 'retry-after': '60' })]);
+    await assertRetryAfter(() => fetchLockfile({ token: TOKEN, fetch, apiBase: API_BASE, repo }), 429, 60);
+  });
+
+  for (const reset of ['', 'soon', '1e20', '-1e20', '99999999999999']) {
+    it(`G-2/G-3 gives resetAt null for x-ratelimit-reset ${JSON.stringify(reset)}`, async () => {
+      const headers = { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': reset };
+      const { fetch } = fakeFetch([failure(403, headers), failure(403, headers)]);
+
+      await assert.rejects(listRepos({ token: TOKEN, fetch, apiBase: API_BASE }), (err) => {
+        assert.ok(err instanceof RateLimitError);
+        assert.equal(err.resetAt, null);
+        return true;
+      });
+      await assert.rejects(fetchLockfile({ token: TOKEN, fetch, apiBase: API_BASE, repo }), (err) => {
+        assert.ok(err instanceof RateLimitError);
+        assert.equal(err.resetAt, null);
+        return true;
+      });
+    });
+  }
+
+  it('G-4 stops when a full page adds no new repo', async () => {
+    const records = Array.from({ length: 100 }, (_, i) => apiRepo('acme', `repo-${i}`));
+    const { fetch, state } = pagedFetch(() => records);
+
+    const repos = await listRepos({ token: TOKEN, fetch, apiBase: API_BASE });
+
+    assert.equal(repos.length, 100);
+    assert.equal(state.calls, 2);
+  });
+
+  it('G-4 raises GitHubError after 1,000 full pages', async () => {
+    const { fetch, state } = pagedFetch((page) =>
+      Array.from({ length: 100 }, (_, i) => apiRepo('acme', `p${page}-${i}`)),
+    );
+
+    await assert.rejects(listRepos({ token: TOKEN, fetch, apiBase: API_BASE }), (err) => {
+      assert.ok(err instanceof GitHubError);
+      assert.ok(!(err instanceof RateLimitError));
+      assert.match(err.message, /1000 pages/);
+      assert.ok(!err.message.includes(TOKEN));
+      return true;
+    });
+    assert.equal(state.calls, 1000);
+  });
+
+  for (const [body, shape] of [[{ items: [] }, 'an object'], [null, 'null'], ['repos', 'a string'], [7, 'a number']]) {
+    it(`G-5 raises GitHubError that names ${shape} for a non-array list body`, async () => {
+      const { fetch } = fakeFetch([json(body)]);
+
+      await assert.rejects(listRepos({ token: TOKEN, fetch, apiBase: API_BASE }), (err) => {
+        assert.ok(err instanceof GitHubError);
+        assert.ok(err.message.includes(shape), err.message);
+        return true;
+      });
+    });
+  }
+
+  it('G-5/G-6 leaves out bad records and keeps archived a strict boolean', async () => {
+    const { fetch } = fakeFetch([
+      json([
+        null,
+        7,
+        'acme/text',
+        [],
+        { ...apiRepo('acme', 'nameless'), full_name: undefined },
+        { ...apiRepo('acme', 'numbered'), full_name: 42 },
+        { ...apiRepo('acme', 'yes'), archived: 'yes' },
+        { ...apiRepo('acme', 'unset'), archived: undefined },
+        apiRepo('acme', 'old', { archived: true }),
+        { ...apiRepo('acme', 'ownerless'), owner: null, name: undefined, private: 'yes' },
+      ]),
+    ]);
+
+    const repos = await listRepos({ token: TOKEN, fetch, apiBase: API_BASE });
+
+    assert.deepEqual(repos.map((r) => [r.fullName, r.archived]), [
+      ['acme/yes', false],
+      ['acme/unset', false],
+      ['acme/old', true],
+      ['acme/ownerless', false],
+    ]);
+    const ownerless = repos.find((r) => r.fullName === 'acme/ownerless');
+    assert.equal(ownerless?.owner, 'acme');
+    assert.equal(ownerless?.name, 'ownerless');
+    assert.equal(ownerless?.private, false);
+  });
+
+  it('G-6 keeps a non-string default_branch as null and fetches with no ref', async () => {
+    const { fetch, calls } = fakeFetch([
+      json([{ ...apiRepo('acme', 'app'), default_branch: null }]),
+      () => new Response('{}', { status: 200 }),
+    ]);
+
+    const [listed] = await listRepos({ token: TOKEN, fetch, apiBase: API_BASE });
+    assert.equal(listed.defaultBranch, null);
+    await fetchLockfile({ token: TOKEN, fetch, apiBase: API_BASE, repo: listed });
+
+    assert.equal(String(calls[1].url), `${API_BASE}/repos/acme/app/contents/package-lock.json`);
+  });
+
+  it('G-6 fetches with no ref for a numeric default branch', async () => {
+    const { fetch, calls } = fakeFetch([() => new Response('{}', { status: 200 })]);
+    const odd = /** @type {any} */ ({ owner: 'acme', name: 'app', defaultBranch: 5 });
+
+    await fetchLockfile({ token: TOKEN, fetch, apiBase: API_BASE, repo: odd });
+
+    assert.equal(calls[0].url.search, '');
+  });
+
+  for (const status of [404, 500, 429]) {
+    it(`0000029 cancels the lockfile body on ${status}`, async () => {
+      const { stream, state } = trackedBody('{"message":"x"}');
+      const { fetch } = fakeFetch([() => new Response(stream, { status })]);
+
+      await fetchLockfile({ token: TOKEN, fetch, apiBase: API_BASE, repo }).catch(() => {});
+
+      assert.ok(state.cancelled, `the ${status} body must be cancelled`);
+    });
+  }
+
+  for (const status of [401, 403, 500]) {
+    it(`0000029 cancels the repo list body on ${status}`, async () => {
+      const { stream, state } = trackedBody('{"message":"x"}');
+      const { fetch } = fakeFetch([() => new Response(stream, { status })]);
+
+      await assert.rejects(listRepos({ token: TOKEN, fetch, apiBase: API_BASE }), GitHubError);
+
+      assert.ok(state.cancelled, `the ${status} body must be cancelled`);
+    });
+  }
+
+  it('raises GitHubError for a repo list body that is not JSON', async () => {
+    const { fetch } = fakeFetch([() => new Response('<html>oops', { status: 200 })]);
+
+    await assert.rejects(listRepos({ token: TOKEN, fetch, apiBase: API_BASE }), (err) => {
+      assert.ok(err instanceof GitHubError);
+      assert.ok(!err.message.includes(TOKEN));
+      return true;
+    });
+  });
+});
+
+describe('req-014-github-failure-paths: regression', () => {
+  it('keeps AuthError on a 401 and a plain GitHubError on a 5xx', async () => {
+    const { fetch } = fakeFetch([failure(401), failure(503)]);
+
+    await assert.rejects(listRepos({ token: TOKEN, fetch, apiBase: API_BASE }), AuthError);
+    await assert.rejects(listRepos({ token: TOKEN, fetch, apiBase: API_BASE }), (err) => {
+      assert.ok(err instanceof GitHubError && !(err instanceof RateLimitError));
+      assert.equal(err.status, 503);
+      return true;
+    });
+  });
+
+  it('keeps the primary rate limit reset time from x-ratelimit-reset', async () => {
+    const { fetch } = fakeFetch([failure(403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1765000000' })]);
+
+    await assert.rejects(listRepos({ token: TOKEN, fetch, apiBase: API_BASE }), (err) => {
+      assert.ok(err instanceof RateLimitError);
+      assert.equal(err.resetAt, new Date(1765000000 * 1000).toISOString());
+      return true;
+    });
+  });
+
+  it('lets a network error propagate from the repo list', async () => {
+    const fetch = async () => {
+      throw new TypeError('fetch failed');
+    };
+    await assert.rejects(listRepos({ token: TOKEN, fetch, apiBase: API_BASE }), TypeError);
+  });
+
+  it('encodes odd repo names and branches in the lockfile URL', async () => {
+    const { fetch, calls } = fakeFetch([() => new Response('{}', { status: 200 })]);
+
+    await fetchLockfile({
+      token: TOKEN,
+      fetch,
+      apiBase: API_BASE,
+      repo: { owner: 'o', name: 'a b#?%', defaultBranch: 'feat/x#1' },
+    });
+
+    assert.equal(String(calls[0].url), `${API_BASE}/repos/o/a%20b%23%3F%25/contents/package-lock.json?ref=feat%2Fx%231`);
+  });
+});
