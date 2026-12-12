@@ -47,8 +47,9 @@
 | The subject purl or sha512 differs from the entry | block | 100 |
 | The DSSE signature fails with the certificate key | block | 100 |
 | The trust chain, the timestamp, the log body, or the validity window fails | warn | 40 |
-| The certificate SAN repo differs from the provenance workflow repo | block | 80 |
-| The provenance repo differs from the version's repository field | warn | 40 |
+| The statement repo differs from the certificate's source repo | block | 80 |
+| The certificate names no GitHub Actions source repo | warn | 40 |
+| The certificate's source repo differs from the version's repository field | warn | 40 |
 | Every check passes | info | 0 |
 | The lookup fails on the network, a 429, or a 5xx | info | 0 |
 

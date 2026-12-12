@@ -22,18 +22,21 @@ npm provenance is a Sigstore-signed claim that a GitHub workflow built a version
 - The packument marks each attested version, so a version without the mark sends no call.
 - For an attested version, the scanner fetches `/-/npm/v1/attestations/{name}@{version}` and reads the SLSA provenance bundle. It ignores the npm publish attestation.
 - The verifier uses node:crypto and an embedded copy of Sigstore's public trust root. It checks these steps:
-  - the in-toto subject purl and sha512 against the lockfile entry
   - the DSSE signature with the leaf certificate key
   - the leaf chain to a Fulcio authority, and the leaf validity at the log time
-  - the Rekor signed entry timestamp, and the log body's payload hash
-  - the SAN workflow repo against the provenance workflow repo
-- A failed subject or signature blocks with 100 points. A SAN repo that differs from the provenance repo blocks with 80.
-- A failed trust step warns with 40 points, so a key rotation cannot block every new package.
-- A provenance repo that differs from the version's repository field warns with 40 points.
+  - the Rekor signed entry timestamp
+  - the log body's payload hash, signature, and certificate against the bundle
+- The signer repo comes from the leaf's Fulcio source repository extension. It counts only when the issuer extension names GitHub Actions.
+- The SAN names the workflow file, which a reusable workflow keeps in another repo, so the rules never read it.
+- The rules then compare the in-toto subject purl and sha512 with the lockfile entry, and the signer repo with the statement's repo.
+- A failed subject or signature blocks with 100 points. A statement repo that differs from the signer repo blocks with 80.
+- A failed trust step warns with 40 points, so a key rotation cannot block every new package. A log entry with no signed entry timestamp, such as one from Rekor v2, fails this step.
+- A bundle with no GitHub Actions signer repo warns with 40 points and never counts as verified.
+- A signer repo that differs from the version's repository field warns with 40 points.
 - An unattested stable version warns with 40 points when an earlier stable version of its release line has provenance. A release line is the major, or the major and minor under 0.
 - Prereleases and backports on another major never count, as they often come from another workflow. An unattested package gets no finding.
 - A verified bundle gives a 0-point info finding. A lookup failure gives a 0-point info finding and stops further calls, as ADR-0011 sets.
-- Reasons carry constants only.
+- Reasons carry constants, status numbers, and error names only.
 
 ## Alternatives Considered
 

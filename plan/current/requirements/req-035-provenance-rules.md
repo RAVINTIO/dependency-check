@@ -21,7 +21,8 @@ As a repo owner, I see a warn when a version lacks provenance that earlier versi
 - A version counts as attested when its packument entry has `dist.attestations` with an SLSA provenance predicate type.
 - A drop needs a stable version and an earlier attested stable version of its release line. The line is the major, or the major and minor under 0.
 - The subject must be the entry's purl, and its sha512 must equal the lockfile sha512, or the registry sha512 when the lockfile has none.
-- The provenance repo is the workflow repository in the predicate. Both it and the version's repository field compare after normalising to `https://github.com/{owner}/{repo}` in lower case.
+- The signer repo comes from the verifier. A bundle without one warns with 40 points.
+- The statement repo and the repository field each compare with the signer repo, after normalising to `https://github.com/{owner}/{repo}` in lower case.
 - A lookup failure gives a 0-point info finding that starts with `provenance lookup failed`.
 - Reasons quote no bundle or registry text.
 

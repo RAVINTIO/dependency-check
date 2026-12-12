@@ -24,10 +24,11 @@ As a repo owner, I see a block when a bundle's signature or hash fails, so that 
 - The trust steps are:
   - the leaf chains to a Fulcio authority valid at the log time
   - the Rekor signed entry timestamp verifies with a known log key
-  - the log body's payload hash equals the SHA-256 of the payload
+  - the log body's payload hash equals the SHA-256 of the payload, and its signature and certificate equal the bundle's
   - the leaf is valid at the log time
 - The verifier reads the leaf from `certificate` or `x509CertificateChain`, and log bodies of kind `intoto` or `dsse`.
-- `repo` is the repo URL from the leaf SAN, or `null` when the SAN is not a GitHub workflow URI.
+- `repo` is the Fulcio source repository extension in lower case. It is `null` unless the issuer extension names GitHub Actions.
+- A log entry with no signed entry timestamp gives `trust`.
 - The verifier never throws. Any thrown error maps to `malformed`.
 
 ## Acceptance Criteria

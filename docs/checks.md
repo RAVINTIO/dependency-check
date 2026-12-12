@@ -78,10 +78,11 @@ The `build-provenance` check verifies npm provenance. A provenance bundle is a S
 |------|----------|--------|
 | The bundle names another package version or another sha512 hash | `block` | 100 |
 | The bundle signature fails | `block` | 100 |
-| The signing certificate names another repo than the bundle | `block` | 80 |
+| The bundle names another repo than its signing certificate | `block` | 80 |
+| The signing certificate names no GitHub Actions source repo | `warn` | 40 |
 | The certificate, log timestamp, or log entry does not chain to the trust root | `warn` | 40 |
 | The registry marks provenance, but the bundle is missing or unreadable | `warn` | 40 |
-| The bundle's repo differs from the version's `repository` field | `warn` | 40 |
+| The signing certificate's repo differs from the version's `repository` field | `warn` | 40 |
 | A stable version has no provenance, but an earlier stable version of its release line has it | `warn` | 40 |
 | The bundle passes every step | `info` | 0 |
 
