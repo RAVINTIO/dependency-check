@@ -37,7 +37,7 @@ function sink() {
 
 /**
  * Runs main with captured streams and the given fetch.
- * With no fetch given, the fetch answers OSV with no advisories and throws on any other call.
+ * With no fetch given, the fetch answers OSV, EPSS, and KEV with no data and throws on any other call.
  * @param {string[]} argv
  * @param {Record<string, string | undefined>} env
  * @param {{ fetch?: typeof globalThis.fetch, checks?: object[] }} [extra]
@@ -163,6 +163,7 @@ describe('req-004-scan-cli: dependency-check scan', () => {
 
     assert.equal(result.code, 0);
     // One repo list, two lockfiles, and one OSV batch. The second repo reuses the OSV cache.
+    // No advisory names a CVE, so the scan sends no EPSS or KEV request.
     assert.equal(calls.length, 4);
     assert.ok(!result.stdout.includes(FAKE_TOKEN));
     assert.ok(!result.stderr.includes(FAKE_TOKEN));
