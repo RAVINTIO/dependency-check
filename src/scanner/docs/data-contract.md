@@ -58,7 +58,7 @@ version: "0.3.2"
 ## Invariants
 
 - `decision` is `block` when any finding has severity `block`.
-- `score` equals the sum of finding points, capped at 100.
+- `score` is an integer. It equals the sum of finding points, each clamped to 0 to 100, with the total capped at 100.
 - No field holds the GitHub token.
 - `advisory` appears only on a `known-vulnerability` finding from an OSV record.
 - `advisory.epss` is null or holds `score` and `percentile` from 0 to 1. `advisory.kev` is null when KEV data failed or the scan has no KEV client. Otherwise it is true only when the KEV list holds a CVE of the advisory.
