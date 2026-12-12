@@ -28,27 +28,25 @@ summary: "Raw discovery-pass findings: the round 5 whole-system hunt."
 - Baseline: clean-clone `npm test`, 569 passed, 0 failed.
 - Backlog: open entries 0000013, 0000030. Decide each one.
 
-### Hunt findings: report writer
+### Hunt findings: end-to-end flows
 
-Each finding has a probe in the scratchpad folder `hunt4-report`.
+Each finding has a probe in the scratchpad folder `hunt5-e2e`.
 
-- R-1: `writeAtomic` writes to a fixed `.tmp` name and follows a symlink there. A planted link makes the scanner overwrite another file.
-- R-2: `escapeMarkdown` leaves link, image, and emphasis syntax, and control characters. A lockfile name can load a remote image or run terminal escapes.
-- R-3: the file name comes from the millisecond timestamp alone. A second write in that millisecond replaces the first report.
-- R-4: a failed Markdown write leaves the new JSON file and an orphan temp file.
-- R-5: reports use the default file mode, 644 under umask 022 (backlog 0000015).
+- E-1 (high): a rate limit after the first repo drops the whole report. A block found earlier never reaches CI, which sees exit 3.
+- E-2 (medium): one withdrawn advisory makes every package in its repo warn. The same package gets other decisions in other repos.
+- E-3 (medium): one EPSS failure drops cached scores too. A decision then depends on repo order.
+- E-4 (low): a lockfile entry with no `version` drops out with no finding.
+- E-5 (low): the parser never checks `entry.name`. An empty or odd name reaches the JSON report, and a forged name can redirect the OSV lookup.
+- E-6 (low): an `info` advisory with a high EPSS weight can make a package warn while its severity reads `info`.
+- E-7 (low): a scan that skips every repo exits 0. The usage doc says so.
+- E-8 (suspected, low): a dependency of a workspace is never `direct`.
 
-### Hunt findings: CLI and scan driver
+### Hunt findings: docs against behaviour
 
-Each finding has a probe in the scratchpad folder `hunt4-cli`.
-
-- C-1: a closed stdout, as with `| head -1`, gives an EPIPE crash with exit 1. A CI gate reads a clean scan as a block.
-- C-2: `--path` to a missing folder exits 0 with a skip line. A typo in a CI path passes the gate.
-- C-3: `--path ''` scans the current folder.
-- C-4: the CLI checks `--out` only after the whole scan. A repeated `--out` keeps the last value, but a repeated `--warn-threshold` fails.
-- C-5: the scan never reads `npm-shrinkwrap.json`, which npm prefers over `package-lock.json`.
+Pending.
 
 ### Edge cases that already work
 
-- CLI: unknown flags, values that look like flags, `--` handling, threshold forms, token checks, rate limit exit codes, and odd lockfile file types.
-- Report: pipe, backtick, and backslash escapes, line breaks in names, empty scans, skipped repo counts, extra fields, and an `--out` that is a file.
+- End to end: scoped names, `npm:` aliases, nested duplicates, link and workspace entries, and OSV batches of 1000 work.
+- The cross-repo cache, the threshold edge, and the block, auth, and list rate limit exit codes work.
+- Performance: 20,000 packages scan in 1.35 seconds with 222 MB of memory, and the time grows linearly.
