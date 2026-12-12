@@ -1,6 +1,6 @@
 # Check reference
 
-> This doc lists each check that the scanner runs, when it fires, and how many points it gives.
+> This doc lists each check that makes network calls, when it fires, and how many points it gives. The [usage guide](usage.md#read-the-report) covers the `integrity-missing` check.
 
 ## Known vulnerabilities
 
@@ -20,7 +20,7 @@ The `known-vulnerability` check looks up each package version in OSV. Each advis
 
 ## Exploit weight
 
-The check also weighs each advisory by how likely an attacker is to use it.
+The `known-vulnerability` check also weighs each advisory by how likely an attacker is to use it.
 
 - If CISA lists a CVE of the advisory in KEV, the finding gets `block` with at least 80 points. Its reason says `Listed in CISA KEV.`.
 - An EPSS score of 0.5 or more adds 30 points. A score of 0.1 or more adds 15. The reason shows the score, such as `EPSS 0.62.`.
@@ -47,7 +47,7 @@ The `registry-identity` check compares each package version with the npm registr
 - The check compares hashes only where the lockfile and the registry share an algorithm. The registry must hold every lockfile digest of that algorithm. With no shared algorithm, the package version gets an `info` finding.
 - Git, `file:`, `link:`, and bundled packages get an `info` finding and no registry call. So does a package with no `resolved` URL.
 - A scoped package that the registry does not know gets an `info` finding. The registry answers 404 to a private package when the call has no token.
-- A package that resolves to any host but `registry.npmjs.org` or `registry.yarnpkg.com` gets an `info` finding and no registry call. A private package name never reaches the public registry.
+- A package that resolves to any host but `registry.npmjs.org` or `registry.yarnpkg.com` gets an `info` finding and no call from this check. The name traps check can look up that name on the public registry.
 - After a network failure, a timeout, a 429, or a 5xx answer, the scanner sends no more registry calls in that run. Packages fetched before the failure keep their findings. Each affected package version gets an `info` finding that starts with `npm registry lookup failed`.
 
 ## Name traps
@@ -57,10 +57,11 @@ The `name-traps` check looks for 2 tricks that get an attacker's package install
 - Typosquatting: the scanner downloads the [npm-high-impact](https://github.com/wooorm/npm-high-impact) list once per run. An unscoped name of 4 or more characters gets a `warn` worth 40 points in 2 cases:
   - It is one edit from one of the top 5,000 names. An edit is an insert, delete, change, or swap of neighbours.
   - It matches a top name once both drop `-`, `_`, and `.`.
-- A name on the list never gets this finding. Neither does a git, `file:`, `link:`, or bundled package.
+- A name on the list never gets a typosquat finding. Neither does a git, `file:`, `link:`, or bundled package.
 - Dependency confusion: for a package on another registry host, the scanner looks up its name on the public registry.
   - A public package with the same version and hash is a mirror copy and gets no finding.
-  - A public package without that version or hash gets a `warn` worth 40 points.
-  - A name the public registry lacks gets an `info` finding. Use a scope you own, or publish a placeholder.
+  - Any other public package of that name gets a `warn` worth 40 points.
+  - A name the public registry lacks gets an `info` finding. For an unscoped name, use a scope you own or publish a placeholder. For a scoped name, claim the scope.
 - To keep private names off the public registry, pass `--no-public-lookup`. The dependency confusion rule then sends nothing.
-- If the list download fails, each package version gets an `info` finding that starts with `popular package list unavailable`.
+- If the list download fails, each package version that npm fetches by name gets an `info` finding. It starts with `popular package list unavailable`.
+- If a public lookup fails, the package version gets an `info` finding that starts with `npm registry lookup failed`. The registry identity lookups go on.

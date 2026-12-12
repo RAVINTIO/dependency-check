@@ -66,6 +66,6 @@ Each run writes `scan-{timestamp}.json` and `scan-{timestamp}.md` in the output 
 - The JSON report lists every repo and every package version with its score, decision, and findings.
 - The Markdown report gives the decision counts and the status of each repo. Its tables list only the package versions that did not get `allow`.
 - The Markdown report shows each value as plain text on one line. It escapes Markdown and HTML marks and shows hidden or control characters as `?`. It cuts a value at 300 characters and adds `...`. The JSON report keeps the full value.
-- Each finding names the check that fired and the reason. See [the check reference](checks.md) for each check, its decisions, and its points.
+- Each finding names the check that fired and the reason. The [check reference](checks.md) gives the decisions and points of each check that makes network calls.
 - A package with no valid integrity hash gets a `warn` worth 20 points. Git, `file:`, `link:`, and bundled packages get an `info` worth 0 points instead, as npm never hashes them.
 - If a check fails on a package, the package gets a `warn` worth 20 points. The finding names the failed check, and the scan goes on.
