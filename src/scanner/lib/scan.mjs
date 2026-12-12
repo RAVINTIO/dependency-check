@@ -1,11 +1,18 @@
 // Runs one scan: finds each lockfile, prepares the checks, scores each package version, and builds the report.
 // The scan never logs the token and never sends it to OSV, EPSS, or KEV.
 
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
-import { listRepos, fetchLockfile, GitHubError, AuthError, RateLimitError } from './github.mjs';
-import { parseLockfile, LockfileError } from './lockfile.mjs';
+import {
+  listRepos,
+  fetchLockfile,
+  GitHubError,
+  AuthError,
+  RateLimitError,
+  LockfileTooLargeError,
+} from './github.mjs';
+import { parseLockfile, LockfileError, MAX_LOCKFILE_CHARS } from './lockfile.mjs';
 import { scorePackage, prepareChecks, DEFAULT_CHECKS, DEFAULT_WARN_THRESHOLD } from './score.mjs';
 import { buildReport } from './report.mjs';
 import { createOsvClient, OSV_API_BASE } from './osv.mjs';
@@ -20,6 +27,8 @@ import { createKnownVulnerabilityCheck } from './checks/known-vulnerability.mjs'
 const TOOL_NAME = 'dependency-check';
 const LOCKFILE_NAME = 'package-lock.json';
 const NO_LOCKFILE = `no ${LOCKFILE_NAME}`;
+const NOT_A_FILE = `${LOCKFILE_NAME} is not a file`;
+const TOO_LARGE = `lockfile is larger than ${MAX_LOCKFILE_CHARS} bytes`;
 const PACKAGE_JSON_URL = new URL('../../../package.json', import.meta.url);
 
 /**
@@ -48,17 +57,23 @@ async function toolVersion() {
 }
 
 /**
- * Reads the lockfile in a local folder.
+ * Reads the lockfile in a local folder. It checks the type and size first,
+ * so a FIFO, a directory, or a huge file never reaches a read.
  * @param {string} dir
- * @returns {Promise<string | null>} The lockfile text, or null if the folder has none.
+ * @returns {Promise<{ text: string | null, reason?: string }>} The text, or null with the skip reason.
  */
 async function readLocalLockfile(dir) {
+  const file = path.join(dir, LOCKFILE_NAME);
+  let info;
   try {
-    return await readFile(path.join(dir, LOCKFILE_NAME), 'utf8');
+    info = await stat(file);
   } catch (error) {
-    if (/** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') return null;
+    if (/** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') return { text: null };
     throw error;
   }
+  if (!info.isFile()) return { text: null, reason: NOT_A_FILE };
+  if (info.size > MAX_LOCKFILE_CHARS) return { text: null, reason: TOO_LARGE };
+  return { text: await readFile(file, 'utf8') };
 }
 
 /**
@@ -75,7 +90,7 @@ async function readLocalLockfile(dir) {
  * @returns {AsyncGenerator<LockfileSource>}
  */
 async function* localSources(dir) {
-  yield { fullName: `local:${dir}`, archived: false, text: await readLocalLockfile(dir) };
+  yield { fullName: `local:${dir}`, archived: false, ...(await readLocalLockfile(dir)) };
 }
 
 /**
@@ -102,6 +117,7 @@ async function* githubSources(client) {
  * @returns {string}
  */
 function fetchFailure(error) {
+  if (error instanceof LockfileTooLargeError) return TOO_LARGE;
   if (error instanceof GitHubError) return `GitHub error ${error.status}`;
   const name = error instanceof Error ? error.name : 'unknown error';
   return `lockfile fetch failed: ${name}`;
