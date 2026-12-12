@@ -40,8 +40,15 @@ Each finding has a probe in the scratchpad folder `hunt4-report`.
 
 ### Hunt findings: CLI and scan driver
 
-Pending.
+Each finding has a probe in the scratchpad folder `hunt4-cli`.
+
+- C-1: a closed stdout, as with `| head -1`, gives an EPIPE crash with exit 1. A CI gate reads a clean scan as a block.
+- C-2: `--path` to a missing folder exits 0 with a skip line. A typo in a CI path passes the gate.
+- C-3: `--path ''` scans the current folder.
+- C-4: the CLI checks `--out` only after the whole scan. A repeated `--out` keeps the last value, but a repeated `--warn-threshold` fails.
+- C-5: the scan never reads `npm-shrinkwrap.json`, which npm prefers over `package-lock.json`.
 
 ### Edge cases that already work
 
+- CLI: unknown flags, values that look like flags, `--` handling, threshold forms, token checks, rate limit exit codes, and odd lockfile file types.
 - Report: pipe, backtick, and backslash escapes, line breaks in names, empty scans, skipped repo counts, extra fields, and an `--out` that is a file.
