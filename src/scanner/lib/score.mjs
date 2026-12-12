@@ -26,7 +26,14 @@
  * @property {string} reason
  * @property {Advisory} [advisory] Present only on a finding from an advisory.
  */
-/** @typedef {{ name: string, version: string, integrity?: string }} PackageVersion */
+/**
+ * @typedef {object} PackageVersion
+ * @property {string} name
+ * @property {string} version
+ * @property {string | null} [integrity]
+ * @property {string | null} [resolved] Where npm fetched the package from.
+ * @property {boolean} [inBundle] True for a bundled dependency.
+ */
 /**
  * @typedef {object} Check
  * @property {string} id
@@ -38,12 +45,61 @@
 export const DEFAULT_WARN_THRESHOLD = 20;
 
 const MAX_SCORE = 100;
+const MAX_POINTS = 100;
+const CHECK_FAILURE_POINTS = 20;
 
-/** Warns when the lockfile entry carries no integrity hash. @type {Check} */
+/** One SRI hash token, such as `sha512-...`. */
+const SRI_HASH = /^(sha1|sha256|sha384|sha512)-[A-Za-z0-9+/]+={0,2}$/;
+
+/** Sources for which npm writes no integrity hash. Checked against `resolved`. */
+const UNHASHED_SOURCES = [
+  { type: 'git', pattern: /^(git(\+[a-z]+)?|github|gitlab|bitbucket|gist):/i },
+  { type: 'file:', pattern: /^file:/i },
+  { type: 'link:', pattern: /^link:/i },
+];
+
+/**
+ * Names the source type of an entry that never carries a hash, or null for any other entry.
+ * @param {PackageVersion} pkg
+ * @returns {string | null}
+ */
+function unhashedSource(pkg) {
+  if (pkg.inBundle === true) return 'bundled';
+  if (typeof pkg.resolved !== 'string') return null;
+  const match = UNHASHED_SOURCES.find(({ pattern }) => pattern.test(pkg.resolved ?? ''));
+  return match ? match.type : null;
+}
+
+/**
+ * True when the integrity is a string with at least one SRI hash token.
+ * @param {unknown} integrity
+ * @returns {boolean}
+ */
+function hasSriHash(integrity) {
+  if (typeof integrity !== 'string') return false;
+  return integrity.split(/\s+/).some((token) => SRI_HASH.test(token));
+}
+
+/**
+ * Warns when a registry entry carries no SRI integrity hash. A git, `file:`, `link:`,
+ * or bundled entry gets a 0-point info finding, as npm never hashes it. See ADR-0012.
+ * @type {Check}
+ */
 export const integrityMissing = {
   id: 'integrity-missing',
   run(pkg) {
-    if (pkg.integrity) return [];
+    const source = unhashedSource(pkg);
+    if (source) {
+      return [
+        {
+          checkId: integrityMissing.id,
+          severity: 'info',
+          points: 0,
+          reason: `${source} entry: npm records no integrity hash for this source`,
+        },
+      ];
+    }
+    if (hasSriHash(pkg.integrity)) return [];
     return [
       {
         checkId: integrityMissing.id,
@@ -59,47 +115,107 @@ export const integrityMissing = {
 export const DEFAULT_CHECKS = [integrityMissing];
 
 /**
+ * Counts a finding's points: a finite number clamped to 0..100, else 0.
+ * @param {unknown} points
+ * @returns {number}
+ */
+function countedPoints(points) {
+  if (typeof points !== 'number' || !Number.isFinite(points)) return 0;
+  return Math.min(Math.max(points, 0), MAX_POINTS);
+}
+
+/**
  * Applies the decision rule to the findings for one package version.
  * A block finding always decides block. Otherwise the capped score meets the threshold or not.
  * @param {Finding[]} findings
- * @param {number} warnThreshold
+ * @param {number} [warnThreshold] Defaults to DEFAULT_WARN_THRESHOLD.
  * @returns {{ score: number, decision: Decision }}
  */
-export function decide(findings, warnThreshold) {
-  const total = findings.reduce((sum, finding) => sum + finding.points, 0);
-  const score = Math.min(total, MAX_SCORE);
+export function decide(findings, warnThreshold = DEFAULT_WARN_THRESHOLD) {
+  const total = findings.reduce((sum, finding) => sum + countedPoints(finding.points), 0);
+  const score = Math.round(Math.min(total, MAX_SCORE));
   if (findings.some((finding) => finding.severity === 'block')) return { score, decision: 'block' };
   if (score >= warnThreshold) return { score, decision: 'warn' };
   return { score, decision: 'allow' };
 }
 
 /**
- * Runs each check in order on one package version, then decides.
+ * Names an error by its type alone. The message may hold odd text.
+ * @param {unknown} error
+ * @returns {string}
+ */
+function errorName(error) {
+  const name = error instanceof Error ? error.name : '';
+  return /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(name) ? name : 'Error';
+}
+
+/**
+ * Builds the warn finding for a check that failed.
+ * @param {Check} check
+ * @param {string} cause
+ * @returns {Finding}
+ */
+export function checkFailure(check, cause) {
+  return { checkId: check.id, severity: 'warn', points: CHECK_FAILURE_POINTS, reason: `check ${check.id} failed: ${cause}` };
+}
+
+/**
+ * Runs one check on one package version. A throw or a non-array result becomes one warn finding.
+ * @param {Check} check
  * @param {PackageVersion} pkg
- * @param {{ checks?: Check[], warnThreshold?: number, context?: object }} [options]
+ * @param {object} context
+ * @returns {Promise<Finding[]>}
+ */
+async function runCheck(check, pkg, context) {
+  let result;
+  try {
+    result = await check.run(pkg, context);
+  } catch (error) {
+    return [checkFailure(check, errorName(error))];
+  }
+  if (!Array.isArray(result)) return [checkFailure(check, 'result is not an array')];
+  return result;
+}
+
+/**
+ * Runs each check in order on one package version, then decides.
+ * A check listed in `failed` does not run; its failure finding stands in.
+ * @param {PackageVersion} pkg
+ * @param {{ checks?: Check[], warnThreshold?: number, context?: object, failed?: Map<Check, Finding> }} [options]
  * @returns {Promise<{ score: number, decision: Decision, findings: Finding[] }>}
  */
 export async function scorePackage(
   pkg,
-  { checks = DEFAULT_CHECKS, warnThreshold = DEFAULT_WARN_THRESHOLD, context = {} } = {},
+  { checks = DEFAULT_CHECKS, warnThreshold = DEFAULT_WARN_THRESHOLD, context = {}, failed = new Map() } = {},
 ) {
   /** @type {Finding[]} */
   const findings = [];
   for (const check of checks) {
-    findings.push(...(await check.run(pkg, context)));
+    const failure = failed.get(check);
+    if (failure) findings.push({ ...failure });
+    else findings.push(...(await runCheck(check, pkg, context)));
   }
   return { ...decide(findings, warnThreshold), findings };
 }
 
 /**
  * Awaits the prepare step of each check in order. A check with no prepare step is skipped.
+ * A prepare that throws does not stop the others; its check maps to a failure finding.
  * @param {Check[]} checks
  * @param {PackageVersion[]} packages
  * @param {object} context
- * @returns {Promise<void>}
+ * @returns {Promise<Map<Check, Finding>>} The failure finding of each check whose prepare threw.
  */
 export async function prepareChecks(checks, packages, context) {
+  /** @type {Map<Check, Finding>} */
+  const failed = new Map();
   for (const check of checks) {
-    if (check.prepare) await check.prepare(packages, context);
+    if (!check.prepare) continue;
+    try {
+      await check.prepare(packages, context);
+    } catch (error) {
+      failed.set(check, checkFailure(check, errorName(error)));
+    }
   }
+  return failed;
 }
