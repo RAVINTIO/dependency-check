@@ -63,7 +63,8 @@ const isRunWideStatus = (status) => status === 429 || (status >= 500 && status <
 export const SLSA_PREDICATE_TYPES = ['https://slsa.dev/provenance/v1', 'https://slsa.dev/provenance/v0.2'];
 
 /**
- * @typedef {{ dist: { integrity?: string, shasum?: string }, provenance: boolean, repository: string | null }} SlimVersion
+ * @typedef {{ dist: { integrity?: string, shasum?: string }, provenance: boolean, repository: string | null,
+ *   directory: string | null }} SlimVersion
  */
 
 /**
@@ -89,7 +90,17 @@ function repositoryUrl(repository) {
 }
 
 /**
- * Keeps the string `integrity` and `shasum` of each version, its provenance mark, and its repository URL.
+ * Reads the `directory` property of a manifest `repository` field, the package folder in a monorepo.
+ * @param {unknown} repository
+ * @returns {string | null}
+ */
+function repositoryDirectory(repository) {
+  const directory = isPlainObject(repository) ? /** @type {any} */ (repository).directory : undefined;
+  return typeof directory === 'string' ? directory : null;
+}
+
+/**
+ * Keeps the string `integrity` and `shasum` of each version, its provenance mark, and its repository URL and folder.
  * The cache holds no readme or manifest.
  * @param {unknown} versions
  * @returns {Record<string, SlimVersion>}
@@ -108,7 +119,13 @@ function slimVersions(versions) {
       if (typeof integrity === 'string') kept.integrity = integrity;
       if (typeof shasum === 'string') kept.shasum = shasum;
     }
-    const value = { dist: kept, provenance: hasProvenance(dist), repository: repositoryUrl(/** @type {any} */ (manifest).repository) };
+    const { repository } = /** @type {any} */ (manifest);
+    const value = {
+      dist: kept,
+      provenance: hasProvenance(dist),
+      repository: repositoryUrl(repository),
+      directory: repositoryDirectory(repository),
+    };
     Object.defineProperty(slim, version, { value, enumerable: true, writable: true, configurable: true });
   }
   return slim;
