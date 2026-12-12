@@ -44,7 +44,7 @@ Injection points: repo owner, repo name, commit, and folder each pass a pattern 
 | Build writes beside source (R-047) | Normal build | scanner | medium | low | Same-extension rule, `src/` TypeScript rule, 0 hits in 29 live packages | accepted |
 | Hostile tarball (R-048) | Registry answer | scanner | low | medium | 64 MB download cap, 256 MB unzip cap, every tar loop moves at least 1 block | none |
 | Path in a reason (R-049) | Tarball path | scanner | low | medium | Reasons carry counts only | none |
-| Rate limit (R-050) | Unauthenticated scan | scanner | high | low | Run-wide stop, info finding per version, 1 or 2 calls per version | none |
+| Rate limit (R-050) | Unauthenticated scan | scanner | high | low | Run-wide stop, info finding per version, 1 tree call per commit and 21 name reads at most | none |
 | Token to registry (R-051) | Wiring error | scanner | low | high | Separate fetches, tested in `src/scanner/test/scan.test.mjs` | none |
 | Slow scan (R-052) | Many verified versions | scanner | medium | low | 4 downloads at once, run cache, `--no-source-diff` | none |
 
