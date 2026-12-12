@@ -15,10 +15,10 @@ const DEFAULT_OUT_DIR = 'reports';
 const MIN_WARN_THRESHOLD = 1;
 const MAX_WARN_THRESHOLD = 100;
 
-export const EXIT_OK = 0;
-export const EXIT_BLOCK = 1;
-export const EXIT_USAGE = 2;
-export const EXIT_RATE_LIMIT = 3;
+const EXIT_OK = 0;
+const EXIT_BLOCK = 1;
+const EXIT_USAGE = 2;
+const EXIT_RATE_LIMIT = 3;
 
 /**
  * @typedef {object} Io

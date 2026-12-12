@@ -54,6 +54,33 @@ async function readLocalLockfile(dir) {
 }
 
 /**
+ * @typedef {object} LockfileSource
+ * @property {string} fullName
+ * @property {boolean} archived
+ * @property {string | null} text The lockfile text, or null if the repo has none.
+ */
+
+/**
+ * Yields the lockfile of a local folder as one source.
+ * @param {string} dir
+ * @returns {AsyncGenerator<LockfileSource>}
+ */
+async function* localSources(dir) {
+  yield { fullName: `local:${dir}`, archived: false, text: await readLocalLockfile(dir) };
+}
+
+/**
+ * Yields the lockfile of each repo the token can reach, one fetch at a time.
+ * @param {import('./github.mjs').ClientOptions} client
+ * @returns {AsyncGenerator<LockfileSource>}
+ */
+async function* githubSources(client) {
+  for (const repo of await listRepos(client)) {
+    yield { fullName: repo.fullName, archived: repo.archived, text: await fetchLockfile({ ...client, repo }) };
+  }
+}
+
+/**
  * Builds a skipped repo entry.
  * @param {string} fullName
  * @param {boolean} archived
@@ -66,7 +93,7 @@ function skipped(fullName, archived, reason) {
 
 /**
  * Parses one lockfile and scores each package version in it.
- * @param {{ fullName: string, archived: boolean, text: string | null }} source
+ * @param {LockfileSource} source
  * @param {{ checks: Check[], warnThreshold: number }} policy
  * @returns {Promise<RepoEntry>}
  */
@@ -117,23 +144,17 @@ export async function runScan({
   now = () => new Date(),
   log = () => {},
 }) {
-  const policy = { checks, warnThreshold };
+  const sources =
+    localPath === undefined
+      ? githubSources({ token: /** @type {string} */ (token), fetch, apiBase })
+      : localSources(localPath);
+
   /** @type {RepoEntry[]} */
   const repos = [];
-
-  if (localPath !== undefined) {
-    const text = await readLocalLockfile(localPath);
-    const entry = await scanLockfile({ fullName: `local:${localPath}`, archived: false, text }, policy);
+  for await (const source of sources) {
+    const entry = await scanLockfile(source, { checks, warnThreshold });
     log(progressLine(entry));
     repos.push(entry);
-  } else {
-    const client = { token: /** @type {string} */ (token), fetch, apiBase };
-    for (const repo of await listRepos(client)) {
-      const text = await fetchLockfile({ ...client, repo });
-      const entry = await scanLockfile({ fullName: repo.fullName, archived: repo.archived, text }, policy);
-      log(progressLine(entry));
-      repos.push(entry);
-    }
   }
 
   return buildReport({
