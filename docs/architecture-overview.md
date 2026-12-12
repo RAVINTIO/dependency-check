@@ -1,0 +1,40 @@
+# Architecture Overview
+
+> This doc describes the system as it is. Its manifest in `docs/manifest/` fixes its scope.
+
+## System Summary
+
+Dependency Check is a local CLI for a repo owner. It lists every GitHub repo that the owner's token can reach and reads each npm lockfile. It scores each package version and writes an auditable allow, warn, or block decision.
+
+## Components
+
+| Component | Type | Purpose | Status |
+|-----------|------|---------|--------|
+| scanner | component-pack (CLI) | Finds repos, scores package versions, and writes scan reports | active |
+
+## Communication Patterns
+
+```mermaid
+flowchart LR
+    CLI[scanner CLI] -->|HTTPS GET| GH[GitHub REST API]
+    CLI -->|write| R[scan report files]
+```
+
+## Data Ownership
+
+| Data Store | Owner | Consumers |
+|------------|-------|-----------|
+| Scan report files (`scan-{timestamp}.json` and `.md`) | scanner | the repo owner |
+
+## External Dependencies
+
+| Dependency | Type | Components That Use It |
+|-----------|------|----------------------|
+| GitHub REST API | API | scanner |
+
+## Key Architectural Decisions
+
+- ADR-0001: The roadmap ships a walking skeleton first, and each later feature adds one check group.
+- ADR-0002: The scanner runs on Node.js 22 with zero runtime dependencies.
+- ADR-0003: The scanner owns the scan report files and writes each one through a temporary file and a rename.
+- ADR-0004: Checks are plug-ins. A `block` finding forces `block`, and the score decides `warn` or `allow`.

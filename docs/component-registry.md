@@ -1,0 +1,9 @@
+# Component Registry
+
+> This doc lists each component under `src/`.
+
+## Components
+
+| Component | Manifest | Purpose | Owns data | Data contract |
+|-----------|----------|---------|-----------|---------------|
+| scanner | [component.yml](../src/scanner/component.yml) | Finds repos, scores npm package versions, and writes scan reports | yes | [data-contract.md](../src/scanner/docs/data-contract.md) |
