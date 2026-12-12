@@ -51,6 +51,8 @@ Each flag takes one value and appears at most once. The scanner checks the `--pa
 | 2 | The scan stopped on an error, such as a wrong flag, a rejected token, a missing `--path` folder, or a failed report write. The message names the cause. |
 | 3 | The scan stopped at a GitHub rate limit, including a 429 or a secondary limit. The message gives the reset time when GitHub sends one. |
 
+If a rate limit stops the scan after the scanner reads at least one repo, the scanner still writes a partial report. The exit code is then 1 if the report holds a `block`, else 3. Stderr says the report is partial.
+
 If you pipe the output into a command that closes early, such as `head`, the scanner's exit code follows the scan.
 
 ## Read the report
