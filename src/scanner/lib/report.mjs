@@ -2,6 +2,7 @@
  * Builds, renders, and writes the scan report.
  * The JSON shape follows src/scanner/docs/data-contract.md.
  */
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -64,16 +65,25 @@ function toRepoEntry({ fullName, archived, status, reason, packages }) {
 /** HTML entities for the characters that would start raw HTML in Markdown. */
 const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 
+/** C0 and C1 control characters, which a terminal or a renderer may act on. */
+const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/g;
+
+/** The most characters of one value that the Markdown report shows. */
+const MAX_CELL_CHARS = 300;
+
 /**
- * Escapes the characters that break a Markdown table, open a code span, or start raw HTML.
- * A line break becomes a space, so one value stays on one line.
+ * Escapes the characters that break a Markdown table, open a code span, start raw HTML,
+ * or start a link, an image, or emphasis. A line break becomes a space, so one value
+ * stays on one line. Any other control character becomes `?`. A value stops at
+ * MAX_CELL_CHARS characters.
  * @param {unknown} value
  */
 function escapeMarkdown(value) {
-  return String(value)
-    .replace(/\r\n|\r|\n/g, ' ')
+  const chars = Array.from(String(value).replace(/\r\n|\r|\n/g, ' ').replace(CONTROL_CHARS, '?'));
+  const text = chars.length > MAX_CELL_CHARS ? `${chars.slice(0, MAX_CELL_CHARS).join('')}...` : chars.join('');
+  return text
     .replace(/[&<>]/g, (char) => HTML_ENTITIES[char])
-    .replace(/[\\|`]/g, (char) => `\\${char}`);
+    .replace(/[\\|`[\]*_~]/g, (char) => `\\${char}`);
 }
 
 /**
@@ -132,29 +142,84 @@ function renderPackageRow(pkg) {
   return `| ${escapeMarkdown(pkg.name)} | ${escapeMarkdown(pkg.version)} | ${pkg.score} | ${pkg.decision} | ${findings} |`;
 }
 
+/** The highest suffix that a report stem gets when its names exist. */
+const MAX_STEM_SUFFIX = 99;
+
 /**
- * Writes the file through a temporary file and a rename, so a reader never sees a partial file.
+ * Writes the content to a new file with mode 0600. The open fails if the path
+ * exists, so it never follows a link.
+ * @param {typeof fs} files
  * @param {string} filePath
  * @param {string} content
  */
-async function writeAtomic(filePath, content) {
-  const tmpPath = `${filePath}.tmp`;
-  await fs.writeFile(tmpPath, content, 'utf8');
-  await fs.rename(tmpPath, filePath);
+async function writeExclusive(files, filePath, content) {
+  const handle = await files.open(filePath, 'wx', 0o600);
+  try {
+    await handle.writeFile(content, 'utf8');
+  } finally {
+    await handle.close();
+  }
 }
 
 /**
- * Writes the scan report as JSON and Markdown into the output folder.
+ * Links the finished file to its report name. It returns false if the name exists.
+ * @param {typeof fs} files
+ * @param {string} from
+ * @param {string} to
+ * @returns {Promise<boolean>}
+ */
+async function linkNew(files, from, to) {
+  try {
+    await files.link(from, to);
+    return true;
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code === 'EEXIST') return false;
+    throw error;
+  }
+}
+
+/**
+ * Writes the scan report as JSON and Markdown into the output folder (ADR-0013).
+ * Each file goes to a random temporary file, opened with exclusive create and
+ * mode 0600, and then to a hard link at its report name. A link never replaces a
+ * file, so a name clash moves the pair to the next stem, `-1` to `-99`. If a
+ * write fails, the call removes every file it made.
  * @param {ScanReport} report
  * @param {string} outDir
+ * @param {{ fs?: typeof fs }} [options] Replaces the file system calls in tests.
  * @returns {Promise<{ jsonPath: string, mdPath: string }>}
  */
-export async function writeReport(report, outDir) {
-  await fs.mkdir(outDir, { recursive: true });
-  const stem = `scan-${report.generatedAt.replace(/[:.]/g, '-')}`;
-  const jsonPath = path.join(outDir, `${stem}.json`);
-  const mdPath = path.join(outDir, `${stem}.md`);
-  await writeAtomic(jsonPath, `${JSON.stringify(report, null, 2)}\n`);
-  await writeAtomic(mdPath, renderMarkdown(report));
-  return { jsonPath, mdPath };
+export async function writeReport(report, outDir, { fs: files = fs } = {}) {
+  await files.mkdir(outDir, { recursive: true });
+  const base = `scan-${report.generatedAt.replace(/[:.]/g, '-')}`;
+  const contents = { json: `${JSON.stringify(report, null, 2)}\n`, md: renderMarkdown(report) };
+  /** @type {string[]} */
+  const temps = [];
+  try {
+    /** @type {Record<string, string>} */
+    const tmp = {};
+    for (const ext of ['json', 'md']) {
+      tmp[ext] = path.join(outDir, `.${base}.${randomBytes(8).toString('hex')}.${ext}.tmp`);
+      temps.push(tmp[ext]);
+      await writeExclusive(files, tmp[ext], contents[ext]);
+    }
+    for (let n = 0; n <= MAX_STEM_SUFFIX; n += 1) {
+      const stem = n === 0 ? base : `${base}-${n}`;
+      const jsonPath = path.join(outDir, `${stem}.json`);
+      const mdPath = path.join(outDir, `${stem}.md`);
+      if (!(await linkNew(files, tmp.json, jsonPath))) continue;
+      let mdLinked;
+      try {
+        mdLinked = await linkNew(files, tmp.md, mdPath);
+      } catch (error) {
+        await files.rm(jsonPath, { force: true });
+        throw error;
+      }
+      if (mdLinked) return { jsonPath, mdPath };
+      await files.rm(jsonPath, { force: true });
+    }
+    throw new Error(`Every report name from ${base} to ${base}-${MAX_STEM_SUFFIX} exists in ${outDir}.`);
+  } finally {
+    for (const temp of temps) await files.rm(temp, { force: true });
+  }
 }
