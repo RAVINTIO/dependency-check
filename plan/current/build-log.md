@@ -103,3 +103,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-035 (U3): the review found bundles with no GitHub signer or no statement repo passed as verified, so both now fail closed (2026-12-12T15:24:33Z)
 - Done: U2 (code, inline, high, 2026-12-12T15:24:33Z)
 - Done: U3 (code, inline, high, 2026-12-12T15:24:33Z)
+- Rework: REQ-034 (U2): the SAN can name a reusable workflow, and the log entry was not tied to the leaf. The verifier reads Fulcio extensions and binds the body. (2026-12-12T15:24:37Z)
