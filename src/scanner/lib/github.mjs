@@ -1,6 +1,8 @@
 // GitHub REST client for repo discovery and lockfile fetch.
 // Error messages never carry the token.
 
+import { MAX_LOCKFILE_CHARS } from './lockfile.mjs';
+
 export const TIMEOUT_MS = 30000;
 
 const DEFAULT_API_BASE = 'https://api.github.com';
@@ -44,6 +46,16 @@ export class RateLimitError extends GitHubError {
     super(message, status);
     /** @type {string | null} */
     this.resetAt = resetAt;
+  }
+}
+
+/**
+ * The lockfile body is larger than MAX_LOCKFILE_CHARS bytes. The fetch stopped before it held the whole body.
+ */
+export class LockfileTooLargeError extends GitHubError {
+  /** @param {number} status */
+  constructor(status) {
+    super(`lockfile is larger than ${MAX_LOCKFILE_CHARS} bytes`, status);
   }
 }
 
@@ -161,6 +173,7 @@ export async function listRepos({ token, fetch = globalThis.fetch, apiBase = DEF
 /**
  * Fetches the raw package-lock.json from the default branch of a repo.
  * @param {ClientOptions & { repo: Pick<Repo, 'owner' | 'name' | 'defaultBranch'> }} options
+ * A body over MAX_LOCKFILE_CHARS bytes raises LockfileTooLargeError, and the fetch never holds it whole.
  * @returns {Promise<string | null>} The lockfile text, or null if the repo has no lockfile.
  */
 export async function fetchLockfile({
@@ -175,5 +188,36 @@ export async function fetchLockfile({
   const response = await get(fetch, url, token, RAW_MEDIA_TYPE);
   if (response.status === 404) return null;
   if (!response.ok) throw responseError(response, `GET ${path}`);
-  return response.text();
+  return readCapped(response);
+}
+
+/**
+ * Reads a response body as UTF-8 text, and stops at MAX_LOCKFILE_CHARS bytes.
+ * A content-length over the cap stops it before the first read.
+ * @param {Response} response
+ * @returns {Promise<string>}
+ */
+async function readCapped(response) {
+  const { body, status } = response;
+  if (Number(response.headers.get('content-length')) > MAX_LOCKFILE_CHARS) {
+    await body?.cancel();
+    throw new LockfileTooLargeError(status);
+  }
+  if (body === null) return '';
+
+  /** @type {Uint8Array[]} */
+  const chunks = [];
+  let bytes = 0;
+  const reader = body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    if (bytes > MAX_LOCKFILE_CHARS) {
+      await reader.cancel();
+      throw new LockfileTooLargeError(status);
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks, bytes));
 }
