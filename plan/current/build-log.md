@@ -93,3 +93,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U5 (docs, 2026-12-12T15:39:38Z)
 - Done: U5 (docs, inline, none, 2026-12-12T15:39:38Z)
 - Deviation: the provenance rules moved to docs/provenance-checks.md, as docs/checks.md passed its 1,200-word limit. (2026-12-12T15:40:14Z)
+- Rework: REQ-037 (U1): the reader now normalises paths, skips bad headers, reads type 7 and byte-length pax, and keys by digest. (2026-12-12T15:43:30Z)
+- Rework: REQ-039 (U3): doc rules skip scripts, root scripts widen, and a declared folder needs a second sign. (2026-12-12T15:43:30Z)
+- Rework: REQ-039 (U3): in-place TypeScript builds pass, name lookups stop at 20, and the gate hands slots to waiters. (2026-12-12T15:43:30Z)

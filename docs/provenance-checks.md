@@ -44,24 +44,27 @@ The `source-diff` check compares a tarball with the commit that built it. It fla
 
 The check finds the package folder in the commit in this order:
 
-1. The `repository.directory` field of the version, if the commit holds a `package.json` there.
-2. The folder whose files match the most tarball files.
-3. The first folder whose `package.json` name matches the package.
+1. The version's `repository.directory` field, if the best file match or a matching `package.json` name backs it.
+2. The one folder whose files match the most tarball files.
+3. The nearest folder whose `package.json` names the package. The check reads 20 names at most.
 
 The check gives each version one finding at most.
 
 | Case | Decision | Points |
 |------|----------|--------|
 | A tarball file is absent from the commit, and its folder in the commit holds other source files | `warn` | 40 |
-| A root-level script is absent from the commit, such as `install.js` or `setup.sh` | `warn` | 40 |
+| A root-level script is absent from the commit, such as `install.js`, `binding.gyp`, or a file with no extension | `warn` | 40 |
 | Every other absent file | none | 0 |
 | The commit holds no folder for the package | `info` | 0 |
 | The scanner fails to read the tarball or the tree, or a cap stops the read | `info` | 0 |
 
 - One `warn` counts every flagged file. The reason gives the count, never a path.
 - Build folders such as `dist/` never match, as the commit never holds them.
-- These files never count: `.d.ts`, `.d.mts`, `.d.cts`, `.map`, `.tsbuildinfo`, `package.json`, and licence, readme, changelog, history, notice, authors, and contributors files.
-- A script is a `.js`, `.cjs`, `.mjs`, `.sh`, `.node`, `.py`, `.exe`, `.bat`, or `.ps1` file.
+- These files never count: `.d.ts`, `.d.mts`, `.d.cts`, `.map`, `.tsbuildinfo`, and the root `package.json`.
+- Licence, readme, changelog, history, notice, authors, and contributors files never count, unless they carry a script extension.
+- A `.js`, `.mjs`, or `.cjs` file never counts if the commit holds a TypeScript file with the same stem beside it.
+- A root script has a `.js`, `.cjs`, `.mjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx`, `.sh`, `.node`, `.wasm`, `.py`, `.exe`, `.bat`, or `.ps1` extension.
+- The tarball reader normalises paths and skips a damaged tar header, as npm does when it installs.
 - If the tarball hash differs from the expected sha512, the check gives no finding. The registry identity check reports it.
 - The scanner downloads 4 tarballs at once at most. A tarball over 64 MB, or over 256 MB unzipped, gets an `info` finding.
 - A GitHub rate limit or network failure stops later tree calls in the run. Each version left gets an `info` finding.
