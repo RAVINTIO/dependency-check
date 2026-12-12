@@ -40,3 +40,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Backlog 0000013: left. Lockfile v1 support is a feature, not a fix. (2026-12-12T10:10:47Z)
 - Backlog 0000015: left. Report file mode belongs to the reports round. (2026-12-12T10:10:47Z)
 - Hunt: 2 hunters dispatched for the score rules and the advisory rules. (2026-12-12T10:10:47Z)
+
+P0 exchange (expected behaviour): Q: What must the round fix? / A: Each of the 11 confirmed bugs in discovery behaves as ADR-0004, ADR-0005, ADR-0007, and the data contract expect. Points and scores stay in 0 to 100. A failed check becomes a finding. A withdrawn OSV record drops out. Source: discovery hunt findings and the ADRs.
+
+P0 exchange (acceptance check): Q: How does the round prove each fix? / A: Each bug gets a failing test first, then a fix. Each EDGE-OK case from the hunt becomes a regression test. The full suite and CI stay green. Source: ADR-0009.
+
+P0 exchange (version): Q: Which version? / A: 0.3.3, a patch bump. The round fixes defects and adds no check area. Source: semver and rounds 1 and 2.
+- Design confirmed: agent (2026-12-12T10:12:59Z)
+- Run speed: standard (2026-12-12T10:12:59Z)
