@@ -539,3 +539,25 @@ describe('req-012-safe-lockfile-reads: improve cycle 1 fixes', () => {
     assert.match(message, /a\?b\?c\?d\?e/);
   });
 });
+
+describe('req-017-score-rules: improve cycle 1 fixes', () => {
+  const parse = (packages) => parseLockfile(JSON.stringify({ lockfileVersion: 3, packages: { '': {}, ...packages } }));
+
+  it('keeps inBundle on a bundled entry so the integrity rule can read it', () => {
+    const [pkg] = parse({ 'node_modules/a/node_modules/b': { version: '1.0.0', inBundle: true } });
+    assert.equal(pkg.inBundle, true);
+  });
+
+  it('sets inBundle false when the entry is not bundled', () => {
+    const [pkg] = parse({ 'node_modules/a': { version: '1.0.0' } });
+    assert.equal(pkg.inBundle, false);
+  });
+
+  it('merges inBundle as true only when every copy is bundled', () => {
+    const [pkg] = parse({
+      'node_modules/a/node_modules/b': { version: '1.0.0', inBundle: true },
+      'node_modules/b': { version: '1.0.0' },
+    });
+    assert.equal(pkg.inBundle, false);
+  });
+});
