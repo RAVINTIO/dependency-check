@@ -72,14 +72,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T15:15:28Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T15:24:55Z` |
+| Wall clock | `9` |
+| Wall clock (s) | `567` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `2` |
 | Notes | `none` |
 - Done: U1 (code, primary, high, 2026-12-12T15:18:07Z)
 - RED: U3 (code, 2026-12-12T15:18:07Z)
@@ -104,3 +104,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2 (code, inline, high, 2026-12-12T15:24:33Z)
 - Done: U3 (code, inline, high, 2026-12-12T15:24:33Z)
 - Rework: REQ-034 (U2): the SAN can name a reusable workflow, and the log entry was not tied to the leaf. The verifier reads Fulcio extensions and binds the body. (2026-12-12T15:24:37Z)
+- Self-corrections: 3 (2026-12-12T15:24:55Z)
+- Complete: P2 (2026-12-12T15:24:55Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T15:24:55Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
