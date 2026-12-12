@@ -23,6 +23,7 @@ Bug hunt round 1 found that the parser keeps one entry per lockfile path, while 
 - A lockfile with a wrong shape or a non-string name or version skips its repo with a reason. The reason quotes at most 80 characters, with control characters replaced.
 - The scanner checks a lockfile's size and type before it reads the file.
 - A fix counts as breaking when the patch rises under `0.0`, as well as the ADR-0007 cases.
+- `kev` is false when the repo holds no CVE and the scan has a KEV client. It stays null when KEV data failed or no client exists.
 
 ## Alternatives Considered
 

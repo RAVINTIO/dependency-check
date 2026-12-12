@@ -33,7 +33,7 @@ version: "0.3.0"
 | fullName | string | no | none | `owner/name`, or `local:{path}` for a local scan |
 | archived | boolean | no | false | none |
 | status | string | no | none | `scanned` or `skipped` |
-| reason | string | yes | none | present when status is `skipped` |
+| reason | string | yes | none | present when status is `skipped`, quotes at most 80 lockfile characters, no control characters |
 | packages | array | no | `[]` | one entry per package version |
 
 ### package entry
@@ -44,7 +44,7 @@ version: "0.3.0"
 | version | string | no | none | npm version |
 | direct | boolean | no | false | none |
 | dev | boolean | no | false | none |
-| depth | integer | no | none | 1 or more |
+| depth | integer | no | none | 1 or more, the lowest depth of any copy |
 | score | integer | no | 0 | 0 to 100 |
 | decision | string | no | none | `allow`, `warn`, or `block` |
 | findings | array | no | `[]` | each holds `checkId`, `severity`, `points`, `reason`, and an optional `advisory` |
@@ -61,7 +61,9 @@ version: "0.3.0"
 - `score` equals the sum of finding points, capped at 100.
 - No field holds the GitHub token.
 - `advisory` appears only on a `known-vulnerability` finding from an OSV record.
-- `advisory.epss` is null or holds `score` and `percentile` from 0 to 1. `advisory.kev` is null when KEV data failed.
+- `advisory.epss` is null or holds `score` and `percentile` from 0 to 1. `advisory.kev` is null when KEV data failed or the scan has no KEV client. It is false when the repo holds no CVE.
+- Each name and version pair appears once per repo. The scanner merges duplicate lockfile copies into one entry.
+- A merged entry is `direct` if any copy is direct. It is `dev` only if every copy is dev.
 
 ## Migration History
 

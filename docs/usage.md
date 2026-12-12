@@ -18,6 +18,12 @@
 
 The scanner reads the root `package-lock.json` of each repo's default branch. If the scanner can't fetch or parse that file, the report marks the repo `skipped` and gives the reason.
 
+The report also skips a repo in these cases:
+
+- The lockfile is over 50,000,000 bytes. The scanner stops reading at that size.
+- The lockfile path holds a directory or another non-file.
+- The lockfile has a `lockfileVersion` other than 2 or 3, or a field of the wrong type.
+
 ## Scan one folder
 
 Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan reads `../my-app/package-lock.json` and needs no token.
