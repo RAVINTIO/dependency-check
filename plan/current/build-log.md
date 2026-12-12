@@ -36,3 +36,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: clean clone of 7e14a1f, 528 of 528 passed. 2 hunters dispatched in parallel: reports and CLI. (2026-12-12T10:27:20Z)
+- Track: light. The row is a bug hunt that fixes defects in existing code. (2026-12-12T10:29:42Z)
+- Backlog 0000013: left. Lockfile v1 support is a feature, not a fix. (2026-12-12T10:29:42Z)
+- Backlog 0000015: taken. R-5 is the same report file mode defect. (2026-12-12T10:29:42Z)
+- Hunt C-5: out of scope. Reading npm-shrinkwrap.json changes the scanned file, so it goes to the backlog. (2026-12-12T10:29:42Z)
+
+P0 exchange (expected behaviour): Q: What must the round fix? / A: Each of the 9 confirmed bugs in discovery. Reports get mode 0600, a random exclusive temporary file, a name that never replaces a file, and cleanup on failure. Markdown escapes link syntax and control characters. A closed pipe, a missing folder, or an empty path never gives a misleading exit code. Source: discovery hunt findings, backlog 0000015, and the usage exit code table.
+
+P0 exchange (acceptance check): Q: How does the round prove each fix? / A: Each bug gets a failing test first, then a fix. Each EDGE-OK case from the hunt becomes a regression test. The full suite and CI stay green. Source: ADR-0009.
+
+P0 exchange (version): Q: Which version? / A: 0.3.4, a patch bump. The round fixes defects and adds no check area. Source: semver and rounds 1 to 3.
+- Design confirmed: agent (2026-12-12T10:29:42Z)
