@@ -40,13 +40,17 @@ flowchart LR
 
 ## Key Architectural Decisions
 
-- ADR-0001: The roadmap ships a walking skeleton first, and each later feature adds one check group.
-- ADR-0002: The scanner runs on Node.js 22 with zero runtime dependencies.
-- ADR-0003: The scanner owns the scan report files and writes each one through a temporary file and a rename.
-- ADR-0004: Checks are plug-ins. A `block` finding forces `block`, and the score decides `warn` or `allow`.
-- ADR-0005: OSV is the advisory source, with a fixed severity policy and a warning when OSV fails.
-- ADR-0006: Each advisory finding carries an optional `advisory` object. The report `schemaVersion` stays 1.
-- ADR-0007: EPSS and the CISA KEV list weight each advisory. A KEV listing blocks.
-- ADR-0008: The `advisory` object gains `cves`, `epss`, `kev`, and `breakingFix`.
-- ADR-0009: Five bug-hunt rounds run before the remaining roadmap rows.
-- ADR-0010: Duplicate lockfile entries merge, and an odd or oversized lockfile skips its repo. A `0.0.x` patch fix counts as breaking.
+| ADR | Decision |
+|-----|----------|
+| ADR-0001 | The roadmap ships a walking skeleton first, and each later feature adds one check group. |
+| ADR-0002 | The scanner runs on Node.js 22 with zero runtime dependencies. |
+| ADR-0003 | The scanner owns the scan report files and writes each one through a temporary file and a rename. |
+| ADR-0004 | Checks are plug-ins. A `block` finding forces `block`, and the score decides `warn` or `allow`. |
+| ADR-0005 | OSV is the advisory source, with a fixed severity policy and a warning when OSV fails. |
+| ADR-0006 | Each advisory finding carries an optional `advisory` object. The report `schemaVersion` stays 1. |
+| ADR-0007 | EPSS and the CISA KEV list weight each advisory. A KEV listing blocks. |
+| ADR-0008 | The `advisory` object gains `cves`, `epss`, `kev`, and `breakingFix`. |
+| ADR-0009 | Five bug-hunt rounds run before the remaining roadmap rows. |
+| ADR-0010 | Duplicate lockfile entries merge, and an odd or oversized lockfile skips its repo. A `0.0.x` patch fix counts as breaking. |
+| ADR-0011 | Any GitHub rate limit exits 3, a failed feed holds for the run, and no client reads a JSON body over 50,000,000 bytes. |
+

@@ -7,6 +7,7 @@
 - Install Node.js 22 or later.
 - To scan GitHub, create a token that can read your repos and the repos of your organisations.
 - If an organisation enforces SAML SSO, authorise the token for that organisation.
+- Copy the token with no spaces or line breaks. The scanner refuses a token that holds either, before it calls GitHub.
 - Allow HTTPS calls to `api.osv.dev`, `api.first.org`, and `raw.githubusercontent.com`. The scanner reads advisories, EPSS scores, and the CISA KEV list there, and sends them no token.
 - If your network sends HTTPS through a proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`. Node.js `fetch` ignores the proxy otherwise, and every advisory lookup fails.
 
@@ -44,7 +45,7 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 | 0 | No package version got `block` |
 | 1 | At least one package version got `block` |
 | 2 | The scan stopped on an error, such as a wrong flag or a rejected token. The message names the cause. |
-| 3 | The scan stopped at the GitHub rate limit. The message gives the reset time. |
+| 3 | The scan stopped at a GitHub rate limit, including a 429 or a secondary limit. The message gives the reset time when GitHub sends one. |
 
 ## Read the report
 
@@ -68,7 +69,7 @@ The `known-vulnerability` check looks up each package version in OSV. Each advis
 | Any other label | `warn` | 20 |
 
 - In the JSON report, an advisory finding also holds `advisory` with the id, aliases, severity, lowest fixed version, and OSV link.
-- If OSV fails or times out, each package version in that repo gets a `warn` finding worth 20 points. Its reason starts with `vulnerability data unavailable`. Run the scan again later.
+- If OSV fails or times out, each package version in that repo gets a `warn` finding worth 20 points. Its reason starts with `vulnerability data unavailable`. Run the scan again later. If OSV answers 404 for one advisory, the scan leaves out that advisory and scores the rest.
 
 ## Read the exploit weight
 
@@ -79,4 +80,4 @@ The check also weighs each advisory by how likely an attacker is to use it.
 - Malware findings stay at `block` with 100 points.
 - If the fix needs a higher major version, or a higher minor version under `0.x`, the reason says `a breaking upgrade`.
 - The JSON `advisory` also holds `cves`, `epss`, `kev`, and `breakingFix`.
-- If EPSS or KEV fails, findings keep their OSV weight. Each affected package version gets an `info` finding that starts with `exploit data unavailable`.
+- If EPSS or KEV fails, findings keep their OSV weight. Each affected package version gets an `info` finding that starts with `exploit data unavailable`. The scanner tries a failed feed once per run.
