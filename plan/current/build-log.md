@@ -72,14 +72,14 @@ P0 exchange (version): Q: Which version? / A: 0.3.1, a patch bump. The round fix
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T09:35:13Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T09:44:34Z` |
+| Wall clock | `9` |
+| Wall clock (s) | `561` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `4` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - In progress: U1 REQ-011 TDD track (2026-12-12T09:35:13Z)
 - In progress: U2 REQ-012 TDD track (2026-12-12T09:35:13Z)
@@ -106,3 +106,19 @@ P0 exchange (version): Q: Which version? / A: 0.3.1, a patch bump. The round fix
 - Deviation: the local reader now opens the lockfile once, which closes a stat and read race. (2026-12-12T09:44:29Z)
 - Deviation: bidi and line separator characters show as ? in reasons. Backlog 0000029 holds the unread response bodies. (2026-12-12T09:44:29Z)
 - Tests run: the full suite passes 281 of 281 after the review fixes. (2026-12-12T09:44:29Z)
+- Complete: P2 (2026-12-12T09:44:34Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T09:44:34Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
