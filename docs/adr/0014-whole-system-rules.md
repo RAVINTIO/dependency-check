@@ -14,19 +14,22 @@ version: "0.3.5"
 
 ## Context
 
-Bug hunt round 5 tested flows that cross modules. A rate limit after the first repo drops every result, so a block found earlier never reaches CI. The ADR-0011 all-404 rule warns on a whole repo, so one package version gets other decisions in other repos.
+Bug hunt round 5 tested flows that cross modules. A rate limit after the first repo drops every result, so a block found earlier never reaches CI. The ADR-0011 all-404 rule warns on a whole repo, so one package version can get different decisions in different repos.
 
-A failed EPSS lookup drops scores fetched earlier in the run. The parser checks no name or version form, so a crafted entry can share an OSV key and skip the lookup. The Markdown report passes some hidden characters.
+A failed EPSS lookup drops scores fetched earlier in the run. The parser checks the name in each path, but not an alias name or the version. A crafted entry can then share an OSV key and skip the lookup.
+
+A local lockfile that fails to open, such as on a link loop, stops the whole scan. The Markdown report passes some hidden characters.
 
 ## Decision
 
 - If a rate limit stops the scan after at least one repo, `runScan` raises `RateLimitError` with the partial report. The CLI writes it and exits 1 if it holds a block, else 3.
 - A local lockfile that fails to open with a lasting error, such as `ELOOP` or `EACCES`, skips the repo with the code in the reason. A transient error, such as `EMFILE`, stops the scan with exit 2.
-- The parser checks each name against the npm name rule and each version against a plain version form. A bad or missing value skips the repo.
+- The parser checks each name against the npm name rule. Each version must hold only letters, digits, and `.+-_`, up to 256 characters. A bad or missing value skips the repo.
 - The all-404 warning applies to each package version, not to the repo. The OSV client keeps a 404 answer for the run.
 - After an EPSS failure, the check still uses the scores that the client fetched earlier in the run.
-- The Markdown report and lockfile reasons share one hidden character rule. Every control, format, and surrogate character shows as `?`, and so do fillers and variation selectors. In the Markdown report, U+2028 and U+2029 become a space.
-- A 403 with `x-ratelimit-remaining: 0` counts as a rate limit, beside the 2 forms in ADR-0011.
+- The Markdown report and lockfile reasons share one hidden character rule. Each hidden character shows as `?`. The rule covers Unicode control, format, surrogate, line separator, and paragraph separator characters. It also covers fillers and variation selectors.
+- In the Markdown report, U+2028 and U+2029 become a space before the hidden character rule runs.
+- This ADR records a rate limit form that the code already had and ADR-0011 left out. A 403 with `x-ratelimit-remaining: 0` counts as a rate limit.
 
 ## Alternatives Considered
 

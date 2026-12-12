@@ -1,12 +1,11 @@
 # dependency-check
 
-`dependency-check` reviews the npm dependencies of every GitHub repo that your token can read. It scores each package version and decides `allow`, `warn`, or `block`.
+`dependency-check` reads the npm lockfile of every GitHub repo that your token can read. It scores each package version and decides `allow`, `warn`, or `block`.
 
 ## What it checks
 
-- Integrity: each package needs a valid hash, unless npm never hashes its source.
-- Known vulnerabilities: each package version gets a lookup in OSV, with malware blocked.
-- Exploit weight: CISA KEV and EPSS raise the weight of an advisory.
+- Integrity: a registry package with no valid hash gets a `warn`. Git, `file:`, `link:`, and bundled entries carry no hash, so they pass with an `info` finding.
+- Known vulnerabilities: the scanner looks up each package version in OSV and blocks malware. CISA KEV and EPSS raise the weight of an advisory.
 
 ## Quick start
 
@@ -19,9 +18,9 @@ To scan one local folder with no token, run `node src/scanner/bin/dependency-che
 
 ## Learn more
 
-- The usage guide in `docs/usage.md` covers flags, exit codes, and the report.
-- The report schema is in `src/scanner/docs/data-contract.md`.
-- The design decisions are in `docs/decisions-index.md`.
+- The [usage guide](docs/usage.md) covers flags, exit codes, and the report.
+- The [data contract](src/scanner/docs/data-contract.md) defines the report schema.
+- The [decisions index](docs/decisions-index.md) lists the design decisions.
 
 ## Test
 

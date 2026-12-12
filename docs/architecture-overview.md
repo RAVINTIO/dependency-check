@@ -55,4 +55,4 @@ flowchart LR
 | ADR-0011 | A 429 or a secondary GitHub rate limit exits 3. A withdrawn OSV record drops only itself, and the repo keeps its other advisories. |
 | ADR-0012 | Points and scores stay in 0 to 100, and a failed check becomes a finding. Withdrawn OSV records drop out, and the fix comes from the ranges that hold the version. |
 | ADR-0013 | Report files get mode 0600 and never replace a file. The Markdown report escapes link marks. A closed output pipe never changes the exit code. |
-| ADR-0014 | A late rate limit keeps its partial report, and the parser checks each name and version. One package version gets one decision per run. |
+| ADR-0014 | A late rate limit keeps its partial report. The parser checks each name and version. One package version gets one decision per run. |
