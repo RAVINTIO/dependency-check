@@ -59,7 +59,7 @@ export function verifyBundle(bundle, { root = TRUST_ROOT } = {}) {
     const parts = parseBundle(bundle);
     if (!parts) return result;
     result.statement = parseStatement(parts.payload);
-    result.repo = sanRepo(parts.leaf);
+    result.repo = sourceRepo(parts.leaf);
     if (!crypto.verify('sha256', pae(parts.payloadType, parts.payload), parts.leaf.publicKey, parts.sig)) {
       result.status = 'signature';
       return result;
@@ -83,7 +83,7 @@ export function verifyBundle(bundle, { root = TRUST_ROOT } = {}) {
  * @property {Buffer} logId
  * @property {string} canonicalizedBody Base64 log body, as signed.
  * @property {any} body The decoded log body.
- * @property {Buffer} set Signed entry timestamp.
+ * @property {Buffer | null} set Signed entry timestamp, or null when the entry has none.
  */
 
 /**
@@ -106,10 +106,12 @@ function parseBundle(bundle) {
   if (!Array.isArray(material.tlogEntries) || material.tlogEntries.length === 0) return null;
   const entry = material.tlogEntries[0];
   if (!isObject(entry) || !isObject(entry.logId) || typeof entry.logId.keyId !== 'string') return null;
-  if (!isObject(entry.inclusionPromise) || typeof entry.inclusionPromise.signedEntryTimestamp !== 'string') return null;
   if (typeof entry.canonicalizedBody !== 'string') return null;
-  const integratedTime = toInteger(entry.integratedTime);
-  const logIndex = toInteger(entry.logIndex);
+  // A log entry with no signed entry timestamp, such as one from Rekor v2, cannot pass the trust steps.
+  const promise = entry.inclusionPromise;
+  const setText = isObject(promise) && typeof promise.signedEntryTimestamp === 'string' ? promise.signedEntryTimestamp : null;
+  const integratedTime = setText === null ? 0 : toInteger(entry.integratedTime);
+  const logIndex = setText === null ? 0 : toInteger(entry.logIndex);
   if (integratedTime === null || logIndex === null) return null;
   const body = JSON.parse(Buffer.from(entry.canonicalizedBody, 'base64').toString('utf8'));
   if (!isObject(body)) return null;
@@ -124,7 +126,7 @@ function parseBundle(bundle) {
     logId: Buffer.from(entry.logId.keyId, 'base64'),
     canonicalizedBody: entry.canonicalizedBody,
     body,
-    set: Buffer.from(entry.inclusionPromise.signedEntryTimestamp, 'base64'),
+    set: setText === null ? null : Buffer.from(setText, 'base64'),
   };
 }
 
@@ -134,6 +136,7 @@ function parseBundle(bundle) {
  * @param {TrustRoot} root
  */
 function trusted(parts, root) {
+  if (parts.set === null) return false;
   const ms = parts.integratedTime * 1000;
   return leafValidAt(parts.leaf, ms) && chainsToAuthority(parts.leaf, root, ms) && setVerifies(parts, root, ms) && bodyMatches(parts);
 }
@@ -204,22 +207,37 @@ function setVerifies(parts, root, ms) {
     logID: parts.logId.toString('hex'),
     logIndex: parts.logIndex,
   });
-  return crypto.verify(algorithm, Buffer.from(signed), key, parts.set);
+  return crypto.verify(algorithm, Buffer.from(signed), key, /** @type {Buffer} */ (parts.set));
 }
 
 /**
- * Checks the log body is an intoto or dsse entry whose payload hash matches.
+ * Checks the log body is an intoto or dsse entry for this payload, this signature, and this leaf.
  * @param {BundleParts} parts
  */
 function bodyMatches(parts) {
   const { body } = parts;
   let hash;
-  if (body.kind === 'intoto') hash = body.spec?.content?.payloadHash;
-  else if (body.kind === 'dsse') hash = body.spec?.payloadHash;
-  else return false;
+  let signatures;
+  if (body.kind === 'intoto') {
+    hash = body.spec?.content?.payloadHash;
+    signatures = body.spec?.content?.envelope?.signatures;
+  } else if (body.kind === 'dsse') {
+    hash = body.spec?.payloadHash;
+    signatures = body.spec?.signatures;
+  } else return false;
   if (!isObject(hash) || typeof hash.value !== 'string') return false;
   if (hash.algorithm !== undefined && hash.algorithm !== 'sha256') return false;
-  return hash.value === crypto.createHash('sha256').update(parts.payload).digest('hex');
+  if (hash.value !== crypto.createHash('sha256').update(parts.payload).digest('hex')) return false;
+  if (!Array.isArray(signatures) || signatures.length !== 1 || !isObject(signatures[0])) return false;
+  const logged = signatures[0];
+  // An intoto entry stores the signature as base64 of the base64 text.
+  const sigText = body.kind === 'intoto' ? logged.sig : logged.signature;
+  const certText = body.kind === 'intoto' ? logged.publicKey : logged.verifier;
+  if (typeof sigText !== 'string' || typeof certText !== 'string') return false;
+  const sig = body.kind === 'intoto' ? Buffer.from(Buffer.from(sigText, 'base64').toString('utf8'), 'base64') : Buffer.from(sigText, 'base64');
+  if (!sig.equals(parts.sig)) return false;
+  const cert = new crypto.X509Certificate(Buffer.from(certText, 'base64').toString('utf8'));
+  return cert.raw.equals(parts.leaf.raw);
 }
 
 /**
@@ -236,19 +254,108 @@ function parseStatement(payload) {
   }
 }
 
+const GITHUB_ISSUER = 'https://token.actions.githubusercontent.com';
+const OID_ISSUER_V1 = '1.3.6.1.4.1.57264.1.1';
+const OID_ISSUER_V2 = '1.3.6.1.4.1.57264.1.8';
+const OID_SOURCE_REPO = '1.3.6.1.4.1.57264.1.12';
+
 /**
- * Reads the first GitHub workflow repo from the leaf's URI SANs.
+ * Reads the repo that a GitHub Actions run built from, out of the leaf's Fulcio extensions.
+ * The SAN names the workflow file, which a reusable workflow keeps in another repo.
  * @param {crypto.X509Certificate} leaf
- * @returns {string | null}
+ * @returns {string | null} Null when the issuer is not GitHub Actions or the extension is absent.
  */
-function sanRepo(leaf) {
-  const san = leaf.subjectAltName ?? '';
-  for (const part of san.split(/,\s*/)) {
-    if (!part.startsWith('URI:')) continue;
-    const repo = githubRepo(part.slice(4).replace(/^"|"$/g, ''));
-    if (repo) return repo;
+function sourceRepo(leaf) {
+  const extensions = fulcioExtensions(leaf.raw);
+  const issuer = extensions.get(OID_ISSUER_V2) ?? extensions.get(OID_ISSUER_V1);
+  if (issuer !== GITHUB_ISSUER) return null;
+  const repo = extensions.get(OID_SOURCE_REPO);
+  return typeof repo === 'string' && /^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(repo) ? repo.toLowerCase() : null;
+}
+
+/**
+ * Reads one DER tag, length, and value.
+ * @param {Buffer} der
+ * @param {number} at
+ * @returns {{ tag: number, start: number, end: number }}
+ */
+function readTlv(der, at) {
+  if (at + 2 > der.length) throw new RangeError('DER ends early');
+  let length = der[at + 1];
+  let start = at + 2;
+  if (length & 0x80) {
+    const bytes = length & 0x7f;
+    if (bytes === 0 || bytes > 4) throw new RangeError('DER length unsupported');
+    length = 0;
+    for (let i = 0; i < bytes; i += 1) length = length * 256 + der[start + i];
+    start += bytes;
   }
-  return null;
+  const end = start + length;
+  if (end > der.length) throw new RangeError('DER value ends early');
+  return { tag: der[at], start, end };
+}
+
+/**
+ * Returns the children of a constructed DER value.
+ * @param {Buffer} der
+ * @param {{ start: number, end: number }} parent
+ */
+function children(der, parent) {
+  const out = [];
+  for (let at = parent.start; at < parent.end; ) {
+    const node = readTlv(der, at);
+    out.push(node);
+    at = node.end;
+  }
+  return out;
+}
+
+/**
+ * Decodes a DER object identifier to dotted form.
+ * @param {Buffer} bytes
+ */
+function dottedOid(bytes) {
+  const parts = [Math.floor(bytes[0] / 40), bytes[0] % 40];
+  let value = 0;
+  for (const byte of bytes.subarray(1)) {
+    value = value * 128 + (byte & 0x7f);
+    if (!(byte & 0x80)) {
+      parts.push(value);
+      value = 0;
+    }
+  }
+  return parts.join('.');
+}
+
+/**
+ * Maps each Fulcio extension OID of a certificate to its text value.
+ * It walks the TBSCertificate extensions, so text inside other fields never matches.
+ * @param {Buffer} der
+ * @returns {Map<string, string>}
+ */
+function fulcioExtensions(der) {
+  const values = new Map();
+  const cert = readTlv(der, 0);
+  const tbs = children(der, cert)[0];
+  const wrapper = children(der, tbs).find((node) => node.tag === 0xa3);
+  if (!wrapper) return values;
+  const list = children(der, wrapper)[0];
+  for (const extension of children(der, list)) {
+    const [id, ...rest] = children(der, extension);
+    const octets = rest[rest.length - 1];
+    if (!id || id.tag !== 0x06 || !octets || octets.tag !== 0x04) continue;
+    const oid = dottedOid(der.subarray(id.start, id.end));
+    if (!oid.startsWith('1.3.6.1.4.1.57264.1.')) continue;
+    const inner = der.subarray(octets.start, octets.end);
+    // Extensions from .1.8 on hold a DER UTF8String. Older ones hold the raw text.
+    if (inner[0] === 0x0c) {
+      const text = readTlv(inner, 0);
+      values.set(oid, inner.subarray(text.start, text.end).toString('utf8'));
+    } else {
+      values.set(oid, inner.toString('utf8'));
+    }
+  }
+  return values;
 }
 
 /**
