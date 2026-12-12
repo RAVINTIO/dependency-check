@@ -143,18 +143,34 @@ export function subjectMatches(statement, pkg, manifest) {
   return expected.every((hex) => hex === digest.toLowerCase());
 }
 
+const STABLE = /^(\d+)\.(\d+)\.\d+(?:\+.*)?$/;
+
 /**
- * Tells whether a version published before this one carries provenance.
+ * Returns the release line of a stable version: its major, or its major and minor under major 0.
+ * @param {string} version
+ * @returns {string | null} Null for a prerelease or an unreadable version.
+ */
+function releaseLine(version) {
+  const match = STABLE.exec(version);
+  if (!match) return null;
+  return match[1] === '0' ? `0.${match[2]}` : match[1];
+}
+
+/**
+ * Tells whether a stable version of the same release line, published before this one, carries provenance.
+ * Backports on an older major and prereleases often come from another workflow, so they never count.
  * @param {any} packument
  * @param {string} version
  * @returns {boolean}
  */
 export function droppedProvenance(packument, version) {
+  const line = releaseLine(version);
   const time = packument?.time ?? {};
   const own = Object.hasOwn(time, version) ? Date.parse(time[version]) : NaN;
-  if (Number.isNaN(own)) return false;
+  if (line === null || Number.isNaN(own)) return false;
   for (const [other, manifest] of Object.entries(packument.versions ?? {})) {
-    if (other === version || manifest?.provenance !== true || !Object.hasOwn(time, other)) continue;
+    if (other === version || manifest?.provenance !== true || releaseLine(other) !== line) continue;
+    if (!Object.hasOwn(time, other)) continue;
     const when = Date.parse(time[other]);
     if (!Number.isNaN(when) && when < own) return true;
   }
