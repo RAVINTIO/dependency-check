@@ -2,14 +2,14 @@
 // It keeps a cache for one run and sends no credentials (REQ-033).
 
 import { BodyError, discardBody, readJson } from './body.mjs';
-import { REGISTRY_URL } from './registry.mjs';
+import { REGISTRY_URL, SLSA_PREDICATE_TYPES } from './registry.mjs';
 
 export const ATTESTATIONS_PATH = '/-/npm/v1/attestations/';
 export const TIMEOUT_MS = 30000;
 /** The largest attestations body the client reads, in bytes. */
 export const MAX_ATTESTATION_BYTES = 5_000_000;
-/** @type {readonly string[]} */
-export const SLSA_PREDICATE_TYPES = ['https://slsa.dev/provenance/v1', 'https://slsa.dev/provenance/v0.2'];
+/** The SLSA provenance predicate types, shared with the registry client. */
+export { SLSA_PREDICATE_TYPES };
 
 const JSON_MEDIA_TYPE = 'application/json';
 

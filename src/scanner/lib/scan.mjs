@@ -24,6 +24,8 @@ import { createRegistryClient, REGISTRY_URL } from './registry.mjs';
 import { createRegistryIdentityCheck } from './checks/registry-identity.mjs';
 import { createPopularClient, POPULAR_URL } from './popular.mjs';
 import { createNameTrapsCheck } from './checks/name-traps.mjs';
+import { createAttestationClient } from './attestations.mjs';
+import { createBuildProvenanceCheck } from './checks/build-provenance.mjs';
 
 /** @typedef {import('./score.mjs').Check} Check */
 /** @typedef {import('./report.mjs').RepoEntry} RepoEntry */
@@ -262,11 +264,13 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
   const popular = createPopularClient({ fetch, url: popularUrl });
   // Public lookups of private names get their own client, so their failure never stops identity lookups.
   const publicNames = createRegistryClient({ fetch, url: registryUrl });
+  const attestations = createAttestationClient({ fetch, url: registryUrl });
   return [
     ...DEFAULT_CHECKS,
     createKnownVulnerabilityCheck({ client, epss, kev }),
     createRegistryIdentityCheck({ client: registry, now }),
     createNameTrapsCheck({ popular, registry: publicNames, publicLookup }),
+    createBuildProvenanceCheck({ registry, attestations }),
   ];
 }
 
