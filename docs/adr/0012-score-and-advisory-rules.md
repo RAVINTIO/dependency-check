@@ -1,7 +1,7 @@
 ---
 title: "ADR 0012: Score and advisory rules from bug hunt round 3"
 summary: "Bug hunt round 3 rules for point ranges, failed checks, integrity sources, withdrawn records, and the fix range."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.3.3"
 ---
