@@ -280,3 +280,35 @@ describe('req-017-score-rules: regression', () => {
     assert.equal(findings[0].points, 20);
   });
 });
+
+describe('req-017-score-rules: improve cycle 1 fixes', () => {
+  const pkg = { name: 'a', version: '1.0.0', integrity: 'sha512-AAAA', resolved: null, direct: true, dev: false, depth: 1 };
+  const checkReturning = (result) => ({ id: 'odd', run: () => result });
+
+  for (const [label, result] of [
+    ['[null]', [null]],
+    ['[undefined]', [undefined]],
+    ["['x']", ['x']],
+    ['a finding without a severity', [{ checkId: 'odd', points: 5, reason: 'r' }]],
+  ]) {
+    it(`turns a check that returns ${label} into one failure finding`, async () => {
+      const { findings, decision } = await scorePackage(pkg, { checks: [checkReturning(result)] });
+      assert.equal(findings.length, 1);
+      assert.equal(findings[0].checkId, 'odd');
+      assert.equal(findings[0].severity, 'warn');
+      assert.equal(findings[0].points, 20);
+      assert.equal(decision, 'warn');
+    });
+  }
+
+  it('writes each finding with the points that the score counts', async () => {
+    const check = checkReturning([
+      { checkId: 'odd', severity: 'info', points: '50', reason: 'r' },
+      { checkId: 'odd', severity: 'info', points: 19.6, reason: 'r' },
+      { checkId: 'odd', severity: 'info', points: -4, reason: 'r' },
+    ]);
+    const { findings, score } = await scorePackage(pkg, { checks: [check] });
+    assert.deepEqual(findings.map((f) => f.points), [0, 19, 0]);
+    assert.equal(score, 19);
+  });
+});

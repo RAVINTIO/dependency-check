@@ -563,3 +563,23 @@ describe('req-017-score-rules: improve cycle 1 fixes', () => {
     assert.equal(pkg.inBundle, false);
   });
 });
+
+describe('req-017-score-rules: improve cycle 1 merge fixes', () => {
+  it('keeps a hash from any copy when the lowest-depth copy has none', () => {
+    const { packages } = parseLockfile(
+      JSON.stringify({
+        lockfileVersion: 3,
+        packages: {
+          '': {},
+          'node_modules/a': { version: '1.0.0' },
+          'node_modules/a/node_modules/b': { version: '1.0.0', inBundle: true },
+          'node_modules/c': { version: '1.0.0' },
+          'node_modules/c/node_modules/x': { version: '1.0.0' },
+          'node_modules/c/node_modules/x/node_modules/b': { version: '1.0.0', integrity: 'sha512-BB==' },
+        },
+      }),
+    );
+    const b = packages.find((p) => p.name === 'b');
+    assert.equal(b.integrity, 'sha512-BB==');
+  });
+});
