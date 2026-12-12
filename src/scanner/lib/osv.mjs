@@ -1,6 +1,8 @@
 // OSV API client for advisory lookup in batches and record fetch.
 // It keeps a cache for one run and logs no OSV body.
 
+import { BodyError, discardBody, readJson } from './body.mjs';
+
 export const OSV_API_BASE = 'https://api.osv.dev';
 export const BATCH_SIZE = 1000;
 export const TIMEOUT_MS = 30000;
@@ -8,7 +10,8 @@ export const TIMEOUT_MS = 30000;
 const ECOSYSTEM = 'npm';
 const JSON_MEDIA_TYPE = 'application/json';
 const BATCH_PATH = '/v1/querybatch';
-const ADVISORY_ID = /^[A-Za-z0-9._:-]{1,200}$/;
+// An id made only of dots would name a parent path in the record URL.
+const ADVISORY_ID = /^(?!\.+$)[A-Za-z0-9._:-]{1,200}$/;
 
 /** The most batch pages the client follows for one query before it gives up. */
 export const MAX_PAGES = 10;
@@ -85,8 +88,31 @@ function chunks(items, size) {
 }
 
 /**
+ * Names a fetch failure, with the cause code when one is present,
+ * such as `TypeError (ECONNREFUSED)`.
+ * @param {unknown} error
+ * @returns {string}
+ */
+function failureName(error) {
+  const name = error instanceof Error ? error.name : 'Error';
+  const code = /** @type {any} */ (error)?.cause?.code;
+  return typeof code === 'string' && /^[A-Za-z0-9_]{1,40}$/.test(code) ? `${name} (${code})` : name;
+}
+
+/**
+ * Turns a body read failure into the OsvError message, keeping its kind.
+ * @param {string} label
+ * @param {BodyError} error
+ * @returns {string}
+ */
+function bodyFailure(label, error) {
+  return error.kind === 'json' ? `${label} returned a body that is not valid JSON` : `${label} ${error.message}`;
+}
+
+/**
  * Sends one request and returns the parsed JSON body.
  * Every failure becomes an OsvError that names the method and path.
+ * A failure body is cancelled unread, and no body over the size cap is read.
  * @param {typeof globalThis.fetch} fetch
  * @param {string} apiBase
  * @param {string} method
@@ -108,17 +134,27 @@ async function request(fetch, apiBase, method, path, body) {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (error) {
-    const name = error instanceof Error ? error.name : 'Error';
-    throw new OsvError(`${label} failed: ${name}`, null);
+    throw new OsvError(`${label} failed: ${failureName(error)}`, null);
   }
-  if (!response.ok) throw new OsvError(`${label} failed with status ${response.status}`, response.status);
+  if (!response.ok) {
+    await discardBody(response);
+    throw new OsvError(`${label} failed with status ${response.status}`, response.status);
+  }
 
   try {
-    return await response.json();
-  } catch {
-    throw new OsvError(`${label} returned a body that is not valid JSON`, response.status);
+    return await readJson(response);
+  } catch (error) {
+    if (error instanceof BodyError) throw new OsvError(bodyFailure(label, error), response.status);
+    throw error;
   }
 }
+
+/**
+ * Returns true for a plain JSON object: not null, not a list.
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**
  * Reads the valid advisory ids from one batch result.
@@ -180,7 +216,10 @@ export function createOsvClient({ fetch = globalThis.fetch, apiBase = OSV_API_BA
       pending = pending.flatMap((entry, i) => {
         for (const id of advisoryIds(results[i])) entry.ids.add(id);
         const token = results[i]?.next_page_token;
-        if (typeof token !== 'string' || token === '') return [];
+        if (token === undefined || token === null || token === '') return [];
+        if (typeof token !== 'string') {
+          throw new OsvError(`OSV POST ${BATCH_PATH} returned a next_page_token that is not a string`, null);
+        }
         return [{ ...entry, query: { ...entry.query, page_token: token } }];
       });
     }
@@ -208,17 +247,22 @@ export function createOsvClient({ fetch = globalThis.fetch, apiBase = OSV_API_BA
    * Fetches one advisory record. Concurrent and repeat calls share one request.
    * A failed fetch drops out of the cache, so a later call retries.
    * The record keeps the requested id and only aliases that pass the id filter.
+   * A body that is not a JSON object raises OsvError.
    * @returns {Promise<any>}
    * @param {string} id
    */
   function getVuln(id) {
     let record = records.get(id);
     if (record === undefined) {
-      record = request(fetch, apiBase, 'GET', `/v1/vulns/${encodeURIComponent(id)}`).then((body) => ({
-        ...body,
-        id,
-        aliases: Array.isArray(body?.aliases) ? body.aliases.filter(isAdvisoryId) : [],
-      }));
+      const path = `/v1/vulns/${encodeURIComponent(id)}`;
+      record = request(fetch, apiBase, 'GET', path).then((body) => {
+        if (!isObject(body)) throw new OsvError(`OSV GET ${path} returned a body that is not a JSON object`, null);
+        return {
+          ...body,
+          id,
+          aliases: Array.isArray(body.aliases) ? body.aliases.filter(isAdvisoryId) : [],
+        };
+      });
       records.set(id, record);
       record.catch(() => records.delete(id));
     }
