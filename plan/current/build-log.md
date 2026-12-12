@@ -26,14 +26,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T15:29:05Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T15:31:21Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `136` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - P0 exchange (problem): Q: What must this row add? / A: Flag tarball files absent from the source commit that verified provenance names. Source: north-star area 1. (2026-12-12T15:30:46Z)
 - P0 exchange (scope): Q: Which versions get the diff? / A: Only versions whose provenance verifies with a GitHub signer, as only they name a trusted commit. Source: ADR-0017. (2026-12-12T15:30:46Z)
@@ -47,3 +47,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): A failed download or tree call adds an info finding, and the scan goes on. [source: agent] (2026-12-12T15:30:46Z)
 - Scope Lock (cross-session continuity): Tarballs and trees live in memory only, so a rerun repeats the calls. [source: agent] (2026-12-12T15:30:46Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-12T15:30:46Z)
+- Design confirmed: agent (2026-12-12T15:31:20Z)
+- Complete: P0 (2026-12-12T15:31:21Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T15:31:21Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
