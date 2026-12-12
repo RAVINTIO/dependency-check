@@ -61,36 +61,36 @@ flowchart LR
 
 | Cause | Test | Unit |
 |-------|------|------|
-| Exit code change: secondary rate limit exits 3 | `src/scanner/test/github.test.mjs`, `src/scanner/test/cli.test.mjs` rate limit cases | U1 |
-| Body read change: the shared reader replaces `response.json()` | `src/scanner/test/github.test.mjs`, `osv.test.mjs`, `epss.test.mjs`, `kev.test.mjs` stub bodies | U0 to U3 |
-| Retry change: a feed failure holds for the run | `src/scanner/test/kev.test.mjs` and `epss.test.mjs` retry-after-failure cases | U3 |
-| Outcome change: a 404 record no longer fails the repo | `src/scanner/test/known-vulnerability.test.mjs` OSV failure cases | U2 |
-| New test file | `src/scanner/test/body.test.mjs`. `npm test` globs `src/scanner/test/**/*.test.mjs`. | U0 |
+| Exit code change: secondary rate limit exits 3 | `src/scanner/test/github.test.mjs`, `src/scanner/test/cli.test.mjs` rate limit cases | U2 |
+| Body read change: the shared reader replaces `response.json()` | `src/scanner/test/github.test.mjs`, `osv.test.mjs`, `epss.test.mjs`, `kev.test.mjs` stub bodies | U1 to U4 |
+| Retry change: a feed failure holds for the run | `src/scanner/test/kev.test.mjs` and `epss.test.mjs` retry-after-failure cases | U4 |
+| Outcome change: a 404 record no longer fails the repo | `src/scanner/test/known-vulnerability.test.mjs` OSV failure cases | U3 |
+| New test file | `src/scanner/test/body.test.mjs`. `npm test` globs `src/scanner/test/**/*.test.mjs`. | U1 |
 
 ## Branch-point reads
 
 | File | Commit read | Unit |
 |------|-------------|------|
-| src/scanner/lib/github.mjs | 09768ba | U1 |
-| src/scanner/lib/scan.mjs | 09768ba | U1 |
-| src/scanner/bin/dependency-check.mjs | 09768ba | U1 |
-| src/scanner/lib/osv.mjs | 09768ba | U2 |
-| src/scanner/lib/limit.mjs | 09768ba | U2 |
-| src/scanner/lib/checks/known-vulnerability.mjs | 09768ba | U2 |
-| src/scanner/lib/epss.mjs | 09768ba | U3 |
-| src/scanner/lib/kev.mjs | 09768ba | U3 |
-| src/scanner/docs/data-contract.md | 09768ba | U4 |
-| docs/usage.md | 09768ba | U4 |
+| src/scanner/lib/github.mjs | 09768ba | U2 |
+| src/scanner/lib/scan.mjs | 09768ba | U2 |
+| src/scanner/bin/dependency-check.mjs | 09768ba | U2 |
+| src/scanner/lib/osv.mjs | 09768ba | U3 |
+| src/scanner/lib/limit.mjs | 09768ba | U3 |
+| src/scanner/lib/checks/known-vulnerability.mjs | 09768ba | U3 |
+| src/scanner/lib/epss.mjs | 09768ba | U4 |
+| src/scanner/lib/kev.mjs | 09768ba | U4 |
+| src/scanner/docs/data-contract.md | 09768ba | U5 |
+| docs/usage.md | 09768ba | U5 |
 
 ## Concurrency plan
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
-| U0 body reader | none | src/scanner/lib/body.mjs, src/scanner/test/body.test.mjs | 1 | U1 to U3 call it | none |
-| U1 | U0 | src/scanner/lib/github.mjs, src/scanner/lib/scan.mjs, src/scanner/bin/dependency-check.mjs, their tests and `cli.test.mjs` | 2 | none | none |
-| U2 | U0 | src/scanner/lib/osv.mjs, src/scanner/lib/limit.mjs, src/scanner/lib/checks/known-vulnerability.mjs, their tests | 2 | none | none |
-| U3 | U0 | src/scanner/lib/epss.mjs, src/scanner/lib/kev.mjs, their tests | 2 | none | none |
-| U4 living docs | U1, U2, U3 | src/scanner/docs/data-contract.md, docs/usage.md, docs/decisions-index.md, docs/architecture-overview.md | 3 | Documents the fixed behaviour | none |
+| U1 | none | src/scanner/lib/body.mjs, src/scanner/test/body.test.mjs | 1 | U2 to U4 call it | none |
+| U2 | U1 | src/scanner/lib/github.mjs, src/scanner/lib/scan.mjs, src/scanner/bin/dependency-check.mjs, src/scanner/test/github.test.mjs, src/scanner/test/scan.test.mjs, src/scanner/test/cli.test.mjs | 2 | none | none |
+| U3 | U1 | src/scanner/lib/osv.mjs, src/scanner/lib/limit.mjs, src/scanner/lib/checks/known-vulnerability.mjs, src/scanner/test/osv.test.mjs, src/scanner/test/limit.test.mjs, src/scanner/test/known-vulnerability.test.mjs | 2 | none | none |
+| U4 | U1 | src/scanner/lib/epss.mjs, src/scanner/lib/kev.mjs, src/scanner/test/epss.test.mjs, src/scanner/test/kev.test.mjs | 2 | none | none |
+| U5 living docs | U2, U3, U4 | src/scanner/docs/data-contract.md, docs/usage.md, docs/decisions-index.md, docs/architecture-overview.md | 3 | Documents the fixed behaviour | none |
 
 ## Assumptions
 
