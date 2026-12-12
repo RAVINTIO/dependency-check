@@ -107,3 +107,6 @@ P0 exchange (version): Q: Which version? / A: 0.3.2, a patch bump. The round fix
 - GREEN: U5 living docs (docs, 2026-12-12T10:03:56Z)
 - Done: U5 living docs (docs, inline, none, 2026-12-12T10:03:56Z)
 - Deviation: the architecture ADR list became a table, as an 11th item broke the list limit. (2026-12-12T10:03:56Z)
+- Review: 1 finding confirmed and fixed test first. A repo whose every advisory record answers 404 now gets the warning. (2026-12-12T10:05:34Z)
+- Review: a locked body now gives a read BodyError. Concurrent EPSS lookups stay out of scope, as the scan runs them one after another. (2026-12-12T10:05:34Z)
+- Tests run: the full suite passes 429 of 429 after the review fixes. (2026-12-12T10:05:34Z)

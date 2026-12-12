@@ -25,6 +25,7 @@ No client caps the size of a JSON body.
 - A 429, or a 403 with `retry-after`, raises `RateLimitError`, so the scan exits 3.
 - The repo list ends when a page adds no new repo. It fails after 1,000 pages of new repos.
 - A 404 on one OSV record leaves that record out. Any other record failure keeps the whole-repo warning from ADR-0005.
+- If every record for a repo answers 404, the repo keeps the whole-repo warning. That pattern points at a wrong host or path.
 - A feed failure holds for the rest of the run. Later calls return the same error and send no request.
 - No client reads a JSON body over 50,000,000 bytes, the lockfile cap.
 - The CLI refuses a token with whitespace or control characters before any request.

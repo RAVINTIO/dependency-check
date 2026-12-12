@@ -69,7 +69,7 @@ The `known-vulnerability` check looks up each package version in OSV. Each advis
 | Any other label | `warn` | 20 |
 
 - In the JSON report, an advisory finding also holds `advisory` with the id, aliases, severity, lowest fixed version, and OSV link.
-- If OSV fails or times out, each package version in that repo gets a `warn` finding worth 20 points. Its reason starts with `vulnerability data unavailable`. Run the scan again later. If OSV answers 404 for one advisory, the scan leaves out that advisory and scores the rest.
+- If OSV fails or times out, each package version in that repo gets a `warn` finding worth 20 points. Its reason starts with `vulnerability data unavailable`. Run the scan again later. If OSV answers 404 for some advisories, the scan leaves those out. If every advisory answers 404, the repo gets the warning.
 
 ## Read the exploit weight
 

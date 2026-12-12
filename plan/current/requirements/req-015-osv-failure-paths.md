@@ -18,6 +18,7 @@ As a repo owner, I get correct advisory data when OSV answers oddly, so that one
 - The id filter rejects ids made only of dots.
 - A record body that is not a JSON object raises `OsvError`.
 - A 404 on one record leaves that record out. Other records for the repo still score. Any other failure keeps the whole-repo warning.
+- If every record for the repo answers 404, the repo keeps the whole-repo warning.
 - A non-string `next_page_token` raises `OsvError`.
 - A body read that fails reports the read error, such as `TimeoutError`, not invalid JSON.
 - A network failure names its cause code when it has one, such as `TypeError (ECONNREFUSED)`.
