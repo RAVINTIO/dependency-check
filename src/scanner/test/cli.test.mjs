@@ -189,16 +189,16 @@ describe('req-004-scan-cli: a GitHub error on the repo list', () => {
 });
 
 describe('req-004-scan-cli: an unexpected error', () => {
-  it('exits 2, not the block code, when the local lockfile cannot be read', async () => {
-    // A self-referencing symlink fails stat with ELOOP, even as root.
-    // A directory at this path is a skipped repo since REQ-012 AC-1.
+  it('exits 0, not the block code, when the local lockfile cannot be opened', async () => {
+    // A self-referencing symlink fails open with ELOOP, even as root.
+    // Since REQ-021 AC-3 it is a skipped repo, not a scan failure.
     const dir = await tempDir('req-004-eloop-');
     const { symlink } = await import('node:fs/promises');
     await symlink('package-lock.json', path.join(dir, 'package-lock.json'));
     const out = await tempDir('req-004-eloop-out-');
     const result = await run(['scan', '--path', dir, '--out', out], {});
-    assert.equal(result.code, 2);
-    assert.match(result.stderr, /scan failed/i);
+    assert.equal(result.code, 0);
+    assert.match(result.stderr, /could not be opened \(ELOOP\)/);
   });
 
   it('exits 2 when the network fails on the repo list', async () => {
@@ -630,5 +630,149 @@ describe('req-020-cli-exit-rules: improve cycle 1 fixes', () => {
     assert.equal(result.code, 2);
     assert.match(result.stderr, /--path folder not found/);
     await assert.rejects(stat(out), { code: 'ENOENT' });
+  });
+});
+
+/**
+ * Wraps fakeGitHub so the lockfile of `limited` answers 429.
+ * @param {Record<string, string | null>} lockfiles
+ * @param {string} limited
+ * @param {object} [options]
+ */
+function rateLimitedOn(lockfiles, limited, options) {
+  const { fetch: base } = fakeGitHub(lockfiles, options);
+  /** @type {typeof globalThis.fetch} */
+  return async (input, init) =>
+    String(input).includes(`/repos/${limited}/contents/`)
+      ? new Response('{}', { status: 429, headers: { 'retry-after': '60' } })
+      : base(input, init);
+}
+
+/**
+ * Reads the JSON report in an out folder.
+ * @param {string} out
+ */
+async function readJsonReport(out) {
+  const name = (await readdir(out)).find((file) => file.endsWith('.json'));
+  assert.ok(name, 'no JSON report written');
+  return JSON.parse(await readFile(path.join(out, name), 'utf8'));
+}
+
+describe('req-021-partial-results: round 5 fixes', () => {
+  it('AC-1 writes the partial report and exits 1 when a block precedes the rate limit', async () => {
+    const out = await tempDir('req-021-ac1-');
+    const lockfile = await readV3Lockfile();
+    const fetch = rateLimitedOn(
+      { 'o/a': lockfile, 'o/b': lockfile, 'o/c': lockfile },
+      'o/b',
+      { osv: { 'b@2.0.1': [MALICIOUS_ADVISORY] } },
+    );
+
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch });
+
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /rate limit/i);
+    assert.match(result.stderr, /partial/i);
+    assert.match(result.stdout, /JSON report: .+\nMarkdown report: .+\nDecisions: allow \d+, warn \d+, block 1\n/);
+    const report = await readJsonReport(out);
+    assert.deepEqual(report.repos.map((repo) => repo.fullName), ['o/a']);
+    assert.ok(!result.stderr.includes(FAKE_TOKEN));
+  });
+
+  it('AC-2 writes a partial report with 2 repos and exits 3 with no block', async () => {
+    const out = await tempDir('req-021-ac2-');
+    const lockfile = await readV3Lockfile();
+    const fetch = rateLimitedOn({ 'o/a': lockfile, 'o/b': lockfile, 'o/c': lockfile }, 'o/c');
+
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch, checks: [] });
+
+    assert.equal(result.code, 3);
+    assert.match(result.stderr, /rate limit/i);
+    assert.match(result.stdout, /Decisions: allow \d+, warn 0, block 0\n/);
+    const report = await readJsonReport(out);
+    assert.equal(report.summary.repos, 2);
+  });
+
+  it('writes no report and exits 3 on a rate limit on the repo list', async () => {
+    const out = await tempDir('req-021-list-');
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch: failingFetch(429, { 'retry-after': '60' }) });
+
+    assert.equal(result.code, 3);
+    assert.equal(result.stdout, '');
+    assert.deepEqual(await readdir(out), []);
+  });
+
+  it('exits 2 when the partial report cannot be written', async () => {
+    const root = await tempDir('req-021-nowrite-');
+    const out = path.join(root, 'out');
+    const lockfile = await readV3Lockfile();
+    const base = rateLimitedOn({ 'o/a': lockfile, 'o/b': lockfile }, 'o/b');
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input, init) => {
+      // Swap the out folder for a file once the scan runs, so the write fails.
+      if (String(input).includes('/repos/o/b/')) {
+        const { rm } = await import('node:fs/promises');
+        await rm(out, { recursive: true });
+        await writeFile(out, 'not a folder');
+      }
+      return base(input, init);
+    };
+
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch, checks: [] });
+
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /scan failed/i);
+  });
+
+  it('AC-3 lists a lockfile linked to itself as skipped and exits 0', async () => {
+    const { symlink } = await import('node:fs/promises');
+    const dir = await tempDir('req-021-eloop-');
+    await symlink('package-lock.json', path.join(dir, 'package-lock.json'));
+    const out = await tempDir('req-021-eloop-out-');
+
+    const result = await run(['scan', '--path', dir, '--out', out], {}, { checks: [] });
+
+    assert.equal(result.code, 0);
+    const report = await readJsonReport(out);
+    assert.equal(report.repos[0].status, 'skipped');
+    assert.equal(report.repos[0].reason, 'package-lock.json could not be opened (ELOOP)');
+  });
+});
+
+describe('req-021-partial-results: regression', () => {
+  it('exits 2 with no report on an auth error after a scanned repo', async () => {
+    const out = await tempDir('req-021-auth-');
+    const lockfile = await readV3Lockfile();
+    const { fetch: base } = fakeGitHub({ 'o/a': lockfile, 'o/b': lockfile });
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input, init) =>
+      String(input).includes('/repos/o/b/contents/')
+        ? new Response('{}', { status: 401 })
+        : base(input, init);
+
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch, checks: [] });
+
+    assert.equal(result.code, 2);
+    assert.equal(result.stdout, '');
+    assert.deepEqual(await readdir(out), []);
+  });
+
+  it('still exits 1 for a block beside skipped repos', async () => {
+    const out = await tempDir('req-021-skip-');
+    const { fetch } = fakeGitHub({ 'o/a': await readV3Lockfile(), 'o/b': null, 'o/c': '{ not json' });
+
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch, checks: [alwaysBlock] });
+
+    assert.equal(result.code, 1);
+    const report = await readJsonReport(out);
+    assert.equal(report.summary.skipped, 2);
+  });
+
+  it('still exits 2 with no report on a 500 on the repo list', async () => {
+    const out = await tempDir('req-021-500-');
+    const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch: failingFetch(500) });
+
+    assert.equal(result.code, 2);
+    assert.deepEqual(await readdir(out), []);
   });
 });
