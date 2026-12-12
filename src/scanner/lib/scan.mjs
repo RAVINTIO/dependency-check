@@ -60,6 +60,19 @@ async function toolVersion() {
   return version;
 }
 
+/** Open errors that a retry cannot fix. Each one skips the repo (ADR-0014). */
+const LASTING_OPEN_ERRORS = new Set(['ELOOP', 'EACCES', 'EPERM', 'ENAMETOOLONG', 'ENOTDIR']);
+
+/**
+ * Names the skip reason for a lockfile that fails to open, or returns null for an
+ * error that a retry may fix, such as EMFILE. That error stops the scan with exit 2.
+ * @param {string | undefined} code
+ * @returns {string | null}
+ */
+export function openFailureReason(code) {
+  return code !== undefined && LASTING_OPEN_ERRORS.has(code) ? `${LOCKFILE_NAME} could not be opened (${code})` : null;
+}
+
 /**
  * Reads the lockfile in a local folder. It opens the file once without blocking,
  * then checks the type and size on that handle. A FIFO, a directory, or a huge
@@ -76,8 +89,9 @@ async function readLocalLockfile(dir) {
     const code = /** @type {NodeJS.ErrnoException} */ (error).code;
     if (code === 'ENOENT') return { text: null };
     if (code === 'EISDIR') return { text: null, reason: NOT_A_FILE };
-    // Any other open error, such as ELOOP or EACCES, skips the repo.
-    return { text: null, reason: `${LOCKFILE_NAME} could not be opened (${code ?? 'unknown'})` };
+    const reason = openFailureReason(code);
+    if (reason === null) throw error;
+    return { text: null, reason };
   }
   try {
     const info = await handle.stat();
