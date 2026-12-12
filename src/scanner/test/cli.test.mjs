@@ -351,3 +351,53 @@ describe('req-014-github-failure-paths: regression', () => {
     assert.match(result.stderr, /skipped acme\/a: GitHub error 500/);
   });
 });
+
+describe('req-017-score-rules: round 3 fixes', () => {
+  for (const argv of [
+    ['--warn-threshold', '20', '--warn-threshold', '21'],
+    ['--warn-threshold=20', '--warn-threshold=20'],
+  ]) {
+    it(`S-6 exits 2 for a repeated --warn-threshold: ${argv.join(' ')}`, async () => {
+      const out = await tempDir('dependency-check-repeat-');
+      const result = await run(['scan', '--path', LOCAL_DIR, '--out', out, ...argv], {}, { checks: [] });
+
+      assert.equal(result.code, 2);
+      assert.match(result.stderr, /--warn-threshold.*more than once/);
+      assert.equal((await readdir(out)).length, 0);
+    });
+  }
+
+  for (const argv of [['--warn-threshold', '-5'], ['--warn-threshold=-5'], ['--warn-threshold', '-1']]) {
+    it(`S-6 names a negative value as out of range: ${argv.join(' ')}`, async () => {
+      const result = await run(['scan', '--path', LOCAL_DIR, ...argv], {}, { checks: [] });
+
+      assert.equal(result.code, 2);
+      assert.match(result.stderr, /out of range/);
+      assert.doesNotMatch(result.stderr, /ambiguous/);
+    });
+  }
+});
+
+describe('req-017-score-rules: regression', () => {
+  for (const value of ['0', '101', 'abc', '2.5', 'NaN', '', '1e2', '20\n']) {
+    it(`rejects --warn-threshold ${JSON.stringify(value)} with exit 2`, async () => {
+      const result = await run(['scan', '--path', LOCAL_DIR, `--warn-threshold=${value}`], {}, { checks: [] });
+
+      assert.equal(result.code, 2);
+      assert.match(result.stderr, /Usage: dependency-check scan/);
+    });
+  }
+
+  it('rejects --warn-threshold with no value with exit 2', async () => {
+    const result = await run(['scan', '--path', LOCAL_DIR, '--warn-threshold'], {}, { checks: [] });
+
+    assert.equal(result.code, 2);
+  });
+
+  it('accepts --warn-threshold 1', async () => {
+    const out = await tempDir('dependency-check-one-');
+    const result = await run(['scan', '--path', LOCAL_DIR, '--out', out, '--warn-threshold', '1'], {}, { checks: [] });
+
+    assert.equal(result.code, 0);
+  });
+});
