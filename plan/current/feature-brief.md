@@ -44,7 +44,7 @@ The scanner trusts the lockfile as it stands. A lockfile can name a package that
 
 | From | To | Method | Contract |
 |------|-----|--------|----------|
-| scanner | npm registry | HTTPS | `GET https://registry.npmjs.org/{name}` with the slash in a scope as `%2f` |
+| scanner | npm registry | HTTPS | `GET https://registry.npmjs.org/{name}` with the slash in a scope as `%2F` |
 | scanner | OSV, EPSS, and KEV | HTTPS | unchanged |
 
 ## Stack

@@ -18,7 +18,7 @@ The scanner trusts each lockfile entry. A forged entry can name a package that t
 
 ## Decision
 
-- The scanner fetches the full packument from `https://registry.npmjs.org/{name}` once per name per run. A scoped name sends its slash as `%2f`.
+- The scanner fetches the full packument from `https://registry.npmjs.org/{name}` once per name per run. A scoped name sends its slash as `%2F`.
 - At most 8 registry calls run at once. Each call aborts after 30 seconds and uses the shared 50 MB body cap.
 - A network failure, a timeout, a 429, or a 5xx answer stops every later registry call in the run, as ADR-0011 sets for EPSS.
 - Any other failure affects that name only.

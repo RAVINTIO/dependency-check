@@ -16,7 +16,7 @@ As a repo owner, I get registry metadata for each package name in one scan, so t
 
 ## Functional Requirements
 - `createRegistryClient({ fetch, url })` in `lib/registry.mjs` returns `{ packument(name) }`. The default `url` is `https://registry.npmjs.org`.
-- `packument` sends `GET {url}/{name}` with the slash of a scoped name as `%2f`. It sends `Accept: application/json` and no `Authorization` header.
+- `packument` sends `GET {url}/{name}` with the slash of a scoped name as `%2F`. It sends `Accept: application/json` and no `Authorization` header.
 - Each call aborts after 30 seconds. The body cap is the shared 50 MB limit.
 - A 200 answer with a JSON object resolves to `{ found: true, versions, time }`. Each map is a plain object or empty.
 - A 404 answer resolves to `{ found: false }`.
@@ -28,7 +28,7 @@ As a repo owner, I get registry metadata for each package name in one scan, so t
 - [ ] AC-1: One call per name
   - Given 3 calls for `a`, 2 of them at the same time, and 1 call for `@s/b`
   - When `packument` runs
-  - Then the client sends 2 requests, to `/a` and `/@s%2fb`
+  - Then the client sends 2 requests, to `/a` and `/@s%2Fb`
 - [ ] AC-2: Missing name
   - Given the registry answers 404
   - When `packument` runs
