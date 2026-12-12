@@ -31,7 +31,7 @@ The scanner trusts each lockfile entry. A forged entry can name a package that t
 | The registry does not know a scoped name | info | 0 |
 | Two lockfile copies of one version carry different hashes or URLs | block | 100 |
 | The packument lists no versions, or not this version | block | 80 |
-| The registry lacks a lockfile digest of a shared algorithm | block | 100 |
+| A digest of a shared algorithm differs | block | 100 |
 | The tarball URL names another package or version | block | 80 |
 | The tarball URL uses `http:` on the npm registry host | warn | 20 |
 | The version is under 7 days old | warn | 20 |
@@ -81,3 +81,11 @@ The scanner trusts each lockfile entry. A forged entry can name a package that t
 - ADR-0004 - adds a check through the plug-in interface
 - ADR-0011 - applies the run-wide failure rule to the registry
 - ADR-0012 - reuses the unhashed source rule for skips
+
+## Revision
+
+**Date:** 2026-12-12
+**Decided by:** agent
+**Feature:** 0000005-name-traps
+
+The hash row reads "A digest of a shared algorithm differs". It blocks when the registry lacks any lockfile digest of a shared algorithm. A lockfile entry with one real digest and one forged digest blocks with 100 points. ADR-0016 records the review finding behind it.
