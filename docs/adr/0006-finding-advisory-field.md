@@ -1,7 +1,7 @@
 ---
 title: "ADR 0006: An optional advisory object on findings"
 summary: "Findings gain an optional advisory object with id, aliases, severity, fix version, and URL. The change is additive, so the report keeps schemaVersion 1."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.1.0"
 ---

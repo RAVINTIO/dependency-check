@@ -1,7 +1,7 @@
 ---
 title: "ADR 0005: OSV advisories, the prepare step, and the severity policy"
 summary: "The scanner reads advisories from the OSV API in batches through a new optional prepare step on checks, and maps malicious and GitHub severity labels to findings."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.1.0"
 ---

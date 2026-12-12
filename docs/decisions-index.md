@@ -10,8 +10,8 @@
 | [ADR-0002](adr/0002-node-zero-dependency-stack.md) | Node.js 22 with zero runtime dependencies | accepted |
 | [ADR-0003](adr/0003-scanner-owns-scan-reports.md) | The scanner owns the scan report files | accepted |
 | [ADR-0004](adr/0004-check-plugins-and-decision-rule.md) | Check plug-ins and the decision rule | accepted |
-| [ADR-0005](adr/0005-osv-advisories-and-severity-policy.md) | OSV advisories and the severity policy | proposed |
-| [ADR-0006](adr/0006-finding-advisory-field.md) | An optional advisory object on findings | proposed |
+| [ADR-0005](adr/0005-osv-advisories-and-severity-policy.md) | OSV advisories and the severity policy | accepted |
+| [ADR-0006](adr/0006-finding-advisory-field.md) | An optional advisory object on findings | accepted |
 
 ## Status key
 
