@@ -322,3 +322,39 @@ describe('hashVerdict', () => {
     assert.equal(hashVerdict({ integrity: SHA512_A }, undefined), 'none');
   });
 });
+
+describe('name-traps review fixes', () => {
+  it('gives no typosquat finding to git and bundled entries, as npm fetches them by URL', async () => {
+    const check = createNameTrapsCheck({ popular: fakePopular(), registry: fakeRegistry() });
+
+    const git = await check.run(entry('lodahs', { resolved: 'git+ssh://git@github.com/a/b.git', integrity: null }), {});
+    const bundled = await check.run(entry('lodahs', { inBundle: true }), {});
+
+    assert.deepEqual(git, []);
+    assert.deepEqual(bundled, []);
+  });
+
+  it('warns on a mirror entry whose lockfile adds a hash the public registry lacks', async () => {
+    const registry = fakeRegistry(async () => twin('1.0.0', { integrity: SHA512_A }));
+    const check = createNameTrapsCheck({ popular: fakePopular(), registry });
+
+    const findings = await check.run(privateEntry('lodash', { integrity: `${SHA512_A} ${SHA512_B}` }), {});
+
+    assert.deepEqual(findings, [CONFUSION_WARN]);
+  });
+
+  it('advises a placeholder, not a scope, for a scoped private name', async () => {
+    const check = createNameTrapsCheck({ popular: fakePopular(), registry: fakeRegistry() });
+
+    const [finding] = await check.run(privateEntry('@acme/x'), {});
+
+    assert.equal(finding?.severity, 'info');
+    assert.match(finding?.reason ?? '', /claim the scope on the public npm registry/);
+  });
+});
+
+describe('hashVerdict review fixes', () => {
+  it('gives differ when the lockfile holds a digest the registry lacks for a shared algorithm', () => {
+    assert.equal(hashVerdict({ integrity: `${SHA512_A} ${SHA512_B}` }, { integrity: SHA512_A }), 'differ');
+  });
+});

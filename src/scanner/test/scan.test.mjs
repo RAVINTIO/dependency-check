@@ -1223,3 +1223,40 @@ describe('REQ-032 name traps wiring: runScan with the name-traps check', () => {
     assert.ok(!asked(off).includes('/internal-utils'));
   });
 });
+
+describe('REQ-032 name traps wiring: separate failure state', () => {
+  it('keeps registry identity working in a later repo after a public lookup of a private name fails', async () => {
+    const lockfileOf = (/** @type {Record<string, object>} */ packages) =>
+      JSON.stringify({ lockfileVersion: 3, packages: { '': { name: 'app', dependencies: {} }, ...packages } });
+    const github = fakeGitHub(
+      {
+        'acme/private': lockfileOf({
+          'node_modules/internal-utils': {
+            version: '1.0.0',
+            resolved: 'https://npm.corp.example/internal-utils/-/internal-utils-1.0.0.tgz',
+          },
+        }),
+        'acme/public': lockfileOf({
+          'node_modules/a': { version: '1.4.0', resolved: 'https://registry.npmjs.org/a/-/a-1.4.0.tgz', integrity: 'sha512-YTEuNC4w' },
+        }),
+      },
+      { registry: { a: { versions: { '1.0.0': { dist: {} } }, time: {} } } },
+    );
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input, init) => {
+      const url = new URL(String(input));
+      if (url.origin === 'https://registry.npmjs.org' && url.pathname === '/internal-utils') {
+        return new Response('down', { status: 503 });
+      }
+      return github.fetch(input, init);
+    };
+
+    const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW });
+
+    const repo = report.repos.find((entry) => entry.fullName === 'acme/public');
+    const pkg = repo?.packages.find((entry) => entry.name === 'a');
+    assert.deepEqual(pkg && identityOf(pkg), [
+      { checkId: 'registry-identity', severity: 'block', points: 80, reason: 'version 1.4.0 not found in the npm registry' },
+    ]);
+  });
+});
