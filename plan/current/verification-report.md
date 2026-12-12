@@ -20,7 +20,7 @@ summary: "Each acceptance criterion checked by rerunning the hunter probes and t
 | REQ-021 AC-3 local open error | CLI with a looped `package-lock.json` | verified | Exit 0, with `skipped local:...: package-lock.json could not be opened (ELOOP)`. |
 | REQ-022 AC-1 no version | Test | verified | `src/scanner/test/lockfile.test.mjs:587` refuses the entry and names its path. |
 | REQ-022 AC-2 bad name | Hunter probe on the parser | verified | A bad name raised `lockfile entry node_modules/a has a name that is not an npm package name`. |
-| REQ-022 AC-3 key clash | `runScan` on entries `a@1@2` and `a@1@2` forms | verified | The repo skipped with `has a version that is not a plain version`. No OSV query went out. |
+| REQ-022 AC-3 key clash | `runScan` on entry `a` at `1@2` and entry `a@1` at `2` | verified | The repo skipped with `has a version that is not a plain version`. No OSV query went out. |
 | REQ-023 AC-1 per-package 404 | Hunter probe over 2 repos | verified | `foo` got `warn` 20 in both repos. `clean` got `allow` in both. |
 | REQ-023 AC-2 one fetch per 404 | Hunter probe over 3 repos | verified | OSV got 1 request for record `A1`. |
 | REQ-023 AC-3 cached EPSS | Hunter probe with threshold 50 | verified | `foo` scored 70 and got `warn` in both repos. The second repo also got the `exploit data unavailable` info finding. |
