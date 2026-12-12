@@ -83,7 +83,7 @@ The `known-vulnerability` check looks up each package version in OSV. Each advis
 | Any other label | `warn` | 20 |
 
 - In the JSON report, an advisory finding also holds `advisory` with the id, aliases, severity, lowest fixed version, and OSV link.
-- If OSV fails or times out, each package version in that repo gets a `warn` finding worth 20 points. Its reason starts with `vulnerability data unavailable`. Run the scan again later. The scan leaves out an advisory that OSV answers with 404. If every advisory answers 404, the repo gets the warning.
+- If OSV fails or times out, each package version in that repo gets a `warn` finding worth 20 points. Its reason starts with `vulnerability data unavailable`. Run the scan again later. The scan leaves out an advisory that OSV answers with 404. If every advisory of a package version answers 404, that package version gets the warning.
 
 ## Read the exploit weight
 
@@ -94,4 +94,4 @@ The check also weighs each advisory by how likely an attacker is to use it.
 - Malware findings stay at `block` with 100 points.
 - If the fix needs a higher major version, or a higher minor version under `0.x`, the reason says `a breaking upgrade`.
 - The JSON `advisory` also holds `cves`, `epss`, `kev`, and `breakingFix`.
-- If EPSS or KEV fails, findings keep their OSV weight. Each affected package version gets an `info` finding that starts with `exploit data unavailable`. The scanner never retries a failed feed during a run.
+- If EPSS or KEV fails, findings keep their OSV weight and any EPSS score fetched earlier in the run. Each affected package version gets an `info` finding that starts with `exploit data unavailable`. The scanner never retries a failed feed during a run.
