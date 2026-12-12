@@ -43,6 +43,9 @@ contract:
     - name: "GitHub REST API"
       type: "http"
       description: "GET /user/repos and GET /repos/{owner}/{repo}/contents/package-lock.json"
+    - name: "OSV API"
+      type: "http"
+      description: "POST /v1/querybatch and GET /v1/vulns/{id}, with no token"
   outputs:
     - name: "scan report"
       type: "file"
@@ -54,11 +57,11 @@ data:
   ownsData: true
   dataContract: "src/scanner/docs/data-contract.md"
   tables: []
-  schemaVersion: "1.0.0"
+  schemaVersion: "1.1.0"
   migrationPath: "src/scanner/docs/migrations/"
 scope:
   inScope:
-    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing check, scoring, reports, and the CLI"
+    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing and known-vulnerability checks, scoring, reports, and the CLI"
   outOfScope:
     - "Other ecosystems, nested lockfiles, a web UI, and scheduled runs"
   deferred:
@@ -69,6 +72,9 @@ risk:
     - "R-001 token leak"
     - "R-002 rate limit"
     - "R-003 crafted lockfile"
+    - "R-006 OSV outage"
+    - "R-007 crafted OSV answer"
+    - "R-008 token sent to OSV"
 quality:
   testCoverage:
     unit: 0

@@ -47,7 +47,7 @@ version: "0.1.0"
 | depth | integer | no | none | 1 or more |
 | score | integer | no | 0 | 0 to 100 |
 | decision | string | no | none | `allow`, `warn`, or `block` |
-| findings | array | no | `[]` | each holds `checkId`, `severity`, `points`, `reason` |
+| findings | array | no | `[]` | each holds `checkId`, `severity`, `points`, `reason`, and an optional `advisory` |
 
 **Indexes:**
 - None. Each run writes a new file.
@@ -60,9 +60,11 @@ version: "0.1.0"
 - `decision` is `block` when any finding has severity `block`.
 - `score` equals the sum of finding points, capped at 100.
 - No field holds the GitHub token.
+- `advisory` appears only on a `known-vulnerability` finding from an OSV record.
 
 ## Migration History
 
 | ID | Version | Description | Status | Destructive |
 |----|---------|------------|--------|------------|
 | M-001 | 1.0.0 | Initial schema | applied | no |
+| M-002 | 1.1.0 | Optional `advisory` on findings: `id`, `aliases`, `severity`, `fixedIn`, `url` | applied | no |
