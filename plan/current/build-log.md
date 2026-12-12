@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T08:47:49Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T08:49:51Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `122` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -73,3 +73,19 @@ Scope Lock (cross-session continuity): Exploit data lives in memory only, so a r
 Scope Lock complete. All four scenario paths captured.
 - Design confirmed: agent (2026-12-12T08:49:45Z)
 - Run speed: standard (2026-12-12T08:49:45Z)
+- Complete: P0 (2026-12-12T08:49:51Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T08:49:51Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
