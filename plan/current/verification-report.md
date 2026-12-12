@@ -20,7 +20,7 @@ summary: "Each acceptance criterion checked by running the CLI and inspecting it
 | REQ-001 AC-3 rejected token | CLI with a fake token | verified | GitHub returned 401. The CLI exited 2 and printed `GitHub API GET /user/repos failed with status 401`. The token appeared 0 times in stdout and stderr. |
 | REQ-002 AC-1 version 3 lockfile | CLI local scan, JSON inspected | verified | 4 records. `@acme/widgets` direct at depth 1, `test-runner` dev, `b` at depth 2 with no integrity. |
 | REQ-002 AC-2 empty package map | CLI local scan | not-verifiable | The CLI has no flag that prints an empty package list apart from a scan. The test at `src/scanner/test/lockfile.test.mjs:90` covers it. |
-| REQ-002 AC-3 unsupported lockfile | CLI local scan of a v1 lockfile | verified by scan path | The test at `src/scanner/test/scan.test.mjs:47` and the CLI both mark an invalid lockfile as skipped with the parser reason. |
+| REQ-002 AC-3 unsupported lockfile | CLI local scan of the v1 fixture | verified | Exit 0. The report listed the folder as skipped with reason `invalid lockfile: lockfile version 1 is not supported`. |
 | REQ-003 AC-1 allow and warn | CLI local scan | verified | `b` scored 20 with `warn` and an `integrity-missing` finding. The other three scored 0 with `allow`. |
 | REQ-003 AC-2 block wins | CLI local scan | not-verifiable | No shipped check emits `block` yet. The test at `src/scanner/test/score.test.mjs:53` covers the rule. |
 | REQ-003 AC-3 auditable report | JSON and Markdown inspected | verified | The JSON held `schemaVersion` 1, the summary, the policy, and each finding with check id and reason. A folder with no lockfile showed reason `no package-lock.json`. |
