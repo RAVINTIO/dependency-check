@@ -7,7 +7,7 @@
 - Install Node.js 22 or later.
 - To scan GitHub, create a token that can read your repos and the repos of your organisations.
 - If an organisation enforces SAML SSO, authorise the token for that organisation.
-- Copy the token with no spaces or line breaks. The scanner refuses a token that holds either, before it calls GitHub.
+- Copy the token with no spaces or line breaks. The scanner refuses any whitespace or control character before it calls GitHub.
 - Allow HTTPS calls to `api.osv.dev`, `api.first.org`, and `raw.githubusercontent.com`. The scanner reads advisories, EPSS scores, and the CISA KEV list there, and sends them no token.
 - If your network sends HTTPS through a proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`. Node.js `fetch` ignores the proxy otherwise, and every advisory lookup fails.
 
@@ -69,7 +69,7 @@ The `known-vulnerability` check looks up each package version in OSV. Each advis
 | Any other label | `warn` | 20 |
 
 - In the JSON report, an advisory finding also holds `advisory` with the id, aliases, severity, lowest fixed version, and OSV link.
-- If OSV fails or times out, each package version in that repo gets a `warn` finding worth 20 points. Its reason starts with `vulnerability data unavailable`. Run the scan again later. If OSV answers 404 for some advisories, the scan leaves those out. If every advisory answers 404, the repo gets the warning.
+- If OSV fails or times out, each package version in that repo gets a `warn` finding worth 20 points. Its reason starts with `vulnerability data unavailable`. Run the scan again later. The scan leaves out an advisory that OSV answers with 404. If every advisory answers 404, the repo gets the warning.
 
 ## Read the exploit weight
 
@@ -80,4 +80,4 @@ The check also weighs each advisory by how likely an attacker is to use it.
 - Malware findings stay at `block` with 100 points.
 - If the fix needs a higher major version, or a higher minor version under `0.x`, the reason says `a breaking upgrade`.
 - The JSON `advisory` also holds `cves`, `epss`, `kev`, and `breakingFix`.
-- If EPSS or KEV fails, findings keep their OSV weight. Each affected package version gets an `info` finding that starts with `exploit data unavailable`. The scanner tries a failed feed once per run.
+- If EPSS or KEV fails, findings keep their OSV weight. Each affected package version gets an `info` finding that starts with `exploit data unavailable`. The scanner never retries a failed feed during a run.
