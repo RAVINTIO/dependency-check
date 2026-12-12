@@ -1,7 +1,7 @@
 ---
 title: "ADR 0014: Whole-system rules from bug hunt round 5"
 summary: "Bug hunt round 5 rules for partial reports, package identity, per-package 404 warnings, cached feed data, and hidden characters."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.3.5"
 ---

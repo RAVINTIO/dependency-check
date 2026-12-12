@@ -19,7 +19,7 @@
 | [ADR-0011](adr/0011-network-failure-rules.md) | Network failure rules | accepted |
 | [ADR-0012](adr/0012-score-and-advisory-rules.md) | Score and advisory rules | accepted |
 | [ADR-0013](adr/0013-report-and-cli-rules.md) | Report and CLI rules | accepted |
-| [ADR-0014](adr/0014-whole-system-rules.md) | Whole-system rules | proposed |
+| [ADR-0014](adr/0014-whole-system-rules.md) | Whole-system rules | accepted |
 
 ## Status key
 
