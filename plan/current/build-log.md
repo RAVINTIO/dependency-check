@@ -102,3 +102,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4 (docs, 2026-12-12T15:02:06Z)
 - Done: U4 (docs, inline, none, 2026-12-12T15:02:06Z)
 - RED: R1 (code, 2026-12-12T15:04:39Z)
+- Review: a fresh-context subagent found 3 defects and 2 wording gaps. Each defect got a failing test, then a fix. (2026-12-12T15:05:04Z)
+- Rework: REQ-032 (U3): a failed public lookup of a private name stopped identity lookups in later repos, so it gets its own client (2026-12-12T15:05:04Z)
+- Rework: REQ-031 (U2): an extra lockfile digest passed as a mirror, so every digest must match (2026-12-12T15:05:04Z)
+- GREEN: R1 (code, 2026-12-12T15:05:04Z)

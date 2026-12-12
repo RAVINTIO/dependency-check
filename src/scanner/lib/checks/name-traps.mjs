@@ -42,6 +42,8 @@ const MAX_ERROR_LENGTH = 200;
 
 const NOT_PUBLIC_REASON =
   'name is not on the public npm registry: use a scope you own or publish a placeholder, to block dependency confusion';
+const SCOPED_NOT_PUBLIC_REASON =
+  'name is not on the public npm registry: claim the scope on the public npm registry, to block dependency confusion';
 const CONFUSION_REASON = 'name also exists on the public npm registry with other content: dependency confusion risk';
 
 /** @type {WeakMap<PopularList, PopularIndex>} */
@@ -176,9 +178,8 @@ export function createNameTrapsCheck({ popular, registry, publicLookup = true })
    * @returns {Promise<Finding[]>}
    */
   async function typosquatFindings(pkg) {
-    const source = unhashedSource(pkg);
-    // npm never fetches a local entry by name.
-    if (source === 'file:' || source === 'link:') return [];
+    // npm fetches a git, local, or bundled entry by its URL or path, never by name.
+    if (unhashedSource(pkg) !== null) return [];
     /** @type {PopularList} */
     let list;
     try {
@@ -208,7 +209,7 @@ export function createNameTrapsCheck({ popular, registry, publicLookup = true })
     } catch (error) {
       return [finding('info', 0, `npm registry lookup failed: ${errorMessage(error)}`)];
     }
-    if (!result.found) return [finding('info', 0, NOT_PUBLIC_REASON)];
+    if (!result.found) return [finding('info', 0, pkg.name.startsWith('@') ? SCOPED_NOT_PUBLIC_REASON : NOT_PUBLIC_REASON)];
     const versions = result.versions;
     const manifest =
       versions && typeof versions === 'object' && Object.hasOwn(versions, pkg.version) ? versions[pkg.version] : undefined;

@@ -136,15 +136,16 @@ function compareHashes(pkg, dist) {
   for (const algorithm of shared) {
     const ours = /** @type {Set<string>} */ (lockfile.get(algorithm));
     const theirs = /** @type {Set<string>} */ (registry.get(algorithm));
-    if (![...ours].some((digest) => theirs.has(digest))) return { verdict: 'differ', hashed: true, algorithm };
+    // npm accepts a tarball that matches any one digest, so every lockfile digest must come from the registry.
+    if (![...ours].every((digest) => theirs.has(digest))) return { verdict: 'differ', hashed: true, algorithm };
   }
   return { verdict: 'match', hashed: true };
 }
 
 /**
  * Compares the lockfile hash with the registry `dist` fields. It does no I/O.
- * It gives `match` when every shared algorithm shares a digest, `differ` when a shared
- * algorithm shares none, and `none` when the lockfile has no SRI token or no algorithm is shared.
+ * It gives `match` when the registry holds every lockfile digest of each shared algorithm,
+ * `differ` when it lacks one, and `none` when the lockfile has no SRI token or no algorithm is shared.
  * @param {PackageVersion} pkg
  * @param {any} dist
  * @returns {'match' | 'differ' | 'none'}

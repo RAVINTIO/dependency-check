@@ -249,8 +249,8 @@ function progressLine(entry) {
  */
 
 /**
- * Builds the default checks with one client per feed, so the registry client serves two checks
- * and every cache spans the run. No client gets the GitHub token.
+ * Builds the default checks with one client per feed, so every cache spans the run.
+ * Each registry check has its own registry client. No client gets the GitHub token.
  * @param {FeedOptions} feeds
  * @returns {Check[]}
  */
@@ -260,11 +260,13 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
   const kev = createKevClient({ fetch, url: kevUrl });
   const registry = createRegistryClient({ fetch, url: registryUrl });
   const popular = createPopularClient({ fetch, url: popularUrl });
+  // Public lookups of private names get their own client, so their failure never stops identity lookups.
+  const publicNames = createRegistryClient({ fetch, url: registryUrl });
   return [
     ...DEFAULT_CHECKS,
     createKnownVulnerabilityCheck({ client, epss, kev }),
     createRegistryIdentityCheck({ client: registry, now }),
-    createNameTrapsCheck({ popular, registry, publicLookup }),
+    createNameTrapsCheck({ popular, registry: publicNames, publicLookup }),
   ];
 }
 
