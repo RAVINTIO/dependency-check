@@ -23,6 +23,7 @@
 | [ADR-0015](adr/0015-registry-identity-rules.md) | Registry identity rules | accepted |
 | [ADR-0016](adr/0016-name-trap-rules.md) | Name trap rules | accepted |
 | [ADR-0017](adr/0017-build-provenance-rules.md) | Build provenance rules | accepted |
+| [ADR-0018](adr/0018-source-diff-rules.md) | Source diff rules | proposed |
 
 ## Status key
 
