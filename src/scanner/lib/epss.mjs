@@ -93,6 +93,7 @@ function bodyMessage(source, error) {
 /**
  * @typedef {object} EpssClient
  * @property {(cves: string[]) => Promise<Map<string, EpssScore>>} lookup
+ * @property {(cves: string[]) => Map<string, EpssScore>} cached
  */
 
 /**
@@ -176,14 +177,24 @@ export function createEpssClient({ fetch = globalThis.fetch, apiBase = EPSS_API_
       throw failure;
     }
 
+    return cached(unique);
+  }
+
+  /**
+   * Returns a copy of each score already in the cache. It sends no request,
+   * so it still answers after a failure (ADR-0014).
+   * @param {string[]} cves
+   * @returns {Map<string, EpssScore>}
+   */
+  function cached(cves) {
     /** @type {Map<string, EpssScore>} */
     const result = new Map();
-    for (const cve of unique) {
+    for (const cve of cves) {
       const entry = cache.get(cve);
       if (entry) result.set(cve, { ...entry });
     }
     return result;
   }
 
-  return { lookup };
+  return { lookup, cached };
 }
