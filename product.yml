@@ -5,7 +5,7 @@ version: "0.0.0"
 feature: "none"
 versionPolicy: "max-component-version"
 releaseSize: "medium"
-baselineCommand: "true"
+baselineCommand: "npm test"
 components:
   - id: "scanner"
     path: "src/scanner/component.yml"
