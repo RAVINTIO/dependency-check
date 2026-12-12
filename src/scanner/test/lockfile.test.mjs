@@ -60,6 +60,7 @@ describe('req-002-lockfile-inventory: AC-1 version 3 lockfile', () => {
       resolved: 'https://registry.npmjs.org/@acme/widgets/-/widgets-2.1.3.tgz',
       direct: true,
       dev: false,
+      inBundle: false,
       depth: 1,
     });
   });
@@ -82,6 +83,7 @@ describe('req-002-lockfile-inventory: AC-1 version 3 lockfile', () => {
       resolved: 'https://registry.npmjs.org/b/-/b-2.0.1.tgz',
       direct: false,
       dev: false,
+      inBundle: false,
       depth: 2,
     });
   });
@@ -541,7 +543,7 @@ describe('req-012-safe-lockfile-reads: improve cycle 1 fixes', () => {
 });
 
 describe('req-017-score-rules: improve cycle 1 fixes', () => {
-  const parse = (packages) => parseLockfile(JSON.stringify({ lockfileVersion: 3, packages: { '': {}, ...packages } }));
+  const parse = (packages) => parseLockfile(JSON.stringify({ lockfileVersion: 3, packages: { '': {}, ...packages } })).packages;
 
   it('keeps inBundle on a bundled entry so the integrity rule can read it', () => {
     const [pkg] = parse({ 'node_modules/a/node_modules/b': { version: '1.0.0', inBundle: true } });
