@@ -34,8 +34,8 @@ After feature 0000003 merged, the human set a new priority: test everything and 
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| 3 rounds | Shorter | Too few to cover each focus area once | The code has 5 natural focus areas |
-| 10 rounds | Deeper | Returns fall after each area gets a pass | Cost with little gain |
+| 3 rounds | Shorter | Too few to give each focus its own round | 4 concerns and a final pass need 5 rounds |
+| 10 rounds | Deeper | Later rounds find fewer bugs once each focus has had a pass | More cost for few new bugs |
 | One round for each module | Even coverage | Misses bugs between modules | A focus by concern crosses modules |
 
 ## Affected Components
