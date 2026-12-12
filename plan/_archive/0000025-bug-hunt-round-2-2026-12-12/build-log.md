@@ -137,9 +137,9 @@ P0 exchange (version): Q: Which version? / A: 0.3.2, a patch bump. The round fix
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:08:40Z` |
-| End | `2026-12-12T10:08:57Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `17` |
+| End | `2026-12-12T10:10:02Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `82` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -149,6 +149,7 @@ P0 exchange (version): Q: Which version? / A: 0.3.2, a patch bump. The round fix
 - Self-corrections: 2. Review rework for the all-404 case, and a plan table fixed after the consistency check. (2026-12-12T10:08:57Z)
 - Complete: P4 (2026-12-12T10:08:57Z)
 
+- P4 closed: 2026-12-12T10:10:02Z
 ---
 
 ## Summary
@@ -156,8 +157,8 @@ P0 exchange (version): Q: Which version? / A: 0.3.2, a patch bump. The round fix
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `19` |
-| Total wall clock (s) | `1166` |
+| Total wall clock | `20` |
+| Total wall clock (s) | `1231` |
 | Total agents spawned | `8` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `2` |
@@ -165,3 +166,5 @@ P0 exchange (version): Q: Which version? / A: 0.3.2, a patch bump. The round fix
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `2` |
 | Phases skipped | `none` |
+- CI duration: 9s (run 48961564997, 2026-12-12T10:10:10Z)
+- Merged: PR #5 (2026-12-12T10:10:02Z)
