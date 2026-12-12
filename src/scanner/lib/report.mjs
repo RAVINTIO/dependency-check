@@ -61,14 +61,18 @@ function toRepoEntry({ fullName, archived, status, reason, packages }) {
   return { fullName, archived, status, packages };
 }
 
+/** HTML entities for the characters that would start raw HTML in Markdown. */
+const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
+
 /**
- * Escapes the characters that break a Markdown table or open a code span.
+ * Escapes the characters that break a Markdown table, open a code span, or start raw HTML.
  * A line break becomes a space, so one value stays on one line.
  * @param {unknown} value
  */
 function escapeMarkdown(value) {
   return String(value)
     .replace(/\r\n|\r|\n/g, ' ')
+    .replace(/[&<>]/g, (char) => HTML_ENTITIES[char])
     .replace(/[\\|`]/g, (char) => `\\${char}`);
 }
 

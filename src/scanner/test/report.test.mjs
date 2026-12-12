@@ -158,3 +158,12 @@ describe('req-003-decision-and-audit: Markdown backslash and newline', () => {
     assert.ok(markdown.includes('x\\\\\\|y z'), markdown);
   });
 });
+
+describe('req-003-decision-and-audit: Markdown HTML', () => {
+  it('escapes angle brackets and ampersands in untrusted values', () => {
+    const repos = [{ fullName: 'acme/a', archived: false, status: 'skipped', reason: 'entry <img src=x onerror=alert(1)> & more', packages: [] }];
+    const markdown = renderMarkdown(buildReport({ repos, warnThreshold: 20, generatedAt, tool }));
+    assert.ok(!markdown.includes('<img'), markdown);
+    assert.ok(markdown.includes('&lt;img src=x onerror=alert(1)&gt; &amp; more'), markdown);
+  });
+});

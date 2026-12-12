@@ -23,6 +23,7 @@ As a repo owner, I get allow, warn, or block per package version with the checks
 - `buildReport` returns JSON with `schemaVersion: 1`, `generatedAt`, `tool`, `policy`, `summary`, and `repos`.
 - Each repo entry holds `fullName`, `archived`, `status` (`scanned` or `skipped`), `reason` when skipped, and `packages`.
 - Each package entry holds `name`, `version`, `direct`, `dev`, `depth`, `score`, `decision`, and `findings`.
+- The Markdown report escapes the backslash, `|`, backtick, `&`, `<`, and `>` in every value from a lockfile or repo. A line break becomes a space.
 - `writeReport` writes `scan-{timestamp}.json` and `scan-{timestamp}.md` through a temporary file and a rename.
 
 ## Acceptance Criteria
