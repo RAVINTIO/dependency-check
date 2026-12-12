@@ -65,3 +65,26 @@ The `name-traps` check looks for 2 tricks that get an attacker's package install
 - To keep private names off the public registry, pass `--no-public-lookup`. The dependency confusion rule then sends nothing.
 - If the list download fails, each package version that npm fetches by name gets an `info` finding. It starts with `popular package list unavailable`.
 - If a public lookup fails, the package version gets an `info` finding that starts with `npm registry lookup failed`. The registry identity lookups go on.
+
+## Build provenance
+
+The `build-provenance` check verifies npm provenance. A provenance bundle is a Sigstore-signed claim that a GitHub workflow built the tarball from a named repo.
+
+- The check covers each package version that the registry identity check covers.
+- If the npm registry marks the version as attested, the scanner fetches its SLSA provenance bundle once per run.
+- The scanner verifies the bundle with a copy of Sigstore's public trust root that ships in the code.
+
+| Case | Decision | Points |
+|------|----------|--------|
+| The bundle names another package version or another sha512 hash | `block` | 100 |
+| The bundle signature fails | `block` | 100 |
+| The signing certificate names another repo than the bundle | `block` | 80 |
+| The certificate, log timestamp, or log entry does not chain to the trust root | `warn` | 40 |
+| The registry marks provenance, but the bundle is missing or unreadable | `warn` | 40 |
+| The bundle's repo differs from the version's `repository` field | `warn` | 40 |
+| A stable version has no provenance, but an earlier stable version of its release line has it | `warn` | 40 |
+| The bundle passes every step | `info` | 0 |
+
+- A release line is the major version, or the major and minor under 0. Prereleases and backports on an older major never count as a drop.
+- A package that never had provenance gets no finding.
+- If an attestation lookup fails, the version gets an `info` finding that starts with `provenance lookup failed`.

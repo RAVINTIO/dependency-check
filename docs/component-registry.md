@@ -6,4 +6,4 @@
 
 | Component | Manifest | Purpose | Owns data | Data contract |
 |-----------|----------|---------|-----------|---------------|
-| scanner | [component.yml](../src/scanner/component.yml) | Finds repos, checks npm package versions against OSV, EPSS, CISA KEV, the npm registry, and a popular package list, scores them, and writes scan reports | yes | [data-contract.md](../src/scanner/docs/data-contract.md) |
+| scanner | [component.yml](../src/scanner/component.yml) | Checks the npm packages of every repo against OSV, EPSS, CISA KEV, the npm registry, npm provenance, and a popular list, and writes scored reports | yes | [data-contract.md](../src/scanner/docs/data-contract.md) |

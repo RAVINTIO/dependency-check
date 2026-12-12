@@ -8,6 +8,7 @@
 - Known vulnerabilities: the scanner looks up each package version in OSV and blocks malware. CISA KEV and EPSS raise the weight of an advisory.
 - Registry identity: the scanner checks each package version against the npm registry. A missing unscoped package, a missing version, or a hash or URL that differs gets a `block`. A version under 7 days old or a package under 30 days old gets a `warn`.
 - Name traps: a name one edit from a popular package gets a `warn`. So does a private-host name whose public namesake holds other content.
+- Build provenance: the scanner verifies npm provenance with Sigstore. A forged bundle gets a `block`, and a version that drops provenance gets a `warn`.
 
 ## Quick start
 
