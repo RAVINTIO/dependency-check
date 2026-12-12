@@ -125,3 +125,4 @@ P0 exchange (version): Q: Which version? / A: 0.3.1, a patch bump. The round fix
 - Tests run: the clean clone passes 281 of 281. The baseline check shows no new failures. (2026-12-12T09:46:33Z)
 - Verification: 9 criteria and 2 NFRs verified by CLI and check runs. 2 rest on tests that need a token. (2026-12-12T09:46:33Z)
 - Security: 0 critical, 0 high. S-005 stays open in backlog 0000029. (2026-12-12T09:46:34Z)
+- Docs edit pass: 6 docs, 10 changes in 1 cycle, prose-check exit 0. (2026-12-12T09:47:28Z)
