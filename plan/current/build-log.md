@@ -35,3 +35,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean clone of eec0aa3, 429 passed, 0 failed. (2026-12-12T10:10:47Z)
+- Track: light. The row is a bug hunt that fixes defects in existing code. (2026-12-12T10:10:47Z)
+- Backlog 0000013: left. Lockfile v1 support is a feature, not a fix. (2026-12-12T10:10:47Z)
+- Backlog 0000015: left. Report file mode belongs to the reports round. (2026-12-12T10:10:47Z)
+- Hunt: 2 hunters dispatched for the score rules and the advisory rules. (2026-12-12T10:10:47Z)
