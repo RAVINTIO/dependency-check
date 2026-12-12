@@ -114,3 +114,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: 11 changes in 1 cycle across 6 docs. prose-check and docs-check exit 0. (2026-12-12T15:51:20Z)

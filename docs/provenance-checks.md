@@ -37,7 +37,7 @@ The check gives each version one finding at most. For an attested version, the f
 The `source-diff` check compares a tarball with the commit that built it. It flags tarball files that the source commit lacks, such as code that a stolen publish token added.
 
 - The check covers each version whose provenance bundle passes every step of the build provenance check.
-- The bundle's signing certificate names the source repo and commit. Without both, the check makes no call.
+- The bundle's signing certificate names the source repo and commit. Without both, the check downloads nothing.
 - The scanner downloads the tarball from the npm registry and checks its sha512 hash before it unzips it.
 - The scanner reads the commit's file tree from the GitHub API, with your token if you set one.
 - The `--no-source-diff` flag turns the check off.
@@ -58,16 +58,19 @@ The check gives each version one finding at most.
 | The scanner fails to read the tarball or the tree, or a cap stops the read | `info` | 0 |
 
 - One `warn` counts every flagged file. The reason gives the count, never a path.
-- Build folders such as `dist/` never match, as the commit never holds them. Nor does a built `index.js` beside `.ts` and `.json` files.
+- A file in a build folder such as `dist/` counts only if the commit holds that folder with a file of the same extension.
+- A built `index.js` never counts if its commit folder holds only `.ts` and `.json` files.
 - The rule treats the root folder like any other. A root `install.js` warns only if the root of the commit holds a `.js` file.
 - These files never count: `.d.ts`, `.d.mts`, `.d.cts`, `.map`, `.tsbuildinfo`, and the root `package.json`.
 - Licence, readme, changelog, history, notice, authors, and contributors files never count, unless they carry a script extension.
-- A `.js`, `.mjs`, or `.cjs` file never counts if the commit holds its TypeScript source. The check looks beside the file and at the same path under `src/`.
+- A `.js`, `.mjs`, or `.cjs` file never counts if the commit holds its TypeScript source. The check looks beside the file and at the same path under `src/`. For a file in a build folder such as `lib/`, it also looks under `src/` in place of `lib/`.
 - The tarball reader normalises paths and skips a damaged tar header, as npm does when it installs.
-- If the tarball hash differs from the expected sha512, the check gives no finding. The registry identity check reports it.
+- If the tarball hash differs from the expected sha512, the check gives no finding. The registry identity check blocks a lockfile hash that differs from the registry.
 
 The scanner limits its downloads and calls:
 
 - The scanner downloads 4 tarballs at once at most. A tarball over 64 MB, or over 256 MB unzipped, gets an `info` finding.
-- A GitHub rate limit or network failure stops later tree calls in the run. Each version left gets an `info` finding.
-- Each version costs 1 or 2 GitHub calls. Without a token, GitHub allows 60 calls an hour, so set `GITHUB_TOKEN` for a large local scan.
+- An npm 429, a 5xx answer, or a network failure stops later tarball downloads in the run. Each version left gets an `info` finding.
+- A GitHub rate limit, a 5xx answer, or a network failure stops later GitHub calls by the check. Each version left gets an `info` finding.
+- Each source commit costs 1 tree call. The folder search for a version can add up to 21 `package.json` reads.
+- Without a token, GitHub allows 60 calls an hour, so set `GITHUB_TOKEN` for a large local scan.

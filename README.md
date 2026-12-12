@@ -9,7 +9,7 @@
 - Registry identity: the scanner checks each package version against the npm registry. A missing unscoped package, a missing version, or a hash or URL that differs gets a `block`. A version under 7 days old or a package under 30 days old gets a `warn`.
 - Name traps: a name one edit from a popular package gets a `warn`. So does a private-host name whose public namesake holds other content.
 - Build provenance: the scanner verifies npm provenance with Sigstore. A bundle with a failed signature or another package's subject gets a `block`. A version that drops provenance gets a `warn`.
-- Source diff: for a version with verified provenance, the scanner compares the tarball with its source commit. A file beside the source files that the commit lacks gets a `warn`.
+- Source diff: for a version with verified provenance, the scanner compares the tarball with its source commit. A tarball file that the commit lacks gets a `warn` if its commit folder holds a file with the same extension.
 
 ## Quick start
 
