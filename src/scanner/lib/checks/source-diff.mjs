@@ -26,10 +26,19 @@ export const TARBALL_REASON = 'source diff skipped: the tarball could not be rea
 export const TREE_REASON = 'source diff skipped: the source commit tree could not be read';
 export const FOLDER_REASON = 'source diff skipped: the package folder is not in the source commit';
 
-const SCRIPT_EXTENSIONS = ['.js', '.cjs', '.mjs', '.sh', '.node', '.py', '.exe', '.bat', '.ps1'];
+/** The extensions of a root file that can run code. A root file with no extension, or `binding.gyp`, counts too. */
+const SCRIPT_EXTENSIONS = [
+  '.js', '.cjs', '.mjs', '.jsx', '.ts', '.mts', '.cts', '.tsx',
+  '.sh', '.node', '.wasm', '.py', '.exe', '.bat', '.ps1',
+];
 const IGNORED_SUFFIXES = ['.d.ts', '.d.mts', '.d.cts', '.map', '.tsbuildinfo'];
-const NPM_FILES = /^(licen[cs]e|readme|changelog|history|notice|authors|contributors)(\..*)?$/i;
+/** The root files that npm adds or that only document the package, such as `LICENSE` or `README.md`. */
+const NPM_FILES = /^(licen[cs]e|readme|changelog|history|notice|authors|contributors)([-.][a-z0-9]+)*$/i;
+const COMPILED = /\.(js|mjs|cjs)$/;
+const TYPESCRIPT_EXTENSIONS = ['.ts', '.mts', '.cts', '.tsx'];
 const COMMIT = /^[0-9a-f]{40}$/;
+/** The most package.json names that the check asks for one version. */
+export const MAX_NAME_LOOKUPS = 20;
 
 /**
  * @param {Finding['severity']} severity
@@ -48,14 +57,36 @@ const baseName = (path) => path.slice(path.lastIndexOf('/') + 1);
 const dirName = (path) => (path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '');
 
 /**
- * Tells whether a path is one that a build or npm adds, which the source never needs to hold.
+ * Tells whether a root file can run code: a script extension, no extension, or `binding.gyp`.
+ * @param {string} base
+ */
+function isScript(base) {
+  const lower = base.toLowerCase();
+  return lower === 'binding.gyp' || !lower.includes('.') || SCRIPT_EXTENSIONS.some((extension) => lower.endsWith(extension));
+}
+
+/**
+ * Tells whether a path, relative to the package folder, is one that a build or npm adds.
+ * The source never needs to hold it. Only the root package.json counts, and an npm doc file never counts as a script.
  * @param {string} path
  */
 function isIgnored(path) {
   const base = baseName(path);
-  if (base === 'package.json' || NPM_FILES.test(base)) return true;
   const lower = base.toLowerCase();
-  return IGNORED_SUFFIXES.some((suffix) => lower.endsWith(suffix));
+  if (IGNORED_SUFFIXES.some((suffix) => lower.endsWith(suffix))) return true;
+  if (base === 'package.json') return !path.includes('/');
+  return NPM_FILES.test(base) && !(lower.includes('.') && isScript(base));
+}
+
+/**
+ * Tells whether the source holds TypeScript beside a compiled script, as a build that compiles in place leaves it.
+ * @param {string} path The full source path of the script.
+ * @param {Set<string>} paths
+ */
+function compiledInPlace(path, paths) {
+  if (!COMPILED.test(path)) return false;
+  const stem = path.replace(COMPILED, '');
+  return TYPESCRIPT_EXTENSIONS.some((extension) => paths.has(stem + extension));
 }
 
 /**
@@ -72,8 +103,9 @@ function normaliseDirectory(directory) {
 
 /**
  * Finds the source folder that holds the package.
- * The order: the repository directory when the tree holds its package.json,
- * then the folder holding most tarball files, then the first folder whose package.json name matches.
+ * The order: the repository directory when it holds most tarball files or its package.json name matches,
+ * then the one folder holding most tarball files, then the nearest folder whose package.json name matches.
+ * The check asks at most MAX_NAME_LOOKUPS names.
  * @param {string[]} files Tarball paths, relative to the package root.
  * @param {Set<string>} paths Blob paths of the source commit.
  * @param {{ directory?: unknown, name: string, nameOf?: (folder: string) => Promise<string | null> }} options
@@ -84,20 +116,25 @@ export async function packageFolder(files, paths, { directory, name, nameOf }) {
     .filter((path) => baseName(path) === 'package.json')
     .map(dirName)
     .sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
-  const declared = normaliseDirectory(directory);
-  if (declared !== null && candidates.includes(declared)) return declared;
-
   const counted = files.filter((file) => !isIgnored(file));
   const scores = candidates.map((folder) => {
     const prefix = folder === '' ? '' : `${folder}/`;
     return counted.filter((file) => paths.has(prefix + file)).length;
   });
   const best = Math.max(0, ...scores);
-  const tied = best > 0 ? candidates.filter((_, index) => scores[index] === best) : candidates;
+  const nameMatches = async (/** @type {string} */ folder) => (nameOf ? (await nameOf(folder)) === name : false);
+
+  // The publisher writes the directory field, so the check trusts it only with a second sign.
+  const declared = normaliseDirectory(directory);
+  const index = declared === null ? -1 : candidates.indexOf(declared);
+  if (index !== -1 && ((best > 0 && scores[index] === best) || (await nameMatches(candidates[index])))) {
+    return candidates[index];
+  }
+
+  const tied = best > 0 ? candidates.filter((_, i) => scores[i] === best) : candidates;
   if (best > 0 && tied.length === 1) return tied[0];
-  if (!nameOf) return null;
-  for (const folder of tied) {
-    if ((await nameOf(folder)) === name) return folder;
+  for (const folder of tied.filter((folder) => folder !== declared).slice(0, MAX_NAME_LOOKUPS)) {
+    if (await nameMatches(folder)) return folder;
   }
   return null;
 }
@@ -115,14 +152,14 @@ export function injectedFiles(files, paths, folder) {
   /** Folders, relative to the package folder, that hold at least one source file. */
   const sourceDirs = new Set();
   for (const path of paths) {
-    if (!path.startsWith(prefix) || isIgnored(path)) continue;
-    sourceDirs.add(dirName(path.slice(prefix.length)));
+    if (!path.startsWith(prefix)) continue;
+    const relative = path.slice(prefix.length);
+    if (!isIgnored(relative)) sourceDirs.add(dirName(relative));
   }
   return files.filter((file) => {
-    if (isIgnored(file) || paths.has(prefix + file)) return false;
+    if (isIgnored(file) || paths.has(prefix + file) || compiledInPlace(prefix + file, paths)) return false;
     const dir = dirName(file);
-    if (dir === '') return SCRIPT_EXTENSIONS.some((extension) => file.toLowerCase().endsWith(extension));
-    return sourceDirs.has(dir);
+    return dir === '' ? isScript(file) : sourceDirs.has(dir);
   });
 }
 
@@ -140,13 +177,15 @@ function gate(limit) {
    * @returns {Promise<T>}
    */
   return async function run(fn) {
+    // A freed slot passes straight to the next waiter, so no new caller can take it first.
     if (active >= limit) await new Promise((resolve) => waiting.push(() => resolve(undefined)));
-    active += 1;
+    else active += 1;
     try {
       return await fn();
     } finally {
-      active -= 1;
-      waiting.shift()?.();
+      const next = waiting.shift();
+      if (next) next();
+      else active -= 1;
     }
   };
 }

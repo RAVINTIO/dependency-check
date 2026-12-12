@@ -106,7 +106,12 @@ function readNumber(bytes, start, length) {
  * @param {Uint8Array} header
  */
 function checksumMatches(header) {
-  const expected = readNumber(header, 148, 8);
+  let expected;
+  try {
+    expected = readNumber(header, 148, 8);
+  } catch {
+    return false;
+  }
   let unsigned = 0;
   let signed = 0;
   for (let i = 0; i < BLOCK; i += 1) {
@@ -123,15 +128,18 @@ function checksumMatches(header) {
  * @returns {string | null}
  */
 function paxPath(body) {
-  const text = Buffer.from(body).toString('utf8');
+  const bytes = Buffer.from(body);
   let path = null;
   let offset = 0;
-  while (offset < text.length) {
-    const space = text.indexOf(' ', offset);
+  // Each record is `{length} {key}={value}\n`, and its length counts bytes, not characters.
+  while (offset < bytes.length) {
+    const space = bytes.indexOf(0x20, offset);
     if (space === -1) break;
-    const length = Number(text.slice(offset, space));
-    if (!Number.isInteger(length) || length <= 0) throw formatError('pax record is corrupt');
-    const record = text.slice(space + 1, offset + length);
+    const length = Number(bytes.toString('ascii', offset, space));
+    if (!Number.isInteger(length) || length <= space - offset || offset + length > bytes.length) {
+      throw formatError('pax record is corrupt');
+    }
+    const record = bytes.toString('utf8', space + 1, offset + length);
     offset += length;
     const equals = record.indexOf('=');
     if (equals === -1) continue;
@@ -141,12 +149,14 @@ function paxPath(body) {
 }
 
 /**
- * Removes the top folder, such as `package/`, from a path. The rest stays as given text.
+ * Removes the top folder, such as `package/`, and drops empty and `.` segments, as npm's extract does.
+ * The rest stays as given text, so `..` comes back as text.
  * @param {string} path
+ * @returns {string} The path, or '' for an entry with no top folder, which npm drops.
  */
 const stripTop = (path) => {
-  const slash = path.indexOf('/');
-  return slash === -1 ? path : path.slice(slash + 1);
+  const segments = path.split('/').filter((segment) => segment !== '' && segment !== '.');
+  return segments.slice(1).join('/');
 };
 
 /**
@@ -154,7 +164,7 @@ const stripTop = (path) => {
  * and never resolves a path against it, so `../x` comes back as text.
  * @param {Uint8Array} tar
  * @returns {string[]} The sorted, de-duplicated paths, with the top folder removed.
- * @throws {TarballError} With kind `format` for a corrupt header.
+ * @throws {TarballError} With kind `format` for an entry past the end or a corrupt pax record.
  */
 export function listTar(tar) {
   /** @type {Set<string>} */
@@ -170,7 +180,11 @@ export function listTar(tar) {
       offset += BLOCK;
       continue;
     }
-    if (!checksumMatches(header)) throw formatError('tar header checksum does not match');
+    // npm's tar warns on a bad header block, skips it, and reads on. The scanner does the same.
+    if (!checksumMatches(header)) {
+      offset += BLOCK;
+      continue;
+    }
     const size = readNumber(header, 124, 12);
     const start = offset + BLOCK;
     if (start + size > tar.length) throw formatError('tar entry runs past the end');
@@ -195,7 +209,7 @@ export function listTar(tar) {
     if (nextName !== null) name = nextName;
     nextName = null;
 
-    if (type !== '0' && type !== '\0') continue;
+    if (type !== '0' && type !== '\0' && type !== '7') continue;
     const path = stripTop(name);
     if (path !== '') files.add(path);
   }
@@ -339,7 +353,7 @@ export function createTarballClient({
    * @returns {Promise<string[]>}
    */
   function files(name, version, sha512Hex) {
-    const key = `${name}@${version}`;
+    const key = `${name}@${version}#${sha512Hex.toLowerCase()}`;
     const cached = cache.get(key);
     if (cached !== undefined) return cached;
     if (failure !== null) return Promise.reject(failure);
