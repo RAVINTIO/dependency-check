@@ -26,14 +26,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T09:29:53Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T09:33:55Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `242` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
-| Agents spawned | `0` |
+| Agents spawned | `2` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Baseline: clean-clone npm test, 212 passed, 0 failed (2026-12-12T09:30:35Z)
 - Track: light. The row is a fix round, and the hunt findings become its requirements. (2026-12-12T09:30:35Z)
@@ -46,3 +46,21 @@ P0 exchange (expected behaviour): Q: What must the round fix? / A: Each of the 1
 P0 exchange (acceptance check): Q: How does the round prove each fix? / A: Each bug gets a failing test first, then a fix. Each EDGE-OK case from the hunt becomes a regression test. The full suite and CI stay green. Source: ADR-0009.
 
 P0 exchange (version): Q: Which version? / A: 0.3.1, a patch bump. The round fixes defects and adds no check area. Source: semver and run-start output.
+- Design confirmed: agent (2026-12-12T09:33:55Z)
+- Run speed: standard (2026-12-12T09:33:55Z)
+- Complete: P0 (2026-12-12T09:33:55Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T09:33:55Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
