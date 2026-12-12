@@ -26,7 +26,7 @@ export const TARBALL_REASON = 'source diff skipped: the tarball could not be rea
 export const TREE_REASON = 'source diff skipped: the source commit tree could not be read';
 export const FOLDER_REASON = 'source diff skipped: the package folder is not in the source commit';
 
-/** The extensions of a root file that can run code. A root file with no extension, or `binding.gyp`, counts too. */
+/** The extensions of a file that can run code. An npm doc file with one of these never counts as a doc. */
 const SCRIPT_EXTENSIONS = [
   '.js', '.cjs', '.mjs', '.jsx', '.ts', '.mts', '.cts', '.tsx',
   '.sh', '.node', '.wasm', '.py', '.exe', '.bat', '.ps1',
@@ -57,12 +57,13 @@ const baseName = (path) => path.slice(path.lastIndexOf('/') + 1);
 const dirName = (path) => (path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '');
 
 /**
- * Tells whether a root file can run code: a script extension, no extension, or `binding.gyp`.
- * @param {string} base
+ * Returns the lower-case extension of a path, such as `.js`, or '' when the name has none.
+ * @param {string} path
  */
-function isScript(base) {
-  const lower = base.toLowerCase();
-  return lower === 'binding.gyp' || !lower.includes('.') || SCRIPT_EXTENSIONS.some((extension) => lower.endsWith(extension));
+function extension(path) {
+  const base = baseName(path).toLowerCase();
+  const dot = base.lastIndexOf('.');
+  return dot === -1 ? '' : base.slice(dot);
 }
 
 /**
@@ -75,18 +76,23 @@ function isIgnored(path) {
   const lower = base.toLowerCase();
   if (IGNORED_SUFFIXES.some((suffix) => lower.endsWith(suffix))) return true;
   if (base === 'package.json') return !path.includes('/');
-  return NPM_FILES.test(base) && !(lower.includes('.') && isScript(base));
+  return NPM_FILES.test(base) && !SCRIPT_EXTENSIONS.includes(extension(base));
 }
 
 /**
- * Tells whether the source holds TypeScript beside a compiled script, as a build that compiles in place leaves it.
- * @param {string} path The full source path of the script.
+ * Tells whether the source holds the TypeScript that a compiled script comes from.
+ * The TypeScript sits beside the script, or at the same path under the package's `src/` folder.
+ * @param {string} file The script path, relative to the package folder.
+ * @param {string} prefix The package folder with a trailing slash, or ''.
  * @param {Set<string>} paths
  */
-function compiledInPlace(path, paths) {
-  if (!COMPILED.test(path)) return false;
-  const stem = path.replace(COMPILED, '');
-  return TYPESCRIPT_EXTENSIONS.some((extension) => paths.has(stem + extension));
+function compiledFromTypeScript(file, prefix, paths) {
+  if (!COMPILED.test(file)) return false;
+  const stem = file.replace(COMPILED, '');
+  const stems = [stem, `src/${stem}`];
+  // A build folder such as `lib/` or `esm/` mirrors `src/`.
+  if (stem.includes('/')) stems.push(`src/${stem.slice(stem.indexOf('/') + 1)}`);
+  return stems.some((candidate) => TYPESCRIPT_EXTENSIONS.some((extension) => paths.has(prefix + candidate + extension)));
 }
 
 /**
@@ -103,8 +109,10 @@ function normaliseDirectory(directory) {
 
 /**
  * Finds the source folder that holds the package.
- * The order: the repository directory when it holds most tarball files or its package.json name matches,
- * then the one folder holding most tarball files, then the nearest folder whose package.json name matches.
+ * The order:
+ * 1. The repository directory, when it holds most tarball files or its package.json name matches.
+ * 2. The one folder holding most tarball files, when it holds at least half of them.
+ * 3. The folder whose package.json name matches: the best-matching folders first, then the nearest.
  * The check asks at most MAX_NAME_LOOKUPS names.
  * @param {string[]} files Tarball paths, relative to the package root.
  * @param {Set<string>} paths Blob paths of the source commit.
@@ -131,17 +139,20 @@ export async function packageFolder(files, paths, { directory, name, nameOf }) {
     return candidates[index];
   }
 
-  const tied = best > 0 ? candidates.filter((_, i) => scores[i] === best) : candidates;
-  if (best > 0 && tied.length === 1) return tied[0];
-  for (const folder of tied.filter((folder) => folder !== declared).slice(0, MAX_NAME_LOOKUPS)) {
+  const tied = best > 0 ? candidates.filter((_, i) => scores[i] === best) : [];
+  // A folder that holds few of the files, such as one shared bin script, needs its name to match.
+  if (tied.length === 1 && best * 2 >= counted.length) return tied[0];
+  const order = [...new Set([...tied, ...candidates])].filter((folder) => folder !== declared);
+  for (const folder of order.slice(0, MAX_NAME_LOOKUPS)) {
     if (await nameMatches(folder)) return folder;
   }
   return null;
 }
 
 /**
- * Returns the tarball files that the source lacks and that sit beside source files,
- * plus root-level scripts that the source lacks. The result keeps the tarball order.
+ * Returns the tarball files that the source lacks, where the same source folder holds a file of the same extension.
+ * A build writes its output to folders, or with extensions, that the source folder lacks.
+ * The result keeps the tarball order.
  * @param {string[]} files Tarball paths, relative to the package root.
  * @param {Set<string>} paths Blob paths of the source commit.
  * @param {string} folder The package folder, '' for the repo root.
@@ -149,17 +160,20 @@ export async function packageFolder(files, paths, { directory, name, nameOf }) {
  */
 export function injectedFiles(files, paths, folder) {
   const prefix = folder === '' ? '' : `${folder}/`;
-  /** Folders, relative to the package folder, that hold at least one source file. */
-  const sourceDirs = new Set();
+  /** The extensions of the source files in each folder, relative to the package folder. */
+  /** @type {Map<string, Set<string>>} */
+  const sourceExtensions = new Map();
   for (const path of paths) {
     if (!path.startsWith(prefix)) continue;
     const relative = path.slice(prefix.length);
-    if (!isIgnored(relative)) sourceDirs.add(dirName(relative));
+    if (isIgnored(relative)) continue;
+    const dir = dirName(relative);
+    if (!sourceExtensions.has(dir)) sourceExtensions.set(dir, new Set());
+    sourceExtensions.get(dir)?.add(extension(relative));
   }
   return files.filter((file) => {
-    if (isIgnored(file) || paths.has(prefix + file) || compiledInPlace(prefix + file, paths)) return false;
-    const dir = dirName(file);
-    return dir === '' ? isScript(file) : sourceDirs.has(dir);
+    if (isIgnored(file) || paths.has(prefix + file) || compiledFromTypeScript(file, prefix, paths)) return false;
+    return sourceExtensions.get(dirName(file))?.has(extension(file)) === true;
   });
 }
 
