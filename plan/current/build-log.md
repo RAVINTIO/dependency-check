@@ -84,3 +84,7 @@ P0 exchange (version): Q: Which version? / A: 0.3.4, a patch bump. The round fix
 - RED: U1 (code, 2026-12-12T10:32:17Z)
 - GREEN: U1 (code, 2026-12-12T10:32:48Z)
 - Done: U1 (code, primary, high, 2026-12-12T10:33:00Z)
+- RED: U2 (code, 2026-12-12T10:33:44Z)
+- GREEN: U2 (code, 2026-12-12T10:33:45Z)
+- Done: U2 (code, primary, high, 2026-12-12T10:33:45Z)
+- Deviation: U2 ran in a subagent that left commits to the main context, so the test and fix commits landed after GREEN. RED output: 16 of 129 failed. (2026-12-12T10:33:45Z)
