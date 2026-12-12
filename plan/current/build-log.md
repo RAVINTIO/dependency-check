@@ -113,12 +113,12 @@ P0 exchange (version): Q: Which version? / A: 0.3.1, a patch bump. The round fix
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T09:44:34Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T09:47:29Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `175` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -126,3 +126,19 @@ P0 exchange (version): Q: Which version? / A: 0.3.1, a patch bump. The round fix
 - Verification: 9 criteria and 2 NFRs verified by CLI and check runs. 2 rest on tests that need a token. (2026-12-12T09:46:33Z)
 - Security: 0 critical, 0 high. S-005 stays open in backlog 0000029. (2026-12-12T09:46:34Z)
 - Docs edit pass: 6 docs, 10 changes in 1 cycle, prose-check exit 0. (2026-12-12T09:47:28Z)
+- Complete: P3 (2026-12-12T09:47:29Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T09:47:29Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
