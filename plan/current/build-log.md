@@ -109,14 +109,30 @@ P0 exchange (version): Q: Which version? / A: 0.3.5, a patch bump. The round fix
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:55:11Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T14:34:48Z` |
+| Wall clock | `219` |
+| Wall clock (s) | `13177` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: a subagent made 12 changes to 4 docs in 1 cycle. prose-check exit 0. (2026-12-12T14:34:36Z)
 - Clean clone: 614 of 614 passed. Baseline check: no new failures. (2026-12-12T14:34:36Z)
+- Complete: P3 (2026-12-12T14:34:48Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T14:34:48Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
