@@ -2,14 +2,14 @@
 title: "Data Contract: scanner"
 summary: "Defines the precise schema of the scan report files that the scanner owns."
 status: "active"
-version: "0.3.4"
+version: "0.3.5"
 ---
 # Data Contract - scanner
 
 **Component:** scanner
 **Feature:** 0000001-scan-skeleton
 **Owner:** scanner
-**Schema Version:** 1.0.0
+**Schema Version:** 1.2.0
 
 > This is the authoritative schema definition for this component's data. The scanner stores no tables. It writes JSON report files.
 

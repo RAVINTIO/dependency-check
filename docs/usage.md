@@ -25,6 +25,8 @@ The report also skips a repo in these cases:
 - In a local scan, the lockfile path holds a directory or another non-file.
 - In a local scan, the lockfile grew while the scanner read it.
 - The lockfile has a `lockfileVersion` other than 2 or 3, or a field of the wrong type.
+- A lockfile entry has no version, or a name or version that npm would never write. The reason names the entry.
+- In a local scan, the lockfile fails to open for a lasting cause, such as a link loop. The reason gives the error code.
 
 ## Scan one folder
 
@@ -48,6 +50,8 @@ Each flag takes one value and appears at most once. The scanner checks the `--pa
 | 1 | At least one package version got `block` |
 | 2 | The scan stopped on an error, such as a wrong flag, a rejected token, a missing `--path` folder, or a failed report write. The message names the cause. |
 | 3 | The scan stopped at a GitHub rate limit, including a 429 or a secondary limit. The message gives the reset time when GitHub sends one. |
+
+If a rate limit stops the scan after at least one repo, the scanner writes a partial report of the repos scanned so far. The exit code is then 1 if the report holds a `block`, else 3. Stderr says the report is partial.
 
 If you pipe the output into a command that closes early, such as `head`, the scanner's exit code follows the scan.
 
@@ -79,7 +83,7 @@ The `known-vulnerability` check looks up each package version in OSV. Each advis
 | Any other label | `warn` | 20 |
 
 - In the JSON report, an advisory finding also holds `advisory` with the id, aliases, severity, lowest fixed version, and OSV link.
-- If OSV fails or times out, each package version in that repo gets a `warn` finding worth 20 points. Its reason starts with `vulnerability data unavailable`. Run the scan again later. The scan leaves out an advisory that OSV answers with 404. If every advisory answers 404, the repo gets the warning.
+- If OSV fails or times out, each package version in that repo gets a `warn` finding worth 20 points. Its reason starts with `vulnerability data unavailable`. Run the scan again later. The scan leaves out an advisory that OSV answers with 404. If every advisory of a package version answers 404, that package version gets the warning.
 
 ## Read the exploit weight
 
@@ -90,4 +94,4 @@ The check also weighs each advisory by how likely an attacker is to use it.
 - Malware findings stay at `block` with 100 points.
 - If the fix needs a higher major version, or a higher minor version under `0.x`, the reason says `a breaking upgrade`.
 - The JSON `advisory` also holds `cves`, `epss`, `kev`, and `breakingFix`.
-- If EPSS or KEV fails, findings keep their OSV weight. Each affected package version gets an `info` finding that starts with `exploit data unavailable`. The scanner never retries a failed feed during a run.
+- If EPSS or KEV fails, the other feed still applies. After an EPSS failure, findings keep any EPSS score fetched earlier in the run. Each affected package version gets an `info` finding that starts with `exploit data unavailable`. The scanner never retries a failed feed during a run.

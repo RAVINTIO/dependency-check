@@ -891,3 +891,88 @@ describe('req-020-cli-exit-rules: round 4 fixes', () => {
     assert.equal(calls, 0);
   });
 });
+
+/**
+ * Wraps fakeGitHub so the lockfile of `limited` answers 429.
+ * @param {Record<string, string | null>} lockfiles
+ * @param {string} limited
+ * @param {object} [options]
+ */
+function rateLimitedOn(lockfiles, limited, options) {
+  const { fetch: base } = fakeGitHub(lockfiles, options);
+  /** @type {typeof globalThis.fetch} */
+  return async (input, init) =>
+    String(input).includes(`/repos/${limited}/contents/`)
+      ? new Response('{}', { status: 429, headers: { 'retry-after': '60' } })
+      : base(input, init);
+}
+
+describe('req-021-partial-results: round 5 fixes', () => {
+  it('AC-1 attaches the partial report with the block found before the rate limit', async () => {
+    const lockfile = await readV3Lockfile();
+    const fetch = rateLimitedOn({ 'o/a': lockfile, 'o/b': lockfile, 'o/c': lockfile }, 'o/b');
+
+    await assert.rejects(runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW, checks: [alwaysBlock] }), (err) => {
+      assert.ok(err instanceof RateLimitError);
+      assert.deepEqual(err.partialReport.repos.map((repo) => repo.fullName), ['o/a']);
+      assert.equal(err.partialReport.summary.block, 4);
+      assert.equal(err.partialReport.generatedAt, '2026-12-12T10:00:00.000Z');
+      return true;
+    });
+  });
+
+  it('AC-2 attaches a partial report with 2 clean repos', async () => {
+    const lockfile = await readV3Lockfile();
+    const fetch = rateLimitedOn({ 'o/a': lockfile, 'o/b': lockfile, 'o/c': lockfile }, 'o/c');
+
+    await assert.rejects(runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW, checks: [] }), (err) => {
+      assert.ok(err instanceof RateLimitError);
+      assert.equal(err.partialReport.summary.repos, 2);
+      assert.equal(err.partialReport.summary.block, 0);
+      return true;
+    });
+  });
+
+  it('attaches no partial report when the first lockfile hits the rate limit', async () => {
+    const fetch = rateLimitedOn({ 'o/a': null, 'o/b': null }, 'o/a');
+
+    await assert.rejects(runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW }), (err) => {
+      assert.ok(err instanceof RateLimitError);
+      assert.equal(err.partialReport, undefined);
+      return true;
+    });
+  });
+
+  it('attaches no partial report on a rate limit on the repo list', async () => {
+    const fetch = failingFetch(429, { 'retry-after': '60' });
+
+    await assert.rejects(runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW }), (err) => {
+      assert.ok(err instanceof RateLimitError);
+      assert.equal(err.partialReport, undefined);
+      return true;
+    });
+  });
+
+  it('AC-3 skips a local lockfile that is a link to itself with the error code', async () => {
+    const { symlink } = await import('node:fs/promises');
+    const dir = await tempDir('eloop');
+    await symlink('package-lock.json', path.join(dir, 'package-lock.json'));
+
+    const report = await runScan({ path: dir, osvFetch: fakeOsv().fetch, now: NOW });
+
+    assert.deepEqual(report.repos, [skippedLocal(dir, 'package-lock.json could not be opened (ELOOP)')]);
+  });
+});
+
+describe('req-021-partial-results: improve cycle 1 fixes', () => {
+  it('skips the repo only for an open error that a retry cannot fix', async () => {
+    const scan = await import('../lib/scan.mjs');
+    assert.equal(typeof scan.openFailureReason, 'function');
+    for (const code of ['ELOOP', 'EACCES', 'EPERM', 'ENAMETOOLONG', 'ENOTDIR']) {
+      assert.equal(scan.openFailureReason(code), `package-lock.json could not be opened (${code})`);
+    }
+    for (const code of ['EMFILE', 'ENFILE', 'EAGAIN', 'EIO', undefined]) {
+      assert.equal(scan.openFailureReason(code), null, String(code));
+    }
+  });
+});

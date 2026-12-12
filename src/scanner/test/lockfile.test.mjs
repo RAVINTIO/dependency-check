@@ -122,7 +122,7 @@ describe('req-002-lockfile-inventory: version 2 lockfile', () => {
     assert.equal(lockfile.lockfileVersion, 2);
   });
 
-  it('skips link entries and entries without a version', () => {
+  it('skips link entries', () => {
     assert.deepEqual(
       lockfile.packages.map((entry) => entry.path),
       ['node_modules/left-pad', 'node_modules/react'],
@@ -581,5 +581,72 @@ describe('req-017-score-rules: improve cycle 1 merge fixes', () => {
     );
     const b = packages.find((p) => p.name === 'b');
     assert.equal(b.integrity, 'sha512-BB==');
+  });
+});
+
+describe('req-022-package-identity: round 5 fixes', () => {
+  it('AC-1 refuses an entry with no version and names its path', () => {
+    assertRefused(
+      withRoot({ 'node_modules/e': { resolved: 'https://registry.npmjs.org/e/-/e-1.0.0.tgz', integrity: 'sha512-AA==' } }),
+      /node_modules\/e.*no version/,
+    );
+  });
+
+  it('AC-1 refuses an entry with an empty version', () => {
+    assertRefused(withRoot({ 'node_modules/e': { version: '' } }), /node_modules\/e.*no version/);
+  });
+
+  for (const name of ['', '../../etc', 'a b', 'Evil<b>', 'a@1']) {
+    it(`AC-2 refuses the name ${JSON.stringify(name)}`, () => {
+      assertRefused(withRoot({ 'node_modules/a': { name, version: '1.0.0' } }), /node_modules\/a.*name/);
+    });
+  }
+
+  for (const version of ['1@2', 'not a version', '1.0.0\n', 'x'.repeat(257), '../1']) {
+    it(`AC-2 refuses the version ${JSON.stringify(version.slice(0, 20))}`, () => {
+      assertRefused(withRoot({ 'node_modules/a': { version } }), /node_modules\/a.*version/);
+    });
+  }
+
+  it('AC-3 refuses a pair of entries that would share one OSV key', () => {
+    assertRefused(
+      withRoot({
+        'node_modules/a': { name: 'a', version: '1@2' },
+        'node_modules/b': { name: 'a@1', version: '2' },
+      }),
+      /version|name/,
+    );
+  });
+});
+
+describe('req-022-package-identity: regression', () => {
+  it('keeps scoped names, aliases, prerelease, and build versions', () => {
+    const { packages } = parseLockfile(
+      withRoot({
+        'node_modules/@s/p': { version: '1.0.0-rc.1+build.5' },
+        'node_modules/al': { name: 'real_name.js', version: '2.0.0' },
+        'node_modules/l': { resolved: '../l', link: true },
+      }),
+    );
+    assert.deepEqual(
+      packages.map((p) => [p.name, p.version]),
+      [
+        ['@s/p', '1.0.0-rc.1+build.5'],
+        ['real_name.js', '2.0.0'],
+      ],
+    );
+  });
+});
+
+describe('req-024-hidden-characters: improve cycle 1 fixes', () => {
+  it('shows hidden characters in a quoted entry path as ?', () => {
+    const key = `node_modules/a${String.fromCodePoint(0x061c)}${String.fromCodePoint(0xe0041)}${String.fromCodePoint(0x00ad)}`;
+    assert.throws(
+      () => parseLockfile(withRoot({ [key]: 'not an object' })),
+      (error) => {
+        assert.ok(error.message.includes('node_modules/a???'), JSON.stringify(error.message));
+        return true;
+      },
+    );
   });
 });

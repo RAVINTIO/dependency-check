@@ -372,6 +372,36 @@ describe('req-019-report-writer: improve cycle 1 fixes', () => {
     const repos = sampleRepos();
     repos[0].packages[1].name = `a${String.fromCharCode(0x202e)}b${String.fromCharCode(0x200b)}c${String.fromCharCode(0x2028)}d${String.fromCharCode(0xfeff)}e`;
     const markdown = renderMarkdown(buildReport({ repos, warnThreshold: 20, generatedAt, tool }));
-    assert.ok(markdown.includes('| a?b?c?d?e |'), markdown);
+    assert.ok(markdown.includes('| a?b?c d?e |'), markdown);
+  });
+});
+
+describe('req-024-hidden-characters: round 5 fixes', () => {
+  const ch = (code) => String.fromCodePoint(code);
+  const rowFor = (name) => {
+    const repos = sampleRepos();
+    repos[0].packages[1].name = name;
+    const markdown = renderMarkdown(buildReport({ repos, warnThreshold: 20, generatedAt, tool }));
+    return markdown.split('\n').find((line) => line.startsWith('| a'));
+  };
+
+  it('AC-1 shows bidi, invisible, soft hyphen, and tag characters as ?', () => {
+    const row = rowFor(`a${ch(0x061c)}b${ch(0x00ad)}c${ch(0x2060)}d${ch(0xe0041)}e${ch(0xfeff)}f${ch(0x180e)}g${ch(0xfff9)}h`);
+    assert.ok(row.includes('| a?b?c?d?e?f?g?h |'), JSON.stringify(row));
+  });
+
+  it('AC-2 turns U+2028 and U+2029 into spaces', () => {
+    const row = rowFor(`a${ch(0x2028)}b${ch(0x2029)}c`);
+    assert.ok(row.includes('| a b c |'), JSON.stringify(row));
+  });
+});
+
+describe('req-024-hidden-characters: improve cycle 1 fixes', () => {
+  it('shows every format, filler, and selector character as ?', () => {
+    const codes = [0x0600, 0x06dd, 0x110bd, 0x13430, 0x1bca0, 0x1d173, 0x034f, 0x115f, 0x3164, 0x180b, 0xfe0f, 0xe0100, 0x2800];
+    const repos = sampleRepos();
+    repos[0].packages[1].name = `a${codes.map((c) => String.fromCodePoint(c)).join('')}b`;
+    const markdown = renderMarkdown(buildReport({ repos, warnThreshold: 20, generatedAt, tool }));
+    assert.ok(markdown.includes(`| a${'?'.repeat(codes.length)}b |`), markdown);
   });
 });

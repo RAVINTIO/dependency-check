@@ -1,1 +1,27 @@
-placeholder
+# dependency-check
+
+`dependency-check` reads the npm lockfile of every GitHub repo that your token can read. It scores each package version and decides `allow`, `warn`, or `block`.
+
+## What it checks
+
+- Integrity: a registry package with no valid hash gets a `warn`. Git, `file:`, `link:`, and bundled entries carry no hash, so they pass with an `info` finding.
+- Known vulnerabilities: the scanner looks up each package version in OSV and blocks malware. CISA KEV and EPSS raise the weight of an advisory.
+
+## Quick start
+
+1. Install Node.js 22 or later. The scanner has no npm dependencies.
+2. Set a GitHub token: `export GITHUB_TOKEN=...`.
+3. Run `node src/scanner/bin/dependency-check.mjs scan`.
+4. Read the JSON and Markdown reports in the `reports` folder.
+
+To scan one local folder with no token, run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`.
+
+## Learn more
+
+- The [usage guide](docs/usage.md) covers flags, exit codes, and the report.
+- The [data contract](src/scanner/docs/data-contract.md) defines the report schema.
+- The [decisions index](docs/decisions-index.md) lists the design decisions.
+
+## Test
+
+Run `npm test`.

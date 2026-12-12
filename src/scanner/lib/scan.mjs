@@ -60,6 +60,19 @@ async function toolVersion() {
   return version;
 }
 
+/** Open errors that a retry cannot fix. Each one skips the repo (ADR-0014). */
+const LASTING_OPEN_ERRORS = new Set(['ELOOP', 'EACCES', 'EPERM', 'ENAMETOOLONG', 'ENOTDIR']);
+
+/**
+ * Names the skip reason for a lockfile that fails to open, or returns null for an
+ * error that a retry may fix, such as EMFILE. That error stops the scan with exit 2.
+ * @param {string | undefined} code
+ * @returns {string | null}
+ */
+export function openFailureReason(code) {
+  return code !== undefined && LASTING_OPEN_ERRORS.has(code) ? `${LOCKFILE_NAME} could not be opened (${code})` : null;
+}
+
 /**
  * Reads the lockfile in a local folder. It opens the file once without blocking,
  * then checks the type and size on that handle. A FIFO, a directory, or a huge
@@ -76,7 +89,9 @@ async function readLocalLockfile(dir) {
     const code = /** @type {NodeJS.ErrnoException} */ (error).code;
     if (code === 'ENOENT') return { text: null };
     if (code === 'EISDIR') return { text: null, reason: NOT_A_FILE };
-    throw error;
+    const reason = openFailureReason(code);
+    if (reason === null) throw error;
+    return { text: null, reason };
   }
   try {
     const info = await handle.stat();
@@ -238,6 +253,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl }) {
 /**
  * Runs the scan on a local folder or on every repo the token can reach.
  * An AuthError, a RateLimitError, or a failed repo list stops the scan and propagates.
+ * A RateLimitError after at least one repo carries the partial report on `partialReport`.
  * Any other GitHub error on one repo marks that repo as skipped.
  * @param {ScanOptions} options
  * @returns {Promise<ScanReport>}
@@ -274,16 +290,26 @@ export async function runScan({
 
   /** @type {RepoEntry[]} */
   const repos = [];
-  for await (const source of sources) {
-    const entry = await scanLockfile(source, { checks: activeChecks, warnThreshold });
-    log(progressLine(entry));
-    repos.push(entry);
+  const report = async () =>
+    buildReport({
+      repos,
+      warnThreshold,
+      generatedAt: now().toISOString(),
+      tool: { name: TOOL_NAME, version: await toolVersion() },
+    });
+  try {
+    for await (const source of sources) {
+      const entry = await scanLockfile(source, { checks: activeChecks, warnThreshold });
+      log(progressLine(entry));
+      repos.push(entry);
+    }
+  } catch (error) {
+    // A late rate limit keeps the repos scanned so far, so a block found before it still counts.
+    if (error instanceof RateLimitError && repos.length > 0) {
+      /** @type {RateLimitError & { partialReport?: ScanReport }} */ (error).partialReport = await report();
+    }
+    throw error;
   }
 
-  return buildReport({
-    repos,
-    warnThreshold,
-    generatedAt: now().toISOString(),
-    tool: { name: TOOL_NAME, version: await toolVersion() },
-  });
+  return report();
 }

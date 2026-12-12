@@ -245,7 +245,8 @@ export function createOsvClient({ fetch = globalThis.fetch, apiBase = OSV_API_BA
 
   /**
    * Fetches one advisory record. Concurrent and repeat calls share one request.
-   * A failed fetch drops out of the cache, so a later call retries.
+   * A 404 stays cached for the run (ADR-0014). Any other failed fetch drops out
+   * of the cache, so a later call retries.
    * The record keeps the requested id and only aliases that pass the id filter.
    * A body that is not a JSON object raises OsvError.
    * @returns {Promise<any>}
@@ -264,7 +265,9 @@ export function createOsvClient({ fetch = globalThis.fetch, apiBase = OSV_API_BA
         };
       });
       records.set(id, record);
-      record.catch(() => records.delete(id));
+      record.catch((error) => {
+        if (error?.status !== 404) records.delete(id);
+      });
     }
     return record;
   }

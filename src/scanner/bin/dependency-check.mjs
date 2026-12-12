@@ -24,6 +24,8 @@ const EXIT_RATE_LIMIT = 3;
 /** Matches any whitespace or control character. A real token holds none. */
 const UNSAFE_TOKEN_CHARS = /[\s\p{Cc}]/u;
 
+/** @typedef {import('../lib/report.mjs').ScanReport} ScanReport */
+
 /**
  * @typedef {object} Io
  * @property {{ write: (chunk: string) => unknown }} stdout
@@ -188,7 +190,12 @@ export async function main(argv, env, io) {
     if (error instanceof RateLimitError) {
       const resetAt = error.resetAt ?? 'an unknown time';
       stderr.write(`GitHub rate limit reached. The quota resets at ${resetAt}. ${redact(error.message, token)}\n`);
-      return EXIT_RATE_LIMIT;
+      const partial = /** @type {RateLimitError & { partialReport?: ScanReport }} */ (error).partialReport;
+      if (!partial) return EXIT_RATE_LIMIT;
+      stderr.write('The report is partial. It holds only the repos scanned before the rate limit.\n');
+      const written = await writeAndPrint(partial, options.out, stdout, stderr, token);
+      if (written !== EXIT_OK) return written;
+      return partial.summary.block > 0 ? EXIT_BLOCK : EXIT_RATE_LIMIT;
     }
     if (error instanceof GitHubError) {
       stderr.write(`GitHub could not list the repos. ${redact(error.message, token)}\n`);
@@ -197,17 +204,32 @@ export async function main(argv, env, io) {
     return scanFailed(stderr, error, token);
   }
 
+  const written = await writeAndPrint(report, options.out, stdout, stderr, token);
+  if (written !== EXIT_OK) return written;
+  return report.summary.block > 0 ? EXIT_BLOCK : EXIT_OK;
+}
+
+/**
+ * Writes the report and prints its paths and decision counts.
+ * @param {ScanReport} report
+ * @param {string} out
+ * @param {{ write(chunk: string): unknown }} stdout
+ * @param {{ write(chunk: string): unknown }} stderr
+ * @param {string | undefined} token
+ * @returns {Promise<number>} EXIT_OK, or the usage code if the write failed.
+ */
+async function writeAndPrint(report, out, stdout, stderr, token) {
   let jsonPath;
   let mdPath;
   try {
-    ({ jsonPath, mdPath } = await writeReport(report, options.out));
+    ({ jsonPath, mdPath } = await writeReport(report, out));
   } catch (error) {
     return scanFailed(stderr, error, token);
   }
   const { allow, warn, block } = report.summary;
   stdout.write(`JSON report: ${jsonPath}\nMarkdown report: ${mdPath}\n`);
   stdout.write(`Decisions: allow ${allow}, warn ${warn}, block ${block}\n`);
-  return block > 0 ? EXIT_BLOCK : EXIT_OK;
+  return EXIT_OK;
 }
 
 /**
