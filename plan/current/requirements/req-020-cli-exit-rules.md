@@ -19,7 +19,7 @@ As a CI owner, I get an exit code that matches the scan, whatever the pipe or pa
 - `runScan` raises an error that names the folder when `--path` is missing or is not a folder. The CLI exits 2.
 - The CLI refuses an empty `--path` or `--out` value with exit 2.
 - The CLI refuses a repeated `--path` or `--out` with exit 2, as it does for `--warn-threshold`.
-- The CLI creates the output folder before the scan. If it fails, the CLI exits 2 before any network call.
+- The CLI checks `--path`, then creates the output folder, before the scan. If either step fails, the CLI exits 2 before any network call, and a bad `--path` leaves no new folder.
 
 ## Acceptance Criteria
 - [ ] AC-1: Closed pipe

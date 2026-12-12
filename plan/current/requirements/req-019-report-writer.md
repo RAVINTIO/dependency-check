@@ -19,8 +19,8 @@ As a repo owner, I get private report files that never replace another file.
 - It writes each file to a temporary file with a random name, opened with exclusive create. It never follows a link at that path.
 - It links the temporary file to the report name. It never replaces an existing file.
 - If a report name exists, it adds `-1`, `-2`, and so on to the stem, up to `-99`. The JSON and Markdown files always share one stem.
-- If a write fails, it removes the temporary files and any report file this call made. It then raises the error.
-- The Markdown report replaces each control character in a value with `?`.
+- If a write fails, it removes the temporary files and any report file this call made. It then raises the first error. A failed cleanup never fails a finished write.
+- The Markdown report replaces each control, bidi, or zero-width character in a value with `?`.
 - It escapes `[`, `]`, `*`, `_`, and `~` with a backslash, beside the existing escapes. With no bracket left, `!` and `(` start no link or image.
 - It cuts each value at 300 characters and adds `...`.
 

@@ -22,11 +22,11 @@ The Markdown report leaves link syntax and control characters in package names. 
 
 - `writeReport` opens each temporary file with a random name, exclusive create, and mode 0600.
 - It links each temporary file to its report name, so it never replaces a file. On a clash, it moves to the next stem suffix, `-1` to `-99`.
-- If a write fails, it removes every file the call made, then raises the error.
-- The Markdown report replaces control characters with `?`, escapes link and emphasis characters, and cuts each value at 300 characters.
+- If a write fails, it removes every file the call made, then raises the first error. A failed cleanup never fails a finished write.
+- The Markdown report replaces control, bidi, and zero-width characters with `?`. It escapes link and emphasis characters, and cuts each value at 300 characters.
 - The CLI ignores EPIPE on its output streams, so the exit code follows the scan.
 - `runScan` raises an error for a `--path` that is missing or not a folder.
-- The CLI refuses an empty or repeated `--path` or `--out`. It creates the output folder before the scan.
+- The CLI refuses an empty or repeated `--path` or `--out`. It checks `--path`, then creates the output folder, before the scan.
 
 ## Alternatives Considered
 
