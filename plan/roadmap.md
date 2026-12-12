@@ -22,7 +22,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 8 | 0000028-bug-hunt-round-5 | Bug hunt round 5 | Fresh reviewers test every module and explore edge cases. Each confirmed bug gets a failing test and a fix | shipped | [#8](https://github.com/RAVINTIO/dependency-check/pull/8) |
 | 9 | 0000004-registry-identity | Registry identity | The package exists in the registry, the lockfile hash matches, and versions under N days old are flagged | shipped | [#9](https://github.com/RAVINTIO/dependency-check/pull/9) |
 | 10 | 0000005-name-traps | Name traps | Typosquatting distance to popular names and dependency confusion for private names are flagged | shipped | [#10](https://github.com/RAVINTIO/dependency-check/pull/10) |
-| 11 | 0000006-build-provenance | Build provenance | npm provenance is verified against its Sigstore signature, the lockfile hash, and the source repo, and a dropped attestation is flagged | active | - |
+| 11 | 0000006-build-provenance | Build provenance | npm provenance is verified against its Sigstore signature, the lockfile hash, and the source repo, and a dropped attestation is flagged | shipped | [#11](https://github.com/RAVINTIO/dependency-check/pull/11) |
 | 12 | 0000033-source-diff | Source diff | Files in the published tarball that are absent from the source commit named by provenance are flagged | planned | - |
 | 13 | 0000007-maintenance-health | Maintenance health | Activity, bus factor, deprecated or archived flags, and the OpenSSF Scorecard feed the score through deps.dev | planned | - |
 | 14 | 0000008-release-behaviour | Release behaviour | Each version is compared with the previous one for install scripts, publisher changes, and size or dependency jumps | planned | - |
@@ -60,3 +60,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T15:10:00Z: 0000005-name-traps set to shipped (PR 10 squashed into main).
 - 2026-12-12T15:10:09Z: 0000006-build-provenance set to active (first planned row).
 - 2026-12-12T15:11:11Z: 0000006-build-provenance narrowed to provenance, and 0000033-source-diff added at order 12 (the row passed the 8-point medium release budget).
+- 2026-12-12T15:28:57Z: 0000006-build-provenance set to shipped (PR 11 squashed into main).
