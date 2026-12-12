@@ -363,7 +363,7 @@ describe('req-005-osv-lookup: error mapping', () => {
     const client = createOsvClient({ fetch, apiBase: API_BASE });
 
     await assert.rejects(client.getVuln('GHSA-1'), OsvError);
-    assert.deepEqual(await client.getVuln('GHSA-1'), { id: 'GHSA-1' });
+    assert.deepEqual(await client.getVuln('GHSA-1'), { id: 'GHSA-1', aliases: [] });
     assert.equal(calls.length, 2);
   });
 });
@@ -413,5 +413,21 @@ describe('req-005-osv-lookup: NFR-004 OSV call count', () => {
 
     assert.equal(calls.filter(isBatch).length, 3);
     assert.equal(calls.filter((call) => !isBatch(call)).length, pool.length);
+  });
+});
+
+describe('req-005-osv-lookup: improve cycle 1 fixes', () => {
+  it('keeps the requested id and drops aliases outside the id pattern', async () => {
+    const { fetch } = fakeFetch(() => json({ id: 'evil id/../<x>', aliases: ['CVE-2026-1', 'bad\nalias', 7] }));
+    const record = await createOsvClient({ fetch, apiBase: API_BASE }).getVuln('GHSA-aaaa');
+    assert.equal(record.id, 'GHSA-aaaa');
+    assert.deepEqual(record.aliases, ['CVE-2026-1']);
+  });
+
+  it('raises OsvError when a query keeps returning a page token', async () => {
+    const { fetch, calls } = fakeFetch(() => json({ results: [{ vulns: vulns(['A-1']), next_page_token: 'same' }] }));
+    const client = createOsvClient({ fetch, apiBase: API_BASE });
+    await assert.rejects(client.lookup([{ name: 'a', version: '1.0.0' }]), OsvError);
+    assert.ok(calls.length <= 10, `sent ${calls.length} calls`);
   });
 });

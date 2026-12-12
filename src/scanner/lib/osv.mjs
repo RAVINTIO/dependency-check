@@ -10,6 +10,12 @@ const JSON_MEDIA_TYPE = 'application/json';
 const BATCH_PATH = '/v1/querybatch';
 const ADVISORY_ID = /^[A-Za-z0-9._:-]{1,200}$/;
 
+/** The most batch pages the client follows for one query before it gives up. */
+export const MAX_PAGES = 10;
+
+/** @param {unknown} id */
+const isAdvisoryId = (id) => typeof id === 'string' && ADVISORY_ID.test(id);
+
 /**
  * A failed call to the OSV API.
  */
@@ -62,7 +68,7 @@ export class OsvError extends Error {
  * Builds the key that names one package version.
  * @param {PackageVersion} record
  */
-const keyOf = (record) => `${record.name}@${record.version}`;
+export const keyOf = (record) => `${record.name}@${record.version}`;
 
 /**
  * Splits a list into chunks of at most `size` items.
@@ -123,7 +129,7 @@ function advisoryIds(result) {
   const vulns = Array.isArray(result?.vulns) ? result.vulns : [];
   return vulns
     .map((/** @type {any} */ vuln) => vuln?.id)
-    .filter((/** @type {unknown} */ id) => typeof id === 'string' && ADVISORY_ID.test(id));
+    .filter(isAdvisoryId);
 }
 
 /**
@@ -168,7 +174,8 @@ export function createOsvClient({ fetch = globalThis.fetch, apiBase = OSV_API_BA
     }));
     const all = pending;
 
-    while (pending.length > 0) {
+    for (let page = 0; pending.length > 0; page += 1) {
+      if (page === MAX_PAGES) throw new OsvError(`OSV paging exceeded ${MAX_PAGES} pages`, null);
       const results = await queryBatches(pending.map((entry) => entry.query));
       pending = pending.flatMap((entry, i) => {
         for (const id of advisoryIds(results[i])) entry.ids.add(id);
@@ -187,31 +194,31 @@ export function createOsvClient({ fetch = globalThis.fetch, apiBase = OSV_API_BA
    * @returns {Promise<Map<string, string[]>>}
    */
   async function lookup(packages) {
-    /** @type {Map<string, PackageVersion>} */
-    const unique = new Map();
-    for (const record of packages) {
-      const key = keyOf(record);
-      if (!unique.has(key)) unique.set(key, record);
-    }
+    const unique = new Map(packages.map((record) => [keyOf(record), record]));
 
     await resolve([...unique].filter(([key]) => !resolved.has(key)).map(([, record]) => record));
 
     /** @type {Map<string, string[]>} */
     const result = new Map();
-    for (const key of unique.keys()) result.set(key, [...(resolved.get(key) ?? [])]);
+    for (const key of unique.keys()) result.set(key, [...resolved.get(key)]);
     return result;
   }
 
   /**
    * Fetches one advisory record. Concurrent and repeat calls share one request.
    * A failed fetch drops out of the cache, so a later call retries.
+   * The record keeps the requested id and only aliases that pass the id filter.
    * @returns {Promise<any>}
    * @param {string} id
    */
   function getVuln(id) {
     let record = records.get(id);
     if (record === undefined) {
-      record = request(fetch, apiBase, 'GET', `/v1/vulns/${encodeURIComponent(id)}`);
+      record = request(fetch, apiBase, 'GET', `/v1/vulns/${encodeURIComponent(id)}`).then((body) => ({
+        ...body,
+        id,
+        aliases: Array.isArray(body?.aliases) ? body.aliases.filter(isAdvisoryId) : [],
+      }));
       records.set(id, record);
       record.catch(() => records.delete(id));
     }

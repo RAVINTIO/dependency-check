@@ -20,6 +20,10 @@ The north star asks for advisory checks against OSV, the GitHub Advisory Databas
 
 - The OSV API is the one advisory source. It merges GitHub advisories, NVD aliases, and the OSV malicious-packages feed.
 - The client sends `querybatch` calls of up to 1,000 package versions and fetches each record once per run.
+- The client follows at most 10 batch pages per query. A longer chain counts as an OSV failure.
+- Each record keeps the id the client asked for. The client drops any alias outside the advisory id pattern.
+- A malicious advisory needs a `MAL-` id or alias, or CWE-506. A `MALICIOUS` severity label alone counts as any other label.
+- The lowest fix comes from `SEMVER` and `ECOSYSTEM` ranges only. `GIT` ranges hold commit hashes.
 - ADR-0004 checks gain an optional async `prepare(packages, context)` step. The scanner awaits it once per repo before `run`.
 - Policy: a malicious advisory blocks at 100 points. GitHub severity `CRITICAL` blocks at 60, `HIGH` warns at 40, `MODERATE` warns at 20, `LOW` is info at 5. Any other label warns at 20.
 - An OSV failure gives each package version in the repo a `warn` finding worth 20 points. The scan does not fail open in silence.
