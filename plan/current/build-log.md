@@ -41,3 +41,33 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Backlog 0000013: left. Lockfile v1 support does not serve this row. (2026-12-12T08:48:52Z)
 - Backlog 0000015: left. Report file mode does not serve this row. (2026-12-12T08:48:52Z)
 - Backlog 0000017: left. The lockfile body cap does not serve this row. (2026-12-12T08:48:52Z)
+
+P0 exchange (problem): Q: What must this row add? / A: Advisory weight uses the EPSS score and the CISA KEV list, and a finding flags a fix that needs a breaking upgrade. Source: north-star area 2 and roadmap row 3.
+
+P0 exchange (integrations): Q: Which sources? / A: The FIRST EPSS API at `api.first.org` and the CISA KEV catalogue from CISA's own GitHub repo `cisagov/kev-data`. Source: north-star tip to reuse public feeds, and the session network.
+
+P0 exchange (calls): Q: How to keep the call count low? / A: One EPSS call per 100 unique CVEs and one KEV download per run. A run-wide cache serves repeats across repos. Source: good practice.
+
+P0 exchange (policy): Q: How do EPSS and KEV change a finding? / A: A KEV-listed advisory blocks with at least 80 points. EPSS of 0.5 or more adds 30 points, and 0.1 or more adds 15. Malware findings stay at 100. Source: north-star allow, warn, or block rule, ADR to follow.
+
+P0 exchange (breaking): Q: What counts as a breaking upgrade? / A: The lowest fix has a higher major version. Under major 0, a higher minor version counts too. The advisory gains `breakingFix`. Source: semver rules.
+
+P0 exchange (failure): Q: What if EPSS or KEV fails? / A: The advisory findings keep their OSV weight. Each package version with advisories gets one info finding that names the gap, and the scan goes on. Source: good practice, with OSV staying the primary source.
+
+P0 exchange (data): Q: Does the report shape change? / A: The `advisory` object gains `cves`, `epss`, `kev`, and `breakingFix`. The change is additive, so `schemaVersion` stays 1. Source: ADR-0006 and CLAUDE.md hard limit 3.
+
+P0 exchange (NFR): Q: What targets apply? / A: Each EPSS and KEV call times out after 30 seconds. Scoring 1,000 package versions with fake feeds takes under 2 seconds. At most 8 OSV record fetches run at once. Source: prior NFRs and backlog 0000021.
+
+P0 exchange (decomposition): Q: Does the row fit 8 points? / A: Exploit data clients M, exploit weighting S, scan wiring and reports S, fetch cap S: 5 points. Source: `releaseSize` medium.
+
+P0 exchange (version): Q: Which version? / A: 0.3.0, a minor bump from 0.2.0. Source: run-start output.
+
+Scope Lock (happy path): The scan looks up EPSS and KEV for each advisory CVE. The report shows the weighted decision and any breaking fix. [source: agent]
+
+Scope Lock (first-run path): The caches start empty in each run and need no stored state. [source: agent]
+
+Scope Lock (error path): An EPSS or KEV failure leaves the OSV weight in place and adds an info finding, and the scan goes on. [source: agent]
+
+Scope Lock (cross-session continuity): Exploit data lives in memory only, so a rerun repeats the lookups. [source: agent]
+
+Scope Lock complete. All four scenario paths captured.
