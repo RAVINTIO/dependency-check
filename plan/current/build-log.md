@@ -79,14 +79,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T14:57:12Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T15:05:10Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `478` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `2` |
 | Notes | `none` |
 - RED: U1 (code, 2026-12-12T14:59:47Z)
 - GREEN: U1 (code, 2026-12-12T14:59:48Z)
@@ -107,3 +107,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-031 (U2): an extra lockfile digest passed as a mirror, so every digest must match (2026-12-12T15:05:04Z)
 - GREEN: R1 (code, 2026-12-12T15:05:04Z)
 - Done: R1 (code, inline, high, 2026-12-12T15:05:04Z)
+- Self-corrections: 2 (REQ-032 shared failure state, REQ-031 extra digest) (2026-12-12T15:05:10Z)
+- Complete: P2 (2026-12-12T15:05:10Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T15:05:10Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
