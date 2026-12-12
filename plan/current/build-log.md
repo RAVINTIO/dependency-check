@@ -93,3 +93,7 @@ P0 exchange (version): Q: Which version? / A: 0.3.5, a patch bump. The round fix
 - Done: U1 (code, primary, high, 2026-12-12T10:50:06Z)
 - Deviation: U1 ran in a subagent, so its test and fix commits landed after GREEN. RED: 7 of 10 failed. One req-004 test now expects an ELOOP lockfile to skip with exit 0, as ADR-0014 sets. (2026-12-12T10:50:06Z)
 - Deviation: the usage doc word limit rose from 1100 to 1200 for the round 5 rules. (2026-12-12T10:50:15Z)
+- RED: U3 (code, 2026-12-12T10:50:36Z)
+- GREEN: U3 (code, 2026-12-12T10:50:37Z)
+- Done: U3 (code, primary, high, 2026-12-12T10:50:37Z)
+- Deviation: U3 ran in a subagent, so its commits landed after GREEN. RED: 8 of 13 failed. One S-1 test now expects the per-package 404 warn, as ADR-0014 sets. (2026-12-12T10:50:37Z)
