@@ -2,12 +2,14 @@
 // Error messages never carry the token.
 
 import { MAX_LOCKFILE_CHARS } from './lockfile.mjs';
+import { BodyError, discardBody, readJson, readText } from './body.mjs';
 
 export const TIMEOUT_MS = 30000;
 
 const DEFAULT_API_BASE = 'https://api.github.com';
 const API_VERSION = '2022-11-28';
 const PAGE_SIZE = 100;
+const MAX_PAGES = 1000;
 const AFFILIATION = 'owner,collaborator,organization_member';
 const JSON_MEDIA_TYPE = 'application/vnd.github+json';
 const RAW_MEDIA_TYPE = 'application/vnd.github.raw+json';
@@ -64,7 +66,7 @@ export class LockfileTooLargeError extends GitHubError {
  * @property {string} fullName
  * @property {string} owner
  * @property {string} name
- * @property {string} defaultBranch
+ * @property {string | null} defaultBranch Null when the API gave no string. The fetch then uses the default branch.
  * @property {boolean} archived
  * @property {boolean} private
  */
@@ -77,33 +79,68 @@ export class LockfileTooLargeError extends GitHubError {
  */
 
 /**
+ * Turns a time in epoch milliseconds into an ISO string, or null if Date cannot hold it.
+ * @param {number} ms
+ * @returns {string | null}
+ */
+function isoOrNull(ms) {
+  const date = new Date(ms);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/**
  * Reads the quota reset time from the response headers.
+ * A `retry-after` of whole seconds counts from now. Otherwise `x-ratelimit-reset` gives epoch seconds.
+ * An empty, non-numeric, or out of range value gives null.
  * @param {Headers} headers
  * @returns {string | null}
  */
 function resetTime(headers) {
-  const reset = headers.get('x-ratelimit-reset');
-  if (reset === null) return null;
-  const seconds = Number(reset);
-  if (!Number.isFinite(seconds)) return null;
-  return new Date(seconds * 1000).toISOString();
+  const retryAfter = headers.get('retry-after')?.trim();
+  if (retryAfter && /^\d+$/.test(retryAfter)) return isoOrNull(Date.now() + Number(retryAfter) * 1000);
+  const reset = headers.get('x-ratelimit-reset')?.trim();
+  if (!reset || !/^\d+$/.test(reset)) return null;
+  return isoOrNull(Number(reset) * 1000);
 }
 
 /**
- * Turns a non-2xx response into the matching error.
+ * Tells whether a response is a primary or secondary rate limit.
+ * A 429 always is. A 403 is when the quota is spent or the response asks for a wait.
+ * @param {Response} response
+ * @returns {boolean}
+ */
+function isRateLimit({ status, headers }) {
+  if (status === 429) return true;
+  if (status !== 403) return false;
+  return headers.get('x-ratelimit-remaining') === '0' || headers.has('retry-after');
+}
+
+/**
+ * Turns a non-2xx response into the matching error, and cancels its body.
  * The message names the method, path, and status. It never names the token.
  * @param {Response} response
  * @param {string} label
- * @returns {GitHubError}
+ * @returns {Promise<GitHubError>}
  */
-function responseError(response, label) {
+async function responseError(response, label) {
+  await discardBody(response);
   const { status, headers } = response;
   const message = `GitHub API ${label} failed with status ${status}`;
   if (status === 401) return new AuthError(message, status);
-  if ((status === 403 || status === 429) && headers.get('x-ratelimit-remaining') === '0') {
-    return new RateLimitError(message, status, resetTime(headers));
-  }
+  if (isRateLimit(response)) return new RateLimitError(message, status, resetTime(headers));
   return new GitHubError(message, status);
+}
+
+/**
+ * Names the JSON shape of a value for an error message.
+ * @param {unknown} value
+ * @returns {string}
+ */
+function shapeOf(value) {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'an array';
+  const type = typeof value;
+  return /^[aeiou]/.test(type) ? `an ${type}` : `a ${type}`;
 }
 
 /**
@@ -126,29 +163,57 @@ function get(fetch, url, token, accept) {
 }
 
 /**
- * Maps one API repo record to a Repo.
- * @param {any} record
- * @returns {Repo}
+ * Maps one API repo record to a Repo, or null when the record has no string `full_name`.
+ * Owner and name fall back to the parts of `full_name`. Flags are true only when the record holds `true`.
+ * @param {unknown} record
+ * @returns {Repo | null}
  */
 function toRepo(record) {
+  if (record === null || typeof record !== 'object' || Array.isArray(record)) return null;
+  const r = /** @type {Record<string, any>} */ (record);
+  if (typeof r.full_name !== 'string') return null;
+  const slash = r.full_name.indexOf('/');
+  const login = r.owner !== null && typeof r.owner === 'object' ? r.owner.login : undefined;
   return {
-    fullName: record.full_name,
-    owner: record.owner.login,
-    name: record.name,
-    defaultBranch: record.default_branch,
-    archived: record.archived,
-    private: record.private,
+    fullName: r.full_name,
+    owner: typeof login === 'string' ? login : r.full_name.slice(0, Math.max(slash, 0)),
+    name: typeof r.name === 'string' ? r.name : r.full_name.slice(slash + 1),
+    defaultBranch: typeof r.default_branch === 'string' ? r.default_branch : null,
+    archived: r.archived === true,
+    private: r.private === true,
   };
 }
 
 /**
+ * Reads one repo list page. A body that is not a JSON array raises GitHubError.
+ * @param {Response} response
+ * @param {string} label
+ * @returns {Promise<unknown[]>}
+ */
+async function readPage(response, label) {
+  let body;
+  try {
+    body = await readJson(response);
+  } catch (error) {
+    if (!(error instanceof BodyError)) throw error;
+    throw new GitHubError(`GitHub API ${label} gave an unusable body: ${error.message}`, response.status);
+  }
+  if (!Array.isArray(body)) {
+    throw new GitHubError(`GitHub API ${label} gave ${shapeOf(body)}, not an array`, response.status);
+  }
+  return body;
+}
+
+/**
  * Lists every repo the token can reach, across all its organisations.
- * It requests pages of 100 until a page holds fewer than 100 entries.
- * It keeps one entry per full name.
+ * It requests pages of 100 until a page holds fewer than 100 entries or adds no new repo.
+ * It keeps one entry per full name, and leaves out records without a string full name.
+ * It raises GitHubError if page 1000 still holds 100 new entries.
  * @param {ClientOptions} options
  * @returns {Promise<Repo[]>}
  */
 export async function listRepos({ token, fetch = globalThis.fetch, apiBase = DEFAULT_API_BASE }) {
+  const label = 'GET /user/repos';
   /** @type {Map<string, Repo>} */
   const repos = new Map();
   for (let page = 1; ; page += 1) {
@@ -158,14 +223,18 @@ export async function listRepos({ token, fetch = globalThis.fetch, apiBase = DEF
     url.searchParams.set('page', String(page));
 
     const response = await get(fetch, url.toString(), token, JSON_MEDIA_TYPE);
-    if (!response.ok) throw responseError(response, 'GET /user/repos');
+    if (!response.ok) throw await responseError(response, label);
 
-    /** @type {any[]} */
-    const records = await response.json();
+    const records = await readPage(response, label);
+    const before = repos.size;
     for (const record of records) {
-      if (!repos.has(record.full_name)) repos.set(record.full_name, toRepo(record));
+      const repo = toRepo(record);
+      if (repo && !repos.has(repo.fullName)) repos.set(repo.fullName, repo);
     }
-    if (records.length < PAGE_SIZE) break;
+    if (records.length < PAGE_SIZE || repos.size === before) break;
+    if (page >= MAX_PAGES) {
+      throw new GitHubError(`GitHub API ${label} still had more repos after ${MAX_PAGES} pages`, response.status);
+    }
   }
   return [...repos.values()];
 }
@@ -183,41 +252,20 @@ export async function fetchLockfile({
   repo,
 }) {
   const path = `/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/contents/package-lock.json`;
-  const url = `${apiBase}${path}?ref=${encodeURIComponent(repo.defaultBranch)}`;
+  const branch = repo.defaultBranch;
+  const query = typeof branch === 'string' && branch !== '' ? `?ref=${encodeURIComponent(branch)}` : '';
+  const url = `${apiBase}${path}${query}`;
 
   const response = await get(fetch, url, token, RAW_MEDIA_TYPE);
-  if (response.status === 404) return null;
-  if (!response.ok) throw responseError(response, `GET ${path}`);
-  return readCapped(response);
-}
-
-/**
- * Reads a response body as UTF-8 text, and stops at MAX_LOCKFILE_CHARS bytes.
- * A content-length over the cap stops it before the first read.
- * @param {Response} response
- * @returns {Promise<string>}
- */
-async function readCapped(response) {
-  const { body, status } = response;
-  if (Number(response.headers.get('content-length')) > MAX_LOCKFILE_CHARS) {
-    await body?.cancel();
-    throw new LockfileTooLargeError(status);
+  if (response.status === 404) {
+    await discardBody(response);
+    return null;
   }
-  if (body === null) return '';
-
-  /** @type {Uint8Array[]} */
-  const chunks = [];
-  let bytes = 0;
-  const reader = body.getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    bytes += value.byteLength;
-    if (bytes > MAX_LOCKFILE_CHARS) {
-      await reader.cancel();
-      throw new LockfileTooLargeError(status);
-    }
-    chunks.push(value);
+  if (!response.ok) throw await responseError(response, `GET ${path}`);
+  try {
+    return await readText(response, { maxBytes: MAX_LOCKFILE_CHARS });
+  } catch (error) {
+    if (error instanceof BodyError && error.kind === 'too-large') throw new LockfileTooLargeError(response.status);
+    throw error;
   }
-  return new TextDecoder().decode(Buffer.concat(chunks, bytes));
 }
