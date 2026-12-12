@@ -52,5 +52,4 @@ flowchart LR
 | ADR-0008 | The `advisory` object gains `cves`, `epss`, `kev`, and `breakingFix`. |
 | ADR-0009 | Five bug-hunt rounds run before the remaining roadmap rows. |
 | ADR-0010 | Duplicate lockfile entries merge, and an odd or oversized lockfile skips its repo. A `0.0.x` patch fix counts as breaking. |
-| ADR-0011 | Any GitHub rate limit exits 3, a failed feed holds for the run, and no client reads a JSON body over 50,000,000 bytes. |
-
+| ADR-0011 | A 429 or a secondary GitHub rate limit exits 3. A withdrawn OSV record drops only itself, and the repo keeps its other advisories. |
