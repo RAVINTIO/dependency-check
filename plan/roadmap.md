@@ -15,15 +15,20 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 1 | 0000001-scan-skeleton | Scan skeleton | A CLI lists every repo across the human's organisations, reads each npm lockfile, and writes an auditable allow, warn, or block decision per dependency version | shipped | [#1](https://github.com/RAVINTIO/dependency-check/pull/1) |
 | 2 | 0000002-known-vulnerabilities | Known vulnerabilities | Each version is checked against OSV advisories and MAL- malicious-package entries, and a fix version is reported | shipped | [#2](https://github.com/RAVINTIO/dependency-check/pull/2) |
 | 3 | 0000003-exploit-priority | Exploit priority | Vulnerability weight uses the EPSS score and the CISA Known Exploited Vulnerabilities list, and flags a breaking-change upgrade | shipped | [#3](https://github.com/RAVINTIO/dependency-check/pull/3) |
-| 4 | 0000004-registry-identity | Registry identity | The package exists in the registry, the lockfile hash matches, and versions under N days old are flagged | planned | - |
-| 5 | 0000005-name-traps | Name traps | Typosquatting distance to popular names and dependency confusion for private names are flagged | planned | - |
-| 6 | 0000006-build-provenance | Build provenance | npm provenance or a Sigstore attestation is verified, and tarball files absent from the tagged source are flagged | planned | - |
-| 7 | 0000007-maintenance-health | Maintenance health | Activity, bus factor, deprecated or archived flags, and the OpenSSF Scorecard feed the score through deps.dev | planned | - |
-| 8 | 0000008-release-behaviour | Release behaviour | Each version is compared with the previous one for install scripts, publisher changes, and size or dependency jumps | planned | - |
-| 9 | 0000009-capability-diff | Capability diff | New network, filesystem, child-process, or eval use, new obfuscation, and oversized patch releases are flagged | planned | - |
-| 10 | 0000010-reputation | Reputation | Downloads and dependents are judged against package age, and download spikes on new packages are flagged | planned | - |
-| 11 | 0000011-licence-sbom | Licence and SBOM | Licences are checked against an approved list and for change since approval, and a CycloneDX SBOM is written per repo | planned | - |
-| 12 | 0000012-policy-reachability | Policy and reachability | An allowlist, unused-dependency detection, transitive depth weighting, and vulnerable-function reachability apply | planned | - |
+| 4 | 0000024-bug-hunt-round-1 | Bug hunt round 1 | Fresh reviewers test every module and explore edge cases. Each confirmed bug gets a failing test and a fix | planned | - |
+| 5 | 0000025-bug-hunt-round-2 | Bug hunt round 2 | Fresh reviewers test every module and explore edge cases. Each confirmed bug gets a failing test and a fix | planned | - |
+| 6 | 0000026-bug-hunt-round-3 | Bug hunt round 3 | Fresh reviewers test every module and explore edge cases. Each confirmed bug gets a failing test and a fix | planned | - |
+| 7 | 0000027-bug-hunt-round-4 | Bug hunt round 4 | Fresh reviewers test every module and explore edge cases. Each confirmed bug gets a failing test and a fix | planned | - |
+| 8 | 0000028-bug-hunt-round-5 | Bug hunt round 5 | Fresh reviewers test every module and explore edge cases. Each confirmed bug gets a failing test and a fix | planned | - |
+| 9 | 0000004-registry-identity | Registry identity | The package exists in the registry, the lockfile hash matches, and versions under N days old are flagged | planned | - |
+| 10 | 0000005-name-traps | Name traps | Typosquatting distance to popular names and dependency confusion for private names are flagged | planned | - |
+| 11 | 0000006-build-provenance | Build provenance | npm provenance or a Sigstore attestation is verified, and tarball files absent from the tagged source are flagged | planned | - |
+| 12 | 0000007-maintenance-health | Maintenance health | Activity, bus factor, deprecated or archived flags, and the OpenSSF Scorecard feed the score through deps.dev | planned | - |
+| 13 | 0000008-release-behaviour | Release behaviour | Each version is compared with the previous one for install scripts, publisher changes, and size or dependency jumps | planned | - |
+| 14 | 0000009-capability-diff | Capability diff | New network, filesystem, child-process, or eval use, new obfuscation, and oversized patch releases are flagged | planned | - |
+| 15 | 0000010-reputation | Reputation | Downloads and dependents are judged against package age, and download spikes on new packages are flagged | planned | - |
+| 16 | 0000011-licence-sbom | Licence and SBOM | Licences are checked against an approved list and for change since approval, and a CycloneDX SBOM is written per repo | planned | - |
+| 17 | 0000012-policy-reachability | Policy and reachability | An allowlist, unused-dependency detection, transitive depth weighting, and vulnerable-function reachability apply | planned | - |
 
 ## Change log
 
@@ -36,3 +41,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T03:10:53Z: 0000002-known-vulnerabilities set to shipped (PR 2 squashed into main).
 - 2026-12-12T08:47:49Z: 0000003-exploit-priority set to active (first planned row).
 - 2026-12-12T09:29:03Z: 0000003-exploit-priority set to shipped (PR 3 squashed into main).
+- 2026-12-12T09:29:27Z: bug hunt rows 0000024 to 0000028 added at orders 4 to 8 (the human set a new priority).
+- 2026-12-12T09:29:27Z: rows 0000004 to 0000012 moved to orders 9 to 17 (they run after the bug hunt).

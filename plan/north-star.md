@@ -7,6 +7,15 @@ speed: "standard"
 
 > The human writes this file. A few loose lines are enough. The agent plans, builds, and merges features towards it without a human gate. The agent stops only for a real risk or a north-star conflict.
 
+## Current priority
+
+> The human set this priority on 2026-12-12, after feature 0000003 merged.
+
+Test everything and explore edge cases for bugs. Loop until it's perfect.
+
+- The human chose a fixed number of rounds as the stop rule. ADR-0009 sets it at 5.
+- After the bug hunt, the roadmap resumes the planned rows for the goal below.
+
 ## Goal
 
 Create a solution that will find all my GitHub repos across organisations. One by one, it reviews the dependencies within each repo to ensure the packages are viable and safe to use.
