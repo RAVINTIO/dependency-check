@@ -28,28 +28,20 @@ summary: "Raw discovery-pass findings: the round 4 hunt over scan reports and th
 - Baseline: clean-clone `npm test`, 528 passed, 0 failed.
 - Backlog: open entries 0000013, 0000015. Decide each one.
 
-### Hunt findings: score rules
+### Hunt findings: report writer
 
-Each finding has a probe in the scratchpad folder `hunt3-score`.
+Each finding has a probe in the scratchpad folder `hunt4-report`.
 
-- S-1: `decide` checks no finding points. Negative points lower the score, NaN writes `"score": null`, and string points join as text.
-- S-2: `runScan` checks no warn threshold. Null makes every package warn, and NaN makes every package allow.
-- S-3: a check that throws, or returns null, stops the whole scan with exit 2. A string return spreads into characters.
-- S-4: git, `file:`, and bundled packages never carry integrity, so each one always warns. Any truthy value passes the check. No doc names the rule.
-- S-5: KEV plus the EPSS bonus gives a finding worth 110 points. ADR-0004 says 0 to 100.
-- S-6: a repeated `--warn-threshold` keeps the last value with no error. A value of `-5` gives a confusing parser error.
+- R-1: `writeAtomic` writes to a fixed `.tmp` name and follows a symlink there. A planted link makes the scanner overwrite another file.
+- R-2: `escapeMarkdown` leaves link, image, and emphasis syntax, and control characters. A lockfile name can load a remote image or run terminal escapes.
+- R-3: the file name comes from the millisecond timestamp alone. A second write in that millisecond replaces the first report.
+- R-4: a failed Markdown write leaves the new JSON file and an orphan temp file.
+- R-5: reports use the default file mode, 644 under umask 022 (backlog 0000015).
 
-### Hunt findings: advisory rules
+### Hunt findings: CLI and scan driver
 
-Each finding has a probe in the scratchpad folder `hunt3-adv`.
-
-- A-1: the check never trims the severity label. `" CRITICAL"` gives warn 20, not block 60.
-- A-2: OSV serves a withdrawn record with HTTP 200, and the check scores it in full.
-- A-3: `lowestFix` ignores `introduced`. With overlapping ranges, it names a fix that leaves the version vulnerable.
-- A-4: semver drops a 4th core part, loses precision past 2^53, and reads a leading `=` as 0.
-- A-5: the EPSS text rounds up within 1e-16 of a step.
+Pending.
 
 ### Edge cases that already work
 
-- Score: the cap, the threshold edge, any block deciding block, info points, duplicate findings, summary counts, and the CLI threshold checks.
-- Advisory: label case, CVSS-only records, EPSS steps, KEV on LOW, malware with KEV, summed advisories, and semver prerelease order.
+- Report: pipe, backtick, and backslash escapes, line breaks in names, empty scans, skipped repo counts, extra fields, and an `--out` that is a file.
