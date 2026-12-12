@@ -37,3 +37,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Baseline: clean-clone npm test, 212 passed, 0 failed (2026-12-12T09:30:35Z)
 - Track: light. The row is a fix round, and the hunt findings become its requirements. (2026-12-12T09:30:35Z)
+- Backlog 0000017: pulled in. The round fixes the local lockfile read cap, and the GitHub body cap is the same defect. (2026-12-12T09:33:37Z)
+- Backlog 0000013: left. Lockfile v1 support is a feature, not a fix. (2026-12-12T09:33:37Z)
+- Backlog 0000015: left. Report file mode belongs to the reports round. (2026-12-12T09:33:37Z)
+
+P0 exchange (expected behaviour): Q: What must the round fix? / A: Each of the 14 confirmed bugs in discovery behaves as the data contract, the ADRs, and npm expect. Duplicate package versions merge into one entry, as the contract says. A `0.0.x` patch fix counts as breaking, as npm's caret rule does. Source: discovery hunt findings and the data contract.
+
+P0 exchange (acceptance check): Q: How does the round prove each fix? / A: Each bug gets a failing test first, then a fix. Each EDGE-OK case from the hunt becomes a regression test. The full suite and CI stay green. Source: ADR-0009.
+
+P0 exchange (version): Q: Which version? / A: 0.3.1, a patch bump. The round fixes defects and adds no check area. Source: semver and run-start output.
