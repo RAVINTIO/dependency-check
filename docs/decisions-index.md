@@ -21,7 +21,7 @@
 | [ADR-0013](adr/0013-report-and-cli-rules.md) | Report and CLI rules | accepted |
 | [ADR-0014](adr/0014-whole-system-rules.md) | Whole-system rules | accepted |
 | [ADR-0015](adr/0015-registry-identity-rules.md) | Registry identity rules | accepted |
-| [ADR-0016](adr/0016-name-trap-rules.md) | Name trap rules | proposed |
+| [ADR-0016](adr/0016-name-trap-rules.md) | Name trap rules | accepted |
 
 ## Status key
 

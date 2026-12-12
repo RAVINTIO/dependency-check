@@ -1,7 +1,7 @@
 ---
 title: "ADR 0016: Name trap rules"
 summary: "How the scanner flags typosquatting against popular names and dependency confusion for private names."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.5.0"
 ---
