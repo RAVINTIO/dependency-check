@@ -26,14 +26,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T09:49:31Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T09:53:09Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `218` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Baseline: clean clone of df01b9b, 281 passed, output in the scratchpad base25.txt. (2026-12-12T09:50:03Z)
 - Track: light. The row is a bug hunt that fixes defects in existing code. (2026-12-12T09:50:03Z)
@@ -49,3 +49,20 @@ P0 exchange (acceptance check): Q: How does the round prove each fix? / A: Each 
 
 P0 exchange (version): Q: Which version? / A: 0.3.2, a patch bump. The round fixes defects and adds no check area. Source: semver and round 1.
 - Design confirmed: agent (2026-12-12T09:53:04Z)
+- Run speed: standard (2026-12-12T09:53:09Z)
+- Complete: P0 (2026-12-12T09:53:09Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T09:53:09Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
