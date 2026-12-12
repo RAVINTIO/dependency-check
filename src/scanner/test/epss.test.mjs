@@ -553,3 +553,33 @@ describe('req-016-feed-failure-paths: regression', () => {
     assert.equal(new Headers(calls[0].init.headers).has('authorization'), false);
   });
 });
+
+describe('req-023-advisory-consistency: round 5 fixes', () => {
+  it('AC-3 cached returns copies of cached scores and sends no request', async () => {
+    const { fetch, calls } = fakeFetch((call) =>
+      json({ data: call.cves.filter((cve) => cve !== 'CVE-2024-0003').map((cve) => ({ cve, epss: '0.6', percentile: '0.9' })) }),
+    );
+    const client = createEpssClient({ fetch, apiBase: API_BASE });
+    await client.lookup(['CVE-2024-0001', 'CVE-2024-0003']);
+
+    const result = client.cached(['CVE-2024-0001', 'CVE-2024-0002', 'CVE-2024-0003', 'bad']);
+    assert.deepEqual([...result], [['CVE-2024-0001', { score: 0.6, percentile: 0.9 }]]);
+    result.get('CVE-2024-0001').score = 0;
+    assert.equal(client.cached(['CVE-2024-0001']).get('CVE-2024-0001').score, 0.6);
+    assert.equal(calls.length, 1);
+  });
+
+  it('AC-3 cached still answers after a failed lookup', async () => {
+    let attempt = 0;
+    const { fetch, calls } = fakeFetch((call) => {
+      attempt += 1;
+      return attempt === 1 ? scoreAll(call) : new Response('busy', { status: 503 });
+    });
+    const client = createEpssClient({ fetch, apiBase: API_BASE });
+    await client.lookup(['CVE-2024-0001']);
+    await assert.rejects(client.lookup(['CVE-2024-0002']), ExploitDataError);
+    assert.deepEqual([...client.cached(['CVE-2024-0001', 'CVE-2024-0002']).keys()], ['CVE-2024-0001']);
+    await assert.rejects(client.lookup(['CVE-2024-0003']), ExploitDataError);
+    assert.equal(calls.length, 2);
+  });
+});

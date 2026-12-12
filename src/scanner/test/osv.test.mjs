@@ -682,3 +682,34 @@ describe('req-015-osv-failure-paths: regression', () => {
     assert.equal(attempt, 2);
   });
 });
+
+describe('req-023-advisory-consistency: round 5 fixes', () => {
+  it('AC-2 keeps a 404 record answer for the run and reports it the same way', async () => {
+    const { fetch, calls } = fakeFetch(() => new Response('missing', { status: 404 }));
+    const client = createOsvClient({ fetch, apiBase: API_BASE });
+    const check = (/** @type {any} */ error) => {
+      assert.ok(error instanceof OsvError);
+      assert.equal(error.status, 404);
+      assert.equal(error.message, 'OSV GET /v1/vulns/GHSA-1 failed with status 404');
+      return true;
+    };
+    await assert.rejects(client.getVuln('GHSA-1'), check);
+    await assert.rejects(client.getVuln('GHSA-1'), check);
+    await assert.rejects(client.getVuln('GHSA-1'), check);
+    assert.equal(calls.length, 1);
+  });
+});
+
+describe('req-023-advisory-consistency: regression', () => {
+  it('does not keep a 500 record answer, so the next call fetches again', async () => {
+    let attempt = 0;
+    const { fetch, calls } = fakeFetch(() => {
+      attempt += 1;
+      return attempt === 1 ? new Response('boom', { status: 500 }) : json({ id: 'GHSA-1' });
+    });
+    const client = createOsvClient({ fetch, apiBase: API_BASE });
+    await assert.rejects(client.getVuln('GHSA-1'), (error) => error instanceof OsvError && error.status === 500);
+    assert.equal((await client.getVuln('GHSA-1')).id, 'GHSA-1');
+    assert.equal(calls.length, 2);
+  });
+});
