@@ -386,7 +386,7 @@ describe('REQ-034 Sigstore verify', () => {
   it('gives malformed, without throwing, for garbage input', () => {
     for (const input of [null, undefined, {}, [], 'bundle', 42, { dsseEnvelope: 'x' }]) {
       const result = verifyBundle(input);
-      assert.deepEqual(result, { status: 'malformed', statement: null, repo: null });
+      assert.deepEqual(result, { status: 'malformed', statement: null, repo: null, commit: null });
     }
   });
 
@@ -436,6 +436,7 @@ describe('REQ-034 Sigstore verify', () => {
       status: 'signature',
       statement: null,
       repo: 'https://github.com/sigstore/sigstore-js',
+      commit: '3a57a741bfb9f7c3bca69b63e170fc28e9432e69',
     });
   });
 
