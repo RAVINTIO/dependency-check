@@ -36,3 +36,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: clean clone of f8b5662, 569 of 569 passed. 2 hunters dispatched in parallel: end-to-end flows, and docs against behaviour. (2026-12-12T10:41:56Z)
+- Track: light. The row is a bug hunt that fixes defects in existing code. (2026-12-12T10:46:44Z)
+- Backlog 0000013 and 0000030: left. Each one is a feature, not a fix. (2026-12-12T10:46:44Z)
+- Hunt E-6, E-7, E-8, and D-7: out of scope. E-7 and E-8 go to backlog 0000031 and 0000032. (2026-12-12T10:46:44Z)
+
+P0 exchange (expected behaviour): Q: What must the round fix? / A: Each of the 11 confirmed bugs in scope. A late rate limit writes the partial report and exits 1 if it holds a block, else 3. One package version gets one decision in every repo of a run. A crafted name or version skips its repo. Source: discovery hunt findings, ADR-0005, ADR-0010, and the data contract.
+
+P0 exchange (acceptance check): Q: How does the round prove each fix? / A: Each bug gets a failing test first, then a fix. Each EDGE-OK case from the hunt becomes a regression test. The full suite and CI stay green. Source: ADR-0009.
+
+P0 exchange (version): Q: Which version? / A: 0.3.5, a patch bump. The round fixes defects and adds no check area. Source: semver and rounds 1 to 4.
+- Design confirmed: agent (2026-12-12T10:46:44Z)
+- Run speed: standard (2026-12-12T10:46:44Z)
