@@ -35,3 +35,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean-clone npm test, 212 passed, 0 failed (2026-12-12T09:30:35Z)
+- Track: light. The row is a fix round, and the hunt findings become its requirements. (2026-12-12T09:30:35Z)
