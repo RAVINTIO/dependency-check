@@ -79,7 +79,7 @@ function utcTime(ms) {
  * Builds a self-signed P-256 certificate with a URI SAN.
  * @param {{ notBefore: number, notAfter: number, san: string }} opts
  */
-function selfSignedCert({ notBefore, notAfter, san }) {
+function selfSignedCert({ notBefore, notAfter, san, issuer, sourceRepo }) {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const name = seq(tlv(0x31, seq(oid('2.5.4.3'), tlv(0x0c, Buffer.from('self-made')))));
   const sigAlg = seq(oid('1.2.840.10045.4.3.2'));
@@ -92,7 +92,7 @@ function selfSignedCert({ notBefore, notAfter, san }) {
     seq(utcTime(notBefore), utcTime(notAfter)),
     name,
     publicKey.export({ type: 'spki', format: 'der' }),
-    tlv(0xa3, seq(sanExt)),
+    tlv(0xa3, seq(sanExt, ...fulcioExtensions({ issuer, sourceRepo }))),
   );
   const sig = crypto.sign('sha256', tbs, privateKey);
   const der = seq(tbs, sigAlg, tlv(0x03, Buffer.concat([Buffer.from([0]), sig])));
@@ -100,11 +100,23 @@ function selfSignedCert({ notBefore, notAfter, san }) {
 }
 
 /**
+ * Builds the Fulcio issuer (v2) and source repository extensions that are set.
+ * @param {{ issuer?: string, sourceRepo?: string }} values
+ */
+function fulcioExtensions({ issuer, sourceRepo }) {
+  const ext = (dotted, value) => seq(oid(dotted), tlv(0x04, tlv(0x0c, Buffer.from(value))));
+  const out = [];
+  if (issuer) out.push(ext('1.3.6.1.4.1.57264.1.8', issuer));
+  if (sourceRepo) out.push(ext('1.3.6.1.4.1.57264.1.12', sourceRepo));
+  return out;
+}
+
+/**
  * Re-signs the DSSE envelope with a self-made key and swaps in its certificate.
  * @param {any} bundle
  * @param {Buffer} [payload] Optional replacement payload.
  */
-function resignWithSelfMadeCert(bundle, payload) {
+function resignWithSelfMadeCert(bundle, payload, extensions = {}) {
   const out = clone(bundle);
   if (payload) out.dsseEnvelope.payload = payload.toString('base64');
   const time = Number(out.verificationMaterial.tlogEntries[0].integratedTime) * 1000;
@@ -112,6 +124,7 @@ function resignWithSelfMadeCert(bundle, payload) {
     notBefore: time - 60_000,
     notAfter: time + 600_000,
     san: 'https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main',
+    ...extensions,
   });
   const env = out.dsseEnvelope;
   const sig = crypto.sign('sha256', pae(env.payloadType, Buffer.from(env.payload, 'base64')), privateKey);
@@ -119,6 +132,34 @@ function resignWithSelfMadeCert(bundle, payload) {
   delete out.verificationMaterial.x509CertificateChain;
   out.verificationMaterial.certificate = { rawBytes: der.toString('base64') };
   return { bundle: out, der };
+}
+
+/**
+ * Points an intoto log body at the bundle's own signature and certificate, as Rekor would.
+ * @param {any} bundle
+ * @param {Buffer} der
+ */
+function rebindBody(bundle, der) {
+  const entry = bundle.verificationMaterial.tlogEntries[0];
+  const body = JSON.parse(Buffer.from(entry.canonicalizedBody, 'base64').toString('utf8'));
+  const signature = body.spec.content.envelope.signatures[0];
+  signature.sig = Buffer.from(bundle.dsseEnvelope.signatures[0].sig).toString('base64');
+  signature.publicKey = Buffer.from(new crypto.X509Certificate(der).toString()).toString('base64');
+  entry.canonicalizedBody = Buffer.from(JSON.stringify(body)).toString('base64');
+}
+
+/**
+ * Returns a root that trusts a self-made certificate and a re-signed log key.
+ * @param {any} bundle
+ * @param {Buffer} der
+ */
+function selfMadeRoot(bundle, der) {
+  rebindBody(bundle, der);
+  const root = resignSet(bundle);
+  return {
+    ...root,
+    certificateAuthorities: [{ validFrom: '2020-01-01T00:00:00Z', validTo: null, certificates: [der.toString('base64')] }],
+  };
 }
 
 /**
@@ -223,16 +264,43 @@ describe('REQ-034 Sigstore verify', () => {
     const { bundle } = resignWithSelfMadeCert(SIGSTORE);
     const result = verifyBundle(bundle);
     assert.equal(result.status, 'trust');
-    assert.equal(result.repo, 'https://github.com/sigstore/sigstore-js');
+    assert.equal(result.repo, null);
   });
 
-  it('AC-3: the self-made certificate verifies once its own root is trusted (control)', () => {
+  it('AC-3: the self-made certificate verifies once its own root and log are trusted (control)', () => {
+    const { bundle, der } = resignWithSelfMadeCert(SIGSTORE);
+    assert.equal(verifyBundle(bundle, { root: selfMadeRoot(bundle, der) }).status, 'ok');
+  });
+
+  it('gives trust when the log entry names another certificate than the leaf', () => {
     const { bundle, der } = resignWithSelfMadeCert(SIGSTORE);
     const root = {
-      ...TRUST_ROOT,
+      ...resignSet(bundle),
       certificateAuthorities: [{ validFrom: '2020-01-01T00:00:00Z', validTo: null, certificates: [der.toString('base64')] }],
     };
-    assert.equal(verifyBundle(bundle, { root }).status, 'ok');
+    assert.equal(verifyBundle(bundle, { root }).status, 'trust');
+  });
+
+  it('reads the repo from the Fulcio source repository extension, not the SAN', () => {
+    const extensions = { issuer: 'https://token.actions.githubusercontent.com', sourceRepo: 'https://github.com/Acme/Widget' };
+    const { bundle, der } = resignWithSelfMadeCert(SIGSTORE, undefined, extensions);
+    const result = verifyBundle(bundle, { root: selfMadeRoot(bundle, der) });
+    assert.equal(result.status, 'ok');
+    assert.equal(result.repo, 'https://github.com/acme/widget');
+  });
+
+  it('gives a null repo when the certificate issuer is not GitHub Actions', () => {
+    const extensions = { issuer: 'https://accounts.google.com', sourceRepo: 'https://github.com/acme/widget' };
+    const { bundle, der } = resignWithSelfMadeCert(SIGSTORE, undefined, extensions);
+    const result = verifyBundle(bundle, { root: selfMadeRoot(bundle, der) });
+    assert.equal(result.status, 'ok');
+    assert.equal(result.repo, null);
+  });
+
+  it('gives trust, not malformed, for a log entry with no inclusion promise', () => {
+    const bundle = clone(SIGSTORE);
+    delete bundle.verificationMaterial.tlogEntries[0].inclusionPromise;
+    assert.equal(verifyBundle(bundle).status, 'trust');
   });
 
   it('AC-3: a root whose authorities do not issue the leaf gives trust', () => {
@@ -336,7 +404,6 @@ describe('REQ-034 Sigstore verify', () => {
       ['no certificate', (b) => delete b.verificationMaterial.x509CertificateChain],
       ['garbage certificate', (b) => (b.verificationMaterial.x509CertificateChain.certificates[0].rawBytes = 'AAAA')],
       ['no tlog entries', (b) => (b.verificationMaterial.tlogEntries = [])],
-      ['no inclusion promise', (b) => delete b.verificationMaterial.tlogEntries[0].inclusionPromise],
       ['no log id', (b) => delete b.verificationMaterial.tlogEntries[0].logId],
       ['bad integratedTime', (b) => (b.verificationMaterial.tlogEntries[0].integratedTime = 'soon')],
       ['bad logIndex', (b) => (b.verificationMaterial.tlogEntries[0].logIndex = -1)],

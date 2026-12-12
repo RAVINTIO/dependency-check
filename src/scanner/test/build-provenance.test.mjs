@@ -11,6 +11,7 @@ import {
   SIGNER_REASON,
   SUBJECT_REASON,
   TRUST_REASON,
+  UNKNOWN_SIGNER_REASON,
   VERIFIED_REASON,
   createBuildProvenanceCheck,
   droppedProvenance,
@@ -84,7 +85,11 @@ function fakeAttestations(answer = async () => ({ found: true, bundle: {} })) {
   return fake;
 }
 
-const verdict = (status, extra = {}) => () => ({ status, statement: statement(extra), repo: extra.san ?? REPO });
+const verdict = (status, extra = {}) => () => ({
+  status,
+  statement: extra.statement ?? statement(extra),
+  repo: 'san' in extra ? extra.san : REPO,
+});
 
 const attested = () => fakeRegistry(async () => packument([['1.0.0', true, '2026-01-01T00:00:00Z']]));
 
@@ -281,5 +286,33 @@ describe('REQ-035 provenance helpers', () => {
     assert.equal(droppedProvenance(doc, '0.3.0'), false, 'another 0.x minor');
     assert.equal(droppedProvenance(doc, '0.2.1'), true);
     assert.equal(droppedProvenance(doc, '7.6.0'), true);
+  });
+
+  it('never throws on a repo string with a bad percent code', () => {
+    assert.equal(repoUrl('https://github.com/%E0%A4%A/x'), null);
+    assert.equal(provenanceRepo(statement({ repo: 'https://github.com/victim/repo%' })), null);
+  });
+
+  it('checks the purl when no sha512 hash is on either side', () => {
+    const pkg = { ...entry(), integrity: null };
+    assert.equal(subjectMatches(statement({ name: 'pkg:npm/other@9.0.0' }), pkg, { dist: {} }), false);
+  });
+});
+
+describe('REQ-035 provenance rules: signer identity', () => {
+  it('warns on a bundle whose signer is not a GitHub Actions workflow', async () => {
+    const findings = await runOne({ verify: verdict('ok', { san: null }) });
+    assert.deepEqual(findings, [{ checkId: CHECK_ID, severity: 'warn', points: 40, reason: UNKNOWN_SIGNER_REASON }]);
+  });
+
+  it('compares the signer repo with the repository field when the statement names no repo', async () => {
+    const bare = { subject: [{ name: 'pkg:npm/widget@1.0.0', digest: { sha512: HEX_A } }], predicate: {} };
+    const registry = fakeRegistry(async () =>
+      packument([['1.0.0', true, '2026-01-01T00:00:00Z']], 'https://github.com/victim/widget'),
+    );
+    const other = await runOne({ registry, verify: verdict('ok', { statement: bare, san: 'https://github.com/attacker/x' }) });
+    assert.deepEqual(other, [{ checkId: CHECK_ID, severity: 'warn', points: 40, reason: REPO_REASON }]);
+    const same = await runOne({ verify: verdict('ok', { statement: bare }) });
+    assert.equal(same[0].reason, VERIFIED_REASON);
   });
 });
