@@ -127,3 +127,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: a subagent made 9 changes in 2 cycles, and the agent made 1 more. Final prose-check exit 0. (2026-12-12T14:51:45Z)

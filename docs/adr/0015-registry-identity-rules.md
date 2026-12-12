@@ -14,7 +14,7 @@ version: "0.4.0"
 
 ## Context
 
-The scanner trusts each lockfile entry. A forged entry can name a package that the registry lacks, or a version that npm removed for malware. It can also carry a hash or a tarball URL that differs from the registry. A brand-new package or version is the main sign of slopsquatting. The north star asks the scanner to check identity against the registry, and to reuse registry APIs.
+The scanner trusts each lockfile entry. A forged entry can name a package that the registry lacks, or a version that npm removed for malware. It can also carry a hash or a tarball URL that differs from the registry. A package or version only days old is a common sign of slopsquatting. The north star asks the scanner to check identity against the registry, and to reuse registry APIs.
 
 ## Decision
 
@@ -43,7 +43,7 @@ The scanner trusts each lockfile entry. A forged entry can name a package that t
 - The registry `dist.shasum` counts as a `sha1` digest.
 - The npm registry host means `registry.npmjs.org` or its mirror `registry.yarnpkg.com`.
 - An entry on any other host, or with no `resolved` URL, sends no request. A private name never reaches the public registry.
-- A host with a trailing dot counts as the same host.
+- A host with a trailing dot counts as the same host. A URL with a port or a scheme other than `https:` or `http:` counts as another host.
 - npm keeps private packages under a scope and answers 404 to a call with no token. A scoped 404 gets an info finding.
 - The check compares the tarball path after it decodes percent codes.
 - A date in the future counts as age 0. A missing or invalid date gives no age finding.
@@ -68,7 +68,7 @@ The scanner trusts each lockfile entry. A forged entry can name a package that t
 ## Consequences
 
 **Positive:**
-- A forged or removed entry blocks. A brand-new package or version gets a review.
+- A forged or removed entry blocks. A package or version only days old gets a warn for review.
 
 **Negative:**
 - Each scan sends one registry call per unique name.

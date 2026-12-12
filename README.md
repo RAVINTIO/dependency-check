@@ -6,7 +6,7 @@
 
 - Integrity: a registry package with no valid hash gets a `warn`. Git, `file:`, `link:`, and bundled entries carry no hash, so they pass with an `info` finding.
 - Known vulnerabilities: the scanner looks up each package version in OSV and blocks malware. CISA KEV and EPSS raise the weight of an advisory.
-- Registry identity: the scanner checks each package version against the npm registry. A missing package, a missing version, or a hash or URL that differs gets a `block`. A brand-new version or package gets a `warn`.
+- Registry identity: the scanner checks each package version against the npm registry. A missing unscoped package, a missing version, or a hash or URL that differs gets a `block`. A version under 7 days old or a package under 30 days old gets a `warn`.
 
 ## Quick start
 
