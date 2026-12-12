@@ -22,12 +22,13 @@ The north star asks the scanner to compare the published tarball with the tagged
 - The source commit comes from the Fulcio source repository digest extension, not from the statement.
 - The scanner downloads the tarball from the npm registry and checks its sha512 before it unzips it. It lists the files in memory and never writes them.
 - The source tree comes from the GitHub trees API at that commit, with the scan's token when it has one.
-- The package folder is the `repository.directory` when a second sign backs it, else the best file match, else the nearest folder whose `package.json` name matches.
+- The package folder is the `repository.directory` when a second sign backs it, else a strong file match, else a folder whose `package.json` name matches.
   - The second sign is the best file match or a matching `package.json` name.
+  - A strong match holds at least half the tarball files. esbuild showed that one shared `bin/` file picks the wrong folder.
   - The check reads 20 names at most.
-- An absent file warns with 40 points when its folder holds source files, or when it is a root-level script.
-  - A root script has a code extension, no extension, or the name `binding.gyp`.
-  - A compiled `.js` file beside a TypeScript file of the same stem passes.
+- An absent file warns with 40 points when its source folder holds a file with the same extension. The root has no special rule.
+  - Live probes found built root scripts in zod and esbuild, and a built `compiler/index.js` in svelte. A root script rule flagged all three.
+  - A compiled script passes when the commit holds its TypeScript beside it or under `src/`, as lucide-react builds it.
 - The tarball reader follows npm's extract. It drops empty and `.` path segments, skips a damaged header, and reads type 7 entries as files.
 - Type declarations, source maps, build info files, and npm's own files never count. A folder that the source lacks counts as build output.
 - One finding per version gives the count of flagged files. Reasons never quote a tarball path.
@@ -62,7 +63,7 @@ The north star asks the scanner to compare the published tarball with the tagged
 
 **Risks:**
 - A build that writes beside the source warns on a clean package (R-047).
-- A file in a folder that the source lacks, such as `scripts/postinstall.js`, passes as build output. An install script can still run it. The release behaviour check on install scripts covers that gap (roadmap row 0000008).
+- A file in a folder that the source lacks, or with an extension the folder lacks, passes as build output. An example is a root `install.js` beside only `.ts` files. An install script can still run it. The release behaviour check on install scripts covers that gap (roadmap row 0000008).
 
 ## Related ADRs
 

@@ -96,3 +96,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-037 (U1): the reader now normalises paths, skips bad headers, reads type 7 and byte-length pax, and keys by digest. (2026-12-12T15:43:30Z)
 - Rework: REQ-039 (U3): doc rules skip scripts, root scripts widen, and a declared folder needs a second sign. (2026-12-12T15:43:30Z)
 - Rework: REQ-039 (U3): in-place TypeScript builds pass, name lookups stop at 20, and the gate hands slots to waiters. (2026-12-12T15:43:30Z)
+- Rework: REQ-039 (U3): live probes flagged zod, esbuild, svelte, and lucide-react builds. A file now needs a same-extension source sibling. (2026-12-12T15:47:34Z)
+- Rework: REQ-039 (U3): a weak folder match needs a name match, and scripts built from src TypeScript pass. (2026-12-12T15:47:34Z)
