@@ -109,3 +109,6 @@ P0 exchange (version): Q: Which version? / A: 0.3.4, a patch bump. The round fix
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- P2 review: 4 low findings fixed in the last 4 P2 commits. Cleanup keeps the first error, bidi characters show as ?, and the CLI checks --path before --out. (2026-12-12T10:37:14Z)
+- Docs edit pass: a subagent made 10 changes to 4 docs in 1 cycle. prose-check exit 0. (2026-12-12T10:39:24Z)
+- Clean clone: 569 of 569 passed. Baseline check: no new failures. (2026-12-12T10:39:24Z)
