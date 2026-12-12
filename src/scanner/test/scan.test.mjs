@@ -11,6 +11,8 @@ import { renderMarkdown, writeReport } from '../lib/report.mjs';
 import { AuthError, RateLimitError } from '../lib/github.mjs';
 import { DEFAULT_CHECKS } from '../lib/score.mjs';
 import { OSV_API_BASE } from '../lib/osv.mjs';
+import { EPSS_API_BASE } from '../lib/epss.mjs';
+import { KEV_URL } from '../lib/kev.mjs';
 import {
   HIGH_ADVISORY,
   V3_LOCKFILE_DIR,
@@ -240,6 +242,10 @@ describe('req-007-advisory-reporting: runScan with the known-vulnerability check
           severity: 'HIGH',
           fixedIn: '1.4.2',
           url: 'https://osv.dev/vulnerability/GHSA-aaaa-bbbb-cccc',
+          cves: ['CVE-2026-1234'],
+          epss: null,
+          kev: false,
+          breakingFix: false,
         },
       },
     ]);
@@ -335,7 +341,8 @@ describe('req-007-advisory-reporting: runScan with the known-vulnerability check
       github.calls.map(({ url }) => url.origin),
       [API_BASE, API_BASE],
     );
-    assert.equal(osv.calls.length, 2);
+    // Two OSV calls, one EPSS call, and one KEV download.
+    assert.equal(osv.calls.length, 4);
     assert.equal(packageNamed(report, 'a').findings[0]?.advisory?.fixedIn, '1.4.2');
   });
 
@@ -358,7 +365,8 @@ describe('req-007-advisory-reporting: runScan with the known-vulnerability check
       pkg.findings.some((finding) => finding.checkId === 'known-vulnerability'),
     );
     assert.equal(flagged.length, 100);
-    assert.equal(osv.calls.length, 101);
+    // 101 OSV calls, one EPSS call, and one KEV download.
+    assert.equal(osv.calls.length, 103);
     assert.ok(elapsed < 2000, `scan took ${elapsed.toFixed(0)} ms`);
   });
 
@@ -379,6 +387,175 @@ describe('req-007-advisory-reporting: runScan with the known-vulnerability check
       for (const [, value] of headers) assert.ok(!value.includes(TOKEN), url.pathname);
       assert.ok(!url.href.includes(TOKEN), url.pathname);
       assert.ok(!String(init?.body ?? '').includes(TOKEN), url.pathname);
+    }
+  });
+});
+
+/**
+ * Lists the calls that went to the EPSS API.
+ * @param {Array<{ url: URL, init: RequestInit | undefined }>} calls
+ * @param {string} [epssApiBase]
+ */
+function epssCalls(calls, epssApiBase = EPSS_API_BASE) {
+  return calls.filter(({ url }) => url.origin === new URL(epssApiBase).origin && url.pathname === '/data/v1/epss');
+}
+
+/**
+ * Lists the calls that went to the KEV file.
+ * @param {Array<{ url: URL, init: RequestInit | undefined }>} calls
+ * @param {string} [kevUrl]
+ */
+function kevCalls(calls, kevUrl = KEV_URL) {
+  return calls.filter(({ url }) => url.href === new URL(kevUrl).href);
+}
+
+const EXPLOITED_FEEDS = {
+  osv: { 'a@1.4.0': [HIGH_ADVISORY] },
+  epss: { 'CVE-2026-1234': { score: 0.9, percentile: 0.99 } },
+  kev: ['CVE-2026-1234'],
+};
+
+describe('req-010-exploit-reporting: runScan with the EPSS and KEV feeds', () => {
+  it('AC-1 keeps the CVEs, EPSS score, KEV flag, and breaking fix flag on the finding in the JSON report', async () => {
+    const outDir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-req010-ac1-'));
+    const { fetch } = fakeGitHub({ 'acme/app': await readV3Lockfile() }, EXPLOITED_FEEDS);
+
+    const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW });
+    const { jsonPath } = await writeReport(report, outDir);
+    const json = JSON.parse(await readFile(jsonPath, 'utf8'));
+
+    const pkg = json.repos[0].packages.find((/** @type {any} */ entry) => entry.name === 'a');
+    const [finding] = pkg.findings;
+    assert.equal(finding.checkId, 'known-vulnerability');
+    assert.equal(finding.severity, 'block');
+    assert.deepEqual(finding.advisory, {
+      id: 'GHSA-aaaa-bbbb-cccc',
+      aliases: ['CVE-2026-1234'],
+      severity: 'HIGH',
+      fixedIn: '1.4.2',
+      url: 'https://osv.dev/vulnerability/GHSA-aaaa-bbbb-cccc',
+      cves: ['CVE-2026-1234'],
+      epss: { score: 0.9, percentile: 0.99 },
+      kev: true,
+      breakingFix: false,
+    });
+    assert.equal(pkg.decision, 'block');
+  });
+
+  it('AC-2 names KEV and the EPSS score in the Markdown row', async () => {
+    const { fetch } = fakeGitHub({ 'acme/app': await readV3Lockfile() }, EXPLOITED_FEEDS);
+
+    const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW });
+    const markdown = renderMarkdown(report);
+
+    const row = markdown.split('\n').find((line) => line.startsWith('| a |'));
+    assert.ok(row, 'no Markdown row for package a');
+    assert.match(row, /KEV/);
+    assert.match(row, /EPSS 0\.90/);
+  });
+
+  it('AC-3 downloads KEV once and asks EPSS once for two repos with advisories', async () => {
+    const lockfile = await readV3Lockfile();
+    const { fetch, calls } = fakeGitHub({ 'acme/app': lockfile, 'acme/tools': lockfile }, EXPLOITED_FEEDS);
+
+    const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW });
+
+    assert.equal(kevCalls(calls).length, 1);
+    assert.equal(epssCalls(calls).length, 1);
+    assert.equal(epssCalls(calls)[0].url.searchParams.get('cve'), 'CVE-2026-1234');
+    for (const repo of report.repos) {
+      const pkg = repo.packages.find((entry) => entry.name === 'a');
+      assert.equal(pkg?.findings[0]?.advisory?.kev, true, repo.fullName);
+    }
+  });
+
+  it('sends no EPSS or KEV request when the scan finds no advisory', async () => {
+    const { fetch, calls } = fakeGitHub({ 'acme/app': await readV3Lockfile() });
+
+    await runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW });
+
+    assert.deepEqual(
+      calls.map(({ url }) => url.origin),
+      [API_BASE, API_BASE, OSV_API_BASE],
+    );
+  });
+
+  it('sends EPSS and KEV requests to epssApiBase and kevUrl through osvFetch, never the GitHub fetch', async () => {
+    const epssApiBase = 'https://epss.example.test';
+    const kevUrl = 'https://kev.example.test/catalogue.json';
+    const github = fakeGitHub({ 'acme/app': await readV3Lockfile() });
+    const feeds = fakeOsv({ ...EXPLOITED_FEEDS, epssApiBase, kevUrl });
+
+    const report = await runScan({
+      token: TOKEN,
+      fetch: github.fetch,
+      apiBase: API_BASE,
+      osvFetch: feeds.fetch,
+      epssApiBase,
+      kevUrl,
+      now: NOW,
+    });
+
+    assert.deepEqual(
+      github.calls.map(({ url }) => url.origin),
+      [API_BASE, API_BASE],
+    );
+    assert.equal(epssCalls(feeds.calls, epssApiBase).length, 1);
+    assert.equal(kevCalls(feeds.calls, kevUrl).length, 1);
+    const { advisory } = packageNamed(report, 'a').findings[0] ?? {};
+    assert.equal(advisory?.kev, true);
+    assert.deepEqual(advisory?.epss, { score: 0.9, percentile: 0.99 });
+  });
+
+  it('NFR-010 scores 1,000 package versions with fake OSV, EPSS, and KEV feeds in under 2 seconds', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-nfr010-'));
+    await writeFile(path.join(dir, 'package-lock.json'), generateLockfile(1000), 'utf8');
+    /** @type {Record<string, object[]>} */
+    const advisories = {};
+    /** @type {Record<string, { score: number, percentile: number }>} */
+    const scores = {};
+    /** @type {string[]} */
+    const kev = [];
+    for (let i = 0; i < 1000; i += 10) {
+      const cve = `CVE-2026-${String(10000 + i)}`;
+      const id = `GHSA-nfr10-0000-${String(i).padStart(4, '0')}`;
+      advisories[`pkg-${i}@1.0.${i}`] = [{ ...HIGH_ADVISORY, id, aliases: [cve] }];
+      scores[cve] = { score: 0.2, percentile: 0.8 };
+      if (i % 100 === 0) kev.push(cve);
+    }
+    const feeds = fakeOsv({ osv: advisories, epss: scores, kev });
+
+    const started = performance.now();
+    const report = await runScan({ path: dir, osvFetch: feeds.fetch, now: NOW });
+    const elapsed = performance.now() - started;
+
+    assert.equal(report.repos[0].packages.length, 1000);
+    const flagged = report.repos[0].packages.filter((pkg) =>
+      pkg.findings.some((finding) => finding.advisory?.epss?.score === 0.2),
+    );
+    assert.equal(flagged.length, 100);
+    const listed = report.repos[0].packages.filter((pkg) => pkg.findings.some((finding) => finding.advisory?.kev));
+    assert.equal(listed.length, 10);
+    // 100 unique CVEs fill one EPSS batch.
+    assert.equal(epssCalls(feeds.calls).length, 1);
+    assert.equal(kevCalls(feeds.calls).length, 1);
+    assert.ok(elapsed < 2000, `scan took ${elapsed.toFixed(0)} ms`);
+  });
+
+  it('NFR-011 sends no EPSS or KEV request that holds the GitHub token or an Authorization header', async () => {
+    const lockfile = await readV3Lockfile();
+    const { fetch, calls } = fakeGitHub({ 'acme/app': lockfile, 'acme/tools': lockfile }, EXPLOITED_FEEDS);
+
+    await runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW });
+
+    const requests = [...epssCalls(calls), ...kevCalls(calls)];
+    assert.equal(requests.length, 2, 'the scan did not send one EPSS and one KEV request');
+    for (const { url, init } of requests) {
+      const headers = new Headers(init?.headers);
+      assert.equal(headers.has('authorization'), false, url.href);
+      for (const [, value] of headers) assert.ok(!value.includes(TOKEN), url.href);
+      assert.ok(!url.href.includes(TOKEN), url.href);
+      assert.ok(!String(init?.body ?? '').includes(TOKEN), url.href);
     }
   });
 });
