@@ -12,6 +12,7 @@ sections:
   - "Exit codes"
   - "Read the report"
   - "Read the advisory findings"
+  - "Read the registry identity findings"
   - "Read the exploit weight"
 limits:
   words: 1200

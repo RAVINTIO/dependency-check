@@ -8,7 +8,7 @@
 - To scan GitHub, create a token that can read your repos and the repos of your organisations.
 - If an organisation enforces SAML SSO, authorise the token for that organisation.
 - Copy the token with no spaces or line breaks. The scanner refuses any whitespace or control character before it calls GitHub.
-- Allow HTTPS calls to `api.osv.dev`, `api.first.org`, and `raw.githubusercontent.com`. The scanner reads advisories, EPSS scores, and the CISA KEV list there, and sends them no token.
+- Allow HTTPS calls to `api.osv.dev`, `api.first.org`, `raw.githubusercontent.com`, and `registry.npmjs.org`. The scanner reads advisories, EPSS scores, the CISA KEV list, and package metadata there, and sends them no token.
 - If your network sends HTTPS through a proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`. Node.js `fetch` ignores the proxy otherwise, and every advisory lookup fails.
 
 ## Scan every repo
@@ -84,6 +84,25 @@ The `known-vulnerability` check looks up each package version in OSV. Each advis
 
 - In the JSON report, an advisory finding also holds `advisory` with the id, aliases, severity, lowest fixed version, and OSV link.
 - If OSV fails or times out, each package version in that repo gets a `warn` finding worth 20 points. Its reason starts with `vulnerability data unavailable`. Run the scan again later. The scan leaves out an advisory that OSV answers with 404. If every advisory of a package version answers 404, that package version gets the warning.
+
+## Read the registry identity findings
+
+The `registry-identity` check compares each package version with the npm registry. It fetches each package name once per run, with at most 8 calls at once.
+
+| Case | Decision | Points |
+|------|----------|--------|
+| The registry does not know the package | `block` | 80 |
+| The registry lists no such version | `block` | 80 |
+| The lockfile hash differs from the registry hash | `block` | 100 |
+| The `resolved` URL names another package or version | `block` | 80 |
+| The `resolved` URL uses plain HTTP | `warn` | 20 |
+| The version is under 7 days old | `warn` | 20 |
+| The package is under 30 days old | `warn` | 20 |
+
+- The check compares hashes only where the lockfile and the registry share an algorithm. With no shared algorithm, the package gets an `info` finding.
+- Git, `file:`, `link:`, and bundled packages get an `info` finding and no registry call.
+- A package that resolves to any host but `registry.npmjs.org` or `registry.yarnpkg.com` gets an `info` finding and no registry call. A private package name never reaches the public registry.
+- If the registry fails, times out, or answers 429, the scanner sends no more registry calls in that run. Each affected package version gets an `info` finding that starts with `npm registry lookup failed`.
 
 ## Read the exploit weight
 

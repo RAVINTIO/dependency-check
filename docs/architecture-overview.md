@@ -20,6 +20,7 @@ flowchart LR
     CLI -->|HTTPS POST and GET| OSV[OSV API]
     CLI -->|HTTPS GET| EPSS[FIRST EPSS API]
     CLI -->|HTTPS GET| KEV[CISA KEV file on GitHub]
+    CLI -->|HTTPS GET| NPM[npm registry]
     CLI -->|write| R[scan report files]
 ```
 
@@ -37,6 +38,7 @@ flowchart LR
 | OSV API | API | scanner |
 | FIRST EPSS API | API | scanner |
 | CISA KEV catalogue on GitHub | file feed | scanner |
+| npm registry | API | scanner |
 
 ## Key Architectural Decisions
 
@@ -56,3 +58,4 @@ flowchart LR
 | ADR-0012 | Points and scores stay in 0 to 100, and a failed check becomes a finding. Withdrawn OSV records drop out, and the fix comes from the ranges that hold the version. |
 | ADR-0013 | Report files get mode 0600 and never replace a file. The Markdown report escapes link marks. A closed output pipe never changes the exit code. |
 | ADR-0014 | A late rate limit keeps its partial report. The parser checks each name and version. One package version gets one decision per run. |
+| ADR-0015 | Each package version gets checked against the npm registry for existence, hash, tarball URL, and age. Other-host entries send no call. |

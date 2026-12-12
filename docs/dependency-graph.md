@@ -10,6 +10,7 @@ flowchart LR
     scanner -->|HTTPS| osv[OSV API]
     scanner -->|HTTPS| epss[FIRST EPSS API]
     scanner -->|HTTPS| kev[CISA KEV file on GitHub]
+    scanner -->|HTTPS| npm[npm registry]
 ```
 
 ## Edges
@@ -20,5 +21,6 @@ flowchart LR
 | scanner | OSV API | external API | `POST /v1/querybatch`, `GET /v1/vulns/{id}` |
 | scanner | FIRST EPSS API | external API | `GET /data/v1/epss?cve={list}` |
 | scanner | CISA KEV file on GitHub | external file | `GET /cisagov/kev-data/main/known_exploited_vulnerabilities.json` |
+| scanner | npm registry | external API | `GET /{name}` |
 
 The scanner has no runtime package dependencies.
