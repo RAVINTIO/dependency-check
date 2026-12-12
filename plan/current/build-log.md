@@ -39,3 +39,13 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Track: light. The row is a bug hunt that fixes defects in existing code. (2026-12-12T09:50:03Z)
 - Backlog: pull in 0000029 for round 2. Leave 0000013 and 0000015 for later rows. (2026-12-12T09:50:03Z)
 - Hunt: 3 hunters dispatched for the GitHub client, the OSV client, and the EPSS and KEV feeds. (2026-12-12T09:50:03Z)
+- Backlog 0000029: pulled in. Unread failure bodies are a network client defect. (2026-12-12T09:53:04Z)
+- Backlog 0000013: left. Lockfile v1 support is a feature, not a fix. (2026-12-12T09:53:04Z)
+- Backlog 0000015: left. Report file mode belongs to the reports round. (2026-12-12T09:53:04Z)
+
+P0 exchange (expected behaviour): Q: What must the round fix? / A: Each of the 16 confirmed bugs in discovery behaves as the ADRs and the usage doc expect. Any GitHub rate limit exits 3. A dead feed costs one attempt per run, as ADR-0007 says. A withdrawn OSV record drops only that record. Source: discovery hunt findings and ADR-0005, ADR-0007.
+
+P0 exchange (acceptance check): Q: How does the round prove each fix? / A: Each bug gets a failing test first, then a fix. Each EDGE-OK case from the hunt becomes a regression test. The full suite and CI stay green. Source: ADR-0009.
+
+P0 exchange (version): Q: Which version? / A: 0.3.2, a patch bump. The round fixes defects and adds no check area. Source: semver and round 1.
+- Design confirmed: agent (2026-12-12T09:53:04Z)
