@@ -20,7 +20,10 @@ The integrity rule warns on every git, `file:`, and bundled entry, because npm n
 
 ## Decision
 
-- `decide` clamps each finding's points to 0 to 100 and counts a non-number as 0. The score is an integer.
+- `decide` clamps each finding's points to 0 to 100, floors them, and counts a non-number as 0. The score is the integer sum, capped at 100.
+- `runCheck` turns a result that holds a non-finding into one `warn` worth 20 points.
+- `lowestFix` sorts each range's events by version before the walk.
+- A merged package keeps the hash of any copy when the lowest-depth copy has none.
 - A finding from the known-vulnerability check is worth at most 100 points.
 - A check that throws, or returns a non-array, gives a `warn` finding worth 20 points that names the check. The scan goes on.
 - Git, `file:`, `link:`, and bundled entries get an `info` integrity finding worth 0 points. Other entries need an SRI hash string.

@@ -16,7 +16,7 @@ As a repo owner, I get a valid score and decision for every package, so that no 
 
 ## Functional Requirements
 - `decide` counts a finding's points only when they are a finite number. It clamps them to 0 to 100. A string, NaN, or missing value counts as 0.
-- The package score is an integer from 0 to 100.
+- The package score is an integer from 0 to 100. `decide` floors each finding's points before the sum.
 - `runScan` raises `RangeError` for a warn threshold that is not an integer from 1 to 100. `decide` uses the default threshold when none arrives.
 - A check whose `run` throws or returns a non-array gives the package one `warn` finding worth 20 points. The reason names the check and the error type.
 - A check whose `prepare` throws gives every package in the repo that finding. The scan goes on.
