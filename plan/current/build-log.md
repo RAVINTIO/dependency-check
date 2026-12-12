@@ -84,3 +84,9 @@ P0 exchange (version): Q: Which version? / A: 0.3.2, a patch bump. The round fix
 | Parallel task batches | `0` |
 | Notes | `none` |
 - In progress: U1 body reader (inline) (2026-12-12T09:54:59Z)
+- RED: U1 body reader (code, 2026-12-12T09:55:30Z)
+- GREEN: U1 body reader (code, 2026-12-12T09:55:34Z)
+- Done: U1 body reader (code, inline, none, 2026-12-12T09:55:34Z)
+- In progress: U2 REQ-014 TDD track (2026-12-12T09:55:34Z)
+- In progress: U3 REQ-015 TDD track (2026-12-12T09:55:34Z)
+- In progress: U4 REQ-016 TDD track (2026-12-12T09:55:34Z)
