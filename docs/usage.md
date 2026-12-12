@@ -5,7 +5,7 @@
 ## Before you start
 
 - Install Node.js 22 or later.
-- Create a GitHub token that can read your repos and the repos of your organisations.
+- To scan GitHub, create a token that can read your repos and the repos of your organisations.
 - If an organisation enforces SAML SSO, authorise the token for that organisation.
 
 ## Scan every repo
@@ -14,7 +14,7 @@
 2. From the repo root, run `node src/scanner/bin/dependency-check.mjs scan`.
 3. Read the report paths and decision counts that the command prints.
 
-The scanner reads the root `package-lock.json` of each repo's default branch. A repo without one appears in the report as `skipped`.
+The scanner reads the root `package-lock.json` of each repo's default branch. If the scanner can't fetch or parse that file, the report marks the repo `skipped` and gives the reason.
 
 ## Scan one folder
 
@@ -34,13 +34,13 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 |------|---------|
 | 0 | No package version got `block` |
 | 1 | At least one package version got `block` |
-| 2 | The scan can't run or finish: a usage error, a token problem, a failed repo list, or an unexpected error |
-| 3 | GitHub rate limit. The message gives the reset time. |
+| 2 | The scan stopped on an error, such as a wrong flag or a rejected token. The message names the cause. |
+| 3 | The scan stopped at the GitHub rate limit. The message gives the reset time. |
 
 ## Read the report
 
 Each run writes `scan-{timestamp}.json` and `scan-{timestamp}.md` in the output folder.
 
 - The JSON report lists every repo and every package version with its score, decision, and findings.
-- The Markdown report lists only the package versions that did not get `allow`.
+- The Markdown report gives the decision counts and the status of each repo. Its tables list only the package versions that did not get `allow`.
 - Each finding names the check that fired and the reason.

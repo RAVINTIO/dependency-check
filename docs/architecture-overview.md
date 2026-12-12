@@ -4,7 +4,7 @@
 
 ## System Summary
 
-Dependency Check is a local CLI for a repo owner. It lists every GitHub repo that the owner's token can reach and reads each npm lockfile. It scores each package version and writes an auditable allow, warn, or block decision.
+Dependency Check is a local CLI for a repo owner. It lists every GitHub repo that the owner's token can reach and reads each npm lockfile. It can also scan the lockfile in one local folder. It scores each package version and writes an auditable allow, warn, or block decision.
 
 ## Components
 

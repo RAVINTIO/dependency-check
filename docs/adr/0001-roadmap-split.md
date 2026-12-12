@@ -1,6 +1,6 @@
 ---
 title: "ADR 0001: Roadmap split for the dependency-check north star"
-summary: "The north star splits into twelve features. A walking skeleton ships discovery, npm lockfile parsing, scoring, and audit output first. Each later feature adds one check area to the same pipeline."
+summary: "The north star splits into twelve features. A walking skeleton ships discovery, npm lockfile parsing, scoring, and audit output first. Each later feature adds one check group to the same pipeline."
 status: "accepted"
 component: "-"
 version: "0.1.0"
@@ -33,7 +33,7 @@ The north star asks for a scanner that finds every GitHub repo across the human'
 ## Consequences
 
 **Positive:**
-- Each feature ships a runnable scanner with one more check area.
+- Each feature ships a runnable scanner with one more check group.
 
 **Negative:**
 - The scanner scores only npm repos until a feature adds other ecosystems.

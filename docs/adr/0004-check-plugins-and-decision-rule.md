@@ -30,7 +30,7 @@ Roadmap rows 2 to 12 each add checks. The north star asks for a risk score and a
 |-------------|------|------|-------------|
 | Score only, with a block threshold | One number decides | A known-malicious package could fall under the threshold | Hard failures must always block |
 | Weighted average per area | Balances the seven areas | Hides one severe signal among good ones | Weakens auditability |
-| Boolean rules only | Clear | No risk score | The north star asks for a score |
+| Boolean rules only | Each decision traces to one rule | No risk score | The north star asks for a score |
 
 ## Affected Components
 

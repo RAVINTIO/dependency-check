@@ -27,7 +27,7 @@ Each decision must be auditable. The scan needs a durable record of every check 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | SQLite store | Queries across runs | Needs a native module or a dependency | Breaks ADR-0002 |
-| One report file that each run overwrites | Simple to find | Loses the audit history | The north star asks for auditable decisions |
+| One report file that each run overwrites | One fixed path | Loses the audit history | The north star asks for auditable decisions |
 | stdout only | No files | No durable record | Same reason |
 
 ## Affected Components
@@ -39,7 +39,7 @@ Each decision must be auditable. The scan needs a durable record of every check 
 ## Consequences
 
 **Positive:**
-- Each run leaves an immutable record.
+- Each run leaves a record that later runs don't change.
 
 **Negative:**
 - Comparing runs needs a later tool to read many files.
