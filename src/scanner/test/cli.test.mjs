@@ -8,10 +8,12 @@ import { fileURLToPath } from 'node:url';
 
 import { main } from '../bin/dependency-check.mjs';
 import {
+  MALICIOUS_ADVISORY,
   V3_LOCKFILE_DIR,
   alwaysBlock,
   failingFetch,
   fakeGitHub,
+  fakeOsv,
   readV3Lockfile,
 } from './fixtures/cli/fake-github.mjs';
 
@@ -35,6 +37,7 @@ function sink() {
 
 /**
  * Runs main with captured streams and the given fetch.
+ * With no fetch given, the fetch answers OSV with no advisories and throws on any other call.
  * @param {string[]} argv
  * @param {Record<string, string | undefined>} env
  * @param {{ fetch?: typeof globalThis.fetch, checks?: object[] }} [extra]
@@ -42,11 +45,7 @@ function sink() {
 async function run(argv, env, extra = {}) {
   const stdout = sink();
   const stderr = sink();
-  const fetch =
-    extra.fetch ??
-    (() => {
-      throw new Error('this test must not call fetch');
-    });
+  const fetch = extra.fetch ?? fakeOsv().fetch;
   const code = await main(argv, env, { stdout, stderr, fetch, checks: extra.checks });
   return { code, stdout: stdout.text, stderr: stderr.text };
 }
@@ -163,7 +162,8 @@ describe('req-004-scan-cli: dependency-check scan', () => {
     const result = await run(['scan', '--out', outDir], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch });
 
     assert.equal(result.code, 0);
-    assert.equal(calls.length, 3);
+    // One repo list, two lockfiles, and one OSV batch. The second repo reuses the OSV cache.
+    assert.equal(calls.length, 4);
     assert.ok(!result.stdout.includes(FAKE_TOKEN));
     assert.ok(!result.stderr.includes(FAKE_TOKEN));
     const files = await readdir(outDir);
@@ -203,5 +203,23 @@ describe('req-004-scan-cli: an unexpected error', () => {
     const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch });
     assert.equal(result.code, 2);
     assert.ok(!result.stderr.includes(FAKE_TOKEN));
+  });
+});
+
+describe('req-007-advisory-reporting: dependency-check scan with OSV advisories', () => {
+  it('exits 1 and names the advisory when OSV reports a malicious package version', async () => {
+    const outDir = await tempDir('dependency-check-malicious-');
+    const { fetch } = fakeGitHub(
+      { 'acme/app': await readV3Lockfile() },
+      { osv: { 'b@2.0.1': [MALICIOUS_ADVISORY] } },
+    );
+
+    const result = await run(['scan', '--out', outDir], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch });
+
+    assert.equal(result.code, 1);
+    assert.match(result.stdout, /block 1/);
+    const mdFile = (await readdir(outDir)).find((name) => name.endsWith('.md'));
+    const markdown = await readFile(path.join(outDir, mdFile ?? ''), 'utf8');
+    assert.match(markdown, /\| b \| 2\.0\.1 \| 100 \| block \|.*MAL-2026-0001 malicious advisory/);
   });
 });

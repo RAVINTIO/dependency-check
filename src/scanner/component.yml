@@ -2,7 +2,7 @@
 id: "scanner"
 name: "Dependency Scanner"
 feature: "0000001-scan-skeleton"
-version: "0.1.0"
+version: "0.2.0"
 status: "active"
 type: "component-pack"
 domain: "supply-chain-security"
@@ -43,6 +43,9 @@ contract:
     - name: "GitHub REST API"
       type: "http"
       description: "GET /user/repos and GET /repos/{owner}/{repo}/contents/package-lock.json"
+    - name: "OSV API"
+      type: "http"
+      description: "POST /v1/querybatch and GET /v1/vulns/{id}, with no token"
   outputs:
     - name: "scan report"
       type: "file"
@@ -54,11 +57,11 @@ data:
   ownsData: true
   dataContract: "src/scanner/docs/data-contract.md"
   tables: []
-  schemaVersion: "1.0.0"
+  schemaVersion: "1.1.0"
   migrationPath: "src/scanner/docs/migrations/"
 scope:
   inScope:
-    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing check, scoring, reports, and the CLI"
+    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing and known-vulnerability checks, scoring, reports, and the CLI"
   outOfScope:
     - "Other ecosystems, nested lockfiles, a web UI, and scheduled runs"
   deferred:
@@ -69,6 +72,9 @@ risk:
     - "R-001 token leak"
     - "R-002 rate limit"
     - "R-003 crafted lockfile"
+    - "R-006 OSV outage"
+    - "R-007 crafted OSV answer"
+    - "R-008 token sent to OSV"
 quality:
   testCoverage:
     unit: 0
@@ -79,10 +85,10 @@ quality:
 pipeline:
   templateVersion: "1.0.0"
   featureMode: "greenfield"
-  domainKnowledgePath: "plan/_archive/0000001-scan-skeleton-2026-12-12"
+  domainKnowledgePath: "plan/_archive/0000002-known-vulnerabilities-2026-12-12"
 metadata:
   createdAt: "2026-12-12T02:26:10Z"
-  updatedAt: "2026-12-12T02:41:01Z"
+  updatedAt: "2026-12-12T03:09:17Z"
   createdBy: "agent"
   lastModifiedBy: "agent"
   skill: "ravintio-ship"

@@ -7,6 +7,7 @@ import {
   DEFAULT_WARN_THRESHOLD,
   decide,
   integrityMissing,
+  prepareChecks,
   scorePackage,
 } from '../lib/score.mjs';
 
@@ -99,5 +100,36 @@ describe('req-003-decision-and-audit: checks and decision rule', () => {
     assert.deepEqual(result.findings.map((f) => f.checkId), ['first', 'second']);
     assert.equal(result.score, 10);
     assert.equal(result.decision, 'warn');
+  });
+});
+
+describe('req-007-advisory-reporting: prepareChecks', () => {
+  it('awaits each defined prepare in order with the package versions and the context', async () => {
+    /** @type {string[]} */
+    const steps = [];
+    const packages = [packageVersion(), packageVersion({ name: 'is-odd', version: '3.0.1' })];
+    const context = { repo: 'acme/app' };
+    const slow = {
+      id: 'slow',
+      run: () => [],
+      async prepare(/** @type {unknown} */ seenPackages, /** @type {Record<string, unknown>} */ ctx) {
+        assert.equal(seenPackages, packages);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        ctx.slow = 'ready';
+        steps.push('slow');
+      },
+    };
+    const fast = {
+      id: 'fast',
+      run: () => [],
+      prepare(/** @type {unknown} */ seenPackages, /** @type {Record<string, unknown>} */ ctx) {
+        steps.push(`fast saw ${ctx.slow}`);
+      },
+    };
+
+    await prepareChecks([slow, integrityMissing, fast], packages, context);
+
+    assert.deepEqual(steps, ['slow', 'fast saw ready']);
+    assert.deepEqual(context, { repo: 'acme/app', slow: 'ready' });
   });
 });

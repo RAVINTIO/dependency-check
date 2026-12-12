@@ -4,7 +4,7 @@
 
 ## System Summary
 
-Dependency Check is a local CLI for a repo owner. It lists every GitHub repo that the owner's token can reach and reads each npm lockfile. It can also scan the lockfile in one local folder. It scores each package version and writes an auditable allow, warn, or block decision.
+Dependency Check is a local CLI for a repo owner. It lists every GitHub repo that the owner's token can reach and reads each npm lockfile. It can also scan the lockfile in one local folder. It looks up known advisories for each package version in OSV. It scores each package version and writes an auditable allow, warn, or block decision.
 
 ## Components
 
@@ -17,6 +17,7 @@ Dependency Check is a local CLI for a repo owner. It lists every GitHub repo tha
 ```mermaid
 flowchart LR
     CLI[scanner CLI] -->|HTTPS GET| GH[GitHub REST API]
+    CLI -->|HTTPS POST and GET| OSV[OSV API]
     CLI -->|write| R[scan report files]
 ```
 
@@ -31,6 +32,7 @@ flowchart LR
 | Dependency | Type | Components That Use It |
 |-----------|------|----------------------|
 | GitHub REST API | API | scanner |
+| OSV API | API | scanner |
 
 ## Key Architectural Decisions
 
@@ -38,3 +40,5 @@ flowchart LR
 - ADR-0002: The scanner runs on Node.js 22 with zero runtime dependencies.
 - ADR-0003: The scanner owns the scan report files and writes each one through a temporary file and a rename.
 - ADR-0004: Checks are plug-ins. A `block` finding forces `block`, and the score decides `warn` or `allow`.
+- ADR-0005: OSV is the advisory source, with a fixed severity policy and a warning when OSV fails.
+- ADR-0006: Each advisory finding carries an optional `advisory` object. The report `schemaVersion` stays 1.

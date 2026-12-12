@@ -1,8 +1,8 @@
 # product.yml: product-level version manifest.
 id: "dependency-check"
 name: "Dependency Check"
-version: "0.1.0"
-feature: "0000001-scan-skeleton"
+version: "0.2.0"
+feature: "0000002-known-vulnerabilities"
 versionPolicy: "max-component-version"
 releaseSize: "medium"
 baselineCommand: "npm test"

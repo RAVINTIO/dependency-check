@@ -7,6 +7,8 @@
 - Install Node.js 22 or later.
 - To scan GitHub, create a token that can read your repos and the repos of your organisations.
 - If an organisation enforces SAML SSO, authorise the token for that organisation.
+- Allow HTTPS calls to `api.osv.dev`. The scanner looks up known advisories there and sends it no token.
+- If your network sends HTTPS through a proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`. Node.js `fetch` ignores the proxy otherwise, and every OSV lookup fails.
 
 ## Scan every repo
 
@@ -44,3 +46,19 @@ Each run writes `scan-{timestamp}.json` and `scan-{timestamp}.md` in the output 
 - The JSON report lists every repo and every package version with its score, decision, and findings.
 - The Markdown report gives the decision counts and the status of each repo. Its tables list only the package versions that did not get `allow`.
 - Each finding names the check that fired and the reason.
+
+## Read the advisory findings
+
+The `known-vulnerability` check looks up each package version in OSV. Each advisory gives one finding.
+
+| Advisory | Decision | Points |
+|----------|----------|--------|
+| Malware: a `MAL-` id or CWE-506 | `block` | 100 |
+| `CRITICAL` | `block` | 60 |
+| `HIGH` | `warn` | 40 |
+| `MODERATE` | `warn` | 20 |
+| `LOW` | `info` | 5 |
+| Any other label | `warn` | 20 |
+
+- In the JSON report, an advisory finding also holds `advisory` with the id, aliases, severity, lowest fixed version, and OSV link.
+- If OSV fails or times out, each package version in that repo gets a `warn` finding worth 20 points. Its reason starts with `vulnerability data unavailable`. Run the scan again later.
