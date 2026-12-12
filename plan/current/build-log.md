@@ -151,9 +151,9 @@ Run speed: standard (2026-12-12T02:53:30Z)
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T03:06:40Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T03:08:47Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `127` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -161,3 +161,20 @@ Run speed: standard (2026-12-12T02:53:30Z)
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: inline, 28 added lines in 5 docs, 0 changes, prose-check exit 0 (2026-12-12T03:08:28Z)
+- Tests run: clean clone: npm test, 143 passed, baseline check no new failures (2026-12-12T03:08:47Z)
+- Complete: P3 (2026-12-12T03:08:47Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T03:08:47Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
