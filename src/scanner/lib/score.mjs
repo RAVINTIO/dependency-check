@@ -5,12 +5,25 @@
 
 /** @typedef {'info' | 'warn' | 'block'} Severity */
 /** @typedef {'allow' | 'warn' | 'block'} Decision */
-/** @typedef {{ checkId: string, severity: Severity, points: number, reason: string }} Finding */
+/**
+ * The advisory behind a known-vulnerability finding. See ADR-0006.
+ * @typedef {{ id: string, aliases: string[], severity: string, fixedIn: string | null, url: string }} Advisory
+ */
+/**
+ * @typedef {object} Finding
+ * @property {string} checkId
+ * @property {Severity} severity
+ * @property {number} points
+ * @property {string} reason
+ * @property {Advisory} [advisory] Present only on a finding from an advisory.
+ */
 /** @typedef {{ name: string, version: string, integrity?: string }} PackageVersion */
 /**
  * @typedef {object} Check
  * @property {string} id
  * @property {(pkg: PackageVersion, context?: object) => Finding[] | Promise<Finding[]>} run
+ * @property {(packages: PackageVersion[], context: object) => void | Promise<void>} [prepare]
+ *   Runs once per repo before scoring. It may store data in the context for `run`.
  */
 
 export const DEFAULT_WARN_THRESHOLD = 20;
@@ -67,4 +80,17 @@ export async function scorePackage(
     findings.push(...(await check.run(pkg, context)));
   }
   return { ...decide(findings, warnThreshold), findings };
+}
+
+/**
+ * Awaits the prepare step of each check in order. A check with no prepare step is skipped.
+ * @param {Check[]} checks
+ * @param {PackageVersion[]} packages
+ * @param {object} context
+ * @returns {Promise<void>}
+ */
+export async function prepareChecks(checks, packages, context) {
+  for (const check of checks) {
+    if (check.prepare) await check.prepare(packages, context);
+  }
 }

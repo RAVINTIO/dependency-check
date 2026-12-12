@@ -6,8 +6,10 @@ import path from 'node:path';
 
 import { listRepos, fetchLockfile, GitHubError, AuthError, RateLimitError } from './github.mjs';
 import { parseLockfile, LockfileError } from './lockfile.mjs';
-import { scorePackage, DEFAULT_CHECKS, DEFAULT_WARN_THRESHOLD } from './score.mjs';
+import { scorePackage, prepareChecks, DEFAULT_CHECKS, DEFAULT_WARN_THRESHOLD } from './score.mjs';
 import { buildReport } from './report.mjs';
+import { createOsvClient, OSV_API_BASE } from './osv.mjs';
+import { createKnownVulnerabilityCheck } from './checks/known-vulnerability.mjs';
 
 /** @typedef {import('./score.mjs').Check} Check */
 /** @typedef {import('./report.mjs').RepoEntry} RepoEntry */
@@ -25,7 +27,9 @@ const PACKAGE_JSON_URL = new URL('../../../package.json', import.meta.url);
  * @property {string} [apiBase]
  * @property {string} [path] A folder that holds a package-lock.json. It replaces the GitHub scan.
  * @property {number} [warnThreshold]
- * @property {Check[]} [checks]
+ * @property {Check[]} [checks] Replaces the default checks, which include the known-vulnerability check.
+ * @property {string} [osvApiBase]
+ * @property {typeof globalThis.fetch} [osvFetch] The fetch for OSV calls. It defaults to `fetch`.
  * @property {() => Date} [now]
  * @property {(line: string) => void} [log] Receives one progress line per repo.
  */
@@ -128,6 +132,7 @@ async function scanLockfile({ fullName, archived, text, reason }, { checks, warn
   }
 
   const context = { repo: fullName };
+  await prepareChecks(checks, lockfile.packages, context);
   const packages = [];
   for (const pkg of lockfile.packages) {
     const { score, decision, findings } = await scorePackage(pkg, { checks, warnThreshold, context });
@@ -160,10 +165,17 @@ export async function runScan({
   apiBase,
   path: localPath,
   warnThreshold = DEFAULT_WARN_THRESHOLD,
-  checks = DEFAULT_CHECKS,
+  checks,
+  osvApiBase = OSV_API_BASE,
+  osvFetch = fetch,
   now = () => new Date(),
   log = () => {},
 }) {
+  // One OSV client per run, so its cache spans every repo. It gets no token.
+  const activeChecks = checks ?? [
+    ...DEFAULT_CHECKS,
+    createKnownVulnerabilityCheck({ client: createOsvClient({ fetch: osvFetch, apiBase: osvApiBase }) }),
+  ];
   const sources =
     localPath === undefined
       ? githubSources({ token: /** @type {string} */ (token), fetch, apiBase })
@@ -172,7 +184,7 @@ export async function runScan({
   /** @type {RepoEntry[]} */
   const repos = [];
   for await (const source of sources) {
-    const entry = await scanLockfile(source, { checks, warnThreshold });
+    const entry = await scanLockfile(source, { checks: activeChecks, warnThreshold });
     log(progressLine(entry));
     repos.push(entry);
   }
