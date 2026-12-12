@@ -6,6 +6,7 @@
  * Maps each item through `fn` with at most `limit` calls in flight.
  * The result keeps the input order. The first rejection rejects the whole call,
  * and no worker starts a new call after it.
+ * A limit that is not a positive integer raises RangeError before any call.
  * @template T, R
  * @param {T[]} items
  * @param {number} limit
@@ -13,6 +14,9 @@
  * @returns {Promise<R[]>}
  */
 export async function mapLimit(items, limit, fn) {
+  if (!Number.isInteger(limit) || limit < 1) {
+    throw new RangeError(`mapLimit limit must be a positive integer, got ${String(limit)}`);
+  }
   /** @type {R[]} */
   const results = new Array(items.length);
   let next = 0;
