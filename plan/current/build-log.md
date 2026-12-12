@@ -118,13 +118,32 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T14:49:24Z` |
+| End | `2026-12-12T14:51:58Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `154` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `1` |
+| MCP calls | `0` |
+| Parallel task batches | `1` |
+| Notes | `none` |
+- Docs edit pass: a subagent made 9 changes in 2 cycles, and the agent made 1 more. Final prose-check exit 0. (2026-12-12T14:51:45Z)
+- Clean clone: 676 passed, 0 failed. Baseline check: no new failures. (2026-12-12T14:51:58Z)
+- Acceptance: accepted. 12 of 12 criteria verified, no open critical or high finding. (2026-12-12T14:51:58Z)
+- Complete: P3 (2026-12-12T14:51:58Z)
+- Complete: P3 (2026-12-12T14:51:58Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T14:51:58Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-validate-and-accept |
+| Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
-- Docs edit pass: a subagent made 9 changes in 2 cycles, and the agent made 1 more. Final prose-check exit 0. (2026-12-12T14:51:45Z)
