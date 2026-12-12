@@ -119,12 +119,31 @@ P0 exchange (version): Q: Which version? / A: 0.3.4, a patch bump. The round fix
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:39:35Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T10:39:57Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `22` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Self-corrections: 4 (review rework on cleanup errors, bidi characters, path order, and exclusive create test) (2026-12-12T10:39:57Z)
+- Complete: P4 (2026-12-12T10:39:57Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `13` |
+| Total wall clock (s) | `792` |
+| Total agents spawned | `4` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `2` |
+| Primary tier agent calls | `4` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `4` |
+| Phases skipped | `none` |
