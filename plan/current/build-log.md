@@ -81,14 +81,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T14:41:35Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T14:49:24Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `469` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `3` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `2` |
 | Notes | `none` |
 - RED: U1 (code, 2026-12-12T14:44:02Z)
 - GREEN: U1 (code, 2026-12-12T14:44:03Z)
@@ -108,3 +108,22 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs: usage.md word limit raised from 1200 to 1300 for the registry identity section (2026-12-12T14:49:17Z)
 - GREEN: R1 (code, 2026-12-12T14:49:17Z)
 - Done: R1 (code, inline, high, 2026-12-12T14:49:17Z)
+- Review: a fresh-context subagent found 7 defects. Each got a failing test, then a fix. (2026-12-12T14:49:24Z)
+- Self-corrections: 2 (REQ-025 cache after failure, REQ-026 no-URL leak) (2026-12-12T14:49:24Z)
+- Complete: P2 (2026-12-12T14:49:24Z)
+- Complete: P2 (2026-12-12T14:49:24Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T14:49:24Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
