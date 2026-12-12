@@ -21,6 +21,7 @@ flowchart LR
     CLI -->|HTTPS GET| EPSS[FIRST EPSS API]
     CLI -->|HTTPS GET| KEV[CISA KEV file on GitHub]
     CLI -->|HTTPS GET| NPM[npm registry]
+    CLI -->|HTTPS GET| TOP[npm-high-impact file on GitHub]
     CLI -->|write| R[scan report files]
 ```
 
@@ -39,6 +40,7 @@ flowchart LR
 | FIRST EPSS API | API | scanner |
 | CISA KEV catalogue on GitHub | file feed | scanner |
 | npm registry | API | scanner |
+| npm-high-impact file on GitHub | file feed | scanner |
 
 ## Key Architectural Decisions
 
@@ -59,3 +61,4 @@ flowchart LR
 | ADR-0013 | Report files get mode 0600 and never replace a file. The Markdown report escapes link marks. A closed output pipe never changes the exit code. |
 | ADR-0014 | A late rate limit keeps its partial report. The parser checks each name and version. One package version gets one decision per run. |
 | ADR-0015 | The scanner checks each package version against the npm registry for existence, hash, tarball URL, and age. An entry on another host sends no call. |
+| ADR-0016 | A name one edit from a popular package warns. A private-host name warns if its public namesake holds other content, unless `--no-public-lookup` stops the lookup. |

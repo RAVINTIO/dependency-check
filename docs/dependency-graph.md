@@ -11,6 +11,7 @@ flowchart LR
     scanner -->|HTTPS| epss[FIRST EPSS API]
     scanner -->|HTTPS| kev[CISA KEV file on GitHub]
     scanner -->|HTTPS| npm[npm registry]
+    scanner -->|HTTPS| top[npm-high-impact file on GitHub]
 ```
 
 ## Edges
@@ -22,5 +23,6 @@ flowchart LR
 | scanner | FIRST EPSS API | external API | `GET /data/v1/epss?cve={list}` |
 | scanner | CISA KEV file on GitHub | external file | `GET /cisagov/kev-data/main/known_exploited_vulnerabilities.json` |
 | scanner | npm registry | external API | `GET /{name}` |
+| scanner | npm-high-impact file on GitHub | external file | `GET /wooorm/npm-high-impact/main/lib/top.js` |
 
 The scanner has no runtime package dependencies.

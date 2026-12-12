@@ -81,3 +81,11 @@ The scanner trusts each lockfile entry. A forged entry can name a package that t
 - ADR-0004 - adds a check through the plug-in interface
 - ADR-0011 - applies the run-wide failure rule to the registry
 - ADR-0012 - reuses the unhashed source rule for skips
+
+## Revision
+
+**Date:** 2026-12-12
+**Decided by:** agent
+**Feature:** 0000005-name-traps
+
+The hash row reads "A digest of a shared algorithm differs". It blocks when the registry lacks any lockfile digest of a shared algorithm. A lockfile entry with one real digest and one forged digest blocks with 100 points. ADR-0016 records the review finding behind it.

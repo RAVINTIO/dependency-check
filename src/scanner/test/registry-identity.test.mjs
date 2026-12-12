@@ -331,3 +331,11 @@ describe('REQ-026 identity rules review fixes', () => {
     assert.deepEqual(reasons(identityFindings(pkg, packument(), NOW_MS)), []);
   });
 });
+
+describe('REQ-026 identity rules: extra lockfile digest', () => {
+  it('blocks a lockfile that adds a sha512 digest the registry lacks', () => {
+    const pkg = entry({ integrity: `${SHA512_A} ${SHA512_B}` });
+
+    assert.deepEqual(reasons(identityFindings(pkg, packument(), NOW_MS)), ['lockfile sha512 hash differs from the npm registry']);
+  });
+});

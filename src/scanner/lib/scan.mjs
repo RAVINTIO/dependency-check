@@ -22,6 +22,8 @@ import { createKevClient, KEV_URL } from './kev.mjs';
 import { createKnownVulnerabilityCheck } from './checks/known-vulnerability.mjs';
 import { createRegistryClient, REGISTRY_URL } from './registry.mjs';
 import { createRegistryIdentityCheck } from './checks/registry-identity.mjs';
+import { createPopularClient, POPULAR_URL } from './popular.mjs';
+import { createNameTrapsCheck } from './checks/name-traps.mjs';
 
 /** @typedef {import('./score.mjs').Check} Check */
 /** @typedef {import('./report.mjs').RepoEntry} RepoEntry */
@@ -44,12 +46,14 @@ const MAX_WARN_THRESHOLD = 100;
  * @property {string} [apiBase]
  * @property {string} [path] A folder that holds a package-lock.json. It replaces the GitHub scan.
  * @property {number} [warnThreshold] A whole number from 1 to 100. It defaults to DEFAULT_WARN_THRESHOLD.
- * @property {Check[]} [checks] Replaces the default checks, which include the known-vulnerability and registry-identity checks.
+ * @property {Check[]} [checks] Replaces the default checks, which include the known-vulnerability, registry-identity, and name-traps checks.
  * @property {string} [osvApiBase]
- * @property {typeof globalThis.fetch} [osvFetch] The fetch for OSV, EPSS, KEV, and npm registry calls. It defaults to `fetch`.
+ * @property {typeof globalThis.fetch} [osvFetch] The fetch for OSV, EPSS, KEV, popular list, and npm registry calls. It defaults to `fetch`.
  * @property {string} [epssApiBase]
  * @property {string} [kevUrl]
  * @property {string} [registryUrl] The npm registry base URL. Registry calls go through `osvFetch`.
+ * @property {string} [popularUrl] The popular names list URL. The call goes through `osvFetch`.
+ * @property {boolean} [publicLookup] Looks up private-host names on the public registry. True by default (ADR-0016).
  * @property {() => Date} [now]
  * @property {(line: string) => void} [log] Receives one progress line per repo.
  */
@@ -239,24 +243,30 @@ function progressLine(entry) {
  * @property {string} epssApiBase
  * @property {string} kevUrl
  * @property {string} registryUrl
+ * @property {string} popularUrl
+ * @property {boolean} publicLookup
  * @property {() => Date} now
  */
 
 /**
- * Builds the default checks with one OSV, one EPSS, one KEV, and one registry client,
- * so their caches span every repo in the run. No client gets the GitHub token.
+ * Builds the default checks with one client per feed, so every cache spans the run.
+ * Each registry check has its own registry client. No client gets the GitHub token.
  * @param {FeedOptions} feeds
  * @returns {Check[]}
  */
-function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, now }) {
+function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, popularUrl, publicLookup, now }) {
   const client = createOsvClient({ fetch, apiBase: osvApiBase });
   const epss = createEpssClient({ fetch, apiBase: epssApiBase });
   const kev = createKevClient({ fetch, url: kevUrl });
   const registry = createRegistryClient({ fetch, url: registryUrl });
+  const popular = createPopularClient({ fetch, url: popularUrl });
+  // Public lookups of private names get their own client, so their failure never stops identity lookups.
+  const publicNames = createRegistryClient({ fetch, url: registryUrl });
   return [
     ...DEFAULT_CHECKS,
     createKnownVulnerabilityCheck({ client, epss, kev }),
     createRegistryIdentityCheck({ client: registry, now }),
+    createNameTrapsCheck({ popular, registry: publicNames, publicLookup }),
   ];
 }
 
@@ -282,6 +292,8 @@ export async function runScan({
   epssApiBase = EPSS_API_BASE,
   kevUrl = KEV_URL,
   registryUrl = REGISTRY_URL,
+  popularUrl = POPULAR_URL,
+  publicLookup = true,
   now = () => new Date(),
   log = () => {},
 }) {
@@ -293,7 +305,16 @@ export async function runScan({
     throw new RangeError(`warnThreshold must be a whole number from ${MIN_WARN_THRESHOLD} to ${MAX_WARN_THRESHOLD}`);
   }
   if (localPath !== undefined) await checkLocalFolder(localPath);
-  const activeChecks = checks ?? defaultChecks({ fetch: osvFetch, osvApiBase, epssApiBase, kevUrl, registryUrl, now });
+  const activeChecks = checks ?? defaultChecks({
+      fetch: osvFetch,
+      osvApiBase,
+      epssApiBase,
+      kevUrl,
+      registryUrl,
+      popularUrl,
+      publicLookup,
+      now,
+    });
   const sources =
     localPath === undefined
       ? githubSources({ token: /** @type {string} */ (token), fetch, apiBase })

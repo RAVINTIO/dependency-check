@@ -42,7 +42,8 @@ const ALGORITHMS = ['sha512', 'sha384', 'sha256', 'sha1'];
 const SRI_TOKEN = /^(sha1|sha256|sha384|sha512)-([A-Za-z0-9+/]+={0,2})$/;
 const SHASUM = /^[0-9a-f]{40}$/i;
 
-const OTHER_HOST_REASON = 'resolved from another registry host: identity not checked';
+/** The skip reason for an entry on a host other than the npm registry. */
+export const OTHER_HOST_REASON = 'resolved from another registry host: identity not checked';
 const NO_URL_REASON = 'no resolved URL: identity not checked, as the registry is unknown';
 const COPIES_DIFFER_REASON = 'copies of this version in the lockfile carry different hashes or URLs';
 
@@ -111,15 +112,18 @@ function addSriDigests(integrity, digests) {
 
 /**
  * Compares the lockfile hash with the registry `dist` fields.
+ * The verdict is `match` when every shared algorithm shares a digest, `differ` when a shared
+ * algorithm shares none, and `none` when the lockfile has no SRI token or no algorithm is shared.
  * @param {PackageVersion} pkg
  * @param {any} dist
- * @returns {Finding[]}
+ * @returns {{ verdict: 'match' | 'differ' | 'none', hashed: boolean, algorithm?: string }}
+ *   `hashed` is true when the lockfile has an SRI token. `algorithm` names the first one that differs.
  */
-function hashFindings(pkg, dist) {
+function compareHashes(pkg, dist) {
   /** @type {Map<string, Set<string>>} */
   const lockfile = new Map();
   addSriDigests(pkg.integrity, lockfile);
-  if (lockfile.size === 0) return [];
+  if (lockfile.size === 0) return { verdict: 'none', hashed: false };
   /** @type {Map<string, Set<string>>} */
   const registry = new Map();
   addSriDigests(dist?.integrity, registry);
@@ -128,14 +132,38 @@ function hashFindings(pkg, dist) {
     addSriDigests(`sha1-${Buffer.from(shasum, 'hex').toString('base64')}`, registry);
   }
   const shared = ALGORITHMS.filter((algorithm) => lockfile.has(algorithm) && registry.has(algorithm));
-  if (shared.length === 0) return [finding('info', 0, 'no hash algorithm shared with the npm registry')];
+  if (shared.length === 0) return { verdict: 'none', hashed: true };
   for (const algorithm of shared) {
     const ours = /** @type {Set<string>} */ (lockfile.get(algorithm));
     const theirs = /** @type {Set<string>} */ (registry.get(algorithm));
-    if (![...ours].some((digest) => theirs.has(digest))) {
-      return [finding('block', 100, `lockfile ${algorithm} hash differs from the npm registry`)];
-    }
+    // npm accepts a tarball that matches any one digest, so every lockfile digest must come from the registry.
+    if (![...ours].every((digest) => theirs.has(digest))) return { verdict: 'differ', hashed: true, algorithm };
   }
+  return { verdict: 'match', hashed: true };
+}
+
+/**
+ * Compares the lockfile hash with the registry `dist` fields. It does no I/O.
+ * It gives `match` when the registry holds every lockfile digest of each shared algorithm,
+ * `differ` when it lacks one, and `none` when the lockfile has no SRI token or no algorithm is shared.
+ * @param {PackageVersion} pkg
+ * @param {any} dist
+ * @returns {'match' | 'differ' | 'none'}
+ */
+export function hashVerdict(pkg, dist) {
+  return compareHashes(pkg, dist).verdict;
+}
+
+/**
+ * Turns the hash comparison into findings.
+ * @param {PackageVersion} pkg
+ * @param {any} dist
+ * @returns {Finding[]}
+ */
+function hashFindings(pkg, dist) {
+  const { verdict, hashed, algorithm } = compareHashes(pkg, dist);
+  if (verdict === 'differ') return [finding('block', 100, `lockfile ${algorithm} hash differs from the npm registry`)];
+  if (verdict === 'none' && hashed) return [finding('info', 0, 'no hash algorithm shared with the npm registry')];
   return [];
 }
 
