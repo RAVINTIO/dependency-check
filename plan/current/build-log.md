@@ -74,7 +74,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Consistency check: clean after 1 cycle that split 2 requirements to 3 criteria each (2026-12-12T14:41:34Z)
 - Complete: P1 (2026-12-12T14:41:35Z)
-- Complete: P1 (2026-12-12T14:41:35Z)
 
 ### P2: Implement
 
@@ -111,7 +110,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Review: a fresh-context subagent found 7 defects. Each got a failing test, then a fix. (2026-12-12T14:49:24Z)
 - Self-corrections: 2 (REQ-025 cache after failure, REQ-026 no-URL leak) (2026-12-12T14:49:24Z)
 - Complete: P2 (2026-12-12T14:49:24Z)
-- Complete: P2 (2026-12-12T14:49:24Z)
 
 ### P3: Validate and Accept
 
@@ -130,7 +128,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs edit pass: a subagent made 9 changes in 2 cycles, and the agent made 1 more. Final prose-check exit 0. (2026-12-12T14:51:45Z)
 - Clean clone: 676 passed, 0 failed. Baseline check: no new failures. (2026-12-12T14:51:58Z)
 - Acceptance: accepted. 12 of 12 criteria verified, no open critical or high finding. (2026-12-12T14:51:58Z)
-- Complete: P3 (2026-12-12T14:51:58Z)
 - Complete: P3 (2026-12-12T14:51:58Z)
 
 ### P4: Ship
@@ -155,7 +152,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 
 | Metric | Value |
 |--------|-------|
-| Total phases completed | `8` |
+| Total phases completed | `5` |
 | Total wall clock | `15` |
 | Total wall clock (s) | `901` |
 | Total agents spawned | `4` |
