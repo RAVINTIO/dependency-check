@@ -93,3 +93,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (code, 2026-12-12T15:20:46Z)
 - Rework: REQ-035 (U3): live data showed drop warns on backports and prereleases, so only stable versions of one release line count (2026-12-12T15:20:46Z)
 - Done: U3 (code, inline, high, 2026-12-12T15:20:46Z)
+- RED: U5 (docs, 2026-12-12T15:21:48Z)
+- GREEN: U5 (docs, 2026-12-12T15:21:49Z)
+- Done: U5 (docs, inline, none, 2026-12-12T15:21:49Z)
