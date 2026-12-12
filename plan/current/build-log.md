@@ -69,3 +69,5 @@ Scope Lock (error path): An OSV failure gives each package version in the repo a
 Scope Lock (cross-session continuity): OSV data lives in memory only, so a rerun repeats the lookups. [source: agent]
 
 Scope Lock complete. All four scenario paths captured.
+- Design confirmed: agent (2026-12-12T02:53:30Z)
+Run speed: standard (2026-12-12T02:53:30Z)
