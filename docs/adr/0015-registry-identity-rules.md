@@ -20,13 +20,16 @@ The scanner trusts each lockfile entry. A forged entry can name a package that t
 
 - The scanner fetches the full packument from `https://registry.npmjs.org/{name}` once per name per run. A scoped name sends its slash as `%2F`.
 - At most 8 registry calls run at once. Each call aborts after 30 seconds and uses the shared 50 MB body cap.
-- A network failure, a timeout, a 429, or a 5xx answer stops every later registry call in the run, as ADR-0011 sets for EPSS.
+- A network failure, a timeout, a 429, or a 5xx answer stops every later registry call in the run, as ADR-0011 sets for EPSS. Names fetched before the failure keep their answers.
+- The client caches only the version hashes and the dates, so a large packument leaves no readme in memory.
 - Any other failure affects that name only.
 - The `registry-identity` check gives these findings:
 
 | Case | Severity | Points |
 |------|----------|--------|
-| The registry does not know the name | block | 80 |
+| The registry does not know an unscoped name | block | 80 |
+| The registry does not know a scoped name | info | 0 |
+| Two lockfile copies of one version carry different hashes or URLs | block | 100 |
 | The packument lists no versions, or not this version | block | 80 |
 | A digest of a shared algorithm differs | block | 100 |
 | The tarball URL names another package or version | block | 80 |
@@ -34,12 +37,15 @@ The scanner trusts each lockfile entry. A forged entry can name a package that t
 | The version is under 7 days old | warn | 20 |
 | The package is under 30 days old | warn | 20 |
 | No shared hash algorithm | info | 0 |
-| Git, `file:`, `link:`, bundled, or other-host entry | info | 0 |
+| Git, `file:`, `link:`, bundled, other-host, or no-URL entry | info | 0 |
 | The registry lookup failed | info | 0 |
 
 - The registry `dist.shasum` counts as a `sha1` digest.
 - The npm registry host means `registry.npmjs.org` or its mirror `registry.yarnpkg.com`.
-- An entry on any other host sends no request, so a private name never reaches the public registry.
+- An entry on any other host, or with no `resolved` URL, sends no request. A private name never reaches the public registry.
+- A host with a trailing dot counts as the same host.
+- npm keeps private packages under a scope and answers 404 to a call with no token. A scoped 404 gets an info finding.
+- The check compares the tarball path after it decodes percent codes.
 - A date in the future counts as age 0. A missing or invalid date gives no age finding.
 - The code sets the age limits. A CLI option for them stays out of scope.
 

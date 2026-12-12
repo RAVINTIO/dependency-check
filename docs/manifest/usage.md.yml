@@ -15,7 +15,7 @@ sections:
   - "Read the registry identity findings"
   - "Read the exploit weight"
 limits:
-  words: 1200
+  words: 1300
   list_items: 10
 owner: ravintio-implement
 update_when:

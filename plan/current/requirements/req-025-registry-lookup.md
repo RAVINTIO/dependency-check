@@ -21,7 +21,7 @@ As a repo owner, I get registry metadata for each package name in one scan, so t
 - A 200 answer with a JSON object resolves to `{ found: true, versions, time }`. Each map is a plain object or empty.
 - A 404 answer resolves to `{ found: false }`.
 - The client caches each answer by name for the run. Concurrent calls for one name share one request.
-- A network failure, a timeout, a 429, or a 5xx answer raises `RegistryError` and marks the client failed. Every later call rejects with that error and sends no request.
+- A network failure, a timeout, a 429, or a 5xx answer raises `RegistryError` and marks the client failed. Every later call for a name not in the cache rejects with that error and sends no request. A cached name keeps its answer.
 - Any other failure raises `RegistryError` for that name only. That covers another status, a body past the cap, or a body that is not a JSON object.
 
 ## Acceptance Criteria

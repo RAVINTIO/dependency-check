@@ -107,3 +107,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-025 (U1): a run-wide failure dropped answers fetched earlier, so cached names keep them (2026-12-12T14:49:17Z)
 - Docs: usage.md word limit raised from 1200 to 1300 for the registry identity section (2026-12-12T14:49:17Z)
 - GREEN: R1 (code, 2026-12-12T14:49:17Z)
+- Done: R1 (code, inline, high, 2026-12-12T14:49:17Z)

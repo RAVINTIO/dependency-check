@@ -92,6 +92,7 @@ The `registry-identity` check compares each package version with the npm registr
 | Case | Decision | Points |
 |------|----------|--------|
 | The registry does not know the package | `block` | 80 |
+| Two lockfile copies of the version differ in hash or URL | `block` | 100 |
 | The registry lists no such version | `block` | 80 |
 | The lockfile hash differs from the registry hash | `block` | 100 |
 | The `resolved` URL names another package or version | `block` | 80 |
@@ -100,9 +101,10 @@ The `registry-identity` check compares each package version with the npm registr
 | The package is under 30 days old | `warn` | 20 |
 
 - The check compares hashes only where the lockfile and the registry share an algorithm. With no shared algorithm, the package gets an `info` finding.
-- Git, `file:`, `link:`, and bundled packages get an `info` finding and no registry call.
+- Git, `file:`, `link:`, and bundled packages get an `info` finding and no registry call. So does a package with no `resolved` URL.
+- A scoped package that the registry does not know gets an `info` finding, as npm hides private packages.
 - A package that resolves to any host but `registry.npmjs.org` or `registry.yarnpkg.com` gets an `info` finding and no registry call. A private package name never reaches the public registry.
-- If the registry fails, times out, or answers 429, the scanner sends no more registry calls in that run. Each affected package version gets an `info` finding that starts with `npm registry lookup failed`.
+- If the registry fails, times out, or answers 429, the scanner sends no more registry calls in that run. Packages fetched before the failure keep their findings. Each affected package version gets an `info` finding that starts with `npm registry lookup failed`.
 
 ## Read the exploit weight
 
