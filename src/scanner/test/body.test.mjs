@@ -99,3 +99,11 @@ describe('req-014-github-failure-paths: discard a failure body', () => {
     await discardBody({});
   });
 });
+
+describe('req-015-osv-failure-paths: improve cycle 1 fixes', () => {
+  it('raises a read BodyError for a body that a caller already locked', async () => {
+    const response = new Response('{}');
+    response.body.getReader();
+    await assert.rejects(readJson(response), (error) => error instanceof BodyError && error.kind === 'read');
+  });
+});
