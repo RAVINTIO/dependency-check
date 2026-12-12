@@ -117,12 +117,12 @@ P0 exchange (version): Q: Which version? / A: 0.3.2, a patch bump. The round fix
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:05:35Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T10:08:40Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `185` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -130,3 +130,19 @@ P0 exchange (version): Q: Which version? / A: 0.3.2, a patch bump. The round fix
 - Verification: 8 criteria and 2 NFRs verified against a local server or the CLI. 2 rest on tests. (2026-12-12T10:07:33Z)
 - Security: 0 critical, 0 high, 0 open. (2026-12-12T10:07:33Z)
 - Docs edit pass: 4 docs, 13 changes in 1 cycle, prose-check exit 0. (2026-12-12T10:08:40Z)
+- Complete: P3 (2026-12-12T10:08:40Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T10:08:40Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
