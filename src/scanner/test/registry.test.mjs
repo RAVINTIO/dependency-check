@@ -248,3 +248,39 @@ describe('REQ-025 registry client failures', () => {
     assert.equal(err.message.includes('registry.example'), false);
   });
 });
+
+describe('REQ-025 registry client review fixes', () => {
+  it('keeps serving cached answers after a run-wide failure, and rejects only new names', async () => {
+    const { fetch, calls } = fakeFetch(({ url }) => (url.pathname === '/a' ? json(packumentBody) : statusOnly(503)));
+    const client = createRegistryClient({ fetch, url: BASE });
+
+    await client.packument('a');
+    await assert.rejects(client.packument('b'), RegistryError);
+
+    assert.equal((await client.packument('a')).found, true);
+    await assert.rejects(client.packument('c'), RegistryError);
+    assert.equal(calls.length, 2);
+  });
+
+  it('keeps only the dist hashes of each version and the string dates', async () => {
+    const body = {
+      versions: {
+        '1.0.0': { name: 'a', readme: 'x'.repeat(1000), dist: { integrity: 'sha512-AA==', shasum: 'ab'.repeat(20), tarball: 't' } },
+        '2.0.0': { dist: { integrity: 5 } },
+        '3.0.0': 'not an object',
+      },
+      time: { created: '2020-01-01T00:00:00.000Z', '1.0.0': '2020-01-02T00:00:00.000Z', bad: 7 },
+    };
+    const { fetch } = fakeFetch(() => json(body));
+    const client = createRegistryClient({ fetch, url: BASE });
+
+    assert.deepEqual(await client.packument('a'), {
+      found: true,
+      versions: {
+        '1.0.0': { dist: { integrity: 'sha512-AA==', shasum: 'ab'.repeat(20) } },
+        '2.0.0': { dist: {} },
+      },
+      time: { created: '2020-01-01T00:00:00.000Z', '1.0.0': '2020-01-02T00:00:00.000Z' },
+    });
+  });
+});

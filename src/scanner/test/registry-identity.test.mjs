@@ -290,3 +290,46 @@ describe('REQ-027 age rules', () => {
     assert.deepEqual(reasons(await check.run(entry(), {})), ['version published 3 days ago, under 7']);
   });
 });
+
+describe('REQ-026 identity rules review fixes', () => {
+  it('blocks when copies of one version carry different hashes or URLs, even with no registry call', async () => {
+    const client = fakeClient();
+    const check = createRegistryIdentityCheck({ client, now: () => new Date(NOW_MS) });
+
+    const findings = await check.run(entry({ copiesDiffer: true }), {});
+
+    assert.ok(findings.some((f) => f.severity === 'block' && f.points === 100 && /copies/.test(f.reason)));
+    const skipped = await check.run(entry({ copiesDiffer: true, resolved: 'https://npm.example.com/pkg/-/pkg-1.0.0.tgz' }), {});
+    assert.ok(skipped.some((f) => f.severity === 'block' && /copies/.test(f.reason)));
+  });
+
+  it('skips an entry with no resolved URL, so a private name never reaches the public registry', async () => {
+    const client = fakeClient();
+    const check = createRegistryIdentityCheck({ client, now: () => new Date(NOW_MS) });
+    const pkg = entry({ name: 'priv', resolved: null });
+
+    await check.prepare([pkg], {});
+    const findings = await check.run(pkg, {});
+
+    assert.equal(client.calls.length, 0);
+    assert.deepEqual(findings.map((f) => [f.severity, f.points]), [['info', 0]]);
+    assert.match(findings[0].reason, /no resolved URL/);
+  });
+
+  it('treats a trailing dot on the registry host as the registry host', () => {
+    assert.equal(skipReason(entry({ resolved: 'https://registry.npmjs.org./pkg/-/pkg-1.0.0.tgz' })), null);
+  });
+
+  it('gives a scoped name that the registry does not know an info finding, as it may be private', () => {
+    const findings = identityFindings(entry({ name: '@corp/x', resolved: 'https://registry.npmjs.org/@corp/x/-/x-1.0.0.tgz' }), { found: false }, NOW_MS);
+
+    assert.deepEqual(findings.map((f) => [f.severity, f.points]), [['info', 0]]);
+    assert.match(findings[0].reason, /private or missing/);
+  });
+
+  it('decodes percent codes in the tarball path before it compares', () => {
+    const pkg = entry({ name: 'a~b', resolved: 'https://registry.npmjs.org/a%7Eb/-/a%7Eb-1.0.0.tgz' });
+
+    assert.deepEqual(reasons(identityFindings(pkg, packument(), NOW_MS)), []);
+  });
+});
