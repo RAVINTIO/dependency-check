@@ -642,7 +642,7 @@ describe('req-024-hidden-characters: improve cycle 1 fixes', () => {
   it('shows hidden characters in a quoted entry path as ?', () => {
     const key = `node_modules/a${String.fromCodePoint(0x061c)}${String.fromCodePoint(0xe0041)}${String.fromCodePoint(0x00ad)}`;
     assert.throws(
-      () => parseLockfile(withRoot({ [key]: { version: 'bad version' } })),
+      () => parseLockfile(withRoot({ [key]: 'not an object' })),
       (error) => {
         assert.ok(error.message.includes('node_modules/a???'), JSON.stringify(error.message));
         return true;
