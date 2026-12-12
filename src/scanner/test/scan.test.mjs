@@ -1,7 +1,8 @@
 // REGRESSION-CANDIDATE: covers the scan flow from repo discovery to the report, tagged for human review
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, truncate, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +11,7 @@ import { runScan } from '../lib/scan.mjs';
 import { renderMarkdown, writeReport } from '../lib/report.mjs';
 import { AuthError, RateLimitError } from '../lib/github.mjs';
 import { DEFAULT_CHECKS } from '../lib/score.mjs';
+import { MAX_LOCKFILE_CHARS } from '../lib/lockfile.mjs';
 import { OSV_API_BASE } from '../lib/osv.mjs';
 import { EPSS_API_BASE } from '../lib/epss.mjs';
 import { KEV_URL } from '../lib/kev.mjs';
@@ -557,5 +559,106 @@ describe('req-010-exploit-reporting: runScan with the EPSS and KEV feeds', () =>
       assert.ok(!url.href.includes(TOKEN), url.href);
       assert.ok(!String(init?.body ?? '').includes(TOKEN), url.href);
     }
+  });
+});
+
+const NOT_A_FILE = 'package-lock.json is not a file';
+const TOO_LARGE = `lockfile is larger than ${MAX_LOCKFILE_CHARS} bytes`;
+
+/**
+ * Makes an empty temp folder for one local scan.
+ * @param {string} label
+ */
+function tempDir(label) {
+  return mkdtemp(path.join(os.tmpdir(), `dependency-check-${label}-`));
+}
+
+/** Tells whether the host has mkfifo. */
+function hasMkfifo() {
+  try {
+    execFileSync('mkfifo', ['--version'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Builds the skipped entry a local scan lists for a folder.
+ * @param {string} dir
+ * @param {string} reason
+ */
+function skippedLocal(dir, reason) {
+  return { fullName: `local:${dir}`, archived: false, status: 'skipped', reason, packages: [] };
+}
+
+describe('req-012-safe-lockfile-reads: AC-1 odd local files', () => {
+  it('lists a folder whose package-lock.json is a directory as skipped', async () => {
+    const dir = await tempDir('isdir');
+    await mkdir(path.join(dir, 'package-lock.json'));
+
+    const report = await runScan({ path: dir, osvFetch: fakeOsv().fetch, now: NOW });
+
+    assert.deepEqual(report.repos, [skippedLocal(dir, NOT_A_FILE)]);
+  });
+
+  it('lists a folder whose package-lock.json is a FIFO as skipped without a hang', { skip: !hasMkfifo() && 'mkfifo is missing', timeout: 5000 }, async () => {
+    const dir = await tempDir('fifo');
+    execFileSync('mkfifo', [path.join(dir, 'package-lock.json')]);
+
+    const report = await runScan({ path: dir, osvFetch: fakeOsv().fetch, now: NOW });
+
+    assert.deepEqual(report.repos, [skippedLocal(dir, NOT_A_FILE)]);
+  });
+
+  it('still lists a folder with no lockfile as no package-lock.json', async () => {
+    const dir = await tempDir('missing');
+
+    const report = await runScan({ path: dir, osvFetch: fakeOsv().fetch, now: NOW });
+
+    assert.deepEqual(report.repos, [skippedLocal(dir, 'no package-lock.json')]);
+  });
+
+  it('still scans a normal local lockfile', async () => {
+    const dir = await tempDir('normal');
+    await writeFile(path.join(dir, 'package-lock.json'), await readV3Lockfile(), 'utf8');
+
+    const report = await runScan({ path: dir, osvFetch: fakeOsv().fetch, now: NOW });
+
+    assert.equal(report.repos[0].status, 'scanned');
+    assert.equal(report.repos[0].packages.length, 4);
+  });
+});
+
+describe('req-012-safe-lockfile-reads: AC-2 oversized files', () => {
+  it('lists a local lockfile over the cap as skipped before any read', async () => {
+    const dir = await tempDir('big');
+    const file = path.join(dir, 'package-lock.json');
+    await writeFile(file, '');
+    // A sparse file reaches the size without using disk.
+    await truncate(file, MAX_LOCKFILE_CHARS + 1);
+
+    const report = await runScan({ path: dir, osvFetch: fakeOsv().fetch, now: NOW });
+
+    assert.deepEqual(report.repos, [skippedLocal(dir, TOO_LARGE)]);
+  });
+
+  it('lists a GitHub lockfile over the cap as skipped, scans the rest, and keeps the token out', async () => {
+    const { fetch: base } = fakeGitHub({ 'acme/big': null, 'acme/app': await readV3Lockfile() });
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input, init) =>
+      String(input).includes('/repos/acme/big/')
+        ? new Response('{}', { status: 200, headers: { 'content-length': String(MAX_LOCKFILE_CHARS + 1) } })
+        : base(input, init);
+    /** @type {string[]} */
+    const lines = [];
+
+    const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW, log: (line) => lines.push(line) });
+
+    const big = report.repos.find((repo) => repo.fullName === 'acme/big');
+    assert.deepEqual(big, { fullName: 'acme/big', archived: false, status: 'skipped', reason: TOO_LARGE, packages: [] });
+    assert.equal(report.summary.scanned, 1);
+    assert.ok(lines.every((line) => !line.includes(TOKEN)));
+    assert.ok(!JSON.stringify(report).includes(TOKEN));
   });
 });
