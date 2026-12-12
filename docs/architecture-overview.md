@@ -53,4 +53,4 @@ flowchart LR
 | ADR-0009 | Five bug-hunt rounds run before the remaining roadmap rows. |
 | ADR-0010 | Duplicate lockfile entries merge, and an odd or oversized lockfile skips its repo. A `0.0.x` patch fix counts as breaking. |
 | ADR-0011 | A 429 or a secondary GitHub rate limit exits 3. A withdrawn OSV record drops only itself, and the repo keeps its other advisories. |
-| ADR-0012 | Points and scores stay in 0 to 100, and a failed check becomes a finding. Withdrawn OSV records drop out, and the fix comes from the range that holds the version. |
+| ADR-0012 | Points and scores stay in 0 to 100, and a failed check becomes a finding. Withdrawn OSV records drop out, and the fix comes from the ranges that hold the version. |

@@ -14,21 +14,23 @@ version: "0.3.3"
 
 ## Context
 
-Bug hunt round 3 found that `decide` trusts finding points. Negative, NaN, or string points give scores outside 0 to 100. A check that throws ends the whole scan.
+Bug hunt round 3 found that `decide` trusts finding points. A point value outside 0 to 100, or one that is not a number, gives a score outside that range. A check that throws ends the whole scan.
 
-The integrity rule warns on every git, `file:`, and bundled entry, because npm never writes a hash for them. OSV serves withdrawn records with HTTP 200, and the check scores them in full. `lowestFix` ignores `introduced`, so it can name a fix that leaves the version vulnerable.
+The integrity rule warns on every entry from a source that npm never hashes, such as a git or bundled entry. OSV serves withdrawn records with HTTP 200, and the check scores them in full. `lowestFix` ignores `introduced`, so it can name a fix that leaves the version vulnerable.
 
 ## Decision
 
-- `decide` clamps each finding's points to 0 to 100, floors them, and counts a non-number as 0. The score is the integer sum, capped at 100.
-- `runCheck` turns a result that holds a non-finding into one `warn` worth 20 points.
-- `lowestFix` sorts each range's events by version before the walk.
-- A merged package keeps the hash of any copy when the lowest-depth copy has none.
+- Each finding counts its points clamped to 0 to 100 and then floored. A value that is not a finite number counts as 0.
+- The score is the sum of the counted points, capped at 100.
+- If a check throws, the package gets one `warn` finding worth 20 points that names the check. The scan goes on.
+- A check result that is not an array of findings gets the same `warn`.
 - A finding from the known-vulnerability check is worth at most 100 points.
-- A check that throws, or returns a non-array, gives a `warn` finding worth 20 points that names the check. The scan goes on.
-- Git, `file:`, `link:`, and bundled entries get an `info` integrity finding worth 0 points. Other entries need an SRI hash string.
-- A record with a `withdrawn` field drops out, as a 404 record does.
-- `lowestFix` takes the highest fix among the ranges that hold the installed version. With no such range, it keeps the lowest fix above the installed version.
+- Git, `file:`, `link:`, and bundled entries get an `info` integrity finding worth 0 points. Every other entry needs an SRI hash string.
+- If the lowest-depth copy of a merged package has no hash, the merged entry takes the hash and `resolved` value of the other copy.
+- An OSV record with a `withdrawn` timestamp drops out, as a 404 record does.
+- `lowestFix` sorts each range's events by version before the walk.
+- `lowestFix` takes the highest fix among the ranges that hold the installed version. If one of those ranges has no fix above the installed version, the advisory has no fix.
+- If no range holds the installed version, `lowestFix` keeps the lowest fix above it.
 
 ## Alternatives Considered
 
@@ -42,7 +44,7 @@ The integrity rule warns on every git, `file:`, and bundled entry, because npm n
 
 | Component | Impact |
 |-----------|--------|
-| scanner | Score, scan, and advisory check fixes. Git and `file:` entries move from `warn` to `allow`. |
+| scanner | Fixes to the scorer, the lockfile merge, and the known-vulnerability check. Entries that npm never hashes no longer get an integrity `warn`. |
 
 ## Consequences
 
