@@ -2,7 +2,7 @@
 title: "Data Contract: scanner"
 summary: "Defines the precise schema of the scan report files that the scanner owns."
 status: "active"
-version: "0.2.0"
+version: "0.3.0"
 ---
 # Data Contract - scanner
 
@@ -61,6 +61,7 @@ version: "0.2.0"
 - `score` equals the sum of finding points, capped at 100.
 - No field holds the GitHub token.
 - `advisory` appears only on a `known-vulnerability` finding from an OSV record.
+- `advisory.epss` is null or holds `score` and `percentile` from 0 to 1. `advisory.kev` is null when KEV data failed.
 
 ## Migration History
 
@@ -68,3 +69,4 @@ version: "0.2.0"
 |----|---------|------------|--------|------------|
 | M-001 | 1.0.0 | Initial schema | applied | no |
 | M-002 | 1.1.0 | Optional `advisory` on findings: `id`, `aliases`, `severity`, `fixedIn`, `url` | applied | no |
+| M-003 | 1.2.0 | `advisory` gains `cves`, `epss`, `kev`, and `breakingFix` | applied | no |

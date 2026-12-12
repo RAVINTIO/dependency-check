@@ -1,8 +1,11 @@
-// A fake GitHub API and a fake OSV API for the scan and CLI tests. They never touch the network.
+// A fake GitHub API, a fake OSV API, and fake EPSS and KEV feeds for the scan and CLI tests.
+// They never touch the network.
 
 import { readFile } from 'node:fs/promises';
 
 import { OSV_API_BASE } from '../../../lib/osv.mjs';
+import { EPSS_API_BASE } from '../../../lib/epss.mjs';
+import { KEV_URL } from '../../../lib/kev.mjs';
 
 /** The v3 lockfile fixture: three package versions with integrity, one without. */
 export const V3_LOCKFILE_DIR = new URL('./v3/', import.meta.url);
@@ -36,7 +39,35 @@ function apiRepo(fullName) {
  * @typedef {object} FakeOsvOptions
  * @property {OsvAdvisories} [osv] The advisories the fake OSV knows. None by default.
  * @property {string} [osvApiBase] The OSV base URL that the fake answers.
+ * @property {Record<string, { score: number, percentile: number }>} [epss] EPSS scores by CVE id. None by default.
+ * @property {string} [epssApiBase] The EPSS base URL that the fake answers.
+ * @property {string[]} [kev] The CVE ids in the fake KEV catalogue. None by default.
+ * @property {string} [kevUrl] The KEV file URL that the fake answers.
  */
+
+const EPSS_PATH = '/data/v1/epss';
+
+/**
+ * Answers one EPSS or KEV request, or returns null when the request goes to neither feed.
+ * EPSS answers a row for each asked CVE that it knows. KEV answers the whole catalogue.
+ * @param {URL} url
+ * @param {Required<Pick<FakeOsvOptions, 'epss' | 'epssApiBase' | 'kev' | 'kevUrl'>>} feeds
+ * @returns {Response | null}
+ */
+function answerFeed(url, { epss, epssApiBase, kev, kevUrl }) {
+  if (url.origin === new URL(epssApiBase).origin && url.pathname === EPSS_PATH) {
+    const asked = (url.searchParams.get('cve') ?? '').split(',');
+    const data = asked
+      .filter((cve) => cve in epss)
+      .map((cve) => ({ cve, epss: String(epss[cve].score), percentile: String(epss[cve].percentile), date: '2026-12-12' }));
+    return Response.json({ status: 'OK', total: data.length, data });
+  }
+  if (url.href === new URL(kevUrl).href) {
+    const vulnerabilities = kev.map((cveID) => ({ cveID, knownRansomwareCampaignUse: 'Unknown' }));
+    return Response.json({ catalogVersion: '2026.12.12', count: vulnerabilities.length, vulnerabilities });
+  }
+  return null;
+}
 
 /**
  * Answers one OSV request from the advisories.
@@ -76,12 +107,16 @@ function isOsvRequest(url, osvApiBase) {
 
 /**
  * Returns a fake fetch that serves one page of repos and a lockfile per repo.
- * It also answers the OSV API, with no advisories unless the options supply some.
- * A null lockfile answers 404. Every call lands in `calls`, the OSV calls too.
+ * It also answers the OSV API, EPSS, and KEV, with no advisories, no EPSS scores,
+ * and an empty KEV catalogue unless the options supply some.
+ * A null lockfile answers 404. Every call lands in `calls`, the OSV, EPSS, and KEV calls too.
  * @param {Record<string, string | null>} lockfiles Lockfile text by repo full name.
  * @param {FakeOsvOptions} [options]
  */
-export function fakeGitHub(lockfiles, { osv = {}, osvApiBase = OSV_API_BASE } = {}) {
+export function fakeGitHub(
+  lockfiles,
+  { osv = {}, osvApiBase = OSV_API_BASE, epss = {}, epssApiBase = EPSS_API_BASE, kev = [], kevUrl = KEV_URL } = {},
+) {
   /** @type {Array<{ url: URL, init: RequestInit | undefined }>} */
   const calls = [];
   /** @type {typeof globalThis.fetch} */
@@ -89,6 +124,8 @@ export function fakeGitHub(lockfiles, { osv = {}, osvApiBase = OSV_API_BASE } = 
     const url = new URL(String(input));
     calls.push({ url, init });
     if (isOsvRequest(url, osvApiBase)) return answerOsv(url, init, osv);
+    const feed = answerFeed(url, { epss, epssApiBase, kev, kevUrl });
+    if (feed) return feed;
     if (url.pathname === '/user/repos') {
       return Response.json(Object.keys(lockfiles).map(apiRepo));
     }
@@ -102,19 +139,30 @@ export function fakeGitHub(lockfiles, { osv = {}, osvApiBase = OSV_API_BASE } = 
 }
 
 /**
- * Returns a fake fetch that answers the OSV API only. Any other call throws.
+ * Returns a fake fetch that answers the OSV API, EPSS, and KEV only. Any other call throws.
  * A local scan uses it, so the test proves that the scan calls no GitHub API.
+ * Every OSV, EPSS, and KEV call lands in `calls`.
  * @param {FakeOsvOptions} [options]
  */
-export function fakeOsv({ osv = {}, osvApiBase = OSV_API_BASE } = {}) {
+export function fakeOsv({
+  osv = {},
+  osvApiBase = OSV_API_BASE,
+  epss = {},
+  epssApiBase = EPSS_API_BASE,
+  kev = [],
+  kevUrl = KEV_URL,
+} = {}) {
   /** @type {Array<{ url: URL, init: RequestInit | undefined }>} */
   const calls = [];
   /** @type {typeof globalThis.fetch} */
   const fetch = async (input, init) => {
     const url = new URL(String(input));
-    if (!isOsvRequest(url, osvApiBase)) throw new Error('this test must not call any API but OSV');
+    const response = isOsvRequest(url, osvApiBase)
+      ? answerOsv(url, init, osv)
+      : answerFeed(url, { epss, epssApiBase, kev, kevUrl });
+    if (!response) throw new Error('this test must not call any API but OSV, EPSS, or KEV');
     calls.push({ url, init });
-    return answerOsv(url, init, osv);
+    return response;
   };
   return { fetch, calls };
 }

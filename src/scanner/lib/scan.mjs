@@ -1,5 +1,5 @@
 // Runs one scan: finds each lockfile, prepares the checks, scores each package version, and builds the report.
-// The scan never logs the token and never sends it to OSV.
+// The scan never logs the token and never sends it to OSV, EPSS, or KEV.
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -9,6 +9,8 @@ import { parseLockfile, LockfileError } from './lockfile.mjs';
 import { scorePackage, prepareChecks, DEFAULT_CHECKS, DEFAULT_WARN_THRESHOLD } from './score.mjs';
 import { buildReport } from './report.mjs';
 import { createOsvClient, OSV_API_BASE } from './osv.mjs';
+import { createEpssClient, EPSS_API_BASE } from './epss.mjs';
+import { createKevClient, KEV_URL } from './kev.mjs';
 import { createKnownVulnerabilityCheck } from './checks/known-vulnerability.mjs';
 
 /** @typedef {import('./score.mjs').Check} Check */
@@ -29,7 +31,9 @@ const PACKAGE_JSON_URL = new URL('../../../package.json', import.meta.url);
  * @property {number} [warnThreshold]
  * @property {Check[]} [checks] Replaces the default checks, which include the known-vulnerability check.
  * @property {string} [osvApiBase]
- * @property {typeof globalThis.fetch} [osvFetch] The fetch for OSV calls. It defaults to `fetch`.
+ * @property {typeof globalThis.fetch} [osvFetch] The fetch for OSV, EPSS, and KEV calls. It defaults to `fetch`.
+ * @property {string} [epssApiBase]
+ * @property {string} [kevUrl]
  * @property {() => Date} [now]
  * @property {(line: string) => void} [log] Receives one progress line per repo.
  */
@@ -153,15 +157,24 @@ function progressLine(entry) {
 }
 
 /**
- * Builds the default checks with one OSV client, so its cache spans every repo in the run.
- * The OSV client never gets the GitHub token.
- * @param {typeof globalThis.fetch} fetch
- * @param {string} apiBase
+ * @typedef {object} FeedOptions
+ * @property {typeof globalThis.fetch} fetch The fetch for OSV, EPSS, and KEV. It never holds the GitHub token.
+ * @property {string} osvApiBase
+ * @property {string} epssApiBase
+ * @property {string} kevUrl
+ */
+
+/**
+ * Builds the default checks with one OSV, one EPSS, and one KEV client,
+ * so their caches span every repo in the run. No client gets the GitHub token.
+ * @param {FeedOptions} feeds
  * @returns {Check[]}
  */
-function defaultChecks(fetch, apiBase) {
-  const client = createOsvClient({ fetch, apiBase });
-  return [...DEFAULT_CHECKS, createKnownVulnerabilityCheck({ client })];
+function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl }) {
+  const client = createOsvClient({ fetch, apiBase: osvApiBase });
+  const epss = createEpssClient({ fetch, apiBase: epssApiBase });
+  const kev = createKevClient({ fetch, url: kevUrl });
+  return [...DEFAULT_CHECKS, createKnownVulnerabilityCheck({ client, epss, kev })];
 }
 
 /**
@@ -180,10 +193,12 @@ export async function runScan({
   checks,
   osvApiBase = OSV_API_BASE,
   osvFetch = fetch,
+  epssApiBase = EPSS_API_BASE,
+  kevUrl = KEV_URL,
   now = () => new Date(),
   log = () => {},
 }) {
-  const activeChecks = checks ?? defaultChecks(osvFetch, osvApiBase);
+  const activeChecks = checks ?? defaultChecks({ fetch: osvFetch, osvApiBase, epssApiBase, kevUrl });
   const sources =
     localPath === undefined
       ? githubSources({ token: /** @type {string} */ (token), fetch, apiBase })

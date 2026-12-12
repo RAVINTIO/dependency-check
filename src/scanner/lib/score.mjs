@@ -6,8 +6,17 @@
 /** @typedef {'info' | 'warn' | 'block'} Severity */
 /** @typedef {'allow' | 'warn' | 'block'} Decision */
 /**
- * The advisory behind a known-vulnerability finding. See ADR-0006.
- * @typedef {{ id: string, aliases: string[], severity: string, fixedIn: string | null, url: string }} Advisory
+ * The advisory behind a known-vulnerability finding. See ADR-0006 and ADR-0008.
+ * @typedef {object} Advisory
+ * @property {string} id
+ * @property {string[]} aliases
+ * @property {string} severity
+ * @property {string | null} fixedIn
+ * @property {string} url
+ * @property {string[]} cves CVE ids among the id and aliases.
+ * @property {{ score: number, percentile: number } | null} epss EPSS of the highest-scoring CVE, or null.
+ * @property {boolean | null} kev True when KEV lists a CVE; null when KEV is absent or failed.
+ * @property {boolean} breakingFix True when the fix needs a higher major, or a higher minor under major 0.
  */
 /**
  * @typedef {object} Finding

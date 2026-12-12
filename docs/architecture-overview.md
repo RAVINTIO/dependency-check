@@ -18,6 +18,8 @@ Dependency Check is a local CLI for a repo owner. It lists every GitHub repo tha
 flowchart LR
     CLI[scanner CLI] -->|HTTPS GET| GH[GitHub REST API]
     CLI -->|HTTPS POST and GET| OSV[OSV API]
+    CLI -->|HTTPS GET| EPSS[FIRST EPSS API]
+    CLI -->|HTTPS GET| KEV[CISA KEV file on GitHub]
     CLI -->|write| R[scan report files]
 ```
 
@@ -33,6 +35,8 @@ flowchart LR
 |-----------|------|----------------------|
 | GitHub REST API | API | scanner |
 | OSV API | API | scanner |
+| FIRST EPSS API | API | scanner |
+| CISA KEV catalogue on GitHub | file feed | scanner |
 
 ## Key Architectural Decisions
 
@@ -42,3 +46,5 @@ flowchart LR
 - ADR-0004: Checks are plug-ins. A `block` finding forces `block`, and the score decides `warn` or `allow`.
 - ADR-0005: OSV is the advisory source, with a fixed severity policy and a warning when OSV fails.
 - ADR-0006: Each advisory finding carries an optional `advisory` object. The report `schemaVersion` stays 1.
+- ADR-0007: EPSS and the CISA KEV list weight each advisory. A KEV listing blocks.
+- ADR-0008: The `advisory` object gains `cves`, `epss`, `kev`, and `breakingFix`.
