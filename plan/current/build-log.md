@@ -103,3 +103,7 @@ P0 exchange (version): Q: Which version? / A: 0.3.2, a patch bump. The round fix
 - Deviation: a repo list page with no new repo ends the list. Only the 1,000-page cap raises an error, so REQ-014 AC-2 now says so. (2026-12-12T10:03:12Z)
 - Deviation: 3 feed test assertions changed. Two follow ADR-0011, and one follows the F-4 copy rule. (2026-12-12T10:03:12Z)
 - Deviation: a --path scan ignores GITHUB_TOKEN, so the token check runs only for a GitHub scan. (2026-12-12T10:03:12Z)
+- RED: U5 living docs (docs, 2026-12-12T10:03:55Z)
+- GREEN: U5 living docs (docs, 2026-12-12T10:03:56Z)
+- Done: U5 living docs (docs, inline, none, 2026-12-12T10:03:56Z)
+- Deviation: the architecture ADR list became a table, as an 11th item broke the list limit. (2026-12-12T10:03:56Z)
