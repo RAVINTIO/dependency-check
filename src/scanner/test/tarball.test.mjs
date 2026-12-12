@@ -344,3 +344,62 @@ describe('REQ-037 tarball reader', () => {
     await assert.rejects(client.files('huge', '1.0.0', sha512(bytes)), { kind: 'size' });
   });
 });
+
+describe('REQ-037 tarball reader review fixes', () => {
+  it('drops empty and dot segments as npm does', () => {
+    const tar = buildTar([
+      { name: 'package/lib/./evil.js', body: 'x' },
+      { name: 'package//lib/other.js', body: 'x' },
+      { name: 'package/./install.js', body: 'x' },
+    ]);
+    assert.deepEqual(listTar(tar), ['install.js', 'lib/evil.js', 'lib/other.js']);
+  });
+
+  it('skips a header block with a bad checksum and reads the entries after it', () => {
+    const tar = buildTar([
+      { name: 'package/lib/index.js', body: 'x' },
+      { name: 'package/junk', body: '', badChecksum: true },
+      { name: 'package/lib/evil.js', body: 'y' },
+    ]);
+    assert.deepEqual(listTar(tar), ['lib/evil.js', 'lib/index.js']);
+  });
+
+  it('lists a contiguous file entry of type 7', () => {
+    assert.deepEqual(listTar(buildTar([{ name: 'package/lib/evil.js', type: '7', body: 'x' }])), ['lib/evil.js']);
+  });
+
+  it('reads pax records by byte length, so a non-ASCII path parses', () => {
+    const body = paxBytes([['path', 'package/lib/é.js'], ['mtime', '1700000000']]);
+    const tar = buildTar([
+      { name: 'PaxHeader', type: 'x', body },
+      { name: 'package/short', body: 'x' },
+    ]);
+    assert.deepEqual(listTar(tar), ['lib/é.js']);
+  });
+
+  it('drops an entry with no top folder, as npm does', () => {
+    assert.deepEqual(listTar(buildTar([{ name: 'index.js', body: 'x' }, { name: 'package/a.js', body: 'x' }])), ['a.js']);
+  });
+
+  it('keys the cache by the expected digest, so a wrong digest never hides a right one', async () => {
+    const tar = buildTar([{ name: 'package/a.js', body: 'x' }]);
+    const { client, digest } = clientFor(tar);
+    await assert.rejects(client.files('a', '1.0.0', 'f'.repeat(128)), { kind: 'hash' });
+    assert.deepEqual(await client.files('a', '1.0.0', digest), ['a.js']);
+  });
+});
+
+/**
+ * Builds pax records whose lengths count UTF-8 bytes.
+ * @param {Array<[string, string]>} records
+ */
+function paxBytes(records) {
+  return Buffer.concat(
+    records.map(([key, value]) => {
+      const rest = Buffer.byteLength(` ${key}=${value}\n`);
+      let length = rest + 1;
+      while (String(length).length + rest !== length) length += 1;
+      return Buffer.from(`${length} ${key}=${value}\n`);
+    }),
+  );
+}

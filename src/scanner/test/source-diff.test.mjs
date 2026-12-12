@@ -232,3 +232,83 @@ describe('REQ-039 source diff helpers', () => {
     assert.deepEqual(injectedFiles(files, paths, 'packages/x'), ['lib/evil.js', 'lib/deep/evil.js', 'setup.cjs']);
   });
 });
+
+describe('REQ-039 source diff review fixes', () => {
+  const paths = tree('package.json', 'lib/index.js', 'lib/util.ts', 'src/main.ts');
+
+  it('ignores npm files only at the root and only as docs', () => {
+    const files = ['lib/license.js', 'lib/history.mjs', 'changelog.js', 'lib/package.json', 'LICENSE', 'README.md', 'CHANGELOG.txt'];
+    assert.deepEqual(injectedFiles(files, paths, ''), ['lib/license.js', 'lib/history.mjs', 'changelog.js', 'lib/package.json']);
+  });
+
+  it('flags root files that run code without a script extension', () => {
+    const files = ['binding.gyp', 'cli', 'hook.ts', 'a.mts', 'b.cts', 'c.jsx', 'd.wasm', 'notes.txt', 'data.json'];
+    assert.deepEqual(injectedFiles(files, paths, ''), ['binding.gyp', 'cli', 'hook.ts', 'a.mts', 'b.cts', 'c.jsx', 'd.wasm']);
+  });
+
+  it('does not flag a script compiled in place beside its TypeScript source', () => {
+    assert.deepEqual(injectedFiles(['lib/util.js', 'lib/util.cjs', 'lib/evil.js'], paths, ''), ['lib/evil.js']);
+  });
+
+  it('rejects a declared directory whose files and name both differ', async () => {
+    const monorepo = tree(
+      'packages/a/package.json',
+      'packages/a/lib/index.js',
+      'packages/b/package.json',
+      'packages/b/src/x.ts',
+    );
+    const nameOf = async (/** @type {string} */ folder) => ({ 'packages/a': 'a', 'packages/b': 'b' })[folder] ?? null;
+    const folder = await packageFolder(['lib/index.js', 'lib/evil.js'], monorepo, { directory: 'packages/b', name: 'a', nameOf });
+    assert.equal(folder, 'packages/a');
+    assert.equal(
+      await packageFolder(['dist/x.js'], monorepo, { directory: 'packages/b', name: 'b', nameOf }),
+      'packages/b',
+    );
+  });
+
+  it('asks at most 20 package.json names', async () => {
+    const many = tree(...Array.from({ length: 300 }, (_, i) => `fixtures/f${i}/package.json`));
+    let asked = 0;
+    const nameOf = async () => {
+      asked += 1;
+      return 'other';
+    };
+    assert.equal(await packageFolder(['dist/a.js'], many, { name: 'widget', nameOf }), null);
+    assert.equal(asked, 20);
+  });
+
+  it('never runs more than 4 tarball reads at once, even as callers race for a freed slot', async () => {
+    let inFlight = 0;
+    let peak = 0;
+    const clients = fakeClients();
+    clients.attestations.provenance = async (name) => ({ found: true, bundle: { name } });
+    clients.tarballs.files = async () => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      inFlight -= 1;
+      return ['lib/index.js'];
+    };
+    const registry = {
+      async packument() {
+        return { found: true, versions: { '1.0.0': { dist: { integrity: SHA512_A }, provenance: true, directory: null } } };
+      },
+    };
+    const sourceDiff = createSourceDiffCheck({
+      registry,
+      attestations: clients.attestations,
+      tarballs: clients.tarballs,
+      sourceTrees: clients.sourceTrees,
+      verify: (/** @type {any} */ bundle) => ({
+        ...okVerify(),
+        statement: { subject: [{ name: `pkg:npm/${bundle.name}@1.0.0`, digest: { sha512: HEX_A } }] },
+      }),
+    });
+    const packages = Array.from({ length: 40 }, (_, i) => entry(`pkg-${i}`));
+    const first = packages.slice(0, 20).map((pkg) => sourceDiff.run(pkg, {}));
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    const second = packages.slice(20).map((pkg) => sourceDiff.run(pkg, {}));
+    await Promise.all([...first, ...second]);
+    assert.ok(peak <= 4, `peak ${peak}`);
+  });
+});
