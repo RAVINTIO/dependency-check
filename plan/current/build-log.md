@@ -92,3 +92,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U5 (docs, 2026-12-12T15:39:37Z)
 - GREEN: U5 (docs, 2026-12-12T15:39:38Z)
 - Done: U5 (docs, inline, none, 2026-12-12T15:39:38Z)
+- Deviation: the provenance rules moved to docs/provenance-checks.md, as docs/checks.md passed its 1,200-word limit. (2026-12-12T15:40:14Z)

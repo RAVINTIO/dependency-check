@@ -52,6 +52,7 @@ The north star asks the scanner to compare the published tarball with the tagged
 
 **Negative:**
 - Each verified version costs a tarball download and a tree call.
+- The check reference outgrew its 1,200-word limit. The build provenance and source diff rules moved to `docs/provenance-checks.md`, with its own manifest.
 
 **Risks:**
 - A build that writes beside the source warns on a clean package (R-047).
