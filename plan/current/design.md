@@ -1,37 +1,37 @@
 # Design - 0000027-bug-hunt-round-4
 
 ## Feature
-- Problem: the score and advisory rules trust their inputs. Odd points, thresholds, labels, ranges, or check failures give wrong decisions or end the scan.
-- Adoption mode: standard-iterative (signal: `plan/_archive/0000025-bug-hunt-round-2-2026-12-12/` and code in `src/scanner/`)
+- Problem: the report writer and the CLI trust their surroundings. Planted links, odd names, closed pipes, and mistyped paths give wrong files, exit codes, or reports.
+- Adoption mode: standard-iterative (signal: `plan/_archive/0000026-bug-hunt-round-3-2026-12-12/` and code in `src/scanner/`)
 - Feature ID: 0000027-bug-hunt-round-4
 - Discovery: see `plan/current/discovery.md`
 - Track: light
 
 ## Product Layer
 - User stories:
-  - US-017: As a repo owner, I get a valid score and decision for every package, so that no odd value skews it.
-  - US-018: As a repo owner, I see one failed check as a finding, so that the scan goes on.
-  - US-019: As a repo owner, I get the right severity and fix from each OSV record, so that no block falls to a warn.
+  - US-020: As a repo owner, I get private report files that never replace another file.
+  - US-021: As a repo owner, I read a report that no package name can restyle with a link or a terminal code.
+  - US-022: As a CI owner, I get an exit code that matches the scan, whatever the pipe or path.
 - Acceptance criteria: each confirmed bug in discovery has a failing test that then passes. Each EDGE-OK case from the hunt has a regression test.
 - Constraints: zero runtime dependencies. The report keeps `schemaVersion: 1`.
 - Integrations: unchanged.
 
 ## Architecture Layer
-- Latency target: 1,000 package versions scored in under 2 seconds with fake feeds, unchanged.
+- Latency target: unchanged.
 - Availability target: not applicable to a local CLI.
 - Scalability target: unchanged.
-- Security: a non-registry source gets an info finding, not a false warn.
-- Data privacy: unchanged.
-- Observability: a failed check gives a `warn` finding that names the check.
+- Security: report files get mode 0600 and a random temporary name opened with exclusive create. A report never replaces an existing file.
+- Data privacy: other local users cannot read a report.
+- Observability: a closed output pipe no longer prints a stack trace.
 - Cost boundary: not constrained.
 
 ## Engineering Layer
 - Stack: Node.js 22 / JavaScript ESM with JSDoc / no database / no ORM / no IaC / no cloud / local CLI / GitHub Actions CI / Build target: local
-- Components: `scanner`: fixes in `lib/score.mjs`, `lib/scan.mjs`, `bin/dependency-check.mjs`, `lib/checks/known-vulnerability.mjs`, and `lib/semver.mjs`.
+- Components: `scanner`: fixes in `lib/report.mjs`, `lib/scan.mjs`, and `bin/dependency-check.mjs`.
 - Data ownership: unchanged.
 - Deployment: unchanged.
 - API versioning: the report keeps `schemaVersion: 1`.
-- Version: 0.3.3 (patch bump from 0.3.2)
+- Version: 0.3.4 (patch bump from 0.3.3)
 
 ## Component Paths
 - src/scanner/
@@ -40,20 +40,20 @@
 - product.yml
 
 ## Scope
-- In: the 11 confirmed bugs in discovery, S-1 to S-6 and A-1 to A-5.
+- In: the 9 confirmed bugs in discovery, R-1 to R-5 and C-1 to C-4. R-5 closes backlog 0000015.
 - In: regression tests for the EDGE-OK cases.
-- Out: a rule for non-registry `resolved` URLs, and integrity hash strength. Each one is a new check, not a fix.
+- Out: C-5, reading `npm-shrinkwrap.json`. It changes which file the scan reads, so it goes to the backlog.
 - Deferred: none.
 
 ## Assumptions
-- npm never writes integrity for git, `file:`, or bundled entries. Impact if wrong: such an entry with a hash still passes.
+- A report folder sits on a file system that supports hard links. Impact if wrong: the write fails with exit 2 and a clear error.
 
 ## Risks
-- Turning a check failure into a finding hides a real crash in a long report. Likelihood low, impact medium. The finding names the check and the error type.
+- A report name gains a `-1` suffix when its timestamp name exists. Likelihood low, impact low. The usage doc names the rule.
 
 ## Dependencies
 - Upstream: unchanged.
-- Downstream: rounds 4 and 5 build on these fixes.
+- Downstream: round 5 builds on these fixes.
 - Approved dependencies: none.
 
 ## Active Skills
@@ -62,8 +62,8 @@ None
 ## Skill Map
 | Requirement | Best-fit Skill | Rationale |
 |-------------|----------------|-----------|
-| REQ-017 - score-rules | ravintio-implement | Point, threshold, check isolation, and integrity rule fixes |
-| REQ-018 - advisory-rules | ravintio-implement | Label, withdrawn record, fix range, semver, and EPSS text fixes |
+| REQ-019 - report-writer | ravintio-implement | File mode, exclusive create, unique names, cleanup, and Markdown escape fixes |
+| REQ-020 - cli-exit-rules | ravintio-implement | Pipe errors, path checks, and early option checks |
 
 ## Repo Instructions
 None
