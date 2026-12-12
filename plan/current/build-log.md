@@ -59,3 +59,13 @@ P0 exchange (NFR): Q: What targets apply? / A: Each OSV call times out after 30 
 P0 exchange (decomposition): Q: Does the row fit 8 points? / A: OSV client M, vulnerability check M, report advisory fields S, scan wiring S: 6 points. Source: `releaseSize` medium.
 
 P0 exchange (version): Q: Which version? / A: 0.2.0, a minor bump from 0.1.0. Source: run-start output.
+
+Scope Lock (happy path): The scan sends package versions to OSV in batches. The report shows each advisory with its decision and fix version. [source: agent]
+
+Scope Lock (first-run path): The cache starts empty in each run and needs no stored state. [source: agent]
+
+Scope Lock (error path): An OSV failure gives each package version in the repo a warn finding, and the scan goes on. [source: agent]
+
+Scope Lock (cross-session continuity): OSV data lives in memory only, so a rerun repeats the lookups. [source: agent]
+
+Scope Lock complete. All four scenario paths captured.
