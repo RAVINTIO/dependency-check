@@ -34,3 +34,32 @@ describe('req-006-vulnerability-findings: compareVersions', () => {
     assert.equal(compareVersions('1.2', '1.1.5'), 1);
   });
 });
+
+describe('req-013-advisory-shapes: regression', () => {
+  const chain = [
+    '1.0.0-0',
+    '1.0.0-alpha',
+    '1.0.0-alpha.1',
+    '1.0.0-alpha.beta',
+    '1.0.0-beta',
+    '1.0.0-beta.2',
+    '1.0.0-beta.11',
+    '1.0.0-rc.1',
+    '1.0.0',
+    '1.0.1-0',
+  ];
+
+  it('orders the semver section 11 prerelease chain in every pair', () => {
+    for (let i = 0; i < chain.length; i++) {
+      for (let j = 0; j < chain.length; j++) {
+        assert.equal(compareVersions(chain[i], chain[j]), Math.sign(i - j), `${chain[i]} vs ${chain[j]}`);
+      }
+    }
+  });
+
+  it('treats v1.0.0 as 1.0.0 and ignores build metadata', () => {
+    assert.equal(compareVersions('v1.0.0', '1.0.0'), 0);
+    assert.equal(compareVersions('1.0.0+abc', '1.0.0+def'), 0);
+    assert.equal(compareVersions('1.0.0-rc.1+build-5', '1.0.0-rc.1'), 0);
+  });
+});

@@ -12,11 +12,11 @@ summary: "3 backlog entries across 3 themes."
 |----|-------|----------|--------|-------|
 | 0000013 | lockfile v1 support | medium | open | 2026-12-12 |
 
-## scan-cli
+## network-clients
 
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
-| 0000017 | lockfile body cap | low | open | 2026-12-12 |
+| 0000029 | cancel unused response bodies | low | open | 2026-12-12 |
 
 ## scan-reports
 

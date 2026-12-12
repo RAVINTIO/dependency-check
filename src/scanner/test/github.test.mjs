@@ -7,9 +7,11 @@ import {
   GitHubError,
   AuthError,
   RateLimitError,
+  LockfileTooLargeError,
   listRepos,
   fetchLockfile,
 } from '../lib/github.mjs';
+import { MAX_LOCKFILE_CHARS } from '../lib/lockfile.mjs';
 
 const TOKEN = 'ghp_fake-token-for-tests-0123456789';
 const API_BASE = 'https://api.example.test';
@@ -252,5 +254,85 @@ describe('req-001-repo-discovery: fetchLockfile', () => {
     const { fetch } = fakeFetch([failure(403, { 'x-ratelimit-remaining': '0' })]);
 
     await assert.rejects(fetchLockfile({ token: TOKEN, fetch, apiBase: API_BASE, repo }), RateLimitError);
+  });
+});
+
+const CHUNK_BYTES = 1024 * 1024;
+
+/**
+ * Builds a body stream that yields one shared 1 MiB chunk per pull, up to `total` bytes.
+ * It records how many bytes the reader pulled and whether the reader cancelled it.
+ * @param {number} total
+ */
+function countingBody(total) {
+  const chunk = new Uint8Array(CHUNK_BYTES).fill(0x20);
+  const state = { pulled: 0, cancelled: false };
+  const stream = new ReadableStream({
+    pull(controller) {
+      if (state.pulled >= total) {
+        controller.close();
+        return;
+      }
+      const size = Math.min(CHUNK_BYTES, total - state.pulled);
+      state.pulled += size;
+      controller.enqueue(size === CHUNK_BYTES ? chunk : chunk.subarray(0, size));
+    },
+    cancel() {
+      state.cancelled = true;
+    },
+  }, { highWaterMark: 0 });
+  return { stream, state };
+}
+
+describe('req-012-safe-lockfile-reads: AC-2 oversized files', () => {
+  const repo = { owner: 'acme', name: 'app', defaultBranch: 'main' };
+
+  it('raises LockfileTooLargeError on a content-length over the cap without reading the body', async () => {
+    const { stream, state } = countingBody(MAX_LOCKFILE_CHARS + 1);
+    const headers = { 'content-length': String(MAX_LOCKFILE_CHARS + 1) };
+    const { fetch } = fakeFetch([() => new Response(stream, { status: 200, headers })]);
+
+    await assert.rejects(fetchLockfile({ token: TOKEN, fetch, apiBase: API_BASE, repo }), (err) => {
+      assert.ok(err instanceof LockfileTooLargeError);
+      assert.ok(err instanceof GitHubError);
+      assert.equal(err.message, `lockfile is larger than ${MAX_LOCKFILE_CHARS} bytes`);
+      assert.ok(!err.message.includes(TOKEN));
+      return true;
+    });
+    assert.equal(state.pulled, 0);
+  });
+
+  it('returns a streamed body of exactly the cap', async () => {
+    const { stream } = countingBody(MAX_LOCKFILE_CHARS);
+    const { fetch } = fakeFetch([() => new Response(stream, { status: 200 })]);
+
+    const text = await fetchLockfile({ token: TOKEN, fetch, apiBase: API_BASE, repo });
+
+    assert.equal(text?.length, MAX_LOCKFILE_CHARS);
+  });
+});
+
+describe('req-012-safe-lockfile-reads: NFR-015 stops reading at the cap', () => {
+  const repo = { owner: 'acme', name: 'app', defaultBranch: 'main' };
+
+  it('cancels a streamed body with no content-length once it passes the cap', async () => {
+    const total = MAX_LOCKFILE_CHARS + 20 * CHUNK_BYTES;
+    const { stream, state } = countingBody(total);
+    const { fetch } = fakeFetch([() => new Response(stream, { status: 200 })]);
+
+    await assert.rejects(fetchLockfile({ token: TOKEN, fetch, apiBase: API_BASE, repo }), LockfileTooLargeError);
+    assert.ok(state.cancelled, 'the reader must cancel the body');
+    assert.ok(state.pulled <= MAX_LOCKFILE_CHARS + CHUNK_BYTES, `pulled ${state.pulled} bytes`);
+  });
+
+  it('keeps null on 404 and GitHubError on a server error', async () => {
+    const { fetch } = fakeFetch([failure(404), failure(500)]);
+
+    assert.equal(await fetchLockfile({ token: TOKEN, fetch, apiBase: API_BASE, repo }), null);
+    await assert.rejects(fetchLockfile({ token: TOKEN, fetch, apiBase: API_BASE, repo }), (err) => {
+      assert.ok(err instanceof GitHubError && !(err instanceof LockfileTooLargeError));
+      assert.equal(err.status, 500);
+      return true;
+    });
   });
 });
