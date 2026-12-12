@@ -38,14 +38,18 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 | `--path DIR` | none | Scan one local folder in place of GitHub |
 | `--warn-threshold N` | `20` | The score from 1 to 100 at which a package version gets `warn` |
 
+Each flag takes one value, and may appear once. The scanner creates the `--out` folder before the scan starts.
+
 ## Exit codes
 
 | Code | Meaning |
 |------|---------|
 | 0 | No package version got `block` |
 | 1 | At least one package version got `block` |
-| 2 | The scan stopped on an error, such as a wrong flag or a rejected token. The message names the cause. |
+| 2 | The scan stopped on an error, such as a wrong flag, a rejected token, or a missing `--path` folder. The message names the cause. |
 | 3 | The scan stopped at a GitHub rate limit, including a 429 or a secondary limit. The message gives the reset time when GitHub sends one. |
+
+If you pipe the output into a command that closes early, such as `head`, the exit code still follows the scan.
 
 ## Read the report
 
