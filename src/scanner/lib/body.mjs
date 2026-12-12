@@ -47,7 +47,13 @@ export async function readText(response, { maxBytes = MAX_BODY_BYTES } = {}) {
     throw tooLarge();
   }
   if (!response.body) return '';
-  const reader = response.body.getReader();
+  let reader;
+  try {
+    reader = response.body.getReader();
+  } catch (error) {
+    const name = error instanceof Error ? error.name : typeof error;
+    throw new BodyError('read', `body read failed: ${name}`);
+  }
   const decoder = new TextDecoder();
   let text = '';
   let total = 0;
