@@ -47,6 +47,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): A lookup failure adds an info finding per attested version, and the scan goes on. [source: agent] (2026-12-12T15:13:05Z)
 - Scope Lock (cross-session continuity): Bundles live in memory only, so a rerun repeats the lookups. [source: agent] (2026-12-12T15:13:05Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-12T15:13:05Z)
+- Design confirmed: agent (2026-12-12T15:13:44Z)
 - Complete: P0 (2026-12-12T15:13:46Z)
 
 ### P1: Plan
