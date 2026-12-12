@@ -20,9 +20,9 @@ The scanner reads the root `package-lock.json` of each repo's default branch. If
 
 The report also skips a repo in these cases:
 
-- The lockfile is over 50,000,000 bytes. The scanner stops reading at that size.
-- The lockfile path holds a directory or another non-file.
-- The lockfile grew while the scanner read it.
+- The lockfile is over 50,000,000 bytes. The scanner reads no further than that size.
+- In a local scan, the lockfile path holds a directory or another non-file.
+- In a local scan, the lockfile grew while the scanner read it.
 - The lockfile has a `lockfileVersion` other than 2 or 3, or a field of the wrong type.
 
 ## Scan one folder
