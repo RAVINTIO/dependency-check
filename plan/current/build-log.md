@@ -39,3 +39,23 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Backlog 0000013: left. Lockfile v1 support does not serve this row. (2026-12-12T02:52:22Z)
 - Backlog 0000015: left. Report file mode does not serve this row. (2026-12-12T02:52:22Z)
 - Backlog 0000017: left. The lockfile body cap does not serve this row. (2026-12-12T02:52:22Z)
+
+P0 exchange (problem): Q: What must this row add? / A: Each package version gets a check against OSV advisories and malicious-package entries, with the fix version. Source: north-star area 2 and roadmap row 2.
+
+P0 exchange (integrations): Q: Which source? / A: The OSV API at `api.osv.dev`. It aggregates the GitHub Advisory Database, NVD aliases, and the OSV malicious-packages feed. Source: north-star design tip to reuse deps.dev, OSV, and Scorecard.
+
+P0 exchange (calls): Q: How to keep the call count low? / A: One `querybatch` call per 1,000 unique package versions, then one record fetch per unique advisory id. A run-wide cache serves repeats across repos. Source: good practice.
+
+P0 exchange (interface): Q: How does a check get batch data before scoring? / A: Checks gain an optional `prepare(packages, context)` step that runs once per repo before `run`. Source: ADR-0004 extended, ADR to follow.
+
+P0 exchange (policy): Q: How does an advisory map to a finding? / A: A malicious entry blocks at 100 points. GitHub severity CRITICAL blocks at 60 points. HIGH warns at 40, MODERATE warns at 20, LOW is info at 5, and no severity warns at 20. Source: north-star allow, warn, or block rule.
+
+P0 exchange (failure): Q: What if OSV fails? / A: Each package version in that repo gets a `warn` finding worth 20 points that names the failure. The scan goes on, and the report shows the gap. Source: good practice for a safety tool.
+
+P0 exchange (data): Q: Does the report shape change? / A: Findings gain an optional `advisory` object with id, aliases, severity, fixed version, and URL. The change is additive, so `schemaVersion` stays 1. Source: ADR-0003 and CLAUDE.md hard limit 3.
+
+P0 exchange (NFR): Q: What targets apply? / A: Each OSV call times out after 30 seconds. Scoring 1,000 package versions with OSV answers from a fake still takes under 2 seconds. Source: the prior NFRs.
+
+P0 exchange (decomposition): Q: Does the row fit 8 points? / A: OSV client M, vulnerability check M, report advisory fields S, scan wiring S: 6 points. Source: `releaseSize` medium.
+
+P0 exchange (version): Q: Which version? / A: 0.2.0, a minor bump from 0.1.0. Source: run-start output.
