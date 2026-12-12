@@ -8,6 +8,7 @@
 - To scan GitHub, create a token that can read your repos and the repos of your organisations.
 - If an organisation enforces SAML SSO, authorise the token for that organisation.
 - Allow HTTPS calls to `api.osv.dev`. The scanner looks up known advisories there and sends it no token.
+- If your network sends HTTPS through a proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`. Node.js `fetch` ignores the proxy otherwise, and every OSV lookup fails.
 
 ## Scan every repo
 
