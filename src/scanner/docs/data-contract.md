@@ -2,7 +2,7 @@
 title: "Data Contract: scanner"
 summary: "Defines the precise schema of the scan report files that the scanner owns."
 status: "active"
-version: "0.3.3"
+version: "0.3.4"
 ---
 # Data Contract - scanner
 
@@ -50,7 +50,7 @@ version: "0.3.3"
 | findings | array | no | `[]` | each holds `checkId`, `severity`, `points`, `reason`, and an optional `advisory` |
 
 **Indexes:**
-- None. Each run writes a new file.
+- None. Each run writes its own file pair with mode 0600 and never replaces a file.
 
 **Relationships:**
 - None.

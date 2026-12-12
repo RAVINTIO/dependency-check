@@ -38,21 +38,29 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 | `--path DIR` | none | Scan one local folder in place of GitHub |
 | `--warn-threshold N` | `20` | The score from 1 to 100 at which a package version gets `warn` |
 
+Each flag takes one value and appears at most once. The scanner checks the `--path` folder and creates the `--out` folder before the scan starts.
+
 ## Exit codes
 
 | Code | Meaning |
 |------|---------|
 | 0 | No package version got `block` |
 | 1 | At least one package version got `block` |
-| 2 | The scan stopped on an error, such as a wrong flag or a rejected token. The message names the cause. |
+| 2 | The scan stopped on an error, such as a wrong flag, a rejected token, a missing `--path` folder, or a failed report write. The message names the cause. |
 | 3 | The scan stopped at a GitHub rate limit, including a 429 or a secondary limit. The message gives the reset time when GitHub sends one. |
+
+If you pipe the output into a command that closes early, such as `head`, the scanner's exit code follows the scan.
 
 ## Read the report
 
 Each run writes `scan-{timestamp}.json` and `scan-{timestamp}.md` in the output folder.
 
+- The scanner writes the report files with mode 0600, so only your user account can read them.
+- A run never replaces a file. If a report name exists, the scanner adds a suffix from `-1` to `-99` to both names.
+- If a write fails, the scanner removes the files it made and exits 2.
 - The JSON report lists every repo and every package version with its score, decision, and findings.
 - The Markdown report gives the decision counts and the status of each repo. Its tables list only the package versions that did not get `allow`.
+- The Markdown report shows each value as plain text on one line. It escapes Markdown and HTML marks and shows hidden or control characters as `?`. It cuts a value at 300 characters and adds `...`. The JSON report keeps the full value.
 - Each finding names the check that fired and the reason.
 - A package with no valid integrity hash gets a `warn` worth 20 points. Git, `file:`, `link:`, and bundled packages get an `info` worth 0 points instead, as npm never hashes them.
 - If a check fails on a package, the package gets a `warn` worth 20 points. The finding names the failed check, and the scan goes on.

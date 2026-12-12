@@ -855,3 +855,39 @@ describe('req-017-score-rules: regression', () => {
     }
   });
 });
+
+describe('req-020-cli-exit-rules: round 4 fixes', () => {
+  it('AC-2 rejects a missing --path folder and names it', async () => {
+    const dir = path.join(await tempDir('gone'), 'nope');
+
+    await assert.rejects(runScan({ path: dir, checks: [], now: NOW }), {
+      message: `--path folder not found: ${dir}`,
+    });
+  });
+
+  it('AC-2 rejects an empty --path as missing', async () => {
+    await assert.rejects(runScan({ path: '', checks: [], now: NOW }), { message: '--path folder not found: ' });
+  });
+
+  it('AC-2 rejects a --path that names a file', async () => {
+    const dir = await tempDir('file');
+    const file = path.join(dir, 'package-lock.json');
+    await writeFile(file, await readV3Lockfile(), 'utf8');
+
+    await assert.rejects(runScan({ path: file, checks: [], now: NOW }), {
+      message: `--path is not a folder: ${file}`,
+    });
+  });
+
+  it('AC-2 checks the folder before any fetch', async () => {
+    let calls = 0;
+    const fetch = async () => {
+      calls += 1;
+      return new Response('{}', { status: 500 });
+    };
+    const dir = path.join(await tempDir('gone-fetch'), 'nope');
+
+    await assert.rejects(runScan({ path: dir, fetch, osvFetch: fetch, now: NOW }), /--path folder not found/);
+    assert.equal(calls, 0);
+  });
+});

@@ -2,7 +2,7 @@
 // The scan never logs the token and never sends it to OSV, EPSS, or KEV.
 
 import { constants } from 'node:fs';
-import { open, readFile } from 'node:fs/promises';
+import { open, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 import {
@@ -104,6 +104,27 @@ async function readLocalLockfile(dir) {
  * @property {string | null} text The lockfile text, or null if the repo has none.
  * @property {string} [reason] Why the lockfile is missing, when the fetch failed.
  */
+
+/**
+ * Checks that the --path value names a folder that exists.
+ * An empty value counts as missing.
+ * @param {string} dir
+ * @returns {Promise<void>}
+ * @throws {Error} If the folder is missing or is not a folder.
+ */
+export async function checkLocalFolder(dir) {
+  const missing = new Error(`--path folder not found: ${dir}`);
+  if (dir === '') throw missing;
+  let info;
+  try {
+    info = await stat(dir);
+  } catch (error) {
+    const code = /** @type {NodeJS.ErrnoException} */ (error).code;
+    if (code === 'ENOENT' || code === 'ENOTDIR') throw missing;
+    throw error;
+  }
+  if (!info.isDirectory()) throw new Error(`--path is not a folder: ${dir}`);
+}
 
 /**
  * Yields the lockfile of a local folder as one source.
@@ -221,6 +242,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl }) {
  * @param {ScanOptions} options
  * @returns {Promise<ScanReport>}
  * @throws {RangeError} If warnThreshold is not a whole number from 1 to 100.
+ * @throws {Error} If path is set and names no folder.
  */
 export async function runScan({
   token,
@@ -243,6 +265,7 @@ export async function runScan({
   ) {
     throw new RangeError(`warnThreshold must be a whole number from ${MIN_WARN_THRESHOLD} to ${MAX_WARN_THRESHOLD}`);
   }
+  if (localPath !== undefined) await checkLocalFolder(localPath);
   const activeChecks = checks ?? defaultChecks({ fetch: osvFetch, osvApiBase, epssApiBase, kevUrl });
   const sources =
     localPath === undefined
