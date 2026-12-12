@@ -72,14 +72,14 @@ P0 exchange (version): Q: Which version? / A: 0.3.3, a patch bump. The round fix
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T10:13:58Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T10:21:56Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `478` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `2` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `2` |
 | Notes | `none` |
 - In progress: U1 REQ-017 TDD track (2026-12-12T10:13:58Z)
 - In progress: U2 REQ-018 TDD track (2026-12-12T10:13:58Z)
@@ -98,3 +98,21 @@ P0 exchange (version): Q: Which version? / A: 0.3.3, a patch bump. The round fix
 - GREEN: U3 living docs (docs, 2026-12-12T10:18:17Z)
 - Done: U3 living docs (docs, inline, none, 2026-12-12T10:18:17Z)
 - Deviation: the usage doc word limit rose from 800 to 1000, as the integrity and check failure rules needed two items. (2026-12-12T10:18:17Z)
+- Review: 3 confirmed bugs fixed in 4428134, 04b8bcc, and 7fca08d. RED tests in 5d5e4c0. (2026-12-12T10:21:56Z)
+- Deviation: the S-1 test now expects floored points, 10.3 plus 9.6 scores 19. ADR-0012 records the floor rule. (2026-12-12T10:21:56Z)
+- Complete: P2 (2026-12-12T10:21:56Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T10:21:56Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
