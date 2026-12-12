@@ -35,3 +35,15 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- P0 exchange (problem): Q: What must this row add? / A: Flag tarball files absent from the source commit that verified provenance names. Source: north-star area 1. (2026-12-12T15:30:46Z)
+- P0 exchange (scope): Q: Which versions get the diff? / A: Only versions whose provenance verifies with a GitHub signer, as only they name a trusted commit. Source: ADR-0017. (2026-12-12T15:30:46Z)
+- P0 exchange (noise): Q: How does the diff skip build output? / A: It flags a missing file only beside source files, or at the root with a script extension. Source: prototype on 7 packages. (2026-12-12T15:30:46Z)
+- P0 exchange (folder): Q: How does it find the package folder? / A: The repository directory, else the best file match, else the matching package.json name. Source: prototype. (2026-12-12T15:30:46Z)
+- P0 exchange (policy): Q: How does it score? / A: Flagged files warn with 40 points, as the rule is a heuristic. Failures give info. Source: north-star allow, warn, or block rule. (2026-12-12T15:30:46Z)
+- P0 exchange (cost): Q: May every scan download tarballs? / A: Yes by default, with a --no-source-diff flag to skip them. Source: good practice. (2026-12-12T15:30:46Z)
+- P0 exchange (version): Q: Which version? / A: 0.7.0, a minor bump from 0.6.0. Source: run-start output. (2026-12-12T15:30:46Z)
+- Scope Lock (happy path): For each verified version, the scan reads the tarball and the source tree once, and warns on files beside source. [source: agent] (2026-12-12T15:30:46Z)
+- Scope Lock (first-run path): The caches start empty in each run and need no stored state. [source: agent] (2026-12-12T15:30:46Z)
+- Scope Lock (error path): A failed download or tree call adds an info finding, and the scan goes on. [source: agent] (2026-12-12T15:30:46Z)
+- Scope Lock (cross-session continuity): Tarballs and trees live in memory only, so a rerun repeats the calls. [source: agent] (2026-12-12T15:30:46Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-12T15:30:46Z)
