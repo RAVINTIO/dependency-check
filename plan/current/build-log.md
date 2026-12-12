@@ -103,3 +103,8 @@ Run speed: standard (2026-12-12T02:53:30Z)
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- In progress: U1 semver (2026-12-12T02:55:26Z)
+- RED: U1 semver (2026-12-12T02:55:27Z)
+- GREEN: U1 semver (2026-12-12T02:55:41Z)
+- Done: U1 semver (code, inline, none, 2026-12-12T02:55:41Z)
+- Tests run: REQ-006: src/scanner/test/semver.test.mjs, 5 passed (2026-12-12T02:55:41Z)
