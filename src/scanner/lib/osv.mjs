@@ -52,6 +52,13 @@ export class OsvError extends Error {
  */
 
 /**
+ * @typedef {object} PendingQuery
+ * @property {string} key The package version key.
+ * @property {Set<string>} ids The advisory ids found so far, in OSV order.
+ * @property {Query} query The next query to send.
+ */
+
+/**
  * Builds the key that names one package version.
  * @param {PackageVersion} record
  */
@@ -148,6 +155,33 @@ export function createOsvClient({ fetch = globalThis.fetch, apiBase = OSV_API_BA
   }
 
   /**
+   * Queries OSV for package versions that no earlier lookup resolved.
+   * It follows each page token until none remains, then caches the ids.
+   * @param {PackageVersion[]} packages
+   */
+  async function resolve(packages) {
+    /** @type {PendingQuery[]} */
+    let pending = packages.map((record) => ({
+      key: keyOf(record),
+      ids: new Set(),
+      query: { package: { name: record.name, ecosystem: ECOSYSTEM }, version: record.version },
+    }));
+    const all = pending;
+
+    while (pending.length > 0) {
+      const results = await queryBatches(pending.map((entry) => entry.query));
+      pending = pending.flatMap((entry, i) => {
+        for (const id of advisoryIds(results[i])) entry.ids.add(id);
+        const token = results[i]?.next_page_token;
+        if (typeof token !== 'string' || token === '') return [];
+        return [{ ...entry, query: { ...entry.query, page_token: token } }];
+      });
+    }
+
+    for (const { key, ids } of all) resolved.set(key, [...ids]);
+  }
+
+  /**
    * Looks up the advisory ids for each package version.
    * @param {PackageVersion[]} packages
    * @returns {Promise<Map<string, string[]>>}
@@ -160,37 +194,18 @@ export function createOsvClient({ fetch = globalThis.fetch, apiBase = OSV_API_BA
       if (!unique.has(key)) unique.set(key, record);
     }
 
-    /** @type {Map<string, Set<string>>} */
-    const found = new Map();
-    /** @type {Array<{ key: string, query: Query }>} */
-    let pending = [];
-    for (const [key, record] of unique) {
-      if (resolved.has(key)) continue;
-      found.set(key, new Set());
-      pending.push({ key, query: { package: { name: record.name, ecosystem: ECOSYSTEM }, version: record.version } });
-    }
+    await resolve([...unique].filter(([key]) => !resolved.has(key)).map(([, record]) => record));
 
-    while (pending.length > 0) {
-      const results = await queryBatches(pending.map((entry) => entry.query));
-      /** @type {typeof pending} */
-      const next = [];
-      results.forEach((result, i) => {
-        const { key, query } = pending[i];
-        const ids = /** @type {Set<string>} */ (found.get(key));
-        for (const id of advisoryIds(result)) ids.add(id);
-        const token = result?.next_page_token;
-        if (typeof token === 'string' && token !== '') next.push({ key, query: { ...query, page_token: token } });
-      });
-      pending = next;
-    }
-
-    for (const [key, ids] of found) resolved.set(key, [...ids]);
-    return new Map([...unique.keys()].map((key) => [key, [.../** @type {string[]} */ (resolved.get(key))]]));
+    /** @type {Map<string, string[]>} */
+    const result = new Map();
+    for (const key of unique.keys()) result.set(key, [...(resolved.get(key) ?? [])]);
+    return result;
   }
 
   /**
    * Fetches one advisory record. Concurrent and repeat calls share one request.
-   * A failed fetch leaves the cache so that a later call retries.
+   * A failed fetch drops out of the cache, so a later call retries.
+   * @returns {Promise<any>}
    * @param {string} id
    */
   function getVuln(id) {
