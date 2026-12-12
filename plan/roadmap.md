@@ -14,7 +14,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 |-------|-----------|-------|-------------------------------|--------|----|
 | 1 | 0000001-scan-skeleton | Scan skeleton | A CLI lists every repo across the human's organisations, reads each npm lockfile, and writes an auditable allow, warn, or block decision per dependency version | shipped | [#1](https://github.com/RAVINTIO/dependency-check/pull/1) |
 | 2 | 0000002-known-vulnerabilities | Known vulnerabilities | Each version is checked against OSV advisories and MAL- malicious-package entries, and a fix version is reported | shipped | [#2](https://github.com/RAVINTIO/dependency-check/pull/2) |
-| 3 | 0000003-exploit-priority | Exploit priority | Vulnerability weight uses the EPSS score and the CISA Known Exploited Vulnerabilities list, and flags a breaking-change upgrade | active | - |
+| 3 | 0000003-exploit-priority | Exploit priority | Vulnerability weight uses the EPSS score and the CISA Known Exploited Vulnerabilities list, and flags a breaking-change upgrade | shipped | [#3](https://github.com/RAVINTIO/dependency-check/pull/3) |
 | 4 | 0000004-registry-identity | Registry identity | The package exists in the registry, the lockfile hash matches, and versions under N days old are flagged | planned | - |
 | 5 | 0000005-name-traps | Name traps | Typosquatting distance to popular names and dependency confusion for private names are flagged | planned | - |
 | 6 | 0000006-build-provenance | Build provenance | npm provenance or a Sigstore attestation is verified, and tarball files absent from the tagged source are flagged | planned | - |
@@ -35,3 +35,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T02:51:44Z: 0000002-known-vulnerabilities set to active (first planned row).
 - 2026-12-12T03:10:53Z: 0000002-known-vulnerabilities set to shipped (PR 2 squashed into main).
 - 2026-12-12T08:47:49Z: 0000003-exploit-priority set to active (first planned row).
+- 2026-12-12T09:29:03Z: 0000003-exploit-priority set to shipped (PR 3 squashed into main).
