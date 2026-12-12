@@ -1,7 +1,7 @@
 ---
 title: "ADR 0013: Report and CLI rules from bug hunt round 4"
 summary: "Bug hunt round 4 rules for report file safety, Markdown escapes, pipe errors, and path checks."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.3.4"
 ---

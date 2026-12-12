@@ -18,7 +18,7 @@
 | [ADR-0010](adr/0010-lockfile-and-advisory-input-rules.md) | Lockfile and advisory input rules | accepted |
 | [ADR-0011](adr/0011-network-failure-rules.md) | Network failure rules | accepted |
 | [ADR-0012](adr/0012-score-and-advisory-rules.md) | Score and advisory rules | accepted |
-| [ADR-0013](adr/0013-report-and-cli-rules.md) | Report and CLI rules | proposed |
+| [ADR-0013](adr/0013-report-and-cli-rules.md) | Report and CLI rules | accepted |
 
 ## Status key
 
