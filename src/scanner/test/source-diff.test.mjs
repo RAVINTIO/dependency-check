@@ -211,9 +211,10 @@ describe('REQ-039 source diff rules', () => {
 });
 
 describe('REQ-039 source diff helpers', () => {
-  it('uses the repository directory when the tree holds its package.json', async () => {
+  it('uses the repository directory when its package.json name matches', async () => {
     const paths = tree('package.json', 'packages/vite/package.json', 'packages/vite/src/a.ts');
-    assert.equal(await packageFolder(['dist/a.js'], paths, { directory: './packages/vite/', name: 'vite' }), 'packages/vite');
+    const nameOf = async (/** @type {string} */ folder) => (folder === 'packages/vite' ? 'vite' : null);
+    assert.equal(await packageFolder(['dist/a.js'], paths, { directory: './packages/vite/', name: 'vite', nameOf }), 'packages/vite');
   });
 
   it('picks the folder whose files match best', async () => {

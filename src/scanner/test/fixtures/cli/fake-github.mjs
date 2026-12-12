@@ -354,7 +354,7 @@ export const SIGSTORE_TREE = [
 
 /**
  * Wraps a fake fetch so that it also serves the real sigstore 3.0.0 packument, bundle, and tarball,
- * and the tree of its source commit. Every call it answers lands in `calls`.
+ * and the tree and package.json name of its source commit. Every call it answers lands in `calls`.
  * @param {typeof globalThis.fetch} inner
  * @param {{ tree?: string[], provenance?: boolean }} [options]
  */
@@ -383,6 +383,10 @@ export function withSigstoreSource(inner, { tree = SIGSTORE_TREE, provenance = t
     if (pathname === `/repos/sigstore/sigstore-js/git/trees/${SIGSTORE_COMMIT}`) {
       calls.push({ url, init });
       return Response.json({ sha: SIGSTORE_COMMIT, truncated: false, tree: tree.map((path) => ({ path, type: 'blob' })) });
+    }
+    if (pathname === '/repos/sigstore/sigstore-js/contents/packages/client/package.json') {
+      calls.push({ url, init });
+      return Response.json({ name: 'sigstore', version: '3.0.0' });
     }
     return inner(input, init);
   };

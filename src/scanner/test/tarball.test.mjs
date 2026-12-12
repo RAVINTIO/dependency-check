@@ -262,11 +262,11 @@ describe('REQ-037 tarball reader', () => {
     assert.deepEqual(listTar(tar), ['a.js', 'b.js']);
   });
 
-  it('rejects a bad checksum with kind format', async () => {
+  it('skips a lone header with a bad checksum, as npm does', async () => {
     const tar = buildTar([{ name: 'package/a.js', body: 'x', badChecksum: true }]);
-    assert.throws(() => listTar(tar), { name: 'TarballError', kind: 'format' });
+    assert.deepEqual(listTar(tar), []);
     const { client, digest } = clientFor(tar);
-    await assert.rejects(client.files('bad', '1.0.0', digest), { kind: 'format' });
+    assert.deepEqual(await client.files('bad', '1.0.0', digest), []);
   });
 
   it('rejects a size past the end with kind format', () => {
