@@ -963,3 +963,16 @@ describe('req-021-partial-results: round 5 fixes', () => {
     assert.deepEqual(report.repos, [skippedLocal(dir, 'package-lock.json could not be opened (ELOOP)')]);
   });
 });
+
+describe('req-021-partial-results: improve cycle 1 fixes', () => {
+  it('skips the repo only for an open error that a retry cannot fix', async () => {
+    const scan = await import('../lib/scan.mjs');
+    assert.equal(typeof scan.openFailureReason, 'function');
+    for (const code of ['ELOOP', 'EACCES', 'EPERM', 'ENAMETOOLONG', 'ENOTDIR']) {
+      assert.equal(scan.openFailureReason(code), `package-lock.json could not be opened (${code})`);
+    }
+    for (const code of ['EMFILE', 'ENFILE', 'EAGAIN', 'EIO', undefined]) {
+      assert.equal(scan.openFailureReason(code), null, String(code));
+    }
+  });
+});

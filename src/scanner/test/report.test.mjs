@@ -395,3 +395,13 @@ describe('req-024-hidden-characters: round 5 fixes', () => {
     assert.ok(row.includes('| a b c |'), JSON.stringify(row));
   });
 });
+
+describe('req-024-hidden-characters: improve cycle 1 fixes', () => {
+  it('shows every format, filler, and selector character as ?', () => {
+    const codes = [0x0600, 0x06dd, 0x110bd, 0x13430, 0x1bca0, 0x1d173, 0x034f, 0x115f, 0x3164, 0x180b, 0xfe0f, 0xe0100, 0x2800];
+    const repos = sampleRepos();
+    repos[0].packages[1].name = `a${codes.map((c) => String.fromCodePoint(c)).join('')}b`;
+    const markdown = renderMarkdown(buildReport({ repos, warnThreshold: 20, generatedAt, tool }));
+    assert.ok(markdown.includes(`| a${'?'.repeat(codes.length)}b |`), markdown);
+  });
+});
