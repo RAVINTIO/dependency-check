@@ -98,3 +98,7 @@ P0 exchange (version): Q: Which version? / A: 0.3.1, a patch bump. The round fix
 - Deviation: the CLI exit-2 test now uses a symlink loop, because a directory lockfile skips the repo. (2026-12-12T09:41:09Z)
 - Deviation: U1 also fixed a root dependencies string that listed index keys as direct names. (2026-12-12T09:41:09Z)
 - Deviation: kev is false without CVEs when a KEV client exists, and null without a client. (2026-12-12T09:41:09Z)
+- RED: U4 living docs (docs, 2026-12-12T09:41:51Z)
+- GREEN: U4 living docs (docs, 2026-12-12T09:41:52Z)
+- Done: U4 living docs (docs, inline, none, 2026-12-12T09:41:52Z)
+- Docs check: ship ok after the data contract, usage, ADR-0010, and index edits. (2026-12-12T09:41:52Z)
