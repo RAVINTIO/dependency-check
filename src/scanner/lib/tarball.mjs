@@ -1,0 +1,352 @@
+// npm tarball reader that downloads one tarball per name and version, checks its sha512,
+// and lists its files in memory. It keeps a cache for one run and never writes to the disk (REQ-037).
+
+import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
+
+import { discardBody } from './body.mjs';
+import { REGISTRY_URL } from './registry.mjs';
+
+/** The time a tarball download may take, in milliseconds. */
+export const TIMEOUT_MS = 60000;
+/** The largest tarball the client downloads, in bytes. */
+export const MAX_TARBALL_BYTES = 64_000_000;
+/** The largest tar the client unzips, in bytes. */
+export const MAX_UNPACKED_BYTES = 256_000_000;
+
+const OCTET_MEDIA_TYPE = 'application/octet-stream';
+const BLOCK = 512;
+
+/**
+ * A failed tarball read. `kind` says why: `hash` when the digest differs, `size` past a cap,
+ * `format` for a corrupt gzip or tar, `status` for an HTTP error, and `network` when no answer arrived.
+ */
+export class TarballError extends Error {
+  /**
+   * @param {'hash' | 'size' | 'format' | 'status' | 'network'} kind
+   * @param {string} message The reason, never the URL or a tarball path.
+   * @param {number | null} [status] The HTTP status, or null if none applies.
+   */
+  constructor(kind, message, status = null) {
+    super(message);
+    this.name = 'TarballError';
+    this.kind = kind;
+    /** @type {number | null} */
+    this.status = status;
+  }
+}
+
+/**
+ * @typedef {object} TarballClientOptions
+ * @property {typeof globalThis.fetch} [fetch]
+ * @property {string} [url] The registry base. A trailing slash is stripped.
+ * @property {number} [maxBytes] The download cap, MAX_TARBALL_BYTES by default.
+ * @property {number} [maxUnpackedBytes] The unzip cap, MAX_UNPACKED_BYTES by default.
+ */
+
+/**
+ * @typedef {object} TarballClient
+ * @property {(name: string, version: string, sha512Hex: string) => Promise<string[]>} files
+ */
+
+/**
+ * Encodes a package name for the path. A scope keeps its `@` and its slash becomes `%2F`.
+ * @param {string} name
+ */
+const encodeName = (name) => encodeURIComponent(name).replace(/^%40/, '@');
+
+/**
+ * Returns the name without its scope, as the tarball file name uses it.
+ * @param {string} name
+ */
+const unscopedName = (name) => (name.startsWith('@') ? name.slice(name.indexOf('/') + 1) : name);
+
+/**
+ * A 429 or a 5xx means the registry is unwell, so the whole run stops.
+ * @param {number} status
+ */
+const isRunWideStatus = (status) => status === 429 || (status >= 500 && status <= 599);
+
+/** @param {string} message */
+const formatError = (message) => new TarballError('format', message);
+
+/**
+ * Reads a NUL-terminated text field.
+ * @param {Uint8Array} bytes
+ * @param {number} start
+ * @param {number} length
+ */
+function readString(bytes, start, length) {
+  const field = bytes.subarray(start, start + length);
+  const end = field.indexOf(0);
+  return Buffer.from(end === -1 ? field : field.subarray(0, end)).toString('utf8');
+}
+
+/**
+ * Reads a numeric field, in octal or in base-256 when the top bit is set.
+ * @param {Uint8Array} bytes
+ * @param {number} start
+ * @param {number} length
+ */
+function readNumber(bytes, start, length) {
+  if (bytes[start] & 0x80) {
+    let value = bytes[start] & 0x7f;
+    for (let i = start + 1; i < start + length; i += 1) value = value * 256 + bytes[i];
+    if (!Number.isSafeInteger(value)) throw formatError('tar size is too large');
+    return value;
+  }
+  const text = readString(bytes, start, length).trim();
+  if (text === '') return 0;
+  if (!/^[0-7]+$/.test(text)) throw formatError('tar number field is not octal');
+  return parseInt(text, 8);
+}
+
+/**
+ * Checks a header checksum: the sum of its bytes with the checksum field read as spaces.
+ * @param {Uint8Array} header
+ */
+function checksumMatches(header) {
+  const expected = readNumber(header, 148, 8);
+  let unsigned = 0;
+  let signed = 0;
+  for (let i = 0; i < BLOCK; i += 1) {
+    const byte = i >= 148 && i < 156 ? 0x20 : header[i];
+    unsigned += byte;
+    signed += byte > 127 ? byte - 256 : byte;
+  }
+  return expected === unsigned || expected === signed;
+}
+
+/**
+ * Reads the `path` from a pax extended header body.
+ * @param {Uint8Array} body
+ * @returns {string | null}
+ */
+function paxPath(body) {
+  const text = Buffer.from(body).toString('utf8');
+  let path = null;
+  let offset = 0;
+  while (offset < text.length) {
+    const space = text.indexOf(' ', offset);
+    if (space === -1) break;
+    const length = Number(text.slice(offset, space));
+    if (!Number.isInteger(length) || length <= 0) throw formatError('pax record is corrupt');
+    const record = text.slice(space + 1, offset + length);
+    offset += length;
+    const equals = record.indexOf('=');
+    if (equals === -1) continue;
+    if (record.slice(0, equals) === 'path') path = record.slice(equals + 1).replace(/\n$/, '');
+  }
+  return path;
+}
+
+/**
+ * Removes the top folder, such as `package/`, from a path. The rest stays as given text.
+ * @param {string} path
+ */
+const stripTop = (path) => {
+  const slash = path.indexOf('/');
+  return slash === -1 ? path : path.slice(slash + 1);
+};
+
+/**
+ * Lists the regular files in a tar archive held in memory. It never writes to the disk
+ * and never resolves a path against it, so `../x` comes back as text.
+ * @param {Uint8Array} tar
+ * @returns {string[]} The sorted, de-duplicated paths, with the top folder removed.
+ * @throws {TarballError} With kind `format` for a corrupt header.
+ */
+export function listTar(tar) {
+  /** @type {Set<string>} */
+  const files = new Set();
+  /** @type {string | null} */
+  let nextName = null;
+  let offset = 0;
+  while (offset + BLOCK <= tar.length) {
+    const header = tar.subarray(offset, offset + BLOCK);
+    if (header.every((byte) => byte === 0)) {
+      const next = tar.subarray(offset + BLOCK, offset + 2 * BLOCK);
+      if (next.length < BLOCK || next.every((byte) => byte === 0)) break;
+      offset += BLOCK;
+      continue;
+    }
+    if (!checksumMatches(header)) throw formatError('tar header checksum does not match');
+    const size = readNumber(header, 124, 12);
+    const start = offset + BLOCK;
+    if (start + size > tar.length) throw formatError('tar entry runs past the end');
+    const body = tar.subarray(start, start + size);
+    offset = start + Math.ceil(size / BLOCK) * BLOCK;
+
+    const type = String.fromCharCode(header[156]);
+    if (type === 'L') {
+      nextName = readString(body, 0, body.length);
+      continue;
+    }
+    if (type === 'x') {
+      nextName = paxPath(body) ?? nextName;
+      continue;
+    }
+    if (type === 'g') continue;
+
+    let name = readString(header, 0, 100);
+    const ustar = readString(header, 257, 6) === 'ustar';
+    const prefix = ustar ? readString(header, 345, 155) : '';
+    if (prefix !== '') name = `${prefix}/${name}`;
+    if (nextName !== null) name = nextName;
+    nextName = null;
+
+    if (type !== '0' && type !== '\0') continue;
+    const path = stripTop(name);
+    if (path !== '') files.add(path);
+  }
+  return [...files].sort();
+}
+
+/**
+ * Reads a body as bytes, up to `maxBytes`. It rejects as soon as the cap is passed.
+ * @param {Response} response
+ * @param {number} maxBytes
+ * @returns {Promise<Buffer>}
+ */
+async function readBytes(response, maxBytes) {
+  const tooLarge = () => new TarballError('size', `tarball is larger than ${maxBytes} bytes`);
+  const declared = Number(response.headers?.get?.('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await discardBody(response);
+    throw tooLarge();
+  }
+  if (!response.body) return Buffer.alloc(0);
+  const reader = response.body.getReader();
+  /** @type {Uint8Array[]} */
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      throw tooLarge();
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks, total);
+}
+
+/**
+ * Unzips a tarball, up to `maxUnpackedBytes`.
+ * @param {Buffer} bytes
+ * @param {number} maxUnpackedBytes
+ */
+function gunzip(bytes, maxUnpackedBytes) {
+  try {
+    return gunzipSync(bytes, { maxOutputLength: maxUnpackedBytes });
+  } catch (error) {
+    if (error instanceof RangeError || /** @type {any} */ (error)?.code === 'ERR_BUFFER_TOO_LARGE') {
+      throw new TarballError('size', `tarball unpacks past ${maxUnpackedBytes} bytes`);
+    }
+    throw formatError('tarball is not valid gzip');
+  }
+}
+
+/**
+ * Creates a tarball client with a cache for one run. It caches the file list, not the bytes.
+ * @param {TarballClientOptions} [options]
+ * @returns {TarballClient}
+ */
+export function createTarballClient({
+  fetch = globalThis.fetch,
+  url = REGISTRY_URL,
+  maxBytes = MAX_TARBALL_BYTES,
+  maxUnpackedBytes = MAX_UNPACKED_BYTES,
+} = {}) {
+  const base = url.replace(/\/$/, '');
+  /**
+   * The promise for each name and version asked so far.
+   * @type {Map<string, Promise<string[]>>}
+   */
+  const cache = new Map();
+  /**
+   * The first run-wide failure. Once set, each key not in the cache rejects with it and sends no request.
+   * @type {TarballError | null}
+   */
+  let failure = null;
+
+  /**
+   * Fails the run with this error, or with an earlier one, and throws it.
+   * @param {TarballError} error
+   * @returns {never}
+   */
+  function failRun(error) {
+    failure ??= error;
+    throw failure;
+  }
+
+  /**
+   * Downloads, checks, and lists one tarball.
+   * @param {string} name
+   * @param {string} version
+   * @param {string} sha512Hex
+   * @returns {Promise<string[]>}
+   */
+  async function fetchFiles(name, version, sha512Hex) {
+    const path = `${encodeName(name)}/-/${unscopedName(name)}-${encodeURIComponent(version)}.tgz`;
+    let response;
+    try {
+      response = await fetch(`${base}/${path}`, {
+        method: 'GET',
+        headers: { Accept: OCTET_MEDIA_TYPE },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch (error) {
+      const errorName = error instanceof Error ? error.name : 'Error';
+      failRun(new TarballError('network', `npm tarball request failed: ${errorName}`, null));
+    }
+
+    const { status } = response;
+    if (!response.ok) {
+      await discardBody(response);
+      const error = new TarballError('status', `npm tarball request failed with status ${status}`, status);
+      if (isRunWideStatus(status)) failRun(error);
+      // A 404 or any other 4xx fails this key only.
+      throw error;
+    }
+
+    let bytes;
+    try {
+      bytes = await readBytes(response, maxBytes);
+    } catch (error) {
+      if (error instanceof TarballError) throw error;
+      const errorName = error instanceof Error ? error.name : 'Error';
+      failRun(new TarballError('network', `npm tarball read failed: ${errorName}`, null));
+    }
+
+    // Check the digest before the bytes reach the unzipper.
+    const digest = createHash('sha512').update(bytes).digest('hex');
+    if (digest !== String(sha512Hex).toLowerCase()) {
+      throw new TarballError('hash', 'npm tarball sha512 does not match');
+    }
+    return listTar(gunzip(bytes, maxUnpackedBytes));
+  }
+
+  /**
+   * Lists the files of one name and version. Calls for the same key share one request,
+   * and a rejection stays cached for that key. After a run-wide failure, a key asked before
+   * still gets its answer, and a key not asked before rejects with that failure and sends no request.
+   * @param {string} name
+   * @param {string} version
+   * @param {string} sha512Hex The expected sha512 of the tarball, in lower-case hex.
+   * @returns {Promise<string[]>}
+   */
+  function files(name, version, sha512Hex) {
+    const key = `${name}@${version}`;
+    const cached = cache.get(key);
+    if (cached !== undefined) return cached;
+    if (failure !== null) return Promise.reject(failure);
+    const pending = fetchFiles(name, version, sha512Hex);
+    cache.set(key, pending);
+    return pending;
+  }
+
+  return { files };
+}
