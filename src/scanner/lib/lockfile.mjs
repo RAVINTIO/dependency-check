@@ -34,6 +34,7 @@ const ROOT_DEPENDENCY_FIELDS = [
  * @property {string | null} resolved
  * @property {boolean} direct True when any copy sits at depth 1 under the root and the root lists it.
  * @property {boolean} dev True only when every copy is dev.
+ * @property {boolean} inBundle True only when every copy ships inside its parent's tarball.
  * @property {number} depth The lowest count of `node_modules` segments over every copy.
  */
 
@@ -237,6 +238,7 @@ function toPackageVersion(path, entry, location, rootNames) {
     resolved: entry.resolved ?? null,
     direct: atRoot && depth === 1 && rootNames.has(installedName),
     dev: entry.dev === true,
+    inBundle: entry.inBundle === true,
     depth,
   };
 }
@@ -254,5 +256,6 @@ function mergeCopies(seen, copy) {
     ...base,
     direct: seen.direct || copy.direct,
     dev: seen.dev && copy.dev,
+    inBundle: seen.inBundle && copy.inBundle,
   };
 }
