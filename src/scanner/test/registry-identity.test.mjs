@@ -207,13 +207,6 @@ describe('REQ-026 identity rules', () => {
     }
   });
 
-  it('checks an entry with a null resolved by name', async () => {
-    assert.equal(skipReason(entry({ resolved: null })), null);
-    const client = fakeClient();
-    const check = createRegistryIdentityCheck({ client, now: () => new Date(NOW_MS) });
-    assert.deepEqual(await check.run(entry({ resolved: null }), {}), []);
-    assert.deepEqual(client.calls, ['pkg']);
-  });
 
   it('gives an info finding with the message when the client rejects', async () => {
     const client = fakeClient(async () => {
@@ -237,7 +230,12 @@ describe('REQ-026 identity rules', () => {
     });
     const check = createRegistryIdentityCheck({ client });
     const names = Array.from({ length: 20 }, (_, i) => `p${i}`);
-    const packages = names.flatMap((name) => [entry({ name, resolved: null }), entry({ name, version: '2.0.0', resolved: null })]);
+    const tarball = (/** @type {string} */ name, /** @type {string} */ version) =>
+      `https://registry.npmjs.org/${name}/-/${name}-${version}.tgz`;
+    const packages = names.flatMap((name) => [
+      entry({ name, resolved: tarball(name, '1.0.0') }),
+      entry({ name, version: '2.0.0', resolved: tarball(name, '2.0.0') }),
+    ]);
     await check.prepare(packages, {});
     assert.equal(peak, 8);
     assert.deepEqual([...client.calls].sort(), [...names].sort());

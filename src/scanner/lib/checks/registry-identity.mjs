@@ -43,6 +43,8 @@ const SRI_TOKEN = /^(sha1|sha256|sha384|sha512)-([A-Za-z0-9+/]+={0,2})$/;
 const SHASUM = /^[0-9a-f]{40}$/i;
 
 const OTHER_HOST_REASON = 'resolved from another registry host: identity not checked';
+const NO_URL_REASON = 'no resolved URL: identity not checked, as the registry is unknown';
+const COPIES_DIFFER_REASON = 'copies of this version in the lockfile carry different hashes or URLs';
 
 /**
  * Builds one finding of this check.
@@ -77,12 +79,12 @@ function parseUrl(value) {
 export function skipReason(pkg) {
   const source = unhashedSource(pkg);
   if (source) return `${source} entry: identity not checked against the npm registry`;
-  if (typeof pkg.resolved !== 'string') return null;
+  if (typeof pkg.resolved !== 'string') return NO_URL_REASON;
   const url = parseUrl(pkg.resolved);
   if (
     !url ||
     (url.protocol !== 'https:' && url.protocol !== 'http:') ||
-    !REGISTRY_HOSTS.includes(url.hostname) ||
+    !REGISTRY_HOSTS.includes(url.hostname.replace(/\.$/, '')) ||
     url.port !== ''
   ) {
     return OTHER_HOST_REASON;
@@ -138,6 +140,19 @@ function hashFindings(pkg, dist) {
 }
 
 /**
+ * Decodes the percent codes of a URL path, or returns it as it is when a code is not valid.
+ * @param {string} pathname
+ * @returns {string}
+ */
+function decodePath(pathname) {
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
+}
+
+/**
  * Compares the tarball URL with the name and version of the entry.
  * @param {PackageVersion} pkg
  * @returns {Finding[]}
@@ -147,7 +162,7 @@ function urlFindings(pkg) {
   const url = /** @type {URL} */ (parseUrl(pkg.resolved));
   const base = pkg.name.startsWith('@') ? pkg.name.slice(pkg.name.indexOf('/') + 1) : pkg.name;
   const expected = `/${pkg.name}/-/${base}-${pkg.version}.tgz`;
-  const actual = url.pathname.replace(/%2f/gi, '/');
+  const actual = decodePath(url.pathname);
   /** @type {Finding[]} */
   const findings = [];
   if (actual !== expected || url.search !== '' || url.hash !== '') {
@@ -215,7 +230,11 @@ function ageFindings(pkg, time, nowMs) {
  * @returns {Finding[]}
  */
 export function identityFindings(pkg, packument, nowMs) {
-  if (!packument.found) return [finding('block', 80, 'package not found in the npm registry')];
+  if (!packument.found) {
+    // npm keeps private packages under a scope, and answers 404 to a call with no token.
+    if (pkg.name.startsWith('@')) return [finding('info', 0, 'scoped package not public in the npm registry: private or missing')];
+    return [finding('block', 80, 'package not found in the npm registry')];
+  }
   const versions = packument.versions;
   if (!versions || typeof versions !== 'object' || Object.keys(versions).length === 0) {
     return [finding('block', 80, 'package has no versions in the npm registry')];
@@ -260,17 +279,19 @@ export function createRegistryIdentityCheck({ client, now = () => new Date() }) 
      * @returns {Promise<Finding[]>}
      */
     async run(pkg) {
+      // A forged copy blocks whatever its source, as the lockfile alone shows it.
+      const copies = pkg.copiesDiffer === true ? [finding('block', 100, COPIES_DIFFER_REASON)] : [];
       const skip = skipReason(pkg);
-      if (skip) return [finding('info', 0, skip)];
+      if (skip) return [...copies, finding('info', 0, skip)];
       /** @type {Packument} */
       let result;
       try {
         result = await client.packument(pkg.name);
       } catch (error) {
         const message = String(error?.message ?? error).slice(0, MAX_ERROR_LENGTH);
-        return [finding('info', 0, `npm registry lookup failed: ${message}`)];
+        return [...copies, finding('info', 0, `npm registry lookup failed: ${message}`)];
       }
-      return identityFindings(pkg, result, now().getTime());
+      return [...copies, ...identityFindings(pkg, result, now().getTime())];
     },
   };
 }

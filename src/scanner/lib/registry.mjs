@@ -60,6 +60,47 @@ const encodeName = (name) => encodeURIComponent(name).replace(/^%40/, '@');
 const isRunWideStatus = (status) => status === 429 || (status >= 500 && status <= 599);
 
 /**
+ * Keeps the string `integrity` and `shasum` of each version, so the cache holds no readme or manifest.
+ * @param {unknown} versions
+ * @returns {Record<string, { dist: { integrity?: string, shasum?: string } }>}
+ */
+function slimVersions(versions) {
+  /** @type {Record<string, { dist: { integrity?: string, shasum?: string } }>} */
+  const slim = {};
+  if (!isPlainObject(versions)) return slim;
+  for (const [version, manifest] of Object.entries(/** @type {Record<string, unknown>} */ (versions))) {
+    if (!isPlainObject(manifest)) continue;
+    const dist = /** @type {Record<string, unknown>} */ (manifest).dist;
+    /** @type {{ integrity?: string, shasum?: string }} */
+    const kept = {};
+    if (isPlainObject(dist)) {
+      const { integrity, shasum } = /** @type {Record<string, unknown>} */ (dist);
+      if (typeof integrity === 'string') kept.integrity = integrity;
+      if (typeof shasum === 'string') kept.shasum = shasum;
+    }
+    Object.defineProperty(slim, version, { value: { dist: kept }, enumerable: true, writable: true, configurable: true });
+  }
+  return slim;
+}
+
+/**
+ * Keeps the string dates of a packument `time` map.
+ * @param {unknown} time
+ * @returns {Record<string, string>}
+ */
+function slimTime(time) {
+  /** @type {Record<string, string>} */
+  const slim = {};
+  if (!isPlainObject(time)) return slim;
+  for (const [key, value] of Object.entries(/** @type {Record<string, unknown>} */ (time))) {
+    if (typeof value === 'string') {
+      Object.defineProperty(slim, key, { value, enumerable: true, writable: true, configurable: true });
+    }
+  }
+  return slim;
+}
+
+/**
  * Creates a registry client with a cache for one run.
  * @param {RegistryClientOptions} [options]
  * @returns {RegistryClient}
@@ -71,7 +112,7 @@ export function createRegistryClient({ fetch = globalThis.fetch, url = REGISTRY_
    */
   const cache = new Map();
   /**
-   * The first run-wide failure. Once set, every lookup rejects with it and sends no request.
+   * The first run-wide failure. Once set, each name not in the cache rejects with it and sends no request.
    * @type {RegistryError | null}
    */
   let failure = null;
@@ -131,26 +172,22 @@ export function createRegistryClient({ fetch = globalThis.fetch, url = REGISTRY_
     if (!isPlainObject(body)) throw new RegistryError(NOT_OBJECT, status, false);
 
     const { versions, time } = /** @type {Record<string, unknown>} */ (body);
-    return {
-      found: true,
-      versions: isPlainObject(versions) ? /** @type {Record<string, unknown>} */ (versions) : {},
-      time: isPlainObject(time) ? /** @type {Record<string, unknown>} */ (time) : {},
-    };
+    return { found: true, versions: slimVersions(versions), time: slimTime(time) };
   }
 
   /**
    * Looks up the packument for one name. Calls for the same name share one request.
-   * After a run-wide failure, this and every later call reject with that error.
+   * After a run-wide failure, a name asked before still gets its answer.
+   * A name not asked before rejects with that failure and sends no request.
    * @param {string} name
    * @returns {Promise<Packument>}
    */
   function packument(name) {
+    const cached = cache.get(name);
+    if (cached !== undefined) return cached;
     if (failure !== null) return Promise.reject(failure);
-    let pending = cache.get(name);
-    if (pending === undefined) {
-      pending = fetchPackument(name);
-      cache.set(name, pending);
-    }
+    const pending = fetchPackument(name);
+    cache.set(name, pending);
     return pending;
   }
 

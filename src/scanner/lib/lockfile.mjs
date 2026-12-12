@@ -40,6 +40,7 @@ const ROOT_DEPENDENCY_FIELDS = [
  * @property {boolean} dev True only when every copy is dev.
  * @property {boolean} inBundle True only when every copy ships inside its parent's tarball.
  * @property {number} depth The lowest count of `node_modules` segments over every copy.
+ * @property {true} [copiesDiffer] Set when two copies carry different hashes or tarball URLs.
  */
 
 /**
@@ -259,6 +260,7 @@ function toPackageVersion(path, entry, location, rootNames) {
  * Merges two copies of one name and version. The lower-depth copy supplies the
  * path, integrity, and resolved fields. The first-seen copy wins a tie. If that
  * copy has no integrity, the other copy supplies integrity and resolved.
+ * Copies with different hashes or tarball URLs set `copiesDiffer`, so no forged copy hides.
  * @param {PackageVersion} seen
  * @param {PackageVersion} copy
  * @returns {PackageVersion}
@@ -267,8 +269,13 @@ function mergeCopies(seen, copy) {
   const base = copy.depth < seen.depth ? copy : seen;
   const other = base === copy ? seen : copy;
   const hashed = !base.integrity && other.integrity ? other : base;
+  const differs = (/** @type {'integrity' | 'resolved'} */ field) =>
+    Boolean(seen[field]) && Boolean(copy[field]) && seen[field] !== copy[field];
   return {
     ...base,
+    ...(seen.copiesDiffer || copy.copiesDiffer || differs('integrity') || differs('resolved')
+      ? { copiesDiffer: /** @type {true} */ (true) }
+      : {}),
     integrity: hashed.integrity,
     resolved: hashed.resolved,
     direct: seen.direct || copy.direct,

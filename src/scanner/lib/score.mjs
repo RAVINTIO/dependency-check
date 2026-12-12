@@ -33,6 +33,7 @@
  * @property {string | null} [integrity]
  * @property {string | null} [resolved] Where npm fetched the package from.
  * @property {boolean} [inBundle] True for a bundled dependency.
+ * @property {true} [copiesDiffer] Set when two lockfile copies carry different hashes or tarball URLs.
  */
 /**
  * @typedef {object} Check

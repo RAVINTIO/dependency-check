@@ -73,7 +73,7 @@ describe('REQ-025 registry client', () => {
       calls.map((call) => call.url.pathname),
       ['/a', '/@s%2Fb'],
     );
-    assert.deepEqual(first, { found: true, versions: packumentBody.versions, time: packumentBody.time });
+    assert.deepEqual(first, { found: true, versions: { '1.0.0': { dist: {} } }, time: packumentBody.time });
     assert.equal(second, first);
     assert.equal(later, first);
     assert.equal(scoped.found, true);

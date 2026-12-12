@@ -103,3 +103,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4 (docs, 2026-12-12T14:45:44Z)
 - Done: U4 (docs, inline, none, 2026-12-12T14:45:44Z)
 - RED: R1 (code, 2026-12-12T14:48:17Z)
+- Rework: REQ-026 (U2): an entry with no resolved URL leaked its name to the public registry, so it now skips (2026-12-12T14:49:17Z)
+- Rework: REQ-025 (U1): a run-wide failure dropped answers fetched earlier, so cached names keep them (2026-12-12T14:49:17Z)
+- Docs: usage.md word limit raised from 1200 to 1300 for the registry identity section (2026-12-12T14:49:17Z)
+- GREEN: R1 (code, 2026-12-12T14:49:17Z)
