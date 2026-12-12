@@ -1,4 +1,4 @@
-// A fake GitHub API, a fake OSV API, and fake EPSS and KEV feeds for the scan and CLI tests.
+// A fake GitHub API, a fake OSV API, fake EPSS and KEV feeds, and a fake npm registry for the scan and CLI tests.
 // They never touch the network.
 
 import { readFile } from 'node:fs/promises';
@@ -6,6 +6,8 @@ import { readFile } from 'node:fs/promises';
 import { OSV_API_BASE } from '../../../lib/osv.mjs';
 import { EPSS_API_BASE } from '../../../lib/epss.mjs';
 import { KEV_URL } from '../../../lib/kev.mjs';
+import { REGISTRY_URL } from '../../../lib/registry.mjs';
+import { parseLockfile } from '../../../lib/lockfile.mjs';
 
 /** The v3 lockfile fixture: three package versions with integrity, one without. */
 export const V3_LOCKFILE_DIR = new URL('./v3/', import.meta.url);
@@ -43,7 +45,59 @@ function apiRepo(fullName) {
  * @property {string} [epssApiBase] The EPSS base URL that the fake answers.
  * @property {string[]} [kev] The CVE ids in the fake KEV catalogue. None by default.
  * @property {string} [kevUrl] The KEV file URL that the fake answers.
+ * @property {FakeRegistry} [registry] The packuments the fake npm registry knows, or `'down'` for a 503 on every call.
+ * @property {string} [registryUrl] The registry base URL that the fake answers.
  */
+
+/**
+ * @typedef {Record<string, object> | 'down'} FakeRegistry Packuments by package name, or `'down'`.
+ */
+
+/** A publish date far enough back that no age rule fires. */
+export const OLD_DATE = '2020-01-01T00:00:00.000Z';
+
+/**
+ * Builds the packuments that a registry would hold for each lockfile: every
+ * package version with its lockfile hash and an old publish date.
+ * @param {string[]} lockfiles Lockfile texts. A text that does not parse adds nothing.
+ * @returns {Record<string, { versions: Record<string, object>, time: Record<string, string> }>}
+ */
+export function registryFor(lockfiles) {
+  /** @type {Record<string, { versions: Record<string, object>, time: Record<string, string> }>} */
+  const registry = {};
+  for (const text of lockfiles) {
+    let packages;
+    try {
+      ({ packages } = parseLockfile(text));
+    } catch {
+      continue;
+    }
+    for (const pkg of packages) {
+      const doc = (registry[pkg.name] ??= { versions: {}, time: { created: OLD_DATE } });
+      const dist = typeof pkg.integrity === 'string' ? { integrity: pkg.integrity } : {};
+      doc.versions[pkg.version] = { name: pkg.name, version: pkg.version, dist };
+      doc.time[pkg.version] = OLD_DATE;
+    }
+  }
+  return registry;
+}
+
+/**
+ * Answers one npm registry request, or returns null when the request goes elsewhere.
+ * A known name gets its packument, an unknown name gets 404, and `'down'` gets 503.
+ * @param {URL} url
+ * @param {FakeRegistry} registry
+ * @param {string} registryUrl
+ * @returns {Response | null}
+ */
+function answerRegistry(url, registry, registryUrl) {
+  if (url.origin !== new URL(registryUrl).origin) return null;
+  if (registry === 'down') return Response.json({ error: 'Service Unavailable' }, { status: 503 });
+  const name = decodeURIComponent(url.pathname.slice(1));
+  const doc = Object.hasOwn(registry, name) ? registry[name] : null;
+  if (!doc) return Response.json({ error: 'Not found' }, { status: 404 });
+  return Response.json({ name, ...doc });
+}
 
 const EPSS_PATH = '/data/v1/epss';
 
@@ -109,13 +163,23 @@ function isOsvRequest(url, osvApiBase) {
  * Returns a fake fetch that serves one page of repos and a lockfile per repo.
  * It also answers the OSV API, EPSS, and KEV, with no advisories, no EPSS scores,
  * and an empty KEV catalogue unless the options supply some.
+ * Its npm registry holds every package version in the lockfiles unless the options supply a registry.
  * A null lockfile answers 404. Every call lands in `calls`, the OSV, EPSS, and KEV calls too.
  * @param {Record<string, string | null>} lockfiles Lockfile text by repo full name.
  * @param {FakeOsvOptions} [options]
  */
 export function fakeGitHub(
   lockfiles,
-  { osv = {}, osvApiBase = OSV_API_BASE, epss = {}, epssApiBase = EPSS_API_BASE, kev = [], kevUrl = KEV_URL } = {},
+  {
+    osv = {},
+    osvApiBase = OSV_API_BASE,
+    epss = {},
+    epssApiBase = EPSS_API_BASE,
+    kev = [],
+    kevUrl = KEV_URL,
+    registry = registryFor(Object.values(lockfiles).filter((text) => typeof text === 'string')),
+    registryUrl = REGISTRY_URL,
+  } = {},
 ) {
   /** @type {Array<{ url: URL, init: RequestInit | undefined }>} */
   const calls = [];
@@ -124,7 +188,7 @@ export function fakeGitHub(
     const url = new URL(String(input));
     calls.push({ url, init });
     if (isOsvRequest(url, osvApiBase)) return answerOsv(url, init, osv);
-    const feed = answerFeed(url, { epss, epssApiBase, kev, kevUrl });
+    const feed = answerFeed(url, { epss, epssApiBase, kev, kevUrl }) ?? answerRegistry(url, registry, registryUrl);
     if (feed) return feed;
     if (url.pathname === '/user/repos') {
       return Response.json(Object.keys(lockfiles).map(apiRepo));
@@ -139,9 +203,10 @@ export function fakeGitHub(
 }
 
 /**
- * Returns a fake fetch that answers the OSV API, EPSS, and KEV only. Any other call throws.
+ * Returns a fake fetch that answers the OSV API, EPSS, KEV, and the npm registry only. Any other call throws.
  * A local scan uses it, so the test proves that the scan calls no GitHub API.
- * Every OSV, EPSS, and KEV call lands in `calls`.
+ * Its registry is `'down'` unless the options supply one, as the fake cannot see the local lockfile.
+ * Every OSV, EPSS, KEV, and registry call lands in `calls`.
  * @param {FakeOsvOptions} [options]
  */
 export function fakeOsv({
@@ -151,6 +216,8 @@ export function fakeOsv({
   epssApiBase = EPSS_API_BASE,
   kev = [],
   kevUrl = KEV_URL,
+  registry = 'down',
+  registryUrl = REGISTRY_URL,
 } = {}) {
   /** @type {Array<{ url: URL, init: RequestInit | undefined }>} */
   const calls = [];
@@ -159,8 +226,8 @@ export function fakeOsv({
     const url = new URL(String(input));
     const response = isOsvRequest(url, osvApiBase)
       ? answerOsv(url, init, osv)
-      : answerFeed(url, { epss, epssApiBase, kev, kevUrl });
-    if (!response) throw new Error('this test must not call any API but OSV, EPSS, or KEV');
+      : (answerFeed(url, { epss, epssApiBase, kev, kevUrl }) ?? answerRegistry(url, registry, registryUrl));
+    if (!response) throw new Error('this test must not call any API but OSV, EPSS, KEV, or the npm registry');
     calls.push({ url, init });
     return response;
   };

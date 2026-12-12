@@ -1,0 +1,297 @@
+/**
+ * Checks each lockfile entry against the npm registry for existence, hash,
+ * tarball URL, and age. See ADR-0015.
+ */
+
+import { unhashedSource } from '../score.mjs';
+import { mapLimit } from '../limit.mjs';
+
+/** @typedef {import('../score.mjs').PackageVersion} PackageVersion */
+/** @typedef {import('../score.mjs').Finding} Finding */
+/** @typedef {import('../score.mjs').Severity} Severity */
+/** @typedef {import('../score.mjs').Check} Check */
+/**
+ * The packument the registry client gives for one name.
+ * @typedef {{ found: false } | { found: true, versions: Record<string, any>, time: Record<string, any> }} Packument
+ */
+/**
+ * @typedef {object} RegistryClient
+ * @property {(name: string) => Promise<Packument>} packument Rejects with an Error whose message holds no URL.
+ */
+
+export const CHECK_ID = 'registry-identity';
+
+/** A version under this many days old gets a warn (REQ-027). */
+export const NEW_VERSION_DAYS = 7;
+
+/** A package first published under this many days ago gets a warn (REQ-027). */
+export const NEW_PACKAGE_DAYS = 30;
+
+/** Hosts that count as the npm registry. An entry on any other host sends no request. */
+export const REGISTRY_HOSTS = ['registry.npmjs.org', 'registry.yarnpkg.com'];
+
+/** Most registry calls in flight at once in the prepare step. */
+export const REGISTRY_CONCURRENCY = 8;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_ERROR_LENGTH = 200;
+
+/** Hash algorithms from strongest to weakest. */
+const ALGORITHMS = ['sha512', 'sha384', 'sha256', 'sha1'];
+
+const SRI_TOKEN = /^(sha1|sha256|sha384|sha512)-([A-Za-z0-9+/]+={0,2})$/;
+const SHASUM = /^[0-9a-f]{40}$/i;
+
+const OTHER_HOST_REASON = 'resolved from another registry host: identity not checked';
+const NO_URL_REASON = 'no resolved URL: identity not checked, as the registry is unknown';
+const COPIES_DIFFER_REASON = 'copies of this version in the lockfile carry different hashes or URLs';
+
+/**
+ * Builds one finding of this check.
+ * @param {Severity} severity
+ * @param {number} points
+ * @param {string} reason
+ * @returns {Finding}
+ */
+function finding(severity, points, reason) {
+  return { checkId: CHECK_ID, severity, points, reason };
+}
+
+/**
+ * Parses a URL, or returns null when it does not parse.
+ * @param {string} value
+ * @returns {URL | null}
+ */
+function parseUrl(value) {
+  try {
+    return new URL(value);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Returns the reason the check skips an entry, or null when it checks it.
+ * A git, `file:`, `link:`, bundled, or other-host entry sends no request.
+ * @param {PackageVersion} pkg
+ * @returns {string | null}
+ */
+export function skipReason(pkg) {
+  const source = unhashedSource(pkg);
+  if (source) return `${source} entry: identity not checked against the npm registry`;
+  if (typeof pkg.resolved !== 'string') return NO_URL_REASON;
+  const url = parseUrl(pkg.resolved);
+  if (
+    !url ||
+    (url.protocol !== 'https:' && url.protocol !== 'http:') ||
+    !REGISTRY_HOSTS.includes(url.hostname.replace(/\.$/, '')) ||
+    url.port !== ''
+  ) {
+    return OTHER_HOST_REASON;
+  }
+  return null;
+}
+
+/**
+ * Adds the SRI digests of an integrity string to a map of digest sets by algorithm.
+ * Any `?opts` suffix on a token is dropped.
+ * @param {unknown} integrity
+ * @param {Map<string, Set<string>>} digests
+ */
+function addSriDigests(integrity, digests) {
+  if (typeof integrity !== 'string') return;
+  for (const raw of integrity.split(/\s+/)) {
+    const match = SRI_TOKEN.exec(raw.split('?')[0]);
+    if (!match) continue;
+    const [, algorithm, digest] = match;
+    if (!digests.has(algorithm)) digests.set(algorithm, new Set());
+    digests.get(algorithm)?.add(digest);
+  }
+}
+
+/**
+ * Compares the lockfile hash with the registry `dist` fields.
+ * @param {PackageVersion} pkg
+ * @param {any} dist
+ * @returns {Finding[]}
+ */
+function hashFindings(pkg, dist) {
+  /** @type {Map<string, Set<string>>} */
+  const lockfile = new Map();
+  addSriDigests(pkg.integrity, lockfile);
+  if (lockfile.size === 0) return [];
+  /** @type {Map<string, Set<string>>} */
+  const registry = new Map();
+  addSriDigests(dist?.integrity, registry);
+  const shasum = dist?.shasum;
+  if (typeof shasum === 'string' && SHASUM.test(shasum)) {
+    addSriDigests(`sha1-${Buffer.from(shasum, 'hex').toString('base64')}`, registry);
+  }
+  const shared = ALGORITHMS.filter((algorithm) => lockfile.has(algorithm) && registry.has(algorithm));
+  if (shared.length === 0) return [finding('info', 0, 'no hash algorithm shared with the npm registry')];
+  for (const algorithm of shared) {
+    const ours = /** @type {Set<string>} */ (lockfile.get(algorithm));
+    const theirs = /** @type {Set<string>} */ (registry.get(algorithm));
+    if (![...ours].some((digest) => theirs.has(digest))) {
+      return [finding('block', 100, `lockfile ${algorithm} hash differs from the npm registry`)];
+    }
+  }
+  return [];
+}
+
+/**
+ * Decodes the percent codes of a URL path, or returns it as it is when a code is not valid.
+ * @param {string} pathname
+ * @returns {string}
+ */
+function decodePath(pathname) {
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
+}
+
+/**
+ * Compares the tarball URL with the name and version of the entry.
+ * @param {PackageVersion} pkg
+ * @returns {Finding[]}
+ */
+function urlFindings(pkg) {
+  if (typeof pkg.resolved !== 'string' || skipReason(pkg) !== null) return [];
+  const url = /** @type {URL} */ (parseUrl(pkg.resolved));
+  const base = pkg.name.startsWith('@') ? pkg.name.slice(pkg.name.indexOf('/') + 1) : pkg.name;
+  const expected = `/${pkg.name}/-/${base}-${pkg.version}.tgz`;
+  const actual = decodePath(url.pathname);
+  /** @type {Finding[]} */
+  const findings = [];
+  if (actual !== expected || url.search !== '' || url.hash !== '') {
+    findings.push(finding('block', 80, 'resolved URL names another package or version than the lockfile entry'));
+  }
+  if (url.protocol === 'http:') findings.push(finding('warn', 20, 'resolved URL uses plain HTTP'));
+  return findings;
+}
+
+/**
+ * Returns the age in whole days of a date in the packument, or null when it is missing or invalid.
+ * A date in the future counts as 0 days.
+ * @param {any} time
+ * @param {string} key
+ * @param {number} nowMs
+ * @returns {number | null}
+ */
+function ageInDays(time, key, nowMs) {
+  if (!time || typeof time !== 'object' || !Object.hasOwn(time, key)) return null;
+  const value = time[key];
+  if (typeof value !== 'string') return null;
+  const published = Date.parse(value);
+  if (Number.isNaN(published)) return null;
+  return Math.floor(Math.max(0, nowMs - published) / DAY_MS);
+}
+
+/**
+ * Formats a count of days with the singular for 1.
+ * @param {number} days
+ * @returns {string}
+ */
+function daysText(days) {
+  return `${days} ${days === 1 ? 'day' : 'days'}`;
+}
+
+/**
+ * Warns on a new version or a new package.
+ * @param {PackageVersion} pkg
+ * @param {any} time
+ * @param {number} nowMs
+ * @returns {Finding[]}
+ */
+function ageFindings(pkg, time, nowMs) {
+  /** @type {Finding[]} */
+  const findings = [];
+  const versionAge = ageInDays(time, pkg.version, nowMs);
+  if (versionAge !== null && versionAge < NEW_VERSION_DAYS) {
+    findings.push(finding('warn', 20, `version published ${daysText(versionAge)} ago, under ${NEW_VERSION_DAYS}`));
+  }
+  const packageAge = ageInDays(time, 'created', nowMs);
+  if (packageAge !== null && packageAge < NEW_PACKAGE_DAYS) {
+    findings.push(
+      finding('warn', 20, `package first published ${daysText(packageAge)} ago, under ${NEW_PACKAGE_DAYS}`),
+    );
+  }
+  return findings;
+}
+
+/**
+ * Returns the identity and age findings for one entry and its packument. It does no I/O.
+ * A missing name, version list, or version stops the rules early.
+ * @param {PackageVersion} pkg
+ * @param {Packument} packument
+ * @param {number} nowMs The scan time in milliseconds.
+ * @returns {Finding[]}
+ */
+export function identityFindings(pkg, packument, nowMs) {
+  if (!packument.found) {
+    // npm keeps private packages under a scope, and answers 404 to a call with no token.
+    if (pkg.name.startsWith('@')) return [finding('info', 0, 'scoped package not public in the npm registry: private or missing')];
+    return [finding('block', 80, 'package not found in the npm registry')];
+  }
+  const versions = packument.versions;
+  if (!versions || typeof versions !== 'object' || Object.keys(versions).length === 0) {
+    return [finding('block', 80, 'package has no versions in the npm registry')];
+  }
+  const manifest = Object.hasOwn(versions, pkg.version) ? versions[pkg.version] : undefined;
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    return [finding('block', 80, `version ${pkg.version} not found in the npm registry`)];
+  }
+  return [
+    ...hashFindings(pkg, manifest.dist),
+    ...urlFindings(pkg),
+    ...ageFindings(pkg, packument.time, nowMs),
+  ];
+}
+
+/**
+ * Creates the check. Its prepare step warms the client cache with one call per name.
+ * @param {{ client: RegistryClient, now?: () => Date }} options
+ * @returns {Check}
+ */
+export function createRegistryIdentityCheck({ client, now = () => new Date() }) {
+  return {
+    id: CHECK_ID,
+
+    /**
+     * Fetches each checked name once, with at most REGISTRY_CONCURRENCY calls in flight.
+     * It never throws.
+     * @param {PackageVersion[]} packages
+     */
+    async prepare(packages) {
+      const names = [...new Set(packages.filter((pkg) => skipReason(pkg) === null).map((pkg) => pkg.name))];
+      try {
+        await mapLimit(names, REGISTRY_CONCURRENCY, (name) => client.packument(name).catch(() => null));
+      } catch {
+        // The run step reports each failure per package.
+      }
+    },
+
+    /**
+     * Returns the findings for one entry, or an info finding when the lookup fails.
+     * @param {PackageVersion} pkg
+     * @returns {Promise<Finding[]>}
+     */
+    async run(pkg) {
+      // A forged copy blocks whatever its source, as the lockfile alone shows it.
+      const copies = pkg.copiesDiffer === true ? [finding('block', 100, COPIES_DIFFER_REASON)] : [];
+      const skip = skipReason(pkg);
+      if (skip) return [...copies, finding('info', 0, skip)];
+      /** @type {Packument} */
+      let result;
+      try {
+        result = await client.packument(pkg.name);
+      } catch (error) {
+        const message = String(error?.message ?? error).slice(0, MAX_ERROR_LENGTH);
+        return [...copies, finding('info', 0, `npm registry lookup failed: ${message}`)];
+      }
+      return [...copies, ...identityFindings(pkg, result, now().getTime())];
+    },
+  };
+}

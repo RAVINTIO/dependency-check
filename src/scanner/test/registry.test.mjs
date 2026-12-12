@@ -1,0 +1,286 @@
+// Covers the npm registry client: one request per name, 404 as not found,
+// and the split between run-wide and per-name failures (ADR-0015).
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { REGISTRY_URL, TIMEOUT_MS, RegistryError, createRegistryClient } from '../lib/registry.mjs';
+
+const BASE = 'https://registry.example.test';
+
+/**
+ * @typedef {object} Call
+ * @property {URL} url
+ * @property {RequestInit} init
+ */
+
+/**
+ * Returns a fake fetch that records each call and answers through a router.
+ * @param {(call: Call) => Response | Promise<Response>} route
+ */
+function fakeFetch(route) {
+  /** @type {Call[]} */
+  const calls = [];
+  const fetch = async (/** @type {any} */ input, init = {}) => {
+    const call = { url: new URL(String(input)), init };
+    calls.push(call);
+    return route(call);
+  };
+  return { fetch, calls };
+}
+
+/**
+ * @param {unknown} body
+ * @param {number} [status]
+ */
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+}
+
+/** @param {number} status */
+const statusOnly = (status) => new Response('nope', { status });
+
+const packumentBody = { name: 'a', versions: { '1.0.0': { name: 'a' } }, time: { '1.0.0': '2020-01-01T00:00:00.000Z' } };
+
+describe('REQ-025 registry client', () => {
+  it('exports the registry URL and the timeout', () => {
+    assert.equal(REGISTRY_URL, 'https://registry.npmjs.org');
+    assert.equal(TIMEOUT_MS, 30000);
+  });
+
+  it('defaults the base to the public npm registry', async () => {
+    const { fetch, calls } = fakeFetch(() => json(packumentBody));
+    await createRegistryClient({ fetch }).packument('a');
+    assert.equal(calls[0].url.origin, REGISTRY_URL);
+  });
+
+  it('uses a custom url base', async () => {
+    const { fetch, calls } = fakeFetch(() => json(packumentBody));
+    await createRegistryClient({ fetch, url: BASE }).packument('a');
+    assert.equal(calls[0].url.href, `${BASE}/a`);
+  });
+
+  it('sends one request per name and encodes a scoped name', async () => {
+    const { fetch, calls } = fakeFetch(() => json(packumentBody));
+    const client = createRegistryClient({ fetch, url: BASE });
+    const [first, second, scoped] = await Promise.all([
+      client.packument('a'),
+      client.packument('a'),
+      client.packument('@s/b'),
+    ]);
+    const later = await client.packument('a');
+    assert.equal(calls.length, 2);
+    assert.deepEqual(
+      calls.map((call) => call.url.pathname),
+      ['/a', '/@s%2Fb'],
+    );
+    assert.deepEqual(first, { found: true, versions: { '1.0.0': { dist: {} } }, time: packumentBody.time });
+    assert.equal(second, first);
+    assert.equal(later, first);
+    assert.equal(scoped.found, true);
+  });
+
+  it('sends only an Accept header and a timeout signal', async () => {
+    const { fetch, calls } = fakeFetch(() => json(packumentBody));
+    await createRegistryClient({ fetch, url: BASE }).packument('a');
+    const { init } = calls[0];
+    assert.equal(init.method, 'GET');
+    const headers = new Headers(init.headers);
+    assert.equal(headers.get('accept'), 'application/json');
+    assert.equal(headers.has('authorization'), false);
+    assert.deepEqual([...headers.keys()], ['accept']);
+    assert.ok(init.signal instanceof AbortSignal);
+    assert.equal(init.signal.aborted, false);
+  });
+
+  it('resolves a 404 to not found and discards the body', async () => {
+    const response = statusOnly(404);
+    const { fetch } = fakeFetch(() => response);
+    const result = await createRegistryClient({ fetch, url: BASE }).packument('missing');
+    assert.deepEqual(result, { found: false });
+    assert.equal(response.body?.locked ?? false, false);
+    await assert.rejects(response.text());
+  });
+
+  it('replaces versions and time that are not plain objects with empty objects', async () => {
+    const bodies = [
+      { versions: null, time: [] },
+      { versions: 'x', time: 5 },
+      {},
+    ];
+    let i = 0;
+    const { fetch } = fakeFetch(() => json(bodies[i++]));
+    const client = createRegistryClient({ fetch, url: BASE });
+    for (const name of ['a', 'b', 'c']) {
+      assert.deepEqual(await client.packument(name), { found: true, versions: {}, time: {} });
+    }
+  });
+});
+
+describe('REQ-025 registry client failures', () => {
+  it('rejects a 403 for one name, then fails the run on a 503', async () => {
+    const statuses = { '/a': 403, '/b': 503 };
+    const { fetch, calls } = fakeFetch((call) => statusOnly(statuses[/** @type {'/a'} */ (call.url.pathname)] ?? 200));
+    const client = createRegistryClient({ fetch, url: BASE });
+
+    const errA = await client.packument('a').catch((error) => error);
+    assert.ok(errA instanceof RegistryError);
+    assert.equal(errA.name, 'RegistryError');
+    assert.equal(errA.status, 403);
+    assert.equal(errA.runWide, false);
+    assert.equal(errA.message, 'npm registry request failed with status 403');
+
+    const errB = await client.packument('b').catch((error) => error);
+    assert.ok(errB instanceof RegistryError);
+    assert.equal(errB.status, 503);
+    assert.equal(errB.runWide, true);
+
+    const errC = await client.packument('c').catch((error) => error);
+    assert.equal(errC, errB);
+    assert.equal(calls.length, 2);
+  });
+
+  it('keeps a per-name rejection cached for the run', async () => {
+    const { fetch, calls } = fakeFetch(() => statusOnly(403));
+    const client = createRegistryClient({ fetch, url: BASE });
+    const first = await client.packument('a').catch((error) => error);
+    const second = await client.packument('a').catch((error) => error);
+    assert.equal(second, first);
+    assert.equal(calls.length, 1);
+  });
+
+  it('fails the run when fetch throws', async () => {
+    const { fetch, calls } = fakeFetch(() => {
+      throw new TypeError('fetch failed');
+    });
+    const client = createRegistryClient({ fetch, url: BASE });
+    const err = await client.packument('a').catch((error) => error);
+    assert.ok(err instanceof RegistryError);
+    assert.equal(err.runWide, true);
+    assert.equal(err.status, null);
+    assert.equal(err.message, 'npm registry request failed: TypeError');
+    assert.equal(await client.packument('b').catch((error) => error), err);
+    assert.equal(calls.length, 1);
+  });
+
+  it('fails the run on a timeout', async () => {
+    const { fetch } = fakeFetch(() => {
+      throw new DOMException('timed out', 'TimeoutError');
+    });
+    const err = await createRegistryClient({ fetch, url: BASE }).packument('a').catch((error) => error);
+    assert.equal(err.runWide, true);
+    assert.equal(err.message, 'npm registry request failed: TimeoutError');
+  });
+
+  it('fails the run on a 429', async () => {
+    const { fetch, calls } = fakeFetch(() => statusOnly(429));
+    const client = createRegistryClient({ fetch, url: BASE });
+    const err = await client.packument('a').catch((error) => error);
+    assert.equal(err.runWide, true);
+    assert.equal(err.status, 429);
+    assert.equal(await client.packument('b').catch((error) => error), err);
+    assert.equal(calls.length, 1);
+  });
+
+  it('fails the run when the body read fails', async () => {
+    const stream = new ReadableStream({
+      pull(controller) {
+        controller.error(new Error('reset'));
+      },
+    });
+    const { fetch, calls } = fakeFetch(() => new Response(stream, { status: 200 }));
+    const client = createRegistryClient({ fetch, url: BASE });
+    const err = await client.packument('a').catch((error) => error);
+    assert.ok(err instanceof RegistryError);
+    assert.equal(err.runWide, true);
+    assert.equal(err.message, 'npm registry body read failed: Error');
+    assert.equal(await client.packument('b').catch((error) => error), err);
+    assert.equal(calls.length, 1);
+  });
+
+  it('rejects one name for a body that is too large', async () => {
+    const { fetch, calls } = fakeFetch((call) =>
+      call.url.pathname === '/big'
+        ? new Response('{}', { status: 200, headers: { 'content-length': String(60_000_000) } })
+        : json(packumentBody),
+    );
+    const client = createRegistryClient({ fetch, url: BASE });
+    const err = await client.packument('big').catch((error) => error);
+    assert.ok(err instanceof RegistryError);
+    assert.equal(err.runWide, false);
+    assert.match(err.message, /^npm registry body is larger than/);
+    assert.equal((await client.packument('ok')).found, true);
+    assert.equal(calls.length, 2);
+  });
+
+  it('rejects one name for invalid JSON', async () => {
+    const { fetch } = fakeFetch((call) =>
+      call.url.pathname === '/bad' ? new Response('{not json', { status: 200 }) : json(packumentBody),
+    );
+    const client = createRegistryClient({ fetch, url: BASE });
+    const err = await client.packument('bad').catch((error) => error);
+    assert.ok(err instanceof RegistryError);
+    assert.equal(err.runWide, false);
+    assert.equal(err.message, 'npm registry returned a body that is not a JSON object');
+    assert.equal((await client.packument('ok')).found, true);
+  });
+
+  for (const [label, body] of [
+    ['null', null],
+    ['an array', [1]],
+    ['a number', 7],
+  ]) {
+    it(`rejects one name for a JSON body that is ${label}`, async () => {
+      const { fetch } = fakeFetch((call) => (call.url.pathname === '/odd' ? json(body) : json(packumentBody)));
+      const client = createRegistryClient({ fetch, url: BASE });
+      const err = await client.packument('odd').catch((error) => error);
+      assert.ok(err instanceof RegistryError);
+      assert.equal(err.runWide, false);
+      assert.equal(err.status, 200);
+      assert.equal(err.message, 'npm registry returned a body that is not a JSON object');
+      assert.equal((await client.packument('ok')).found, true);
+    });
+  }
+
+  it('never puts the URL in a message', async () => {
+    const { fetch } = fakeFetch(() => statusOnly(418));
+    const err = await createRegistryClient({ fetch, url: BASE }).packument('a').catch((error) => error);
+    assert.equal(err.message.includes(BASE), false);
+    assert.equal(err.message.includes('registry.example'), false);
+  });
+});
+
+describe('REQ-025 registry client review fixes', () => {
+  it('keeps serving cached answers after a run-wide failure, and rejects only new names', async () => {
+    const { fetch, calls } = fakeFetch(({ url }) => (url.pathname === '/a' ? json(packumentBody) : statusOnly(503)));
+    const client = createRegistryClient({ fetch, url: BASE });
+
+    await client.packument('a');
+    await assert.rejects(client.packument('b'), RegistryError);
+
+    assert.equal((await client.packument('a')).found, true);
+    await assert.rejects(client.packument('c'), RegistryError);
+    assert.equal(calls.length, 2);
+  });
+
+  it('keeps only the dist hashes of each version and the string dates', async () => {
+    const body = {
+      versions: {
+        '1.0.0': { name: 'a', readme: 'x'.repeat(1000), dist: { integrity: 'sha512-AA==', shasum: 'ab'.repeat(20), tarball: 't' } },
+        '2.0.0': { dist: { integrity: 5 } },
+        '3.0.0': 'not an object',
+      },
+      time: { created: '2020-01-01T00:00:00.000Z', '1.0.0': '2020-01-02T00:00:00.000Z', bad: 7 },
+    };
+    const { fetch } = fakeFetch(() => json(body));
+    const client = createRegistryClient({ fetch, url: BASE });
+
+    assert.deepEqual(await client.packument('a'), {
+      found: true,
+      versions: {
+        '1.0.0': { dist: { integrity: 'sha512-AA==', shasum: 'ab'.repeat(20) } },
+        '2.0.0': { dist: {} },
+      },
+      time: { created: '2020-01-01T00:00:00.000Z', '1.0.0': '2020-01-02T00:00:00.000Z' },
+    });
+  });
+});

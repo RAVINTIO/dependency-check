@@ -650,3 +650,39 @@ describe('req-024-hidden-characters: improve cycle 1 fixes', () => {
     );
   });
 });
+
+describe('REQ-026 lockfile copies of one version', () => {
+  /** @param {object} nested */
+  const lockfileWith = (nested) =>
+    JSON.stringify({
+      lockfileVersion: 3,
+      packages: {
+        '': { name: 'app', dependencies: { lodash: '*', x: '*' } },
+        'node_modules/lodash': {
+          version: '4.17.21',
+          resolved: 'https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz',
+          integrity: 'sha512-AAAA',
+        },
+        'node_modules/x': { version: '1.0.0', resolved: 'https://registry.npmjs.org/x/-/x-1.0.0.tgz', integrity: 'sha512-BBBB' },
+        'node_modules/x/node_modules/lodash': { version: '4.17.21', ...nested },
+      },
+    });
+
+  it('marks a version whose copies carry different hashes or URLs', () => {
+    const forged = parseLockfile(
+      lockfileWith({ resolved: 'https://registry.npmjs.org/evil/-/evil-6.6.6.tgz', integrity: 'sha512-CCCC' }),
+    );
+    const lodash = forged.packages.find((pkg) => pkg.name === 'lodash');
+    assert.equal(lodash?.copiesDiffer, true);
+  });
+
+  it('leaves the mark off when the copies agree or one copy omits a field', () => {
+    const same = parseLockfile(
+      lockfileWith({ resolved: 'https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz', integrity: 'sha512-AAAA' }),
+    );
+    const partial = parseLockfile(lockfileWith({}));
+    for (const { packages } of [same, partial]) {
+      assert.equal(packages.find((pkg) => pkg.name === 'lodash')?.copiesDiffer, undefined);
+    }
+  });
+});

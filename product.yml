@@ -1,8 +1,8 @@
 # product.yml: product-level version manifest.
 id: "dependency-check"
 name: "Dependency Check"
-version: "0.3.5"
-feature: "0000028-bug-hunt-round-5"
+version: "0.4.0"
+feature: "0000004-registry-identity"
 versionPolicy: "max-component-version"
 releaseSize: "medium"
 baselineCommand: "npm test"
