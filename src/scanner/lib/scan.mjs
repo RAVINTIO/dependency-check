@@ -1,5 +1,5 @@
-// Runs one scan: finds each lockfile, scores each package version, and builds the report.
-// The scan never logs the token.
+// Runs one scan: finds each lockfile, prepares the checks, scores each package version, and builds the report.
+// The scan never logs the token and never sends it to OSV.
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -115,7 +115,7 @@ function skipped(fullName, archived, reason) {
 }
 
 /**
- * Parses one lockfile and scores each package version in it.
+ * Parses one lockfile, prepares the checks once, and scores each package version in it.
  * @param {LockfileSource} source
  * @param {{ checks: Check[], warnThreshold: number }} policy
  * @returns {Promise<RepoEntry>}
@@ -153,6 +153,18 @@ function progressLine(entry) {
 }
 
 /**
+ * Builds the default checks with one OSV client, so its cache spans every repo in the run.
+ * The OSV client never gets the GitHub token.
+ * @param {typeof globalThis.fetch} fetch
+ * @param {string} apiBase
+ * @returns {Check[]}
+ */
+function defaultChecks(fetch, apiBase) {
+  const client = createOsvClient({ fetch, apiBase });
+  return [...DEFAULT_CHECKS, createKnownVulnerabilityCheck({ client })];
+}
+
+/**
  * Runs the scan on a local folder or on every repo the token can reach.
  * An AuthError, a RateLimitError, or a failed repo list stops the scan and propagates.
  * Any other GitHub error on one repo marks that repo as skipped.
@@ -171,11 +183,7 @@ export async function runScan({
   now = () => new Date(),
   log = () => {},
 }) {
-  // One OSV client per run, so its cache spans every repo. It gets no token.
-  const activeChecks = checks ?? [
-    ...DEFAULT_CHECKS,
-    createKnownVulnerabilityCheck({ client: createOsvClient({ fetch: osvFetch, apiBase: osvApiBase }) }),
-  ];
+  const activeChecks = checks ?? defaultChecks(osvFetch, osvApiBase);
   const sources =
     localPath === undefined
       ? githubSources({ token: /** @type {string} */ (token), fetch, apiBase })
