@@ -35,3 +35,15 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- P0 exchange (problem): Q: What must this row add? / A: Verified npm provenance for each registry package, and a flag when a version drops it. Source: north-star area 1. (2026-12-12T15:13:05Z)
+- P0 exchange (split): Q: Does the row fit 8 points? / A: No. Provenance fills 8 points, so the tarball-to-source diff moves to row 0000033. Source: releaseSize medium. (2026-12-12T15:13:05Z)
+- P0 exchange (trust): Q: What proves a bundle? / A: The DSSE signature, the chain to an embedded Fulcio root, and the Rekor timestamp. Source: Sigstore bundle spec and the prototype. (2026-12-12T15:13:05Z)
+- P0 exchange (binding): Q: What ties a bundle to the lockfile? / A: The subject purl and sha512 must match the entry. The SAN repo must match the provenance repo. Source: good practice. (2026-12-12T15:13:05Z)
+- P0 exchange (policy): Q: How do the rules score? / A: Forgery blocks with 100 or 80. Trust gaps and a dropped attestation warn with 40. Source: north-star allow, warn, or block rule. (2026-12-12T15:13:05Z)
+- P0 exchange (absence): Q: Does a package without provenance warn? / A: No. Most packages lack it. Only a drop after an earlier attested version warns. Source: good practice. (2026-12-12T15:13:05Z)
+- P0 exchange (version): Q: Which version? / A: 0.6.0, a minor bump from 0.5.0. Source: run-start output. (2026-12-12T15:13:05Z)
+- Scope Lock (happy path): The scan fetches each attested version's bundle once, verifies it, and gives an info finding when it passes. [source: agent] (2026-12-12T15:13:05Z)
+- Scope Lock (first-run path): The caches start empty in each run, and the trust root ships in the code. [source: agent] (2026-12-12T15:13:05Z)
+- Scope Lock (error path): A lookup failure adds an info finding per attested version, and the scan goes on. [source: agent] (2026-12-12T15:13:05Z)
+- Scope Lock (cross-session continuity): Bundles live in memory only, so a rerun repeats the lookups. [source: agent] (2026-12-12T15:13:05Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-12T15:13:05Z)
