@@ -106,3 +106,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-032 (U3): a failed public lookup of a private name stopped identity lookups in later repos, so it gets its own client (2026-12-12T15:05:04Z)
 - Rework: REQ-031 (U2): an extra lockfile digest passed as a mirror, so every digest must match (2026-12-12T15:05:04Z)
 - GREEN: R1 (code, 2026-12-12T15:05:04Z)
+- Done: R1 (code, inline, high, 2026-12-12T15:05:04Z)

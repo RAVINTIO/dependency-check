@@ -24,11 +24,13 @@ An attacker can publish a name one character from a popular package, so a mistyp
 - An unscoped name of 4 or more characters warns with 40 points in 2 cases:
   - It sits one edit from a target. An edit is an insert, delete, change, or swap of neighbours.
   - It equals a target once both drop `-`, `_`, and `.`.
-- `file:` and `link:` entries get no typosquat finding, as npm never fetches them by name.
+- Git, `file:`, `link:`, and bundled entries get no typosquat finding, as npm never fetches them by name.
 - For an entry on another registry host, the scanner looks up the name on the public registry. This replaces the ADR-0015 rule for these entries only.
 - A public twin with the same version and a matching hash is a mirror and gives no finding.
 - A public twin without the version or the hash warns with 40 points.
-- A name the public registry lacks gets a 0-point info finding that advises a scope or a placeholder.
+- A name the public registry lacks gets a 0-point info finding. It advises a placeholder, or a scope claim for a scoped name.
+- Public lookups of private names use their own registry client. Their failure never stops the registry identity lookups.
+- A mirror needs every lockfile digest of a shared algorithm on the public registry. npm accepts a tarball that matches any one digest.
 - The CLI flag `--no-public-lookup` stops every public lookup of a private-host name.
 - A list or lookup failure gives a 0-point info finding, as ADR-0011 sets for feeds.
 

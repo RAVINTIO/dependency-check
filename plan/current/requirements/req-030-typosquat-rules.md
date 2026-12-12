@@ -20,7 +20,7 @@ As a repo owner, I see a warn for a name one edit from a popular package, so tha
 - A match is one insert, delete, change, or swap of two neighbours from a `top` name. The `top` name must also hold 4 or more characters.
 - A match is also the same text as a `top` name once both drop every `-`, `_`, and `.`.
 - A match gives a `warn` finding worth 40 points. The reason names the popular package.
-- `file:` and `link:` entries get no typosquat finding.
+- Git, `file:`, `link:`, and bundled entries get no typosquat finding.
 - A list failure gives a 0-point info finding that starts with `popular package list unavailable`.
 
 ## Acceptance Criteria

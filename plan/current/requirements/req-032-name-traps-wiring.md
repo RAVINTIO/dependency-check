@@ -16,7 +16,7 @@ As a repo owner, I see a warn for a private name with a public twin, so that I f
 
 ## Functional Requirements
 - `runScan` builds one popular names client and adds the `name-traps` check after the registry identity check.
-- The check shares the registry client of the registry identity check.
+- The check gets its own registry client, so a failed public lookup never stops the registry identity lookups.
 - `runScan` takes `popularUrl` and `publicLookup` options. `publicLookup` defaults to true.
 - The CLI flag `--no-public-lookup` sets `publicLookup` to false.
 - List and registry calls go through `osvFetch`, never the GitHub fetch.
@@ -34,7 +34,7 @@ As a repo owner, I see a warn for a private name with a public twin, so that I f
 - [ ] AC-3: List failure
   - Given the list URL answers 503
   - When the scan runs
-  - Then each package version gets one info finding and the scan exits normally
+  - Then each package version that the rule covers gets one info finding, and the scan exits normally
 
 ## Dependencies
 - REQ-029, REQ-030, and REQ-031.

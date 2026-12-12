@@ -31,7 +31,7 @@ The scanner trusts each lockfile entry. A forged entry can name a package that t
 | The registry does not know a scoped name | info | 0 |
 | Two lockfile copies of one version carry different hashes or URLs | block | 100 |
 | The packument lists no versions, or not this version | block | 80 |
-| A digest of a shared algorithm differs | block | 100 |
+| The registry lacks a lockfile digest of a shared algorithm | block | 100 |
 | The tarball URL names another package or version | block | 80 |
 | The tarball URL uses `http:` on the npm registry host | warn | 20 |
 | The version is under 7 days old | warn | 20 |

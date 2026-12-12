@@ -44,7 +44,7 @@ The `registry-identity` check compares each package version with the npm registr
 | The version is under 7 days old | `warn` | 20 |
 | The package is under 30 days old | `warn` | 20 |
 
-- The check compares hashes only where the lockfile and the registry share an algorithm. With no shared algorithm, the package version gets an `info` finding.
+- The check compares hashes only where the lockfile and the registry share an algorithm. The registry must hold every lockfile digest of that algorithm. With no shared algorithm, the package version gets an `info` finding.
 - Git, `file:`, `link:`, and bundled packages get an `info` finding and no registry call. So does a package with no `resolved` URL.
 - A scoped package that the registry does not know gets an `info` finding. The registry answers 404 to a private package when the call has no token.
 - A package that resolves to any host but `registry.npmjs.org` or `registry.yarnpkg.com` gets an `info` finding and no registry call. A private package name never reaches the public registry.
@@ -57,7 +57,7 @@ The `name-traps` check looks for 2 tricks that get an attacker's package install
 - Typosquatting: the scanner downloads the [npm-high-impact](https://github.com/wooorm/npm-high-impact) list once per run. An unscoped name of 4 or more characters gets a `warn` worth 40 points in 2 cases:
   - It is one edit from one of the top 5,000 names. An edit is an insert, delete, change, or swap of neighbours.
   - It matches a top name once both drop `-`, `_`, and `.`.
-- A name on the list never gets this finding. Neither does a `file:` or `link:` package.
+- A name on the list never gets this finding. Neither does a git, `file:`, `link:`, or bundled package.
 - Dependency confusion: for a package on another registry host, the scanner looks up its name on the public registry.
   - A public package with the same version and hash is a mirror copy and gets no finding.
   - A public package without that version or hash gets a `warn` worth 40 points.
