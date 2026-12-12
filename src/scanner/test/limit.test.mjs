@@ -33,3 +33,21 @@ describe('req-009-exploit-weighting: mapLimit', () => {
     );
   });
 });
+
+describe('req-009-exploit-weighting: mapLimit improve cycle 1 fixes', () => {
+  it('starts no new call after one call rejects', async () => {
+    let calls = 0;
+    const items = Array.from({ length: 40 }, (_, i) => i);
+    await assert.rejects(
+      mapLimit(items, 8, async (n) => {
+        calls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        if (n === 0) throw new Error('busy');
+        return n;
+      }),
+      /busy/,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.ok(calls <= 16, `ran ${calls} calls`);
+  });
+});
