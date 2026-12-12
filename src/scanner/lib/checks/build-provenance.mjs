@@ -22,12 +22,14 @@ export const GAP_POINTS = 40;
 const MAX_ERROR_LENGTH = 200;
 
 export const VERIFIED_REASON = 'npm provenance verified';
-export const DROPPED_REASON = 'version has no npm provenance, but an earlier version has it: possible publish outside CI';
+export const DROPPED_REASON =
+  'version has no npm provenance, but an earlier stable version of its release line has it: possible publish outside CI';
 export const MISSING_REASON = 'npm lists provenance for this version, but the bundle is missing or unreadable';
 export const SUBJECT_REASON = 'provenance subject differs from this package version or its sha512 hash';
 export const SIGNATURE_REASON = 'provenance signature does not verify';
 export const TRUST_REASON = 'provenance does not chain to the Sigstore trust root';
 export const SIGNER_REASON = 'provenance signing certificate names another repo than the provenance';
+export const UNKNOWN_SIGNER_REASON = 'provenance signer is not a GitHub Actions workflow with a known source repo';
 export const REPO_REASON = 'provenance source repo differs from the repository field of this version';
 
 const SRI_SHA512 = /^sha512-([A-Za-z0-9+/]+={0,2})$/;
@@ -85,7 +87,11 @@ export function repoUrl(value) {
   if (host !== 'github.com' && host !== 'www.github.com') return null;
   const [owner, repo] = url.pathname.split('/').filter(Boolean);
   if (!owner || !repo) return null;
-  return github(decodeURIComponent(owner), decodeURIComponent(repo).split('@')[0]);
+  try {
+    return github(decodeURIComponent(owner), decodeURIComponent(repo).split('@')[0]);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -122,12 +128,11 @@ function sha512Hex(integrity) {
  * @param {any} statement
  * @param {PackageVersion} pkg
  * @param {any} manifest
- * @returns {boolean | null} Null when neither side holds a sha512 hash.
+ * @returns {boolean | null} Null when the purl matches but neither side holds a sha512 hash.
  */
 export function subjectMatches(statement, pkg, manifest) {
   const lockfile = sha512Hex(pkg.integrity);
   const expected = lockfile.length > 0 ? lockfile : sha512Hex(manifest?.dist?.integrity);
-  if (expected.length === 0) return null;
   const purl = `pkg:npm/${pkg.name}@${pkg.version}`;
   const subjects = Array.isArray(statement?.subject) ? statement.subject : [];
   const subject = subjects.find((entry) => {
@@ -138,7 +143,9 @@ export function subjectMatches(statement, pkg, manifest) {
       return false;
     }
   });
-  const digest = subject?.digest?.sha512;
+  if (!subject) return false;
+  if (expected.length === 0) return null;
+  const digest = subject.digest?.sha512;
   if (typeof digest !== 'string') return false;
   return expected.every((hex) => hex === digest.toLowerCase());
 }
@@ -191,12 +198,13 @@ export function bundleFindings(verdict, pkg, manifest) {
     return [finding('block', FORGERY_POINTS, SUBJECT_REASON)];
   }
   if (verdict.status === 'trust') return [finding('warn', GAP_POINTS, TRUST_REASON)];
+  // The signer repo comes from the Fulcio certificate, so it outranks any repo the statement claims.
+  const signer = verdict.repo;
+  if (signer === null) return [finding('warn', GAP_POINTS, UNKNOWN_SIGNER_REASON)];
   const source = provenanceRepo(verdict.statement);
-  if (verdict.repo !== null && source !== null && verdict.repo !== source) {
-    return [finding('block', SIGNER_POINTS, SIGNER_REASON)];
-  }
+  if (source !== null && source !== signer) return [finding('block', SIGNER_POINTS, SIGNER_REASON)];
   const declared = repoUrl(manifest?.repository);
-  if (source !== null && declared !== null && declared !== source) {
+  if (declared !== null && declared !== signer) {
     return [finding('warn', GAP_POINTS, REPO_REASON)];
   }
   return [finding('info', 0, VERIFIED_REASON)];
