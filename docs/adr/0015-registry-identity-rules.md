@@ -1,7 +1,7 @@
 ---
 title: "ADR 0015: Registry identity rules"
 summary: "How the scanner checks each lockfile entry against the npm registry for existence, hash, tarball URL, and age."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.4.0"
 ---
