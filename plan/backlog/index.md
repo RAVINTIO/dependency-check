@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "4 backlog entries across 4 themes."
+summary: "3 backlog entries across 3 themes."
 ---
 # Backlog index
 
@@ -23,9 +23,3 @@ summary: "4 backlog entries across 4 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000015 | report file mode | low | open | 2026-12-12 |
-
-## vulnerabilities
-
-| Id | Entry | Priority | Status | Filed |
-|----|-------|----------|--------|-------|
-| 0000021 | OSV record fetch limit | low | open | 2026-12-12 |

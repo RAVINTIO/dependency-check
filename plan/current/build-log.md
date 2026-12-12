@@ -36,3 +36,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: clean clone npm test started, output in the scratchpad file baseline3.txt (2026-12-12T08:48:01Z)
+- Baseline: clean-clone npm test, 143 passed, 0 failed (2026-12-12T08:48:52Z)
+- Backlog 0000021: pulled in. The row adds more advisory data calls, and the cap serves them. (2026-12-12T08:48:52Z)
+- Backlog 0000013: left. Lockfile v1 support does not serve this row. (2026-12-12T08:48:52Z)
+- Backlog 0000015: left. Report file mode does not serve this row. (2026-12-12T08:48:52Z)
+- Backlog 0000017: left. The lockfile body cap does not serve this row. (2026-12-12T08:48:52Z)
