@@ -26,14 +26,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T15:10:09Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T15:13:46Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `217` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - P0 exchange (problem): Q: What must this row add? / A: Verified npm provenance for each registry package, and a flag when a version drops it. Source: north-star area 1. (2026-12-12T15:13:05Z)
 - P0 exchange (split): Q: Does the row fit 8 points? / A: No. Provenance fills 8 points, so the tarball-to-source diff moves to row 0000033. Source: releaseSize medium. (2026-12-12T15:13:05Z)
@@ -47,3 +47,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): A lookup failure adds an info finding per attested version, and the scan goes on. [source: agent] (2026-12-12T15:13:05Z)
 - Scope Lock (cross-session continuity): Bundles live in memory only, so a rerun repeats the lookups. [source: agent] (2026-12-12T15:13:05Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-12T15:13:05Z)
+- Complete: P0 (2026-12-12T15:13:46Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T15:13:46Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
