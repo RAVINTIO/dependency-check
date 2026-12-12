@@ -81,3 +81,6 @@ P0 exchange (version): Q: Which version? / A: 0.3.4, a patch bump. The round fix
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (code, 2026-12-12T10:32:17Z)
+- GREEN: U1 (code, 2026-12-12T10:32:48Z)
+- Done: U1 (code, primary, high, 2026-12-12T10:33:00Z)
