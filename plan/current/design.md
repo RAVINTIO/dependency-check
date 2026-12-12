@@ -41,8 +41,7 @@
 | Condition | Decision | Points |
 |-----------|----------|--------|
 | No verified provenance with a GitHub repo and commit | no finding, no call | - |
-| A tarball file is absent from the source, and its folder holds source files | warn | 40 |
-| A root-level file with a script extension is absent from the source | warn | 40 |
+| A tarball file is absent from the source, and its source folder holds a file with the same extension | warn | 40 |
 | Every other absent file: build folders, `.d.ts`, `.map`, and npm's own files | no finding | - |
 | The package folder cannot be found in the source | info | 0 |
 | The tarball hash differs from the expected sha512 | no finding, as the registry identity check blocks it | - |

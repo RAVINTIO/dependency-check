@@ -16,13 +16,12 @@ As a repo owner, I see a warn for tarball files absent from the source, so that 
 
 ## Functional Requirements
 - `packageFolder(files, tree, { directory, nameOf })` in `lib/checks/source-diff.mjs` finds the folder:
-  - the `repository.directory` when the tree holds a `package.json` in it
-  - else the folder with a `package.json` whose tarball files match the most, counting only files that npm does not add itself
-  - else, on a tie or no match, the first candidate whose `package.json` name equals the package name
-- `injectedFiles(files, tree, folder)` returns each tarball file absent from the source when one of these holds:
-  - its folder holds a source file
-  - it sits at the root with a `.js`, `.cjs`, `.mjs`, `.sh`, `.node`, `.py`, `.exe`, `.bat`, or `.ps1` extension
-- It never flags `.d.ts`, `.d.mts`, `.d.cts`, `.map`, or `.tsbuildinfo` files, or npm's own files such as `LICENSE`, `README`, `CHANGELOG`, and `package.json`.
+  - the `repository.directory` when the best file match or a matching `package.json` name backs it
+  - else the one folder whose files match at least half the tarball files, counting only files that npm does not add itself
+  - else the first folder whose `package.json` name equals the package name, best matches first, with 20 names at most
+- `injectedFiles(files, tree, folder)` returns each tarball file absent from the source whose source folder holds a file with the same extension.
+- It never flags `.d.ts`, `.d.mts`, `.d.cts`, `.map`, or `.tsbuildinfo` files, the root `package.json`, or npm doc files such as `LICENSE` and `README.md`.
+- It never flags a compiled script whose TypeScript sits beside it or at the same path under `src/`.
 - `createSourceDiffCheck` gives a `warn` worth 40 points with the count of flagged files, or no finding.
 - A missing folder, or a failed tarball or tree call, gives a 0-point info finding. A hash failure gives no finding.
 

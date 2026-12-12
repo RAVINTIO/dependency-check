@@ -121,7 +121,7 @@ An attacker with a publish token, or a compromised build step, can add a file to
 - [ ] AC-1: The reader lists the files of a real tarball, and rejects one whose sha512 differs from the lockfile.
 - [ ] AC-2: The tree client lists the paths at a commit, and reports a truncated tree as a failure.
 - [ ] AC-3: A tarball file absent from the source, in a folder the source holds, gives a `warn` finding worth 40 points.
-- [ ] AC-4: A root-level script absent from the source gives the same `warn` finding.
+- [ ] AC-4: A root-level script absent from the source gives the same `warn` finding when the source root holds scripts of its extension.
 - [ ] AC-5: Build output folders, type declarations, source maps, and npm's own files give no finding.
 - [ ] AC-6: A version without verified provenance sends no tarball or tree call.
 - [ ] AC-7: A failed download or tree call adds one 0-point info finding, and the scan goes on.
