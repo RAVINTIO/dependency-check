@@ -1,0 +1,42 @@
+{
+  "name": "workspace-app",
+  "version": "1.0.0",
+  "lockfileVersion": 2,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "workspace-app",
+      "version": "1.0.0",
+      "workspaces": ["packages/*"],
+      "dependencies": {
+        "left-pad": "^1.3.0"
+      },
+      "peerDependencies": {
+        "react": "^18.0.0"
+      }
+    },
+    "node_modules/left-pad": {
+      "version": "1.3.0",
+      "resolved": "https://registry.npmjs.org/left-pad/-/left-pad-1.3.0.tgz",
+      "integrity": "sha512-bGVmdC1wYWQ="
+    },
+    "node_modules/react": {
+      "version": "18.3.1",
+      "resolved": "https://registry.npmjs.org/react/-/react-18.3.1.tgz",
+      "integrity": "sha512-cmVhY3Q=",
+      "peer": true
+    },
+    "node_modules/local-lib": {
+      "resolved": "packages/local-lib",
+      "link": true
+    },
+    "node_modules/no-version-pkg": {
+      "resolved": "https://registry.npmjs.org/no-version-pkg/-/no-version-pkg.tgz"
+    }
+  },
+  "dependencies": {
+    "left-pad": {
+      "version": "1.3.0"
+    }
+  }
+}
