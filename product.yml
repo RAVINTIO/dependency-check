@@ -1,0 +1,11 @@
+# product.yml: product-level version manifest.
+id: "dependency-check"
+name: "Dependency Check"
+version: "0.0.0"
+feature: "none"
+versionPolicy: "max-component-version"
+releaseSize: "medium"
+baselineCommand: "true"
+components:
+  - id: "scanner"
+    path: "src/scanner/component.yml"
