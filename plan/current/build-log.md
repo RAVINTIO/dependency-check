@@ -80,3 +80,11 @@ P0 exchange (version): Q: Which version? / A: 0.3.5, a patch bump. The round fix
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U4 (code, 2026-12-12T10:48:33Z)
+- GREEN: U4 (code, 2026-12-12T10:48:43Z)
+- Done: U4 (code, primary, high, 2026-12-12T10:48:43Z)
+- Deviation: the round 4 bidi test now expects a space for U+2028, as ADR-0014 sets. (2026-12-12T10:48:43Z)
+- RED: U2 (code, 2026-12-12T10:49:06Z)
+- GREEN: U2 (code, 2026-12-12T10:49:23Z)
+- Done: U2 (code, primary, high, 2026-12-12T10:49:23Z)
+- Deviation: the v2-with-link fixture drops its versionless entry, and its test no longer expects a silent skip. ADR-0014 makes that entry skip the repo. (2026-12-12T10:49:23Z)
