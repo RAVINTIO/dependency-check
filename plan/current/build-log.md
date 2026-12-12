@@ -160,3 +160,4 @@ Run speed: standard (2026-12-12T02:53:30Z)
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: inline, 28 added lines in 5 docs, 0 changes, prose-check exit 0 (2026-12-12T03:08:28Z)
