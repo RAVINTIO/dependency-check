@@ -446,6 +446,17 @@ describe('REQ-034 Sigstore verify', () => {
   });
 });
 
+describe('REQ-040 source diff wiring: verifier commit', () => {
+  it('returns the source commit of each real bundle from its Fulcio extension', () => {
+    assert.equal(verifyBundle(SIGSTORE).commit, '3a57a741bfb9f7c3bca69b63e170fc28e9432e69');
+    assert.equal(verifyBundle(VITE).commit, 'e6dcf986d63006cf31fdaa3dc31fdfa4237f11b6');
+  });
+
+  it('gives a null commit for a malformed bundle', () => {
+    assert.equal(verifyBundle({}).commit, null);
+  });
+});
+
 describe('githubRepo', () => {
   it('reads the repo from a GitHub workflow URI, lower-cased', () => {
     assert.equal(

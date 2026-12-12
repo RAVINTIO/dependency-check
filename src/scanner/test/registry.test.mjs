@@ -316,3 +316,22 @@ describe('REQ-036 provenance wiring: slim cache', () => {
     );
   });
 });
+
+describe('REQ-040 source diff wiring: slim cache', () => {
+  it('keeps the repository directory of each version, or null', async () => {
+    const body = {
+      versions: {
+        '1.0.0': { dist: {}, repository: { type: 'git', url: 'u', directory: 'packages/a' } },
+        '1.1.0': { dist: {}, repository: { url: 'u', directory: 7 } },
+        '1.2.0': { dist: {}, repository: 'acme/a' },
+      },
+    };
+    const { fetch } = fakeFetch(() => json(body));
+    const { versions } = await createRegistryClient({ fetch, url: BASE }).packument('a');
+
+    assert.deepEqual(
+      Object.fromEntries(Object.entries(versions).map(([v, m]) => [v, m.directory])),
+      { '1.0.0': 'packages/a', '1.1.0': null, '1.2.0': null },
+    );
+  });
+});
