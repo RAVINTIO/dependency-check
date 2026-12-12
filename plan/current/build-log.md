@@ -35,3 +35,23 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean-clone npm test, 676 passed, 0 failed (2026-12-12T14:55:31Z)
+- Backlog 0000013: left. Lockfile v1 support does not serve this row. (2026-12-12T14:55:31Z)
+- Backlog 0000030: left. Shrinkwrap lockfiles do not serve this row. (2026-12-12T14:55:31Z)
+- Backlog 0000031: left. A fail-closed empty scan does not serve this row. (2026-12-12T14:55:31Z)
+- Backlog 0000032: left. Workspace direct dependencies do not serve this row. (2026-12-12T14:55:31Z)
+- P0 exchange (problem): Q: What must this row add? / A: A typosquat rule against popular names, and a dependency confusion rule for private names. Source: north-star area 1 and roadmap row 10. (2026-12-12T14:55:31Z)
+- P0 exchange (source): Q: Where do popular names come from? / A: The npm-high-impact list on GitHub, read as text once per run. The downloads API is not on the network. Source: north-star tip to reuse data sources. (2026-12-12T14:55:31Z)
+- P0 exchange (typosquat): Q: What counts as a near miss? / A: One edit, a swap included, or the same name without separators, from a top-5,000 name. Names on the full list never warn. Source: good practice. (2026-12-12T14:55:31Z)
+- P0 exchange (confusion): Q: What counts as dependency confusion? / A: An other-host entry whose public twin lacks its version or hash. A twin with the same hash is a mirror. Source: north-star area 1. (2026-12-12T14:55:31Z)
+- P0 exchange (privacy): Q: May private names reach the public registry? / A: Yes by default, as the check needs it. The --no-public-lookup flag stops it. ADR-0016 records the change from ADR-0015. Source: good practice. (2026-12-12T14:55:31Z)
+- P0 exchange (policy): Q: How do the rules score? / A: Each trap warns with 40 points. A failure gives an info finding. Source: north-star allow, warn, or block rule. (2026-12-12T14:55:31Z)
+- P0 exchange (decomposition): Q: Does the row fit 8 points? / A: List client S, typosquat rules S, confusion rules S, wiring and CLI flag M: 5 points. Source: releaseSize medium. (2026-12-12T14:55:31Z)
+- P0 exchange (version): Q: Which version? / A: 0.5.0, a minor bump from 0.4.0. Source: run-start output. (2026-12-12T14:55:31Z)
+- Scope Lock (happy path): The scan downloads the list once and compares each name. Near misses and public twins warn. [source: agent] (2026-12-12T14:55:31Z)
+- Scope Lock (first-run path): The caches start empty in each run and need no stored state. [source: agent] (2026-12-12T14:55:31Z)
+- Scope Lock (error path): A list failure adds an info finding per package version, and the scan goes on. [source: agent] (2026-12-12T14:55:31Z)
+- Scope Lock (cross-session continuity): The list lives in memory only, so a rerun repeats the download. [source: agent] (2026-12-12T14:55:31Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-12T14:55:31Z)
+- Design confirmed: agent (2026-12-12T14:55:31Z)
+- Run speed: standard (2026-12-12T14:55:31Z)
