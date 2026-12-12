@@ -76,7 +76,8 @@ async function readLocalLockfile(dir) {
     const code = /** @type {NodeJS.ErrnoException} */ (error).code;
     if (code === 'ENOENT') return { text: null };
     if (code === 'EISDIR') return { text: null, reason: NOT_A_FILE };
-    throw error;
+    // Any other open error, such as ELOOP or EACCES, skips the repo.
+    return { text: null, reason: `${LOCKFILE_NAME} could not be opened (${code ?? 'unknown'})` };
   }
   try {
     const info = await handle.stat();
@@ -238,6 +239,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl }) {
 /**
  * Runs the scan on a local folder or on every repo the token can reach.
  * An AuthError, a RateLimitError, or a failed repo list stops the scan and propagates.
+ * A RateLimitError after at least one repo carries the partial report on `partialReport`.
  * Any other GitHub error on one repo marks that repo as skipped.
  * @param {ScanOptions} options
  * @returns {Promise<ScanReport>}
@@ -274,16 +276,26 @@ export async function runScan({
 
   /** @type {RepoEntry[]} */
   const repos = [];
-  for await (const source of sources) {
-    const entry = await scanLockfile(source, { checks: activeChecks, warnThreshold });
-    log(progressLine(entry));
-    repos.push(entry);
+  const report = async () =>
+    buildReport({
+      repos,
+      warnThreshold,
+      generatedAt: now().toISOString(),
+      tool: { name: TOOL_NAME, version: await toolVersion() },
+    });
+  try {
+    for await (const source of sources) {
+      const entry = await scanLockfile(source, { checks: activeChecks, warnThreshold });
+      log(progressLine(entry));
+      repos.push(entry);
+    }
+  } catch (error) {
+    // A late rate limit keeps the repos scanned so far, so a block found before it still counts.
+    if (error instanceof RateLimitError && repos.length > 0) {
+      /** @type {RateLimitError & { partialReport?: ScanReport }} */ (error).partialReport = await report();
+    }
+    throw error;
   }
 
-  return buildReport({
-    repos,
-    warnThreshold,
-    generatedAt: now().toISOString(),
-    tool: { name: TOOL_NAME, version: await toolVersion() },
-  });
+  return report();
 }
