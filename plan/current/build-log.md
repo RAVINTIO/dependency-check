@@ -35,3 +35,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean clone of 7e14a1f, 528 of 528 passed. 2 hunters dispatched in parallel: reports and CLI. (2026-12-12T10:27:20Z)
