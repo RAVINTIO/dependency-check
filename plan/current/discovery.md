@@ -43,7 +43,15 @@ Each finding has a probe in the scratchpad folder `hunt5-e2e`.
 
 ### Hunt findings: docs against behaviour
 
-Pending.
+Each finding has a probe in the scratchpad folder `hunt5-docs`.
+
+- D-1 (medium): the parser checks no name or version form. The OSV key `name@version` can then clash, so one package goes unchecked.
+- D-2 (low): a local lockfile that fails to open with a code such as `ELOOP` stops the scan with exit 2. The usage doc says the scan skips the repo.
+- D-3 (low): the Markdown report passes some bidi, invisible, and tag characters. It shows U+2028 as `?`, while ADR-0013 says a line break becomes a space.
+- D-4 (low): the OSV client fetches a 404 record again for each repo. ADR-0005 says once per run.
+- D-5 (low): the data contract says schema version 1.0.0, while its own table and `component.yml` say 1.2.0.
+- D-6 (low): `README.md` holds only a placeholder.
+- D-7 (low): ADR-0011 names 2 rate limit forms, and the code also reads a 403 with `x-ratelimit-remaining: 0`.
 
 ### Edge cases that already work
 
