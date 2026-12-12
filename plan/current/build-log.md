@@ -156,9 +156,9 @@ Scope Lock complete. All four scenario paths captured.
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-12T09:25:44Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-12T09:27:33Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `109` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -166,3 +166,20 @@ Scope Lock complete. All four scenario paths captured.
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: inline, 26 added lines in 5 docs, 0 changes, prose-check exit 0 (2026-12-12T09:27:06Z)
+- Tests run: clean clone: npm test, 212 passed, baseline check no new failures (2026-12-12T09:27:33Z)
+- Complete: P3 (2026-12-12T09:27:33Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-12T09:27:33Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
