@@ -8,9 +8,9 @@
 
 ## Product Layer
 - User stories:
-  - US-011: As a repo owner, I get registry metadata for each package name in one scan, so that each version gets checked against its source.
-  - US-012: As a repo owner, I see a block for a missing or forged entry, so that it stops.
-  - US-013: As a repo owner, I see a warn for a brand-new version or package, so that I review it first.
+  - US-026: As a repo owner, I get registry metadata for each package name in one scan, so that each version gets checked against its source.
+  - US-027: As a repo owner, I see a block for a missing or forged entry, so that it stops.
+  - US-028: As a repo owner, I see a warn for a brand-new version or package, so that I review it first.
 - Acceptance criteria confirmed: 7 (AC-1 to AC-7 in `feature-brief.md`)
 - Constraints: zero runtime dependencies. The GitHub token never goes to the registry.
 - Integrations: the npm registry (`GET https://registry.npmjs.org/{name}`). OSV, EPSS, and KEV stay unchanged.
