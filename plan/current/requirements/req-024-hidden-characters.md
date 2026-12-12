@@ -15,7 +15,7 @@ version: "0.3.5"
 As a repo owner, I trust that each package name and version in the report is a real npm name and version.
 
 ## Functional Requirements
-- The Markdown report shows each bidi mark, invisible format character, soft hyphen, and tag character as `?`.
+- The Markdown report and lockfile reasons show each control, format, and surrogate character as `?`, and each filler and variation selector too.
 - It turns U+2028 and U+2029 into a space, as it does other line breaks.
 
 ## Acceptance Criteria

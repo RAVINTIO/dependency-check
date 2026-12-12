@@ -19,7 +19,7 @@ As a CI owner, I get the blocks found before a rate limit, so that a late limit 
 - The CLI writes the partial report and prints its paths. It names the rate limit in stderr.
 - With a partial report, the CLI exits 1 if the report holds a block, else 3.
 - A rate limit on the repo list gives no partial report and exit 3, as before.
-- A local lockfile that fails to open with any code but `ENOENT` or `EISDIR` skips the repo. The reason names the error code.
+- A local lockfile that fails to open with `ELOOP`, `EACCES`, `EPERM`, `ENAMETOOLONG`, or `ENOTDIR` skips the repo. The reason names the error code. Any other open error stops the scan with exit 2.
 
 ## Acceptance Criteria
 - [ ] AC-1: Late rate limit

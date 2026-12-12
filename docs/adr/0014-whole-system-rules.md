@@ -21,11 +21,11 @@ A failed EPSS lookup drops scores fetched earlier in the run. The parser checks 
 ## Decision
 
 - If a rate limit stops the scan after at least one repo, `runScan` raises `RateLimitError` with the partial report. The CLI writes it and exits 1 if it holds a block, else 3.
-- A local lockfile that fails to open with any code but `ENOENT` or `EISDIR` skips the repo, with the code in the reason.
+- A local lockfile that fails to open with a lasting error, such as `ELOOP` or `EACCES`, skips the repo with the code in the reason. A transient error, such as `EMFILE`, stops the scan with exit 2.
 - The parser checks each name against the npm name rule and each version against a plain version form. A bad or missing value skips the repo.
 - The all-404 warning applies to each package version, not to the repo. The OSV client keeps a 404 answer for the run.
 - After an EPSS failure, the check still uses the scores that the client fetched earlier in the run.
-- The Markdown report shows bidi marks, invisible format characters, soft hyphens, and tag characters as `?`. U+2028 and U+2029 become a space.
+- The Markdown report and lockfile reasons share one hidden character rule. Every control, format, and surrogate character shows as `?`, and so do fillers and variation selectors. In the Markdown report, U+2028 and U+2029 become a space.
 - A 403 with `x-ratelimit-remaining: 0` counts as a rate limit, beside the 2 forms in ADR-0011.
 
 ## Alternatives Considered

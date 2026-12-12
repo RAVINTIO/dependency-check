@@ -26,7 +26,7 @@ The report also skips a repo in these cases:
 - In a local scan, the lockfile grew while the scanner read it.
 - The lockfile has a `lockfileVersion` other than 2 or 3, or a field of the wrong type.
 - A lockfile entry has no version, or a name or version that npm would never write. The reason names the entry.
-- In a local scan, the lockfile fails to open, as with a link loop. The reason gives the error code.
+- In a local scan, the lockfile fails to open for a lasting cause, such as a link loop. The reason gives the error code.
 
 ## Scan one folder
 
