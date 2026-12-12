@@ -35,3 +35,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean clone of df01b9b, 281 passed, output in the scratchpad base25.txt. (2026-12-12T09:50:03Z)
+- Track: light. The row is a bug hunt that fixes defects in existing code. (2026-12-12T09:50:03Z)
+- Backlog: pull in 0000029 for round 2. Leave 0000013 and 0000015 for later rows. (2026-12-12T09:50:03Z)
+- Hunt: 3 hunters dispatched for the GitHub client, the OSV client, and the EPSS and KEV feeds. (2026-12-12T09:50:03Z)
