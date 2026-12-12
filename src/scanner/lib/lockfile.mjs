@@ -245,15 +245,20 @@ function toPackageVersion(path, entry, location, rootNames) {
 
 /**
  * Merges two copies of one name and version. The lower-depth copy supplies the
- * path, integrity, and resolved fields; the first-seen copy wins a tie.
+ * path, integrity, and resolved fields. The first-seen copy wins a tie. If that
+ * copy has no integrity, the other copy supplies integrity and resolved.
  * @param {PackageVersion} seen
  * @param {PackageVersion} copy
  * @returns {PackageVersion}
  */
 function mergeCopies(seen, copy) {
   const base = copy.depth < seen.depth ? copy : seen;
+  const other = base === copy ? seen : copy;
+  const hashed = !base.integrity && other.integrity ? other : base;
   return {
     ...base,
+    integrity: hashed.integrity,
+    resolved: hashed.resolved,
     direct: seen.direct || copy.direct,
     dev: seen.dev && copy.dev,
     inBundle: seen.inBundle && copy.inBundle,
