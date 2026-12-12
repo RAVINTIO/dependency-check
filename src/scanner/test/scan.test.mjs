@@ -1371,7 +1371,8 @@ describe('REQ-040 source diff wiring: runScan with the source-diff check', () =>
 
     const findings = report.repos[0].packages[0].findings.filter((finding) => finding.checkId === 'source-diff');
     assert.deepEqual(findings.map((finding) => [finding.severity, finding.points]), [['warn', 40]]);
-    assert.match(findings[0].reason, /^2 tarball files absent/);
+    // dist/sigstore.js mirrors src/sigstore.ts, and the tree lacks src/config.ts.
+    assert.match(findings[0].reason, /^1 tarball file absent/);
   });
 
   it('AC-3 sends no tarball or tree call for a version without the provenance mark', async () => {

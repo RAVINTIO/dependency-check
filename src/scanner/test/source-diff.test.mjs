@@ -115,13 +115,20 @@ describe('REQ-039 source diff rules', () => {
     assert.equal(folder, 'packages/b');
   });
 
-  it('warns on a root-level script that the commit lacks', async () => {
-    const clients = fakeClients({ files: ['install.js', 'index.d.ts', 'notes.txt', 'lib/index.js'] });
+  it('warns on a root-level script that the commit lacks, beside a root script it holds', async () => {
+    const clients = fakeClients({
+      files: ['cli.js', 'install.js', 'index.d.ts', 'notes.txt', 'lib/index.js'],
+      paths: tree('package.json', 'cli.js', 'lib/index.js'),
+    });
     assert.deepEqual(await check(clients).run(entry(), {}), [warn(1)]);
   });
 
   it('counts every flagged file in one finding', async () => {
-    const clients = fakeClients({ files: ['lib/index.js', 'lib/a.js', 'lib/b.js', 'postinstall.sh'] });
+    const clients = fakeClients({
+      files: ['lib/index.js', 'lib/a.js', 'lib/b.js', 'build.sh', 'postinstall.sh'],
+      paths: tree('package.json', 'build.sh', 'lib/index.js'),
+      names: { '': 'widget' },
+    });
     assert.deepEqual(await check(clients).run(entry(), {}), [warn(3)]);
   });
 
@@ -227,24 +234,55 @@ describe('REQ-039 source diff helpers', () => {
     assert.equal(await packageFolder(['dist/a.js'], paths, { name: 'widget', nameOf: async () => 'other' }), null);
   });
 
-  it('flags only absent files beside source or root scripts', () => {
-    const paths = tree('packages/x/package.json', 'packages/x/lib/a.js', 'packages/x/lib/deep/b.js');
-    const files = ['lib/a.js', 'lib/evil.js', 'lib/deep/evil.js', 'dist/x.js', 'setup.cjs', 'types.d.ts', 'lib/a.js.map', 'lib/README.md'];
-    assert.deepEqual(injectedFiles(files, paths, 'packages/x'), ['lib/evil.js', 'lib/deep/evil.js', 'setup.cjs']);
+  it('flags only absent files whose source folder holds the same extension', () => {
+    const paths = tree('packages/x/package.json', 'packages/x/setup.cjs', 'packages/x/lib/a.js', 'packages/x/lib/deep/b.js');
+    const files = [
+      'lib/a.js', 'lib/evil.js', 'lib/deep/evil.js', 'lib/data.json', 'dist/x.js',
+      'setup.cjs', 'evil.cjs', 'index.js', 'types.d.ts', 'lib/a.js.map', 'lib/README.md',
+    ];
+    assert.deepEqual(injectedFiles(files, paths, 'packages/x'), ['lib/evil.js', 'lib/deep/evil.js', 'evil.cjs']);
   });
 });
 
 describe('REQ-039 source diff review fixes', () => {
   const paths = tree('package.json', 'lib/index.js', 'lib/util.ts', 'src/main.ts');
 
-  it('ignores npm files only at the root and only as docs', () => {
+  it('never treats a script named like an npm doc as a doc, and ignores only the root package.json', () => {
+    const scripts = tree('package.json', 'index.js', 'lib/index.js', 'lib/x.mjs', 'lib/y.json');
     const files = ['lib/license.js', 'lib/history.mjs', 'changelog.js', 'lib/package.json', 'LICENSE', 'README.md', 'CHANGELOG.txt'];
-    assert.deepEqual(injectedFiles(files, paths, ''), ['lib/license.js', 'lib/history.mjs', 'changelog.js', 'lib/package.json']);
+    assert.deepEqual(injectedFiles(files, scripts, ''), ['lib/license.js', 'lib/history.mjs', 'changelog.js', 'lib/package.json']);
   });
 
-  it('flags root files that run code without a script extension', () => {
-    const files = ['binding.gyp', 'cli', 'hook.ts', 'a.mts', 'b.cts', 'c.jsx', 'd.wasm', 'notes.txt', 'data.json'];
-    assert.deepEqual(injectedFiles(files, paths, ''), ['binding.gyp', 'cli', 'hook.ts', 'a.mts', 'b.cts', 'c.jsx', 'd.wasm']);
+  it('flags an extensionless or gyp root file when the source root holds one of its kind', () => {
+    const root = tree('package.json', 'Makefile', 'other.gyp', 'lib/index.js');
+    assert.deepEqual(injectedFiles(['cli', 'binding.gyp', 'hook.ts', 'notes.txt'], root, ''), ['cli', 'binding.gyp']);
+  });
+
+  it('passes root build output beside config files, as zod ships it', () => {
+    const zod = tree('packages/zod/package.json', 'packages/zod/vitest.config.ts', 'packages/zod/jsr.json', 'packages/zod/src/index.ts');
+    const files = ['index.js', 'index.cjs', 'index.d.ts', 'package.json', 'README.md', 'src/index.ts'];
+    assert.deepEqual(injectedFiles(files, zod, 'packages/zod'), []);
+  });
+
+  it('passes a built script beside a lone package.json, as svelte ships compiler/index.js', () => {
+    const svelte = tree('packages/svelte/package.json', 'packages/svelte/compiler/package.json', 'packages/svelte/src/a.js');
+    assert.deepEqual(injectedFiles(['compiler/index.js', 'compiler/package.json'], svelte, 'packages/svelte'), []);
+  });
+
+  it('passes a script built from TypeScript under src/, as lucide-react ships dynamic.mjs', () => {
+    const lucide = tree('package.json', 'dynamicIconImports.mjs', 'src/dynamic.ts', 'src/icons/a.ts', 'esm/keep.js');
+    assert.deepEqual(injectedFiles(['dynamic.mjs', 'esm/icons/a.js', 'evil.mjs', 'esm/evil.js'], lucide, ''), ['evil.mjs', 'esm/evil.js']);
+  });
+
+  it('needs a name match for a folder that holds few tarball files, as esbuild ships bin/esbuild', async () => {
+    const esbuild = tree(
+      'package.json', 'npm/esbuild/package.json', 'npm/esbuild/README.md',
+      'npm/esbuild-wasm/package.json', 'npm/esbuild-wasm/bin/esbuild',
+    );
+    const nameOf = async (/** @type {string} */ folder) =>
+      ({ '': 'esbuild-internal', 'npm/esbuild': 'esbuild', 'npm/esbuild-wasm': 'esbuild-wasm' })[folder] ?? null;
+    const files = ['bin/esbuild', 'install.js', 'lib/main.js', 'lib/main.d.ts', 'package.json', 'README.md'];
+    assert.equal(await packageFolder(files, esbuild, { name: 'esbuild', nameOf }), 'npm/esbuild');
   });
 
   it('does not flag a script compiled in place beside its TypeScript source', () => {
