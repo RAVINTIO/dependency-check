@@ -44,13 +44,13 @@ function parseCommandLine(argv) {
   let parsed;
   try {
     parsed = parseArgs({
-      args: argv,
+      args: joinNegativeThreshold(argv),
       allowPositionals: true,
       strict: true,
       options: {
         out: { type: 'string', default: DEFAULT_OUT_DIR },
         path: { type: 'string' },
-        'warn-threshold': { type: 'string' },
+        'warn-threshold': { type: 'string', multiple: true },
       },
     });
   } catch (error) {
@@ -61,23 +61,51 @@ function parseCommandLine(argv) {
   if (positionals.length !== 1 || positionals[0] !== 'scan') {
     throw new UsageError('The only command is scan.');
   }
+  const thresholds = values['warn-threshold'] ?? [];
+  if (thresholds.length > 1) throw new UsageError('--warn-threshold appears more than once.');
   return {
     out: /** @type {string} */ (values.out),
     path: values.path,
-    warnThreshold: parseWarnThreshold(values['warn-threshold']),
+    warnThreshold: parseWarnThreshold(thresholds[0]),
   };
 }
 
 /**
+ * Joins `--warn-threshold -5` into `--warn-threshold=-5`, so a negative value
+ * reaches the range check instead of the parser's ambiguity error.
+ * @param {string[]} argv
+ * @returns {string[]}
+ */
+function joinNegativeThreshold(argv) {
+  const joined = [];
+  for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === '--') {
+      joined.push(...argv.slice(i));
+      break;
+    }
+    if (argv[i] === '--warn-threshold' && /^-\d/.test(argv[i + 1] ?? '')) {
+      joined.push(`--warn-threshold=${argv[i + 1]}`);
+      i += 1;
+    } else {
+      joined.push(argv[i]);
+    }
+  }
+  return joined;
+}
+
+/**
  * Checks that the threshold holds digits only and falls within 1 to 100.
+ * A whole number outside the range, a negative one included, is named as out of range.
  * @param {string | undefined} raw
  * @returns {number | undefined}
  */
 function parseWarnThreshold(raw) {
   if (raw === undefined) return undefined;
+  const range = `a whole number from ${MIN_WARN_THRESHOLD} to ${MAX_WARN_THRESHOLD}`;
+  if (!/^-?\d+$/.test(raw)) throw new UsageError(`--warn-threshold takes ${range}.`);
   const value = Number(raw);
-  if (!/^\d+$/.test(raw) || value < MIN_WARN_THRESHOLD || value > MAX_WARN_THRESHOLD) {
-    throw new UsageError(`--warn-threshold takes a whole number from ${MIN_WARN_THRESHOLD} to ${MAX_WARN_THRESHOLD}.`);
+  if (value < MIN_WARN_THRESHOLD || value > MAX_WARN_THRESHOLD) {
+    throw new UsageError(`--warn-threshold ${raw} is out of range. It takes ${range}.`);
   }
   return value;
 }
