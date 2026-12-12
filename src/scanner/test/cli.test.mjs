@@ -1,0 +1,175 @@
+// REGRESSION-CANDIDATE: covers the scan CLI flags, outputs, and exit codes, tagged for human review
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readdir, readFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { main } from '../bin/dependency-check.mjs';
+import {
+  V3_LOCKFILE_DIR,
+  alwaysBlock,
+  failingFetch,
+  fakeGitHub,
+  readV3Lockfile,
+} from './fixtures/cli/fake-github.mjs';
+
+const FAKE_TOKEN = 'ghp_FAKE_TOKEN_123';
+const LOCAL_DIR = fileURLToPath(V3_LOCKFILE_DIR);
+
+/** Collects everything written to one stream. */
+function sink() {
+  const chunks = [];
+  return {
+    /** @param {string} chunk */
+    write(chunk) {
+      chunks.push(String(chunk));
+      return true;
+    },
+    get text() {
+      return chunks.join('');
+    },
+  };
+}
+
+/**
+ * Runs main with captured streams and the given fetch.
+ * @param {string[]} argv
+ * @param {Record<string, string | undefined>} env
+ * @param {{ fetch?: typeof globalThis.fetch, checks?: object[] }} [extra]
+ */
+async function run(argv, env, extra = {}) {
+  const stdout = sink();
+  const stderr = sink();
+  const fetch =
+    extra.fetch ??
+    (() => {
+      throw new Error('this test must not call fetch');
+    });
+  const code = await main(argv, env, { stdout, stderr, fetch, checks: extra.checks });
+  return { code, stdout: stdout.text, stderr: stderr.text };
+}
+
+/** @param {string} prefix */
+function tempDir(prefix) {
+  return mkdtemp(path.join(os.tmpdir(), prefix));
+}
+
+describe('req-004-scan-cli: dependency-check scan', () => {
+  it('AC-1 exits 2 and names GITHUB_TOKEN when the token is missing and no --path is given', async () => {
+    const result = await run(['scan'], {});
+
+    assert.equal(result.code, 2);
+    assert.match(result.stderr, /GITHUB_TOKEN/);
+  });
+
+  it('AC-2 reports a repo with no lockfile as skipped and scores the other', async () => {
+    const outDir = await tempDir('dependency-check-ac2-');
+    const { fetch } = fakeGitHub({ 'acme/app': await readV3Lockfile(), 'acme/docs': null });
+
+    const result = await run(['scan', '--out', outDir], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch });
+
+    assert.equal(result.code, 0);
+    const jsonFile = (await readdir(outDir)).find((name) => name.endsWith('.json'));
+    const report = JSON.parse(await readFile(path.join(outDir, jsonFile ?? ''), 'utf8'));
+    const docs = report.repos.find((repo) => repo.fullName === 'acme/docs');
+    assert.equal(docs.status, 'skipped');
+    assert.equal(docs.reason, 'no package-lock.json');
+    assert.equal(report.repos.find((repo) => repo.fullName === 'acme/app').status, 'scanned');
+  });
+
+  it('AC-3 writes one JSON and one Markdown report for a local scan and exits 0 with no block', async () => {
+    const outDir = await tempDir('dependency-check-ac3-');
+
+    const result = await run(['scan', '--path', LOCAL_DIR, '--out', outDir], {});
+
+    assert.equal(result.code, 0);
+    const files = (await readdir(outDir)).sort();
+    assert.equal(files.length, 2);
+    assert.match(files[0], /^scan-.+\.json$/);
+    assert.match(files[1], /^scan-.+\.md$/);
+    for (const file of files) assert.ok(result.stdout.includes(path.join(outDir, file)));
+    assert.match(result.stdout, /allow 3/);
+    assert.match(result.stdout, /warn 1/);
+    assert.match(result.stdout, /block 0/);
+    assert.match(result.stderr, /local:/);
+  });
+
+  it('exits 1 when a check returns a block finding', async () => {
+    const outDir = await tempDir('dependency-check-block-');
+
+    const result = await run(['scan', '--path', LOCAL_DIR, '--out', outDir], {}, { checks: [alwaysBlock] });
+
+    assert.equal(result.code, 1);
+    assert.match(result.stdout, /block 4/);
+  });
+
+  it('exits 2 when GitHub rejects the token', async () => {
+    const outDir = await tempDir('dependency-check-auth-');
+
+    const result = await run(['scan', '--out', outDir], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch: failingFetch(401) });
+
+    assert.equal(result.code, 2);
+    assert.notEqual(result.stderr, '');
+    assert.deepEqual(await readdir(outDir), []);
+  });
+
+  it('exits 3 and names the reset time when the rate limit runs out', async () => {
+    const outDir = await tempDir('dependency-check-rate-');
+    const fetch = failingFetch(403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1800000000' });
+
+    const result = await run(['scan', '--out', outDir], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch });
+
+    assert.equal(result.code, 3);
+    assert.match(result.stderr, new RegExp(new Date(1800000000 * 1000).toISOString()));
+  });
+
+  for (const argv of [
+    ['scan', '--warn-threshold', 'abc'],
+    ['scan', '--warn-threshold', '0'],
+    ['scan', '--warn-threshold', '101'],
+    ['scan', '--warn-threshold', '-5'],
+    ['scan', '--warn-threshold', '1e2'],
+    ['scan', '--bogus'],
+    ['scan', 'extra'],
+    ['report'],
+    [],
+  ]) {
+    it(`exits 2 with the usage text for: ${argv.join(' ') || '(no arguments)'}`, async () => {
+      const result = await run(argv, { GITHUB_TOKEN: FAKE_TOKEN });
+
+      assert.equal(result.code, 2);
+      assert.match(result.stderr, /Usage: dependency-check scan/);
+    });
+  }
+
+  it('accepts a --warn-threshold within 1 to 100 and records it in the report', async () => {
+    const outDir = await tempDir('dependency-check-threshold-');
+
+    const result = await run(['scan', '--path', LOCAL_DIR, '--out', outDir, '--warn-threshold', '100'], {});
+
+    assert.equal(result.code, 0);
+    const jsonFile = (await readdir(outDir)).find((name) => name.endsWith('.json'));
+    const report = JSON.parse(await readFile(path.join(outDir, jsonFile ?? ''), 'utf8'));
+    assert.equal(report.policy.warnThreshold, 100);
+    assert.equal(report.summary.warn, 0);
+  });
+
+  it('NFR-002 never writes the token to stdout, stderr, or either report file', async () => {
+    const outDir = await tempDir('dependency-check-nfr002-');
+    const { fetch, calls } = fakeGitHub({ 'acme/app': await readV3Lockfile(), 'acme/tools': await readV3Lockfile() });
+
+    const result = await run(['scan', '--out', outDir], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch });
+
+    assert.equal(result.code, 0);
+    assert.equal(calls.length, 3);
+    assert.ok(!result.stdout.includes(FAKE_TOKEN));
+    assert.ok(!result.stderr.includes(FAKE_TOKEN));
+    const files = await readdir(outDir);
+    assert.equal(files.length, 2);
+    for (const file of files) {
+      assert.ok(!(await readFile(path.join(outDir, file), 'utf8')).includes(FAKE_TOKEN), file);
+    }
+  });
+});
