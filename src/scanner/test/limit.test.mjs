@@ -51,3 +51,58 @@ describe('req-009-exploit-weighting: mapLimit improve cycle 1 fixes', () => {
     assert.ok(calls <= 16, `ran ${calls} calls`);
   });
 });
+
+describe('req-015-osv-failure-paths: round 2 fixes', () => {
+  for (const limit of [0, -1, Number.NaN, undefined, 2.5, Infinity, '2']) {
+    it(`O-4 raises RangeError for a limit of ${typeof limit === 'string' ? `"${limit}"` : String(limit)}`, async () => {
+      let calls = 0;
+      await assert.rejects(
+        mapLimit([1, 2, 3], /** @type {any} */ (limit), async (n) => {
+          calls += 1;
+          return n;
+        }),
+        RangeError,
+      );
+      assert.equal(calls, 0);
+    });
+  }
+
+  it('O-4 raises RangeError for a bad limit on an empty list', async () => {
+    await assert.rejects(mapLimit([], 0, async () => 1), RangeError);
+  });
+});
+
+describe('req-015-osv-failure-paths: regression', () => {
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  it('keeps input order when later items finish first', async () => {
+    const result = await mapLimit([30, 5, 20, 1, 10], 2, async (ms) => {
+      await sleep(ms);
+      return ms;
+    });
+    assert.deepEqual(result, [30, 5, 20, 1, 10]);
+  });
+
+  it('takes a function that returns a plain value', async () => {
+    assert.deepEqual(await mapLimit([1, 2], 2, (n) => n + 1), [2, 3]);
+  });
+
+  it('leaves no unhandled rejection when every call rejects', async () => {
+    const unhandled = [];
+    const onUnhandled = (reason) => unhandled.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      await assert.rejects(
+        mapLimit([1, 2, 3, 4], 4, async (n) => {
+          await sleep(n);
+          throw new Error(`e${n}`);
+        }),
+        /e1/,
+      );
+      await sleep(30);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+    assert.deepEqual(unhandled, []);
+  });
+});
