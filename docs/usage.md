@@ -8,7 +8,7 @@
 - To scan GitHub, create a token that can read your repos and the repos of your organisations.
 - If an organisation enforces SAML SSO, authorise the token for that organisation.
 - Copy the token with no spaces or line breaks. The scanner refuses any whitespace or control character before it calls GitHub.
-- Allow HTTPS calls to `api.osv.dev`, `api.first.org`, `raw.githubusercontent.com`, and `registry.npmjs.org`. The scanner reads advisories, EPSS scores, the CISA KEV list, the popular package list, and package metadata there. It sends them no token.
+- Allow HTTPS calls to `api.osv.dev`, `api.first.org`, `raw.githubusercontent.com`, and `registry.npmjs.org`. The scanner reads advisories, EPSS scores, the CISA KEV list, the popular package list, package metadata, and provenance bundles there. It sends them no token.
 - If your network sends HTTPS through a proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`. Node.js `fetch` ignores the proxy otherwise, and every advisory and registry lookup fails.
 
 ## Scan every repo

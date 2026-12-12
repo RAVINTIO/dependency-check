@@ -9,6 +9,7 @@ sections:
   - "Exploit weight"
   - "Registry identity"
   - "Name traps"
+  - "Build provenance"
 limits:
   words: 1200
   list_items: 10

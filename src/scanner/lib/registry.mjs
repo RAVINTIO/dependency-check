@@ -59,13 +59,43 @@ const encodeName = (name) => encodeURIComponent(name).replace(/^%40/, '@');
  */
 const isRunWideStatus = (status) => status === 429 || (status >= 500 && status <= 599);
 
+/** The SLSA provenance predicate types that npm marks in `dist.attestations`. */
+export const SLSA_PREDICATE_TYPES = ['https://slsa.dev/provenance/v1', 'https://slsa.dev/provenance/v0.2'];
+
 /**
- * Keeps the string `integrity` and `shasum` of each version, so the cache holds no readme or manifest.
+ * @typedef {{ dist: { integrity?: string, shasum?: string }, provenance: boolean, repository: string | null }} SlimVersion
+ */
+
+/**
+ * Tells whether a version's `dist` marks an SLSA provenance attestation.
+ * @param {unknown} dist
+ * @returns {boolean}
+ */
+function hasProvenance(dist) {
+  const attestations = isPlainObject(dist) ? /** @type {any} */ (dist).attestations : undefined;
+  const type = isPlainObject(attestations) && isPlainObject(attestations.provenance) ? attestations.provenance.predicateType : undefined;
+  return typeof type === 'string' && SLSA_PREDICATE_TYPES.includes(type);
+}
+
+/**
+ * Reads a manifest `repository` field as a string, or its `url` property.
+ * @param {unknown} repository
+ * @returns {string | null}
+ */
+function repositoryUrl(repository) {
+  if (typeof repository === 'string') return repository;
+  const url = isPlainObject(repository) ? /** @type {any} */ (repository).url : undefined;
+  return typeof url === 'string' ? url : null;
+}
+
+/**
+ * Keeps the string `integrity` and `shasum` of each version, its provenance mark, and its repository URL.
+ * The cache holds no readme or manifest.
  * @param {unknown} versions
- * @returns {Record<string, { dist: { integrity?: string, shasum?: string } }>}
+ * @returns {Record<string, SlimVersion>}
  */
 function slimVersions(versions) {
-  /** @type {Record<string, { dist: { integrity?: string, shasum?: string } }>} */
+  /** @type {Record<string, SlimVersion>} */
   const slim = {};
   if (!isPlainObject(versions)) return slim;
   for (const [version, manifest] of Object.entries(/** @type {Record<string, unknown>} */ (versions))) {
@@ -78,7 +108,8 @@ function slimVersions(versions) {
       if (typeof integrity === 'string') kept.integrity = integrity;
       if (typeof shasum === 'string') kept.shasum = shasum;
     }
-    Object.defineProperty(slim, version, { value: { dist: kept }, enumerable: true, writable: true, configurable: true });
+    const value = { dist: kept, provenance: hasProvenance(dist), repository: repositoryUrl(/** @type {any} */ (manifest).repository) };
+    Object.defineProperty(slim, version, { value, enumerable: true, writable: true, configurable: true });
   }
   return slim;
 }

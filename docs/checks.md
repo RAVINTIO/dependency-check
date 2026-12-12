@@ -65,3 +65,33 @@ The `name-traps` check looks for 2 tricks that get an attacker's package install
 - To keep private names off the public registry, pass `--no-public-lookup`. The dependency confusion rule then sends nothing.
 - If the list download fails, each package version that npm fetches by name gets an `info` finding. It starts with `popular package list unavailable`.
 - If a public lookup fails, the package version gets an `info` finding that starts with `npm registry lookup failed`. The registry identity lookups go on.
+
+## Build provenance
+
+The `build-provenance` check verifies npm provenance. A provenance bundle is a Sigstore-signed claim that a GitHub workflow built the tarball from a named repo.
+
+- The check covers each package version that the registry identity check covers.
+- If the npm registry marks the version as attested, the scanner fetches its SLSA provenance bundle once per run.
+- The scanner verifies the bundle with a copy of Sigstore's public trust root that ships in the code.
+
+The check gives each version one finding at most. For an attested version, the first row that applies sets it.
+
+| Case | Decision | Points |
+|------|----------|--------|
+| The registry marks provenance, but the bundle is missing or unreadable | `warn` | 40 |
+| The bundle signature fails | `block` | 100 |
+| The bundle names another package version or another sha512 hash | `block` | 100 |
+| The certificate chain, its validity at log time, the signed log timestamp, or the log entry fails a trust step | `warn` | 40 |
+| The signing certificate names no GitHub Actions source repo | `warn` | 40 |
+| The bundle names a repo other than the one in its signing certificate | `block` | 80 |
+| The signing certificate's repo differs from the GitHub repo in the version's `repository` field | `warn` | 40 |
+| The bundle passes every step | `info` | 0 |
+| A stable version has no provenance, but an earlier stable version of its release line has it | `warn` | 40 |
+
+- The hash comes from the lockfile, or from the registry if the lockfile holds no sha512 hash. If neither holds one, the check compares the name and version only.
+- A subject mismatch blocks even when a trust step fails. A trust failure warns even when the repos differ.
+- A log entry with no signed timestamp, such as one from Rekor v2, fails the trust step.
+- A release line is the major version, or the major and minor under 0. Prereleases and backports on an older major never count as a drop.
+- An unattested version that does not match the drop row gets no finding. The check also skips a version that the registry lacks or fails to return.
+- A 404 from the attestations endpoint counts as a missing bundle.
+- If the endpoint answers 429 or 5xx, or sends no answer, the version gets an `info` finding. It starts with `provenance lookup failed`. Later attestation calls in the run stop.
