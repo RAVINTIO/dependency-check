@@ -88,3 +88,7 @@ P0 exchange (version): Q: Which version? / A: 0.3.4, a patch bump. The round fix
 - GREEN: U2 (code, 2026-12-12T10:33:45Z)
 - Done: U2 (code, primary, high, 2026-12-12T10:33:45Z)
 - Deviation: U2 ran in a subagent that left commits to the main context, so the test and fix commits landed after GREEN. RED output: 16 of 129 failed. (2026-12-12T10:33:45Z)
+- RED: U3 (docs, 2026-12-12T10:33:52Z)
+- GREEN: U3 (docs, 2026-12-12T10:33:53Z)
+- Done: U3 (docs, inline, none, 2026-12-12T10:33:53Z)
+- Deviation: the usage doc word limit rose from 1000 to 1100 for the round 4 report and CLI rules. (2026-12-12T10:33:56Z)
