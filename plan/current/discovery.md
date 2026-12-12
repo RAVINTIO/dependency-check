@@ -1,6 +1,6 @@
 ---
 title: "Discovery - 0000028-bug-hunt-round-5"
-summary: "Raw discovery-pass findings: the round 4 hunt over scan reports and the CLI."
+summary: "Raw discovery-pass findings: the round 5 whole-system hunt."
 ---
 # Discovery - 0000028-bug-hunt-round-5
 
@@ -22,10 +22,10 @@ summary: "Raw discovery-pass findings: the round 4 hunt over scan reports and th
 
 ### Standard Iterative
 
-- Current version (`product.yml`): `0.3.3`.
-- Prior features: `0000027-bug-hunt-round-4` (2026-12-12) shipped the last row.
-- Constraining ADRs: ADR-0002, ADR-0004 to ADR-0012.
-- Baseline: clean-clone `npm test`, 528 passed, 0 failed.
+- Current version (`product.yml`): `0.3.4`.
+- Prior features: `0000027-bug-hunt-round-4` (2026-12-12) shipped the last row as PR #7.
+- Constraining ADRs: ADR-0002, ADR-0004 to ADR-0013.
+- Baseline: clean-clone `npm test`, 569 passed, 0 failed.
 - Backlog: open entries 0000013, 0000030. Decide each one.
 
 ### Hunt findings: report writer
