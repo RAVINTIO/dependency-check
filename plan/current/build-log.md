@@ -71,3 +71,5 @@ Scope Lock (error path): An EPSS or KEV failure leaves the OSV weight in place a
 Scope Lock (cross-session continuity): Exploit data lives in memory only, so a rerun repeats the lookups. [source: agent]
 
 Scope Lock complete. All four scenario paths captured.
+- Design confirmed: agent (2026-12-12T08:49:45Z)
+- Run speed: standard (2026-12-12T08:49:45Z)
