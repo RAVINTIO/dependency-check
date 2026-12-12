@@ -261,4 +261,25 @@ describe('REQ-035 provenance helpers', () => {
     assert.equal(droppedProvenance(doc, '1.2.0'), true);
     assert.equal(droppedProvenance({ versions: doc.versions, time: {} }, '1.2.0'), false);
   });
+
+  it('compares only stable versions in the same major line', () => {
+    const doc = packument([
+      ['5.7.1', false, '2020-01-01T00:00:00Z'],
+      ['7.5.1', true, '2023-05-01T00:00:00Z'],
+      ['8.0.0-beta.1', true, '2023-06-01T00:00:00Z'],
+      ['0.2.0', true, '2023-06-01T00:00:00Z'],
+      ['5.7.2', false, '2023-07-01T00:00:00Z'],
+      ['7.6.0-rc.1', false, '2023-07-01T00:00:00Z'],
+      ['8.0.0', false, '2023-08-01T00:00:00Z'],
+      ['0.3.0', false, '2023-08-01T00:00:00Z'],
+      ['0.2.1', false, '2023-08-01T00:00:00Z'],
+      ['7.6.0', false, '2023-08-01T00:00:00Z'],
+    ]);
+    assert.equal(droppedProvenance(doc, '5.7.2'), false, 'backport on an older major');
+    assert.equal(droppedProvenance(doc, '7.6.0-rc.1'), false, 'prerelease');
+    assert.equal(droppedProvenance(doc, '8.0.0'), false, 'only a prerelease of this major is attested');
+    assert.equal(droppedProvenance(doc, '0.3.0'), false, 'another 0.x minor');
+    assert.equal(droppedProvenance(doc, '0.2.1'), true);
+    assert.equal(droppedProvenance(doc, '7.6.0'), true);
+  });
 });
