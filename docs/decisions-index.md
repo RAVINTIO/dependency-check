@@ -26,6 +26,7 @@
 | [ADR-0018](adr/0018-source-diff-rules.md) | Source diff rules | accepted |
 | [ADR-0019](adr/0019-maintenance-health-rules.md) | Maintenance health rules | accepted |
 | [ADR-0020](adr/0020-release-behaviour-rules.md) | Release behaviour rules | accepted |
+| [ADR-0021](adr/0021-capability-diff-rules.md) | Capability diff rules | proposed |
 
 ## Status key
 
