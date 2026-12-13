@@ -1815,3 +1815,25 @@ describe('req-060-ecosystem-seam: AC-6 each lockfile keeps its own direct set', 
     assert.deepEqual(report.repos[0].importScan, { status: 'read', files: 1 });
   });
 });
+
+describe('req-061-lockfile-search: review fixes', () => {
+  it('keeps the lockfiles scanned before a rate limit in the same repo in the partial report', async () => {
+    const { fetch: base } = fakeGitHub({ 'acme/mono': { 'package-lock.json': lockOf(['left']), 'b/package-lock.json': lockOf(['right']) } });
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input, init) =>
+      String(input).includes('/contents/b/')
+        ? new Response('{}', { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1765000000' } })
+        : base(input, init);
+    await assert.rejects(runScan({ token: TOKEN, fetch, apiBase: API_BASE, checks: [alwaysBlock], imports: false, now: NOW }), (err) => {
+      assert.ok(err instanceof RateLimitError);
+      const repo = err.partialReport?.repos[0];
+      assert.equal(repo?.status, 'scanned');
+      assert.deepEqual(repo?.lockfiles, [
+        { path: 'package-lock.json', ecosystem: 'npm', status: 'scanned' },
+        { path: 'b/package-lock.json', ecosystem: 'npm', status: 'skipped', reason: 'rate limit reached before the read' },
+      ]);
+      assert.equal(err.partialReport?.summary.block, 1);
+      return true;
+    });
+  });
+});

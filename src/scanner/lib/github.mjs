@@ -265,7 +265,7 @@ function refQuery(repo) {
 
 /**
  * Lists every blob path on the default branch with one recursive tree call (ADR-0026).
- * A 404 or a 409 gives an empty tree, as GitHub answers for an empty repo.
+ * A 409 gives an empty tree, as GitHub answers for an empty repo. A 404 raises GitHubError.
  * @param {ClientOptions & { repo: Pick<Repo, 'owner' | 'name' | 'defaultBranch'> }} options
  * @returns {Promise<{ paths: string[], truncated: boolean }>}
  */
@@ -273,11 +273,13 @@ export async function listTree({ token, fetch = globalThis.fetch, apiBase = DEFA
   const branch = repo.defaultBranch;
   const ref = typeof branch === 'string' && branch !== '' ? branch : 'HEAD';
   const route = `/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/git/trees`;
-  const url = `${apiBase}${route}/${encodeURIComponent(ref)}?recursive=1`;
+  // A branch such as `release/1.0` keeps its slashes, as the tree route reads the ref as a path.
+  const url = `${apiBase}${route}/${ref.split('/').map(encodeURIComponent).join('/')}?recursive=1`;
   const label = `GET ${route}`;
 
   const response = await get(fetch, url, token, JSON_MEDIA_TYPE);
-  if (response.status === 404 || response.status === 409) {
+  // GitHub answers 409 for an empty repo. A 404 raises, so a missing branch never reads as no lockfile.
+  if (response.status === 409) {
     await discardBody(response);
     return { paths: [], truncated: false };
   }

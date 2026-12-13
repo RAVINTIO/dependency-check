@@ -177,17 +177,19 @@ function listRootNames(root) {
 }
 
 /**
- * True for a `packages` key that names a workspace folder: no `node_modules` segment, and not the root.
+ * True for a `packages` key that names a workspace folder inside the repo: not the root, and no `node_modules` or `..` segment.
  * @param {string} path
  * @returns {boolean}
  */
 function isWorkspaceFolder(path) {
-  return path !== '' && !path.split('/').includes(NODE_MODULES);
+  if (path === '' || path.startsWith('/')) return false;
+  // A `..` segment points outside the repo, such as a `file:` target, so the scan never reads its imports.
+  return !path.split('/').some((segment) => segment === NODE_MODULES || segment === '..');
 }
 
 /**
  * Lists the declared names that make a copy direct (ADR-0026).
- * A hoisted copy is direct when the root or any workspace folder declares it.
+ * A hoisted copy is direct when the root declares it, or a workspace folder declares it and holds no nested copy.
  * A copy under a workspace's own `node_modules` is direct when that workspace declares it.
  * @param {Record<string, unknown>} entries
  * @returns {{ hoisted: Set<string>, byFolder: Map<string, Set<string>> }}
@@ -200,7 +202,8 @@ function listDirectNames(entries) {
     if (!isWorkspaceFolder(path) || !isPlainObject(entry)) continue;
     const names = listRootNames(entry);
     byFolder.set(path, names);
-    for (const name of names) hoisted.add(name);
+    // The hoisted copy serves the workspace only when the workspace holds no nested copy of its own.
+    for (const name of names) if (!Object.hasOwn(entries, `${path}/${NODE_MODULES}/${name}`)) hoisted.add(name);
   }
   return { hoisted, byFolder };
 }

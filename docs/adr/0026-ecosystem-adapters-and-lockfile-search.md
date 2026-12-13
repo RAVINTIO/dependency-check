@@ -25,7 +25,11 @@ ADR-0025 extends the scanner to every major ecosystem. The scanner reads one `pa
   - A truncated tree scans the lockfiles it lists. A `**` entry, such as `**/package-lock.json`, records the skip.
 - **Report.** Each repo entry lists its lockfiles with a path, ecosystem, status, and reason. Each package names its ecosystem and lockfile.
 - **Context.** Each lockfile gets its own check context and direct set. The import read runs once per repo.
-- **Workspaces.** Each `packages` key with no `node_modules` segment, other than the root, adds its declared names to the direct set.
+- **Workspaces.** Each `packages` key inside the repo with no `node_modules` segment, other than the root, adds its declared names to the direct set.
+  - A hoisted copy counts as direct for a workspace only when the workspace holds no nested copy of that name.
+  - A key with a `..` segment, such as a `file:` target, never counts. The scan reads no imports outside the repo.
+- **Failures.** A tree 404 raises, so a missing branch never reads as a repo with no lockfile. Only a 409, an empty repo, gives an empty tree.
+  - A rate limit inside a repo keeps the lockfiles it scanned for the partial report. The rest record a skip.
 - **Gate.** The run exits 4 when a found lockfile goes unread, or when no lockfile scans. Exit 2, exit 3, and exit 1 take precedence in that order. `--allow-skips` turns exit 4 into 0.
 
 ## Alternatives Considered

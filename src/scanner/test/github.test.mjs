@@ -626,7 +626,7 @@ describe('req-061-lockfile-search: listTree and fetchLockfile paths', () => {
     const result = await listTree({ token: TOKEN, fetch, apiBase: API_BASE, repo });
     assert.deepEqual(result, { paths: ['package-lock.json', 'packages/api/package-lock.json'], truncated: false });
     assert.equal(calls.length, 1);
-    assert.equal(String(calls[0].url), `${API_BASE}/repos/acme/web%20app/git/trees/release%2F1.0?recursive=1`);
+    assert.equal(String(calls[0].url), `${API_BASE}/repos/acme/web%20app/git/trees/release/1.0?recursive=1`);
     assert.equal(headerMap(calls[0].init.headers).get('authorization'), `Bearer ${TOKEN}`);
   });
 
@@ -637,12 +637,15 @@ describe('req-061-lockfile-search: listTree and fetchLockfile paths', () => {
     assert.match(String(calls[0].url), /\/git\/trees\/HEAD\?recursive=1$/);
   });
 
-  for (const status of [404, 409]) {
-    it(`gives an empty tree on ${status}, as for an empty repo`, async () => {
-      const { fetch } = fakeFetch([failure(status)]);
-      assert.deepEqual(await listTree({ token: TOKEN, fetch, apiBase: API_BASE, repo }), { paths: [], truncated: false });
-    });
-  }
+  it('gives an empty tree on 409, as GitHub answers for an empty repo', async () => {
+    const { fetch } = fakeFetch([failure(409)]);
+    assert.deepEqual(await listTree({ token: TOKEN, fetch, apiBase: API_BASE, repo }), { paths: [], truncated: false });
+  });
+
+  it('raises GitHubError on a 404, so a missing branch never reads as a repo with no lockfile', async () => {
+    const { fetch } = fakeFetch([failure(404)]);
+    await assert.rejects(listTree({ token: TOKEN, fetch, apiBase: API_BASE, repo }), GitHubError);
+  });
 
   it('raises GitHubError on a 500 or a body with no tree list', async () => {
     for (const responder of [failure(500), json({ tree: 'x' }), json([])]) {

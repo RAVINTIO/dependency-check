@@ -755,3 +755,34 @@ describe('req-062-workspace-direct: workspace folder dependencies', () => {
     assert.throws(() => parseLockfile(JSON.stringify({ lockfileVersion: 3, packages: { '': {}, 'packages/api': 'x' } })), LockfileError);
   });
 });
+
+describe('req-062-workspace-direct: review fixes', () => {
+  it('keeps a hoisted copy indirect when the declaring workspace has its own nested copy', () => {
+    const { packages } = parseLockfile(JSON.stringify({
+      lockfileVersion: 3,
+      packages: {
+        '': {},
+        'packages/a': { dependencies: { foo: '^2.0.0' } },
+        'packages/a/node_modules/foo': { version: '2.0.0' },
+        'node_modules/foo': { version: '1.0.0' },
+        'node_modules/bar': { version: '1.0.0', dependencies: { foo: '^1.0.0' } },
+      },
+    }));
+    const direct = Object.fromEntries(packages.map((p) => [`${p.name}@${p.version}`, p.direct]));
+    assert.deepEqual(direct, { 'foo@2.0.0': true, 'foo@1.0.0': false, 'bar@1.0.0': false });
+  });
+
+  it('ignores a folder entry outside the repo, such as a file: target', () => {
+    const { packages, rootDependencies } = parseLockfile(JSON.stringify({
+      lockfileVersion: 3,
+      packages: {
+        '': { dependencies: { shared: 'file:../shared' } },
+        '../shared': { dependencies: { lodash: '^4.0.0' } },
+        'node_modules/shared': { resolved: '../shared', link: true },
+        'node_modules/lodash': { version: '4.17.21' },
+      },
+    }));
+    assert.equal(packages.find((p) => p.name === 'lodash')?.direct, false);
+    assert.deepEqual(rootDependencies, ['shared']);
+  });
+});

@@ -57,6 +57,8 @@ export const NO_LOCKFILE = 'no lockfile';
 export const TREE_TRUNCATED = 'file list truncated';
 /** The reason an incomplete local walk records for the lockfiles it may hide. */
 export const WALK_INCOMPLETE = 'folder walk incomplete';
+/** The reason each lockfile of a repo records when a rate limit stops the scan before its read. */
+export const RATE_LIMITED = 'rate limit reached before the read';
 /** The reason each lockfile past the per-repo limit records. */
 export const LIMIT_REACHED = 'lockfile limit reached';
 const PACKAGE_JSON_URL = new URL('../../../package.json', import.meta.url);
@@ -322,8 +324,20 @@ async function scanRepo({ fullName, archived, lockfiles, unread, readImports }, 
   const skip = (/** @type {LockfileItem} */ item, /** @type {string} */ reason) =>
     entries.push({ path: item.path, ecosystem: item.adapter.id, status: 'skipped', reason });
 
-  for (const item of lockfiles) {
-    const { text, reason } = await item.read();
+  for (const [index, item] of lockfiles.entries()) {
+    let read;
+    try {
+      read = await item.read();
+    } catch (error) {
+      // A rate limit keeps the lockfiles this repo scanned so far for the partial report (ADR-0014).
+      if (error instanceof RateLimitError) {
+        for (const rest of lockfiles.slice(index)) skip(rest, RATE_LIMITED);
+        const partial = repoEntry(fullName, archived, entries, packages, imports);
+        /** @type {RateLimitError & { partialRepo?: RepoEntry }} */ (error).partialRepo = partial;
+      }
+      throw error;
+    }
+    const { text, reason } = read;
     if (text === null) {
       skip(item, reason ?? NO_LOCKFILE);
       continue;
@@ -356,7 +370,19 @@ async function scanRepo({ fullName, archived, lockfiles, unread, readImports }, 
   for (const { path: unreadPath, ecosystem, reason } of unread) {
     entries.push({ path: unreadPath, ecosystem, status: 'skipped', reason });
   }
+  return repoEntry(fullName, archived, entries, packages, imports);
+}
 
+/**
+ * Builds a repo entry. A repo with no parsed lockfile reads skipped, with the first skip reason.
+ * @param {string} fullName
+ * @param {boolean} archived
+ * @param {import('./report.mjs').LockfileEntry[]} entries
+ * @param {import('./report.mjs').PackageEntry[]} packages
+ * @param {import('./imports.mjs').ImportResult | null} imports Null when no lockfile parsed.
+ * @returns {RepoEntry}
+ */
+function repoEntry(fullName, archived, entries, packages, imports) {
   if (imports === null) {
     const first = entries.find((entry) => entry.status === 'skipped');
     return { fullName, archived, status: 'skipped', reason: first?.reason ?? NO_LOCKFILE, lockfiles: entries, packages: [] };
@@ -547,6 +573,9 @@ export async function runScan({
     }
   } catch (error) {
     // A late rate limit keeps the repos scanned so far, so a block found before it still counts.
+    // A repo cut short keeps the lockfiles it scanned before the limit.
+    const partialRepo = /** @type {{ partialRepo?: RepoEntry }} */ (error).partialRepo;
+    if (error instanceof RateLimitError && partialRepo?.status === 'scanned') repos.push(partialRepo);
     if (error instanceof RateLimitError && repos.length > 0) {
       /** @type {RateLimitError & { partialReport?: ScanReport }} */ (error).partialReport = await report();
     }
