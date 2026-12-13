@@ -131,3 +131,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: full suite: 1308 passed, 0 failed (2026-12-13T23:05:53Z)
 - Clean clone: 1308 passed, 0 failed. Baseline check: no new failures. Archetype gates: none installed (2026-12-13T23:06:10Z)
 - Complete: P3 (2026-12-13T23:06:10Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T23:06:15Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
