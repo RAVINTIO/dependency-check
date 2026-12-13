@@ -26,12 +26,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T23:08:02Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T23:09:51Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `109` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Backlog: 0000054 is this row. 0000053 stays open, as it is Yarn only (2026-12-13T23:09:51Z)
+- Baseline: clean-clone npm test, 1308 passed, 0 failed. Output: scratchpad baseline-0054.txt. (2026-12-13T23:09:51Z)
+- P0 exchange (mapping): Q: How does 13.x reach the existing rules? / A: Map projects onto importers and packages onto snapshots, then run the 9.x rules. Source: ADR-0028 and discovery. (2026-12-13T23:09:51Z)
+- P0 exchange (catalog): Q: What if a catalog entry is missing? / A: The dependency adds no root. Runtime stays the strict side. Source: good practice, fail closed. (2026-12-13T23:09:51Z)
+- P0 exchange (runtime): Q: What about runtime: and workspace: values? / A: No record, as they name no registry package. Source: ADR-0028 folder rule. (2026-12-13T23:09:51Z)
+- P0 exchange (version): Q: Which version? / A: 0.17.0, a minor bump. Source: run-start output. (2026-12-13T23:09:51Z)
+- Scope Lock (happy path): The pnpm repo scans with flags from its projects. [source: agent] (2026-12-13T23:09:51Z)
+- Scope Lock (first-run path): No state persists, so each run reads the files afresh. [source: agent] (2026-12-13T23:09:51Z)
+- Scope Lock (error path): A missing catalog entry adds no root, and every package still scans. [source: agent] (2026-12-13T23:09:51Z)
+- Scope Lock (cross-session continuity): Each run writes its own report files and never replaces an older one. [source: agent] (2026-12-13T23:09:51Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-13T23:09:51Z)
+- Design confirmed: agent (2026-12-13T23:09:51Z)
+- Complete: P0 (2026-12-13T23:09:51Z)
