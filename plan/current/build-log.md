@@ -104,14 +104,31 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T03:10:35Z` |
+| End | `2026-12-13T03:12:47Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `132` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `2` |
+| MCP calls | `0` |
+| Parallel task batches | `1` |
+| Notes | `none` |
+- Clean clone: 1023 of 1023 pass, baseline check exit 0, no new failing suite. (2026-12-13T03:10:40Z)
+- Docs edit pass: a subagent made 8 changes in 4 docs in 2 cycles. prose-check exit 0, docs-check exit 0. (2026-12-13T03:12:46Z)
+- Accepted: 7 of 7 criteria verified, 0 critical or high findings. (2026-12-13T03:12:47Z)
+- Complete: P3 (2026-12-13T03:12:47Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T03:12:47Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-implement |
+| Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
-- Clean clone: 1023 of 1023 pass, baseline check exit 0, no new failing suite. (2026-12-13T03:10:40Z)
-- Docs edit pass: a subagent made 8 changes in 4 docs in 2 cycles. prose-check exit 0, docs-check exit 0. (2026-12-13T03:12:46Z)
