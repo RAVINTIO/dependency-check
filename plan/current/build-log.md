@@ -72,14 +72,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T03:01:53Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T03:10:35Z` |
+| Wall clock | `8` |
+| Wall clock (s) | `522` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `4` |
 | Notes | `none` |
 - RED: U1 (code, 2026-12-13T03:02:35Z)
 - GREEN: U1 (code, 2026-12-13T03:03:07Z)
@@ -96,3 +96,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-048 (U1): review found minified imports, global fetch and eval, template specifiers, and duplicate entries missed or double-counted (2026-12-13T03:09:01Z)
 - Rework: REQ-049 (U2): review found a code file over the scan cap reads as no capabilities, so the next release falsely adds them (2026-12-13T03:09:01Z)
 - Rework fixed: 9 review tests green, suite 1023 of 1023. Method definitions named fetch or eval stay a known false positive. (2026-12-13T03:10:13Z)
+- Live probe: 553 versions, 228 tarballs, 0 Authorization headers, 0 capability findings, decisions 501 allow, 50 warn, 2 block with and without the check. The check adds 20 seconds. (2026-12-13T03:10:35Z)
+- Complete: P2 (2026-12-13T03:10:35Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T03:10:35Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
