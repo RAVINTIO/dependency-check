@@ -4,7 +4,7 @@
 
 ## System Summary
 
-Dependency Check is a local CLI for a repo owner. It lists every GitHub repo that the owner's token can reach and reads each npm lockfile. It can also scan the lockfile in one local folder. It looks up known advisories for each package version in OSV. It scores each package version and writes an auditable allow, warn, or block decision.
+Dependency Check is a local CLI for a repo owner. It lists every GitHub repo that the owner's token can reach. It reads every lockfile in each repo through one adapter per ecosystem. It can also scan one local folder. It looks up known advisories for each package version in OSV. It scores each package version and writes an auditable allow, warn, or block decision.
 
 ## Components
 
@@ -57,8 +57,8 @@ flowchart LR
 | ADR-0009 | Five bug-hunt rounds run first. |
 | ADR-0010 | Duplicate lockfile entries merge, and an odd or oversized lockfile skips its repo. A `0.0.x` patch fix counts as breaking. |
 | ADR-0011 | A 429 or a secondary GitHub rate limit exits 3. A withdrawn OSV record drops only itself, and the repo keeps its other advisories. |
-| ADR-0012 | Points and scores stay in 0 to 100, and a failed check becomes a finding. Withdrawn OSV records drop out, and the fix comes from the ranges that hold the version. |
-| ADR-0013 | Report files get mode 0600 and never replace a file. The Markdown report escapes link marks. A closed output pipe never changes the exit code. |
+| ADR-0012 | Points and scores stay in 0 to 100, and a failed check becomes a finding. |
+| ADR-0013 | Report files get mode 0600 and never replace a file. |
 | ADR-0014 | A late rate limit keeps its partial report. The parser checks each name and version. One package version gets one decision per run. |
 | ADR-0015 | The scanner checks each package version against the npm registry for existence, hash, tarball URL, and age. An entry on another host sends no call. |
 | ADR-0016 | A name one edit from a popular package warns. A private-host name warns if its public namesake differs. |
@@ -70,3 +70,5 @@ flowchart LR
 | ADR-0022 | Download spikes and unused popularity on young packages add points. |
 | ADR-0023 | Licence tiers and a CycloneDX SBOM per scanned repo. |
 | ADR-0024 | Unused dependencies add points. Dev-only advisories weigh half. |
+| ADR-0025 | The roadmap adds one ecosystem per feature. |
+| ADR-0026 | Ecosystem adapters, a search for every lockfile, and exit 4 for an unread lockfile. |

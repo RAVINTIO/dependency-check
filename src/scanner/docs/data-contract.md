@@ -9,7 +9,7 @@ version: "0.13.0"
 **Component:** scanner
 **Feature:** 0000001-scan-skeleton
 **Owner:** scanner
-**Schema Version:** 1.4.0
+**Schema Version:** 1.5.0
 
 > This is the authoritative schema definition for this component's data. The scanner stores no tables. It writes JSON report files.
 
@@ -23,7 +23,7 @@ version: "0.13.0"
 | generatedAt | string | no | none | ISO-8601 UTC |
 | tool | object | no | none | `name` and `version` |
 | policy | object | no | none | `warnThreshold` from 1 to 100 |
-| summary | object | no | none | `repos`, `scanned`, `skipped`, `allow`, `warn`, `block` counts |
+| summary | object | no | none | `repos`, `scanned`, `skipped`, `allow`, `warn`, `block`, and `unreadLockfiles` counts |
 | repos | array | no | `[]` | one entry per repo |
 
 ### repo entry
@@ -35,7 +35,17 @@ version: "0.13.0"
 | status | string | no | none | `scanned` or `skipped` |
 | reason | string | yes | none | present when status is `skipped`, quotes at most 80 lockfile characters, no control characters |
 | importScan | object | yes | none | present when status is `scanned`. `status` is `read` with `files`, or `skipped` with a constant `reason` |
-| packages | array | no | `[]` | one entry per package version |
+| lockfiles | array | no | `[]` | one lockfile entry per lockfile the search found, plus one per lockfile name a failed or partial search could not reach |
+| packages | array | no | `[]` | one entry per package version per lockfile |
+
+### lockfile entry
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| path | string | no | none | the path from the repo root, or `**/{name}` for lockfiles a search could not reach |
+| ecosystem | string | no | none | an adapter id, such as `npm` |
+| status | string | no | none | `scanned` or `skipped` |
+| reason | string | yes | none | present when status is `skipped` |
 
 ### package entry
 
@@ -43,6 +53,8 @@ version: "0.13.0"
 |--------|------|----------|---------|------------|
 | name | string | no | none | npm package name |
 | version | string | no | none | npm version |
+| ecosystem | string | no | none | the adapter id of the lockfile, such as `npm` |
+| lockfile | string | no | none | the lockfile path from the repo root |
 | direct | boolean | no | false | none |
 | dev | boolean | no | false | none |
 | depth | integer | no | none | 1 or more, the lowest depth of any copy |
@@ -84,7 +96,8 @@ version: "0.13.0"
 - `advisory` appears only on a `known-vulnerability` finding from an OSV record.
 - An `allowlist` finding sits only on a package version that decides `allow`. Its score still counts every other finding.
 - `advisory.epss` is null or holds `score` and `percentile` from 0 to 1. `advisory.kev` is null when KEV data failed or the scan has no KEV client. Otherwise it is true only when the KEV list holds a CVE of the advisory.
-- Each name and version pair appears once per repo. The scanner merges duplicate lockfile copies into one entry.
+- Each name and version pair appears once per lockfile. The scanner merges duplicate copies within a lockfile into one entry.
+- `unreadLockfiles` counts the lockfile entries whose status is `skipped`.
 - A merged entry is `direct` if any copy is direct. It is `dev` only if every copy is dev.
 
 ## Migration History
@@ -96,3 +109,4 @@ version: "0.13.0"
 | M-003 | 1.2.0 | `advisory` gains `cves`, `epss`, `kev`, and `breakingFix` | applied | no |
 | M-004 | 1.3.0 | The package entry gains `license` and `integrity`. The SBOM file joins the contract | applied | no |
 | M-005 | 1.4.0 | The scanned repo entry gains `importScan` | applied | no |
+| M-006 | 1.5.0 | Repo entries gain `lockfiles`, package entries gain `ecosystem` and `lockfile`, and the summary gains `unreadLockfiles` | applied | no |

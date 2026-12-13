@@ -2,6 +2,8 @@
 
 > This doc lists the check that weighs package upkeep. The [check reference](checks.md) covers the other network checks.
 
+The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
+
 ## Maintenance health
 
 The `maintenance-health` check weighs signs that a package has lost its upkeep. No single sign blocks. Each adds points, and the sum sets the decision.

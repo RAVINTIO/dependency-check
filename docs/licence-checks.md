@@ -2,6 +2,8 @@
 
 > This doc lists the check that weighs each package licence, and the SBOM file each scan writes. The [usage guide](usage.md) lists the flags.
 
+The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
+
 ## Licence
 
 The `licence` check weighs the licence each package version declares.

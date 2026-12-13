@@ -2,6 +2,8 @@
 
 > This doc lists the check that compares the code in each version with its previous release. The [release check reference](release-checks.md) covers the packument fields.
 
+The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
+
 ## Capability diff
 
 The `capability-diff` check looks for code powers that a release adds, such as a child process.

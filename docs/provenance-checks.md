@@ -2,6 +2,8 @@
 
 > This doc lists the checks that tie a package version to the source that built it. The [check reference](checks.md) covers the other network checks.
 
+The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
+
 ## Build provenance
 
 The `build-provenance` check verifies npm provenance. A provenance bundle is a Sigstore-signed claim that a GitHub workflow built the tarball from a named repo.

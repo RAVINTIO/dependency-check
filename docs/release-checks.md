@@ -2,6 +2,8 @@
 
 > This doc lists the check that compares each version with its previous release. The [check reference](checks.md) covers the other network checks.
 
+The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
+
 ## Release behaviour
 
 The `release-behaviour` check looks for release changes that a takeover often ships, such as an added install script.
