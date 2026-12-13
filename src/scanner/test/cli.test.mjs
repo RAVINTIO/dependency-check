@@ -935,3 +935,87 @@ describe('REQ-053 reputation wiring: the --no-reputation flag', () => {
     assert.match(result.stderr, /\[--no-reputation\]/);
   });
 });
+
+describe('REQ-056 SBOM and licence wiring: the CLI', () => {
+  const LOCKFILE = JSON.stringify({
+    lockfileVersion: 3,
+    packages: {
+      '': { name: 'app', version: '1.0.0' },
+      'node_modules/gpl': { version: '1.0.0', license: 'GPL-3.0-only', integrity: 'sha512-AAAA' },
+    },
+  });
+
+  /** Scans the gpl lockfile with the given flags and returns the run, the output folder, and the report. */
+  async function scanGpl(/** @type {string[]} */ flags) {
+    const dir = await tempDir('dependency-check-req056-cli-');
+    const outDir = await tempDir('dependency-check-req056-out-');
+    await writeFile(path.join(dir, 'package-lock.json'), LOCKFILE, 'utf8');
+    const result = await run(['scan', '--path', dir, '--out', outDir, ...flags], {});
+    const files = (await readdir(outDir)).sort();
+    const jsonFile = files.find((name) => /^scan-[^.]+\.json$/.test(name));
+    const report = jsonFile ? JSON.parse(await readFile(path.join(outDir, jsonFile), 'utf8')) : null;
+    return { result, outDir, files, report };
+  }
+
+  /** @param {any} report */
+  const licenceFindings = (report) => report.repos[0].packages[0].findings.filter((f) => f.checkId === 'licence');
+
+  it('AC-2 writes 1 SBOM per scanned repo with mode 0600 and prints its path', async () => {
+    const { result, outDir, files } = await scanGpl([]);
+
+    assert.equal(result.code, 0);
+    const sboms = files.filter((name) => name.endsWith('.cdx.json'));
+    assert.equal(sboms.length, 1);
+    assert.match(sboms[0], /^scan-.+-sbom-local-.+\.cdx\.json$/);
+    const file = path.join(outDir, sboms[0]);
+    assert.equal((await stat(file)).mode & 0o777, 0o600);
+    assert.ok(result.stdout.includes(`SBOM: ${file}\n`));
+    const doc = JSON.parse(await readFile(file, 'utf8'));
+    assert.equal(doc.components[0].purl, 'pkg:npm/gpl@1.0.0');
+  });
+
+  it('AC-2 names each SBOM after the report stem', async () => {
+    const { files } = await scanGpl([]);
+    const stem = files.find((name) => /^scan-[^.]+\.json$/.test(name)).replace(/\.json$/, '');
+    assert.ok(files.includes(`${stem}.md`));
+    assert.ok(files.some((name) => name.startsWith(`${stem}-sbom-`)));
+  });
+
+  it('AC-3 writes no SBOM and prints no SBOM line with --no-sbom', async () => {
+    const { result, files } = await scanGpl(['--no-sbom']);
+
+    assert.equal(result.code, 0);
+    assert.equal(files.length, 2);
+    assert.doesNotMatch(result.stdout, /SBOM:/);
+  });
+
+  it('warns on a GPL package without the allow list', async () => {
+    const { report } = await scanGpl([]);
+    assert.deepEqual(licenceFindings(report).map((f) => f.points), [20]);
+  });
+
+  it('AC-3 gives a GPL package no licence finding with --allow-licence GPL-3.0-only', async () => {
+    const { report } = await scanGpl(['--allow-licence', 'GPL-3.0-only']);
+    assert.deepEqual(licenceFindings(report), []);
+  });
+
+  it('takes --allow-licence more than once', async () => {
+    const { result, report } = await scanGpl(['--allow-licence', 'WTFPL', '--allow-licence', 'GPL-3.0-only']);
+    assert.equal(result.code, 0);
+    assert.deepEqual(licenceFindings(report), []);
+  });
+
+  for (const bad of ['', 'MIT OR ISC', 'a'.repeat(65), 'GPL;rm', '-x']) {
+    it(`exits 2 on the licence id ${JSON.stringify(bad.slice(0, 12))}`, async () => {
+      const result = await run(['scan', '--path', LOCAL_DIR, `--allow-licence=${bad}`], {});
+      assert.equal(result.code, 2);
+      assert.match(result.stderr, /--allow-licence/);
+    });
+  }
+
+  it('lists both flags in the usage text', async () => {
+    const result = await run(['scan', '--bogus'], {}, {});
+    assert.match(result.stderr, /\[--allow-licence ID\]/);
+    assert.match(result.stderr, /\[--no-sbom\]/);
+  });
+});
