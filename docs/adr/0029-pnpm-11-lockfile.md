@@ -1,7 +1,7 @@
 ---
 title: "ADR 0029: pnpm 11 lockfiles"
 summary: "How the pnpm parser reads lockfileVersion 13.x by mapping its projects, catalogs, and packages onto the 9.x rules."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.17.0"
 ---
