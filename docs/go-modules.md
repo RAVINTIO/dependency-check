@@ -17,14 +17,14 @@ The Go adapter reads each `go.mod` file and the `go.sum` beside it. [ADR-0031](a
 
 ## Hashes
 
-Each module takes its `h1:` hash from `go.sum`. That hash covers the module's file tree, so the SBOM lists no hash for it. If `go.sum` is missing, every module warns for a missing hash, and the lockfile entry notes why.
+Each module takes its `h1:` hash from `go.sum`. That hash covers the module's file tree, so the SBOM lists no hash for it. If `go.sum` is missing, every module except `stdlib` warns for a missing hash, and the lockfile entry notes why.
 
 ## Checks
 
-Go modules get these checks:
+Go modules get these results:
 
 - `known-vulnerability`, with OSV ecosystem `Go`. The `stdlib` record gets the standard library advisories.
-- `integrity-missing`, which warns when a module has no `h1:` hash.
+- `integrity-missing`, which warns when a module has no `h1:` hash. The `stdlib` record needs none.
 - A `pkg:golang` component in the SBOM.
 
 The registry, licence, maintenance, reputation, and source checks serve npm only.
