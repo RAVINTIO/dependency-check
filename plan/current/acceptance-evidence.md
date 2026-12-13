@@ -52,4 +52,6 @@ No check reported a missing program.
 
 ## Docs edit pass
 
-- Result pending from the docs edit pass subagent.
+- A subagent reviewed 9 changed docs and made 11 changes in 2 of them, in 1 cycle.
+- The changes fixed the failure rows: any failed lookup gives an info finding, and only a run-wide failure stops later calls.
+- Final `prose-check.mjs` exit code: 0. Final `docs-check.mjs` exit code: 0.
