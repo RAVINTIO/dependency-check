@@ -235,8 +235,8 @@ async function scanLockfile({ fullName, archived, text, reason }, { checks, warn
   const packages = [];
   for (const pkg of lockfile.packages) {
     const { score, decision, findings } = await scorePackage(pkg, { checks, warnThreshold, context, failed });
-    const { name, version, direct, dev, depth } = pkg;
-    packages.push({ name, version, direct, dev, depth, score, decision, findings });
+    const { name, version, direct, dev, depth, license, integrity } = pkg;
+    packages.push({ name, version, direct, dev, depth, license, integrity, score, decision, findings });
   }
   return { fullName, archived, status: 'scanned', packages };
 }

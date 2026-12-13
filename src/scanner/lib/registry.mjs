@@ -3,6 +3,7 @@
 
 import { createHash } from 'node:crypto';
 import { BodyError, MAX_BODY_BYTES, discardBody, readJson } from './body.mjs';
+import { cleanLicence } from './licence.mjs';
 
 export const REGISTRY_URL = 'https://registry.npmjs.org';
 export const TIMEOUT_MS = 30000;
@@ -66,7 +67,7 @@ export const SLSA_PREDICATE_TYPES = ['https://slsa.dev/provenance/v1', 'https://
 /**
  * @typedef {{ dist: { integrity?: string, shasum?: string }, provenance: boolean, repository: string | null,
  *   directory: string | null, deprecated: boolean, installScripts: string | null, publisher: string | null,
- *   unpackedSize: number | null, dependencies: string[], standalone: boolean }} SlimVersion
+ *   unpackedSize: number | null, dependencies: string[], standalone: boolean, license: string | null }} SlimVersion
  */
 
 /**
@@ -193,6 +194,7 @@ function slimVersions(versions) {
       unpackedSize: unpackedSizeOf(dist),
       dependencies: dependencyNames(/** @type {any} */ (manifest).dependencies),
       standalone: isStandalone(/** @type {any} */ (manifest)),
+      license: cleanLicence(/** @type {any} */ (manifest).license),
     };
     Object.defineProperty(slim, version, { value, enumerable: true, writable: true, configurable: true });
   }

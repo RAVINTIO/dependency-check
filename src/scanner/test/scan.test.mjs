@@ -91,6 +91,8 @@ describe('req-004-scan-cli: runScan with the GitHub API', () => {
       direct: false,
       dev: false,
       depth: 2,
+      license: null,
+      integrity: null,
       score: 100,
       decision: 'block',
       findings: [alwaysBlock.run()[0]],
