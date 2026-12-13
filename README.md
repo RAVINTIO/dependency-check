@@ -10,6 +10,7 @@
 - Name traps: a name one edit from a popular package gets a `warn`. So does a private-host name whose public namesake holds other content.
 - Build provenance: the scanner verifies npm provenance with Sigstore. A bundle with a failed signature or another package's subject gets a `block`. A version that drops provenance gets a `warn`.
 - Source diff: for a version with verified provenance, the scanner compares the tarball with its source commit. A tarball file that the commit lacks gets a `warn` if its commit folder holds a file with the same extension.
+- Maintenance health: a deprecated version or an archived GitHub repo gets a `warn`. An idle repo, a sole maintainer, and a low OpenSSF Scorecard add points.
 
 ## Quick start
 
@@ -25,6 +26,7 @@ To scan one local folder with no token, run `node src/scanner/bin/dependency-che
 - The [usage guide](docs/usage.md) covers flags, exit codes, and the report.
 - The [check reference](docs/checks.md) lists the decisions and points of each check that makes network calls.
 - The [provenance check reference](docs/provenance-checks.md) lists the decisions and points of the build provenance and source diff checks.
+- The [maintenance check reference](docs/maintenance-checks.md) lists the decisions and points of the maintenance health check.
 - The [data contract](src/scanner/docs/data-contract.md) defines the report schema.
 - The [decisions index](docs/decisions-index.md) lists the design decisions.
 

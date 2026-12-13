@@ -58,6 +58,9 @@ contract:
     - name: "npm-high-impact list"
       type: "http"
       description: "GET raw.githubusercontent.com/wooorm/npm-high-impact/main/lib/top.js, read as text, with no token"
+    - name: "deps.dev API"
+      type: "http"
+      description: "GET api.deps.dev/v3/projects/github.com%2F{owner}%2F{repo}, with no token"
   outputs:
     - name: "scan report"
       type: "file"
@@ -73,7 +76,7 @@ data:
   migrationPath: "src/scanner/docs/migrations/"
 scope:
   inScope:
-    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, and source-diff checks with EPSS and KEV weighting, scoring, reports, and the CLI"
+    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, source-diff, and maintenance-health checks with EPSS and KEV weighting, scoring, reports, and the CLI"
   outOfScope:
     - "Other ecosystems, nested lockfiles, a web UI, and scheduled runs"
   deferred:
@@ -97,6 +100,9 @@ risk:
     - "R-045 forged provenance bundle"
     - "R-048 hostile tarball"
     - "R-051 token sent to the registry"
+    - "R-055 hostile deprecation text"
+    - "R-056 deps.dev outage"
+    - "R-057 token sent to deps.dev"
 quality:
   testCoverage:
     unit: 0

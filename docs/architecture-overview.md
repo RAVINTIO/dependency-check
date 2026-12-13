@@ -64,3 +64,4 @@ flowchart LR
 | ADR-0016 | A name one edit from a popular package warns. A private-host name warns if its public namesake holds other content, unless `--no-public-lookup` stops the lookup. |
 | ADR-0017 | The scanner verifies npm provenance with node:crypto and an embedded Sigstore trust root. A failed signature or a mismatched subject or repo blocks. A trust gap or a dropped attestation warns. |
 | ADR-0018 | For a version with verified provenance, the scanner compares the tarball file list with the signed source commit. A tarball file that the commit lacks warns if its commit folder holds a file with the same extension. |
+| ADR-0019 | A deprecated version or an archived repo warns. An idle repo, a sole maintainer, and a low Scorecard add points. deps.dev serves the Scorecard. |
