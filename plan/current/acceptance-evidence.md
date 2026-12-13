@@ -50,4 +50,6 @@ No check reported a missing program.
 
 ## Docs edit pass
 
-- Result pending from the docs edit pass subagent.
+- A subagent reviewed 8 changed docs and made 11 changes in 4 of them, in 2 cycles.
+- The changes named all 4 weak signs, and stated that the publisher and window rules need dates.
+- Final `prose-check.mjs` exit code: 0. Final `docs-check.mjs` exit code: 0.
