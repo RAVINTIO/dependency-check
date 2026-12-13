@@ -35,3 +35,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Backlog: 0000013 (lockfile v1) and 0000030 (shrinkwrap) pulled in. Both serve this row (2026-12-13T14:15:24Z)
+- Roadmap: row split. 0000052 takes pnpm and Yarn Berry (2026-12-13T14:15:24Z)
