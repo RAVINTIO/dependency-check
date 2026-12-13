@@ -184,7 +184,7 @@ export function listTar(tar) {
  * @param {(path: string, body: Uint8Array) => void} visit
  * @throws {TarballError} With kind `format` for an entry past the end or a corrupt pax record.
  */
-function walkTar(tar, visit) {
+export function walkTar(tar, visit) {
   /** @type {string | null} */
   let nextName = null;
   let offset = 0;
@@ -278,7 +278,7 @@ export function summariseTar(tar) {
  * @param {number} maxBytes
  * @returns {Promise<Buffer>}
  */
-async function readBytes(response, maxBytes) {
+export async function readBytes(response, maxBytes) {
   const tooLarge = () => new TarballError('size', `tarball is larger than ${maxBytes} bytes`);
   const declared = Number(response.headers?.get?.('content-length'));
   if (Number.isFinite(declared) && declared > maxBytes) {
@@ -308,7 +308,7 @@ async function readBytes(response, maxBytes) {
  * @param {Buffer} bytes
  * @param {number} maxUnpackedBytes
  */
-function gunzip(bytes, maxUnpackedBytes) {
+export function gunzip(bytes, maxUnpackedBytes) {
   try {
     return gunzipSync(bytes, { maxOutputLength: maxUnpackedBytes });
   } catch (error) {

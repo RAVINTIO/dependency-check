@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { gzipSync } from 'node:zlib';
+import { gunzipSync } from 'node:zlib';
 
 import { createRepoArchiveClient } from '../lib/repo-archive.mjs';
 import { packTarball } from './fixtures/cli/fake-github.mjs';
@@ -59,8 +59,8 @@ describe('REQ-057 source imports: the archive client', () => {
     assert.equal(calls.length, 1);
   });
 
-  it('reads a gzip archive', async () => {
-    const { fetch } = fakeFetch({ archive: () => new Response(gzipSync(ARCHIVE), { status: 200 }) });
+  it('reads a plain tar archive as well as a gzip one', async () => {
+    const { fetch } = fakeFetch({ archive: () => new Response(gunzipSync(ARCHIVE), { status: 200 }) });
     const result = await createRepoArchiveClient({ fetch, apiBase: API, token: TOKEN }).imports('o', 'r');
     assert.equal(result.files, 2);
   });

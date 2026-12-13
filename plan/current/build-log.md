@@ -84,3 +84,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - RED: U1 (code, 2026-12-13T12:14:37Z)
+- Test fix: the gzip archive test double-zipped a fixture that packTarball already zips (U1) (2026-12-13T12:15:51Z)
+- GREEN: U1 (code, 2026-12-13T12:15:51Z)
+- Done: U1 (code, inline, high, 2026-12-13T12:15:51Z)
