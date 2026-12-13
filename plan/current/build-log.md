@@ -81,3 +81,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: 1023 of 1023 pass at the merge of PR 15, 0 failures recorded. (2026-12-13T03:20:21Z)
+- RED: U1 (code, 2026-12-13T03:20:49Z)
