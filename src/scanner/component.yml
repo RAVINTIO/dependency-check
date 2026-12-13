@@ -39,7 +39,7 @@ contract:
   inputs:
     - name: "dependency-check scan"
       type: "cli"
-      description: "Flags --out, --path, --warn-threshold, --no-public-lookup, --no-source-diff, --no-capability-diff, and --no-reputation, and the GITHUB_TOKEN env var"
+      description: "Flags --out, --path, --warn-threshold, --no-public-lookup, --no-source-diff, --no-capability-diff, --no-reputation, --allow-licence, and --no-sbom, and the GITHUB_TOKEN env var"
     - name: "GitHub REST API"
       type: "http"
       description: "GET /user/repos, GET /repos/{owner}/{repo}/contents/package-lock.json, and the git trees and contents of a source commit"
@@ -76,7 +76,7 @@ data:
   migrationPath: "src/scanner/docs/migrations/"
 scope:
   inScope:
-    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, source-diff, maintenance-health, release-behaviour, capability-diff, and reputation checks with EPSS and KEV weighting, scoring, reports, and the CLI"
+    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, source-diff, maintenance-health, release-behaviour, capability-diff, reputation, and licence checks with EPSS and KEV weighting, scoring, reports, CycloneDX SBOMs, and the CLI"
   outOfScope:
     - "Other ecosystems, nested lockfiles, a web UI, and scheduled runs"
   deferred:
@@ -109,6 +109,8 @@ risk:
     - "R-066 patterns miss hidden capability use"
     - "R-069 hostile search answer"
     - "R-070 private name sent to the public search"
+    - "R-072 hostile licence string in the report or SBOM"
+    - "R-073 SBOM write clashes with an existing file"
 quality:
   testCoverage:
     unit: 0

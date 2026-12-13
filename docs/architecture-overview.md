@@ -54,17 +54,18 @@ flowchart LR
 | ADR-0006 | Each advisory finding carries an optional `advisory` object. The report `schemaVersion` stays 1. |
 | ADR-0007 | EPSS and the CISA KEV list weight each advisory. A KEV listing blocks. |
 | ADR-0008 | The `advisory` object gains `cves`, `epss`, `kev`, and `breakingFix`. |
-| ADR-0009 | Five bug-hunt rounds run before the remaining roadmap rows. |
+| ADR-0009 | Five bug-hunt rounds run first. |
 | ADR-0010 | Duplicate lockfile entries merge, and an odd or oversized lockfile skips its repo. A `0.0.x` patch fix counts as breaking. |
 | ADR-0011 | A 429 or a secondary GitHub rate limit exits 3. A withdrawn OSV record drops only itself, and the repo keeps its other advisories. |
 | ADR-0012 | Points and scores stay in 0 to 100, and a failed check becomes a finding. Withdrawn OSV records drop out, and the fix comes from the ranges that hold the version. |
 | ADR-0013 | Report files get mode 0600 and never replace a file. The Markdown report escapes link marks. A closed output pipe never changes the exit code. |
 | ADR-0014 | A late rate limit keeps its partial report. The parser checks each name and version. One package version gets one decision per run. |
 | ADR-0015 | The scanner checks each package version against the npm registry for existence, hash, tarball URL, and age. An entry on another host sends no call. |
-| ADR-0016 | A name one edit from a popular package warns. A private-host name warns if its public namesake holds other content, unless `--no-public-lookup` stops the lookup. |
+| ADR-0016 | A name one edit from a popular package warns. A private-host name warns if its public namesake differs. |
 | ADR-0017 | The scanner verifies npm provenance with node:crypto and an embedded Sigstore trust root. A failed signature or a mismatched subject or repo blocks. A trust gap or a dropped attestation warns. |
 | ADR-0018 | For a version with verified provenance, the scanner compares the tarball with its source commit. A file the commit lacks warns if its folder holds that extension. |
 | ADR-0019 | A deprecated version or an archived repo warns. An idle repo, a sole maintainer, and a low Scorecard add points. deps.dev serves the Scorecard. |
 | ADR-0020 | The scanner compares each version with its previous release. An added install script warns, and 4 weaker signs add points. |
 | ADR-0021 | A release that adds a child process, dynamic code, or obfuscation warns. |
 | ADR-0022 | Download spikes and unused popularity on young packages add points. |
+| ADR-0023 | Licence tiers and a CycloneDX SBOM per scanned repo. |

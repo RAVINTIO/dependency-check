@@ -15,6 +15,8 @@
 - Capability diff: a release that adds a child process, dynamic code, or obfuscated code gets a `warn`. Added network or file system use adds points.
 - Reputation: a young package whose downloads spike, or that draws heavy downloads with no dependents, adds points.
 
+The licence check warns on a missing, custom, or strong copyleft licence. A weak copyleft licence adds points. Each scan also writes a CycloneDX SBOM per scanned repo.
+
 ## Quick start
 
 1. Install Node.js 22 or later. The scanner has no npm dependencies.
@@ -33,6 +35,7 @@ To scan one local folder with no token, run `node src/scanner/bin/dependency-che
 - The [release check reference](docs/release-checks.md) lists the decisions and points of the release behaviour check.
 - The [capability check reference](docs/capability-checks.md) lists the decisions and points of the capability diff check.
 - The [reputation check reference](docs/reputation-checks.md) lists the decisions and points of the reputation check.
+- The [licence check reference](docs/licence-checks.md) lists the decisions and points of the licence check, and the SBOM file.
 - The [data contract](src/scanner/docs/data-contract.md) defines the report schema.
 - The [decisions index](docs/decisions-index.md) lists the design decisions.
 

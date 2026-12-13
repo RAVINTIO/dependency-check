@@ -9,7 +9,7 @@ version: "0.11.0"
 **Component:** scanner
 **Feature:** 0000001-scan-skeleton
 **Owner:** scanner
-**Schema Version:** 1.2.0
+**Schema Version:** 1.3.0
 
 > This is the authoritative schema definition for this component's data. The scanner stores no tables. It writes JSON report files.
 
@@ -45,6 +45,8 @@ version: "0.11.0"
 | direct | boolean | no | false | none |
 | dev | boolean | no | false | none |
 | depth | integer | no | none | 1 or more, the lowest depth of any copy |
+| license | string | yes | null | the lockfile licence text, printable ASCII, 256 characters at most |
+| integrity | string | yes | null | the lockfile integrity, as written |
 | score | integer | no | 0 | 0 to 100 |
 | decision | string | no | none | `allow`, `warn`, or `block` |
 | findings | array | no | `[]` | each holds `checkId`, `severity`, `points`, `reason`, and an optional `advisory` |
@@ -54,6 +56,23 @@ version: "0.11.0"
 
 **Relationships:**
 - None.
+
+### SBOM file (`scan-{timestamp}-sbom-{slug}.cdx.json`)
+
+| Column | Type | Nullable | Default | Constraints |
+|--------|------|----------|---------|------------|
+| bomFormat | string | no | none | `CycloneDX` |
+| specVersion | string | no | none | `1.5` |
+| serialNumber | string | no | none | `urn:uuid:` and a random UUID |
+| version | integer | no | 1 | equals 1 |
+| metadata | object | no | none | `timestamp` from the report, `tools`, and the repo as `component` |
+| components | array | no | `[]` | 1 `library` per name and version, with `bom-ref`, `name`, `version`, `purl`, and optional `hashes` and `licenses` |
+
+**Indexes:**
+- None. The CLI writes 1 file per scanned repo with mode 0600 and never replaces a file. The slug keeps letters, digits, dots, and hyphens.
+
+**Relationships:**
+- Each SBOM file shares the stem of its scan report.
 
 ## Invariants
 
@@ -73,3 +92,4 @@ version: "0.11.0"
 | M-001 | 1.0.0 | Initial schema | applied | no |
 | M-002 | 1.1.0 | Optional `advisory` on findings: `id`, `aliases`, `severity`, `fixedIn`, `url` | applied | no |
 | M-003 | 1.2.0 | `advisory` gains `cves`, `epss`, `kev`, and `breakingFix` | applied | no |
+| M-004 | 1.3.0 | The package entry gains `license` and `integrity`. The SBOM file joins the contract | applied | no |
