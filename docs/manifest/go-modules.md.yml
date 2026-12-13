@@ -1,0 +1,17 @@
+doc: docs/go-modules.md
+type: reference
+scope: The Go files the scanner reads, how each module gets its flags and hash, and which checks serve Go modules.
+out_of_scope:
+  - "How to run a scan belongs in docs/usage.md."
+  - "npm and Python lockfiles belong in docs/lockfile-forms.md and docs/python-lockfiles.md."
+  - "Design reasons belong in docs/adr/."
+sections:
+  - "Records"
+  - "Hashes"
+  - "Checks"
+limits:
+  words: 500
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/scanner/lib/go-mod.mjs"

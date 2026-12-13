@@ -76,3 +76,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-13T23:34:16Z)
 - Done: U2 (code, inline, none, 2026-12-13T23:34:16Z)
 - Tests run: REQ-077: src/scanner/test/go-mod.test.mjs (2026-12-13T23:34:16Z)
+- RED: U3 (2026-12-13T23:34:42Z)
