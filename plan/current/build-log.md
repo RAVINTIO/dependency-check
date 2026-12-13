@@ -72,3 +72,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-13T23:54:40Z)
 - Done: U1 (code, inline, none, 2026-12-13T23:54:40Z)
 - Tests run: REQ-082: composer-lock, ecosystems, scan, and known-vulnerability tests (2026-12-13T23:54:40Z)
+- U2 RED came from the U1 run: its tests imported the missing parser. The U1 wiring turned it GREEN with no further code. (2026-12-13T23:54:41Z)
+- RED: U2 (2026-12-13T23:54:41Z)
+- GREEN: U2 (2026-12-13T23:54:42Z)
+- Done: U2 (code, inline, none, 2026-12-13T23:54:42Z)
+- Tests run: REQ-083: composer-lock tests (2026-12-13T23:54:42Z)
