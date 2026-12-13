@@ -26,12 +26,27 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T14:38:53Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T14:44:29Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `336` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Backlog: 0000053 (Yarn workspace manifests) stays open. This row reads lockfile text only (2026-12-13T14:44:25Z)
+- Baseline: clean-clone npm test, 1281 passed, 0 failed. Output: scratchpad baseline-0052.txt. (2026-12-13T14:44:25Z)
+- P0 exchange (yaml): Q: How does the scanner read YAML with no library? / A: A subset reader that refuses anchors, tags, and block scalars by line. Source: ADR-0002 and discovery samples. (2026-12-13T14:44:25Z)
+- P0 exchange (pnpm flags): Q: Where do pnpm direct and dev flags come from? / A: The importers, which list every workspace. No manifest read. Source: discovery. (2026-12-13T14:44:25Z)
+- P0 exchange (env doc): Q: What about the pnpm 9 env document? / A: Scan it, with its packages marked dev, as build tools still run. Source: north-star rule that a skip never passes as clean. (2026-12-13T14:44:25Z)
+- P0 exchange (berry hash): Q: How does a Yarn 2+ package with only a zip checksum score? / A: A 0-point info finding, as for git sources. Source: ADR-0012. (2026-12-13T14:44:25Z)
+- P0 exchange (registry): Q: Does a pnpm package with no tarball URL get a guessed npm URL? / A: No. The lockfile names no registry, so registry identity skips it with an info finding. Source: good practice, never infer. (2026-12-13T14:44:25Z)
+- P0 exchange (version): Q: Which version? / A: 0.16.0, a minor bump from 0.15.0. Source: run-start output. (2026-12-13T14:44:25Z)
+- Scope Lock (happy path): A pnpm workspace repo gets every npm check, with flags from the importers. [source: agent] (2026-12-13T14:44:25Z)
+- Scope Lock (first-run path): No state persists, so each run reads the files afresh. [source: agent] (2026-12-13T14:44:25Z)
+- Scope Lock (error path): YAML outside the subset leaves the lockfile unread with the line number, and the run exits 4. [source: agent] (2026-12-13T14:44:25Z)
+- Scope Lock (cross-session continuity): Each run writes its own report files and never replaces an older one. [source: agent] (2026-12-13T14:44:25Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-13T14:44:25Z)
+- Design confirmed: agent (2026-12-13T14:44:25Z)
+- Complete: P0 (2026-12-13T14:44:29Z)
