@@ -44,5 +44,5 @@ summary: "Raw discovery-pass findings: what the orchestrator knew before coachin
 - `listRepos` keeps `defaultBranch` for each repo.
 - GitHub lists a whole branch tree at `GET /repos/{owner}/{repo}/git/trees/{ref}?recursive=1`. The answer sets `truncated` when the tree passes the API limit.
 - The session proxy refuses GitHub repo access, so no live tree probe can run.
-- Exit codes today: 0 with no block, 1 with a block, 2 when an error stops the scan. A scan that skips every repo exits 0.
+- Exit codes today: 0 with no block, 1 with a block, 2 when an error stops the scan, and 3 at a GitHub rate limit. A scan that skips every repo exits 0.
 - npm lockfile v2 and v3 list workspace folders as `packages` keys outside `node_modules`. Each workspace entry holds its own `dependencies` and `devDependencies`. The parser skips those entries today.

@@ -35,7 +35,7 @@
 - `lib/lockfile.mjs` adds workspace folder dependencies to `rootDependencies`.
 - `scan.mjs` scans each lockfile of a repo. Each lockfile gets its own check context, and the import read runs once per repo.
 - Each check gains `ecosystems`. `scorePackage` skips a check that does not name the package's ecosystem.
-- The CLI adds `--allow-skips` and exit code 3.
+- The CLI adds `--allow-skips` and exit code 4.
 - The repo entry gains `lockfiles`. Packages gain `ecosystem` and `lockfile`. The proposal sits at `src/scanner/docs/migrations/proposed-lockfile-paths.md`.
 - Data ownership: `scanner` owns the scan report and SBOM files.
 - Deployment: unchanged.
@@ -51,8 +51,8 @@
 | A truncated GitHub tree | The root lockfile scans. A skip records `file list truncated` |
 | No lockfile in a repo | The repo records `no lockfile`. The gate ignores it |
 | A found lockfile that fails to fetch, read, or parse | The lockfile records a skip with its reason |
-| At least one skipped lockfile, or no scanned lockfile in the run | Exit 3, unless a block gives exit 1 or an error gives exit 2 |
-| `--allow-skips` | Exit 3 becomes 0 |
+| At least one skipped lockfile, or no scanned lockfile in the run | Exit 4, unless an error gives exit 2, a rate limit gives exit 3, or a block gives exit 1 |
+| `--allow-skips` | Exit 4 becomes 0 |
 
 - A repo entry reads `scanned` when at least one lockfile scans. Otherwise it reads `skipped` with the first reason.
 - A tree or listing error marks the repo skipped. The gate counts it as an unread lockfile.
@@ -66,16 +66,16 @@
 - product.yml
 
 ## Scope
-- In: the adapter registry, the check ecosystem field, the lockfile search, the report fields, workspace direct dependencies, exit code 3, and `--allow-skips`.
+- In: the adapter registry, the check ecosystem field, the lockfile search, the report fields, workspace direct dependencies, exit code 4, and `--allow-skips`.
 - Out: other npm lockfile forms, other ecosystems, and a folder filter.
 - Deferred: none.
 
 ## Assumptions
-- Most monorepos hold fewer than 100 lockfiles. Impact if wrong: extra lockfiles record a skip, and the run exits 3.
+- Most monorepos hold fewer than 100 lockfiles. Impact if wrong: extra lockfiles record a skip, and the run exits 4.
 
 ## Risks
 - Test fixture lockfiles add noise to a repo report. Likelihood medium, impact low. Each package names its lockfile, so a reader can filter.
-- Exit 3 breaks a CI job that expects 0 or 1. Likelihood medium, impact medium. The usage doc names the code, and `--allow-skips` restores 0.
+- Exit 4 breaks a CI job that expects 0, 1, 2, or 3. Likelihood medium, impact medium. The usage doc names the code, and `--allow-skips` restores 0.
 - A crafted tree path escapes the repo in the contents URL. Likelihood low, impact medium. The client encodes each segment and refuses dot segments.
 - Many lockfiles exhaust the GitHub rate limit. Likelihood low, impact medium. The 100-lockfile cap bounds the calls.
 
@@ -93,7 +93,7 @@ None
 | REQ-060 - ecosystem-seam | ravintio-implement | Adapter registry, check ecosystem field, and package fields |
 | REQ-061 - lockfile-search | ravintio-implement | Tree listing, folder walk, per-lockfile scan, and report fields |
 | REQ-062 - workspace-direct | ravintio-implement | Workspace entries in the direct set |
-| REQ-063 - fail-closed-gate | ravintio-implement | Exit code 3, the flag, and docs |
+| REQ-063 - fail-closed-gate | ravintio-implement | Exit code 4, the flag, and docs |
 
 ## Repo Instructions
 None

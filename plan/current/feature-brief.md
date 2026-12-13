@@ -33,7 +33,7 @@ The north star extends the scanner to every major package ecosystem. Today the s
 
 | Component | Type | New or Existing | Responsibility |
 |-----------|------|-----------------|---------------|
-| scanner | component-pack (CLI) | existing | Adds the adapter registry, the lockfile search, workspace direct dependencies, and exit code 3 |
+| scanner | component-pack (CLI) | existing | Adds the adapter registry, the lockfile search, workspace direct dependencies, and exit code 4 |
 
 ### Data Ownership
 
@@ -74,7 +74,7 @@ The north star extends the scanner to every major package ecosystem. Today the s
 - A lockfile search in the GitHub tree and in the `--path` folder, outside `node_modules`.
 - A `lockfiles` list on each repo entry, and `ecosystem` and `lockfile` fields on each package.
 - Workspace folder entries add their dependencies to the direct set.
-- Exit code 3 and the `--allow-skips` flag.
+- Exit code 4 and the `--allow-skips` flag.
 
 ### Out of Scope
 - Other npm lockfile forms and other ecosystems. Later roadmap rows add them.
@@ -100,7 +100,7 @@ The north star extends the scanner to every major package ecosystem. Today the s
 - Report files never replace an older file (ADR-0013).
 
 ### Assumptions
-- Most monorepos hold fewer than 100 lockfiles. Impact if wrong: the extra lockfiles record a skip, and the run exits 3.
+- Most monorepos hold fewer than 100 lockfiles. Impact if wrong: the extra lockfiles record a skip, and the run exits 4.
 
 ## Scenario Paths
 
@@ -114,7 +114,7 @@ The north star extends the scanner to every major package ecosystem. Today the s
 
 **Error / sad path:**
 
-> One lockfile fails to parse. The report records its skip, and the run exits 3 unless the owner passes `--allow-skips`.
+> One lockfile fails to parse. The report records its skip, and the run exits 4 unless the owner passes `--allow-skips`.
 
 **Cross-session continuity:**
 
@@ -125,6 +125,6 @@ The north star extends the scanner to every major package ecosystem. Today the s
 - [ ] AC-1: A scan finds every `package-lock.json` outside `node_modules` and scans each one. The repo entry lists each with its path, ecosystem, and status. Each package names its ecosystem and lockfile.
 - [ ] AC-2: A GitHub scan lists the tree with one call. A truncated tree reads the root lockfile only and records a skip. Past 100 lockfiles, the rest record a skip.
 - [ ] AC-3: A dependency that a workspace folder entry declares reads as direct.
-- [ ] AC-4: The run exits 3 when a found lockfile goes unread or no lockfile scans. A block still exits 1. `--allow-skips` turns exit 3 into 0.
+- [ ] AC-4: The run exits 4 when a found lockfile goes unread or no lockfile scans. A block still exits 1. `--allow-skips` turns exit 4 into 0.
 - [ ] AC-5: Each check runs only on packages of an ecosystem it names. An npm repo with one root lockfile keeps the 0.13.0 decisions and scores.
 - [ ] AC-6: The unused rule judges each lockfile against its own direct set.

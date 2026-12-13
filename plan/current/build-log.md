@@ -71,3 +71,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Requirement change: cosmetic: the unread-lockfile exit code moves from 3 to 4, as exit 3 already means a GitHub rate limit. P1 test impact scan found it. (2026-12-13T13:51:08Z)
