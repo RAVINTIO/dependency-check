@@ -71,14 +71,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T02:35:13Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T02:42:47Z` |
+| Wall clock | `7` |
+| Wall clock (s) | `454` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `2` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `3` |
 | Notes | `none` |
 - RED: U2 (code, 2026-12-13T02:35:40Z)
 - GREEN: U2 (code, 2026-12-13T02:36:09Z)
@@ -98,3 +98,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-043 (U3): live scan put 17 idle micro-packages at 20 points, so idle drops to 5 (2026-12-13T02:42:22Z) (2026-12-13T02:42:22Z)
 - Rework: REQ-043 (U3): review nits fixed for future dates, negative scores, and the rounded Scorecard compare (2026-12-13T02:42:22Z) (2026-12-13T02:42:22Z)
 - Live probe: 121 versions, warns fell from 29 to 14 after the idle cut. left-pad, request, and is-even warn. (2026-12-13T02:42:38Z)
+- Complete: P2 (2026-12-13T02:42:47Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T02:42:47Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Clean clone: 951 of 951 pass. Baseline check exit 0 with no new failing suite. (2026-12-13T02:42:47Z)
