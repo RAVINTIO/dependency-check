@@ -41,4 +41,4 @@ summary: "Raw discovery-pass findings: what the orchestrator knew before coachin
   - Obfuscation matched none, among them bundled code such as webpack and typescript.
 - The registry keeps no unpublished malicious version, so no sample shows an attack.
   - Public reports describe obfuscated loaders that add `child_process` and network calls in a patch release.
-- Source diff already downloads verified tarballs under the 365-day rule's scope only where provenance exists. A shared tarball client cache avoids a second download.
+- Source diff already downloads the tarball of each version with verified provenance. A shared tarball client cache avoids a second download.
