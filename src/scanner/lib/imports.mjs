@@ -26,14 +26,17 @@ const BUILTINS = new Set(builtinModules.map((name) => name.replace(/^node:/, '')
 const NAME_PART = '[A-Za-z0-9][A-Za-z0-9._~-]*';
 const PACKAGE_NAME = new RegExp(`^(?:@${NAME_PART}/)?${NAME_PART}$`);
 const QUOTED = '([\'"`])([^\'"`\\n]{1,214})\\1';
+// Each pattern runs in linear time: no pattern holds a lazy gap that a hostile file could stretch.
 const PATTERNS = [
-  // import x from 'a', import { x } from 'a', export * from 'a', import type { T } from 'a'
-  new RegExp(`\\b(?:import|export)\\b[^'"\`;]*?\\bfrom\\s*${QUOTED}`, 'g'),
+  // The `from` clause of an import or export, so a comment inside the import list never hides it.
+  new RegExp(`\\bfrom\\s*${QUOTED}`, 'g'),
   // import 'a'
   new RegExp(`\\bimport\\s*${QUOTED}`, 'g'),
-  // import('a'), require('a'), require.resolve('a')
-  new RegExp(`\\b(?:import|require(?:\\.resolve)?)\\s*\\(\\s*${QUOTED}\\s*\\)`, 'g'),
+  // import('a'), require('a'), require.resolve('a'), with or without a second argument
+  new RegExp(`\\b(?:import|require(?:\\.resolve)?)\\s*\\(\\s*${QUOTED}\\s*[,)]`, 'g'),
 ];
+/** A first line that runs node, such as `#!/usr/bin/env node`. */
+const NODE_SHEBANG = /^#![^\n]*\bnode\b/;
 
 /** The longest npm package name. */
 export const MAX_PACKAGE_NAME_CHARS = 214;
@@ -107,7 +110,9 @@ export function scriptPackages(text) {
 function isSourcePath(relative) {
   const parts = relative.split('/');
   if (parts.some((part) => part === 'node_modules' || part.startsWith('.') || part === '')) return false;
-  return SOURCE_EXTENSIONS.has(path.posix.extname(relative).toLowerCase());
+  const extension = path.posix.extname(relative).toLowerCase();
+  // A file with no extension may be a bin script. The collector keeps it only if it starts with a node shebang.
+  return extension === '' || SOURCE_EXTENSIONS.has(extension);
 }
 
 /**
@@ -143,6 +148,7 @@ export function createImportCollector({ maxFiles = MAX_SOURCE_FILES } = {}) {
         for (const name of scriptPackages(text)) names.add(name);
         return;
       }
+      if (path.posix.extname(relative) === '' && !NODE_SHEBANG.test(text)) return;
       files += 1;
       if (files > maxFiles) {
         overflow = true;

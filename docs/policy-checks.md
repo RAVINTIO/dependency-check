@@ -11,7 +11,8 @@ The scan reads which packages the repo code loads. It keeps the package names on
 - The token goes to the GitHub API only. The scanner follows the archive redirect itself, with no token.
 - The reader skips `node_modules`, hidden folders, and files over 1 MB.
 - It reads `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx`, `.vue`, and `.svelte` files.
-- It finds `import`, `export from`, `import()`, `require()`, and `require.resolve()` with a fixed specifier.
+- It also reads a file with no extension that starts with a `node` shebang, such as a bin script.
+- It finds a `from` clause, `import 'name'`, `import()`, `require()`, and `require.resolve()` with a fixed specifier.
 - Each word of the root `package.json` scripts also counts, so a CLI that a script runs counts as used.
 
 Each scanned repo entry records the read in `importScan`. It holds the file count, or the reason the scan skipped the read.
@@ -34,6 +35,7 @@ The `unused-dependency` check looks for runtime packages that the code never loa
 - Dev, optional, peer, and `@types/` packages never get the finding.
 - A skipped import read gives no finding.
 - A package that the code loads through a computed name gets the finding. Its 10 points alone stay under the warn threshold.
+- A package that only a file over 1 MB loads, such as a committed bundle, also gets the finding.
 
 ## Dev-only advisories
 

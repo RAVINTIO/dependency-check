@@ -99,3 +99,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U4 (docs, 2026-12-13T12:20:31Z)
 - GREEN: U4 (docs, 2026-12-13T12:20:32Z)
 - Done: U4 (docs, inline, none, 2026-12-13T12:20:32Z)
+- Rework: REQ-057 (U1): the import regex ran in quadratic time on a hostile file (2026-12-13T12:25:33Z) (2026-12-13T12:25:33Z)
+- Rework: REQ-057 (U1): a quoted comment in an import list, a second import() argument, and a shebang bin script read as unused (2026-12-13T12:25:33Z) (2026-12-13T12:25:33Z)
+- Review: 4 confirmed defects fixed. Known limits: files over 1 MB and plugin names in config files stay unread (2026-12-13T12:25:33Z)
