@@ -1,7 +1,7 @@
 ---
 title: "ADR 0024: Policy and reachability"
 summary: "How the scanner reads source imports, flags unused dependencies, weighs dev-only advisories, and applies a package allowlist."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.13.0"
 ---

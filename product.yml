@@ -1,8 +1,8 @@
 # product.yml: product-level version manifest.
 id: "dependency-check"
 name: "Dependency Check"
-version: "0.12.0"
-feature: "0000011-licence-sbom"
+version: "0.13.0"
+feature: "0000012-policy-reachability"
 versionPolicy: "max-component-version"
 releaseSize: "medium"
 baselineCommand: "npm test"
