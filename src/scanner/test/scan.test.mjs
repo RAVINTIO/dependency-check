@@ -1586,3 +1586,59 @@ describe('REQ-050 capability wiring: runScan with the capability-diff check', ()
     ]);
   });
 });
+
+describe('REQ-053 reputation wiring: runScan with the reputation check', () => {
+  const isSearch = (/** @type {{ url: URL }} */ { url }) => url.pathname === '/-/v1/search';
+  const day = (days) => new Date(NOW().getTime() - days * 86_400_000).toISOString();
+  const LOCKFILE = JSON.stringify({
+    lockfileVersion: 3,
+    packages: {
+      '': { name: 'app', version: '1.0.0' },
+      'node_modules/young': { version: '1.0.0', resolved: 'https://registry.npmjs.org/young/-/young-1.0.0.tgz', integrity: 'sha512-AAAA' },
+      'node_modules/old': { version: '1.0.0', resolved: 'https://registry.npmjs.org/old/-/old-1.0.0.tgz', integrity: 'sha512-BBBB' },
+    },
+  });
+  const REGISTRY = {
+    young: { versions: { '1.0.0': { dist: { integrity: 'sha512-AAAA' } } }, time: { created: day(60), '1.0.0': day(60) } },
+    old: { versions: { '1.0.0': { dist: { integrity: 'sha512-BBBB' } } }, time: { created: day(900), '1.0.0': day(900) } },
+  };
+  const SEARCH = { young: { weekly: 30_000, monthly: 40_000, dependents: '0' }, old: { weekly: 30_000, monthly: 40_000, dependents: '0' } };
+  const reputationOf = (/** @type {{ findings: Array<{ checkId: string }> }} */ pkg) =>
+    pkg.findings.filter((finding) => finding.checkId === 'reputation');
+
+  it('AC-1 sends 1 search call for the young package through osvFetch with no Authorization header', async () => {
+    const github = fakeGitHub({ 'acme/app': LOCKFILE }, { registry: REGISTRY });
+    const feeds = fakeOsv({ registry: REGISTRY, search: SEARCH });
+
+    await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, osvFetch: feeds.fetch, now: NOW });
+
+    const searches = feeds.calls.filter(isSearch);
+    assert.deepEqual(searches.map(({ url }) => url.searchParams.get('text')), ['young']);
+    for (const { init } of searches) assert.equal(new Headers(init?.headers).get('authorization'), null);
+    assert.equal(github.calls.filter(isSearch).length, 0);
+  });
+
+  it('AC-2 sends no search call with reputation off', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'reputation-'));
+    await writeFile(path.join(dir, 'package-lock.json'), LOCKFILE);
+    const feeds = fakeOsv({ registry: REGISTRY, search: SEARCH });
+
+    await runScan({ path: dir, osvFetch: feeds.fetch, now: NOW, reputation: false });
+
+    assert.equal(feeds.calls.filter(isSearch).length, 0);
+  });
+
+  it('AC-3 reports 2 reputation warns of 10 for the young package only', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'reputation-'));
+    await writeFile(path.join(dir, 'package-lock.json'), LOCKFILE);
+    const feeds = fakeOsv({ registry: REGISTRY, search: SEARCH });
+
+    const report = await runScan({ path: dir, osvFetch: feeds.fetch, now: NOW });
+
+    const [scanned] = report.repos;
+    const young = scanned.packages.find((pkg) => pkg.name === 'young');
+    const old = scanned.packages.find((pkg) => pkg.name === 'old');
+    assert.deepEqual(reputationOf(young).map((finding) => [finding.severity, finding.points]), [['warn', 10], ['warn', 10]]);
+    assert.deepEqual(reputationOf(old), []);
+  });
+});
