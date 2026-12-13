@@ -56,6 +56,7 @@ function apiRepo(fullName) {
  * @property {FakeDepsDev} [depsdev] The deps.dev projects the fake knows. None by default, so each lookup answers 404.
  * @property {string} [depsDevUrl] The deps.dev base URL that the fake answers.
  * @property {FakeSearch} [search] The search numbers by package name. None by default, so each search finds nothing.
+ * @property {Record<string, Buffer>} [archives] Repo archive bytes by full name. A repo with none answers 404.
  */
 
 /**
@@ -245,6 +246,7 @@ export function fakeGitHub(
     depsdev = {},
     depsDevUrl = DEPSDEV_URL,
     search = {},
+    archives = {},
   } = {},
 ) {
   /** @type {Array<{ url: URL, init: RequestInit | undefined }>} */
@@ -263,6 +265,8 @@ export function fakeGitHub(
     if (url.pathname === '/user/repos') {
       return Response.json(Object.keys(lockfiles).map(apiRepo));
     }
+    const archive = url.pathname.match(/^\/repos\/([^/]+)\/([^/]+)\/tarball$/);
+    if (archive && archives[`${archive[1]}/${archive[2]}`]) return new Response(archives[`${archive[1]}/${archive[2]}`], { status: 200 });
     const match = url.pathname.match(/^\/repos\/([^/]+)\/([^/]+)\/contents\/package-lock\.json$/);
     const fullName = match ? `${decodeURIComponent(match[1])}/${decodeURIComponent(match[2])}` : '';
     const text = lockfiles[fullName];
