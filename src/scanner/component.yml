@@ -2,7 +2,7 @@
 id: "scanner"
 name: "Dependency Scanner"
 feature: "0000001-scan-skeleton"
-version: "0.9.0"
+version: "0.10.0"
 status: "active"
 type: "component-pack"
 domain: "supply-chain-security"
@@ -39,7 +39,7 @@ contract:
   inputs:
     - name: "dependency-check scan"
       type: "cli"
-      description: "Flags --out, --path, --warn-threshold, --no-public-lookup, and --no-source-diff, and the GITHUB_TOKEN env var"
+      description: "Flags --out, --path, --warn-threshold, --no-public-lookup, --no-source-diff, and --no-capability-diff, and the GITHUB_TOKEN env var"
     - name: "GitHub REST API"
       type: "http"
       description: "GET /user/repos, GET /repos/{owner}/{repo}/contents/package-lock.json, and the git trees and contents of a source commit"
@@ -76,7 +76,7 @@ data:
   migrationPath: "src/scanner/docs/migrations/"
 scope:
   inScope:
-    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, source-diff, maintenance-health, and release-behaviour checks with EPSS and KEV weighting, scoring, reports, and the CLI"
+    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, source-diff, maintenance-health, release-behaviour, and capability-diff checks with EPSS and KEV weighting, scoring, reports, and the CLI"
   outOfScope:
     - "Other ecosystems, nested lockfiles, a web UI, and scheduled runs"
   deferred:
@@ -104,6 +104,9 @@ risk:
     - "R-056 deps.dev outage"
     - "R-057 token sent to deps.dev"
     - "R-059 hostile script text or dependency names"
+    - "R-064 hostile tarball exhausts memory or time"
+    - "R-065 path or code reaches the report"
+    - "R-066 patterns miss hidden capability use"
 quality:
   testCoverage:
     unit: 0

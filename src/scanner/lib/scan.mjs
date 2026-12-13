@@ -32,6 +32,7 @@ import { createTarballClient } from './tarball.mjs';
 import { createDepsDevClient, DEPSDEV_URL } from './depsdev.mjs';
 import { createMaintenanceHealthCheck } from './checks/maintenance-health.mjs';
 import { createReleaseBehaviourCheck } from './checks/release-behaviour.mjs';
+import { createCapabilityDiffCheck } from './checks/capability-diff.mjs';
 
 /** @typedef {import('./score.mjs').Check} Check */
 /** @typedef {import('./report.mjs').RepoEntry} RepoEntry */
@@ -63,6 +64,7 @@ const MAX_WARN_THRESHOLD = 100;
  * @property {string} [popularUrl] The popular names list URL. The call goes through `osvFetch`.
  * @property {boolean} [publicLookup] Looks up private-host names on the public registry. True by default (ADR-0016).
  * @property {boolean} [sourceDiff] Compares verified tarballs with their source commit. True by default (ADR-0018).
+ * @property {boolean} [capabilityDiff] Compares the code of each recent release with its previous release. True by default (ADR-0021).
  * @property {string} [depsDevUrl] The deps.dev API base URL. deps.dev calls go through `osvFetch`.
  * @property {() => Date} [now]
  * @property {(line: string) => void} [log] Receives one progress line per repo.
@@ -260,6 +262,7 @@ function progressLine(entry) {
  *   The GitHub fetch, API base, and token, used for source commit trees only.
  * @property {boolean} sourceDiff Whether the source-diff check runs.
  * @property {string} depsDevUrl
+ * @property {boolean} capabilityDiff Whether the capability-diff check runs.
  */
 
 /**
@@ -268,7 +271,7 @@ function progressLine(entry) {
  * @param {FeedOptions} feeds
  * @returns {Check[]}
  */
-function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, popularUrl, publicLookup, now, github, sourceDiff, depsDevUrl }) {
+function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, popularUrl, publicLookup, now, github, sourceDiff, depsDevUrl, capabilityDiff }) {
   const client = createOsvClient({ fetch, apiBase: osvApiBase });
   const epss = createEpssClient({ fetch, apiBase: epssApiBase });
   const kev = createKevClient({ fetch, url: kevUrl });
@@ -277,6 +280,8 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
   // Public lookups of private names get their own client, so their failure never stops identity lookups.
   const publicNames = createRegistryClient({ fetch, url: registryUrl });
   const attestations = createAttestationClient({ fetch, url: registryUrl });
+  // Source diff and capability diff share one tarball client, so each tarball downloads once per run.
+  const tarballs = createTarballClient({ fetch, url: registryUrl });
   return [
     ...DEFAULT_CHECKS,
     createKnownVulnerabilityCheck({ client, epss, kev }),
@@ -286,12 +291,13 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
     createSourceDiffCheck({
       registry,
       attestations,
-      tarballs: createTarballClient({ fetch, url: registryUrl }),
+      tarballs,
       sourceTrees: createSourceTreeClient(github),
       enabled: sourceDiff,
     }),
     createMaintenanceHealthCheck({ registry, depsdev: createDepsDevClient({ fetch, url: depsDevUrl }), now }),
     createReleaseBehaviourCheck({ registry, now }),
+    createCapabilityDiffCheck({ registry, tarballs, now, enabled: capabilityDiff }),
   ];
 }
 
@@ -321,6 +327,7 @@ export async function runScan({
   publicLookup = true,
   sourceDiff = true,
   depsDevUrl = DEPSDEV_URL,
+  capabilityDiff = true,
   now = () => new Date(),
   log = () => {},
 }) {
@@ -344,6 +351,7 @@ export async function runScan({
       github: { fetch, apiBase, token },
       sourceDiff,
       depsDevUrl,
+      capabilityDiff,
     });
   const sources =
     localPath === undefined

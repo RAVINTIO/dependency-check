@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 
 import { discardBody } from './body.mjs';
+import { CAPABILITIES, findCapabilities, isCodeFile } from './capabilities.mjs';
 import { REGISTRY_URL } from './registry.mjs';
 
 /** The time a tarball download may take, in milliseconds. */
@@ -13,6 +14,8 @@ export const TIMEOUT_MS = 60000;
 export const MAX_TARBALL_BYTES = 64_000_000;
 /** The largest tar the client unzips, in bytes. */
 export const MAX_UNPACKED_BYTES = 256_000_000;
+/** A code file over this many bytes adds its size but feeds no capability scan. */
+export const MAX_SCANNED_FILE_BYTES = 5_000_000;
 
 const OCTET_MEDIA_TYPE = 'application/octet-stream';
 const BLOCK = 512;
@@ -47,6 +50,7 @@ export class TarballError extends Error {
 /**
  * @typedef {object} TarballClient
  * @property {(name: string, version: string, sha512Hex: string) => Promise<string[]>} files
+ * @property {(name: string, version: string, sha512Hex: string) => Promise<TarballSummary>} summary
  */
 
 /**
@@ -169,6 +173,18 @@ const stripTop = (path) => {
 export function listTar(tar) {
   /** @type {Set<string>} */
   const files = new Set();
+  walkTar(tar, (path) => files.add(path));
+  return [...files].sort();
+}
+
+/**
+ * Calls `visit` with the path and bytes of each regular file in a tar archive held in memory.
+ * The path has its top folder removed. An entry with no path past the top folder is skipped.
+ * @param {Uint8Array} tar
+ * @param {(path: string, body: Uint8Array) => void} visit
+ * @throws {TarballError} With kind `format` for an entry past the end or a corrupt pax record.
+ */
+function walkTar(tar, visit) {
   /** @type {string | null} */
   let nextName = null;
   let offset = 0;
@@ -211,9 +227,49 @@ export function listTar(tar) {
 
     if (type !== '0' && type !== '\0' && type !== '7') continue;
     const path = stripTop(name);
-    if (path !== '') files.add(path);
+    if (path !== '') visit(path, body);
   }
-  return [...files].sort();
+}
+
+/**
+ * @typedef {{ files: string[], capabilities: import('./capabilities.mjs').Capability[], codeBytes: number, unscanned: number }} TarballSummary
+ */
+
+/**
+ * Summarises a tar archive held in memory: its files, the capabilities its code files use, and their bytes.
+ * A code file over MAX_SCANNED_FILE_BYTES adds its bytes but no capability. The summary keeps no contents.
+ * @param {Uint8Array} tar
+ * @returns {TarballSummary}
+ */
+export function summariseTar(tar) {
+  // npm writes the entries in order, so the last copy of a path is the one it installs.
+  /** @type {Map<string, Buffer | null>} */
+  const entries = new Map();
+  walkTar(tar, (path, body) => {
+    entries.delete(path);
+    entries.set(path, isCodeFile(path) ? body : null);
+  });
+  /** @type {Set<import('./capabilities.mjs').Capability>} */
+  const found = new Set();
+  let codeBytes = 0;
+  let unscanned = 0;
+  for (const body of entries.values()) {
+    if (body === null) continue;
+    codeBytes += body.length;
+    if (body.length > MAX_SCANNED_FILE_BYTES) {
+      unscanned += 1;
+      continue;
+    }
+    for (const capability of findCapabilities(Buffer.from(body.buffer, body.byteOffset, body.length).toString('latin1'))) {
+      found.add(capability);
+    }
+  }
+  return {
+    files: [...entries.keys()].sort(),
+    capabilities: CAPABILITIES.filter((capability) => found.has(capability)),
+    codeBytes,
+    unscanned,
+  };
 }
 
 /**
@@ -264,7 +320,7 @@ function gunzip(bytes, maxUnpackedBytes) {
 }
 
 /**
- * Creates a tarball client with a cache for one run. It caches the file list, not the bytes.
+ * Creates a tarball client with a cache for one run. It caches a summary per tarball, not the bytes.
  * @param {TarballClientOptions} [options]
  * @returns {TarballClient}
  */
@@ -277,7 +333,7 @@ export function createTarballClient({
   const base = url.replace(/\/$/, '');
   /**
    * The promise for each name and version asked so far.
-   * @type {Map<string, Promise<string[]>>}
+   * @type {Map<string, Promise<TarballSummary>>}
    */
   const cache = new Map();
   /**
@@ -297,13 +353,13 @@ export function createTarballClient({
   }
 
   /**
-   * Downloads, checks, and lists one tarball.
+   * Downloads, checks, and summarises one tarball.
    * @param {string} name
    * @param {string} version
    * @param {string} sha512Hex
-   * @returns {Promise<string[]>}
+   * @returns {Promise<TarballSummary>}
    */
-  async function fetchFiles(name, version, sha512Hex) {
+  async function fetchSummary(name, version, sha512Hex) {
     const path = `${encodeName(name)}/-/${unscopedName(name)}-${encodeURIComponent(version)}.tgz`;
     let response;
     try {
@@ -340,27 +396,40 @@ export function createTarballClient({
     if (digest !== String(sha512Hex).toLowerCase()) {
       throw new TarballError('hash', 'npm tarball sha512 does not match');
     }
-    return listTar(gunzip(bytes, maxUnpackedBytes));
+    return summariseTar(gunzip(bytes, maxUnpackedBytes));
   }
 
   /**
-   * Lists the files of one name and version. Calls for the same key share one request,
+   * Summarises one name and version. Calls for the same key share one request,
    * and a rejection stays cached for that key. After a run-wide failure, a key asked before
    * still gets its answer, and a key not asked before rejects with that failure and sends no request.
+   * @param {string} name
+   * @param {string} version
+   * @param {string} sha512Hex The expected sha512 of the tarball, in lower-case hex.
+   * @returns {Promise<TarballSummary>}
+   */
+  function summary(name, version, sha512Hex) {
+    const key = `${name}@${version}#${sha512Hex.toLowerCase()}`;
+    const cached = cache.get(key);
+    if (cached !== undefined) return cached;
+    if (failure !== null) return Promise.reject(failure);
+    const pending = fetchSummary(name, version, sha512Hex);
+    // Mark a cached rejection as handled. Each caller still sees it.
+    pending.catch(() => {});
+    cache.set(key, pending);
+    return pending;
+  }
+
+  /**
+   * Lists the files of one name and version, from the same cached summary.
    * @param {string} name
    * @param {string} version
    * @param {string} sha512Hex The expected sha512 of the tarball, in lower-case hex.
    * @returns {Promise<string[]>}
    */
   function files(name, version, sha512Hex) {
-    const key = `${name}@${version}#${sha512Hex.toLowerCase()}`;
-    const cached = cache.get(key);
-    if (cached !== undefined) return cached;
-    if (failure !== null) return Promise.reject(failure);
-    const pending = fetchFiles(name, version, sha512Hex);
-    cache.set(key, pending);
-    return pending;
+    return summary(name, version, sha512Hex).then((result) => result.files);
   }
 
-  return { files };
+  return { files, summary };
 }

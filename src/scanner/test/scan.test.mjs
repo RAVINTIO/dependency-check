@@ -28,6 +28,9 @@ import {
   SIGSTORE_LOCKFILE,
   SIGSTORE_TREE,
   withSigstoreSource,
+  packTarball,
+  sriOf,
+  withTarballs,
 } from './fixtures/cli/fake-github.mjs';
 
 const TOKEN = 'ghp_fake-token-for-scan-tests';
@@ -1524,5 +1527,62 @@ describe('REQ-047 release wiring: runScan with the release-behaviour check', () 
     const { report } = await scan();
     assert.ok(!JSON.stringify(report).includes('evil.example'));
     assert.ok(!renderMarkdown(report).includes('evil.example'));
+  });
+});
+
+describe('REQ-050 capability wiring: runScan with the capability-diff check', () => {
+  const isTarball = (/** @type {{ url: URL }} */ { url }) => url.pathname.endsWith('.tgz');
+  const OLD = packTarball({ 'index.js': 'module.exports = 1;' });
+  const NEW = packTarball({ 'index.js': "require('child_process').exec('id');" });
+  const LOCKFILE = JSON.stringify({
+    lockfileVersion: 3,
+    packages: {
+      '': { name: 'app', version: '1.0.0' },
+      'node_modules/w': { version: '1.0.1', resolved: 'https://registry.npmjs.org/w/-/w-1.0.1.tgz', integrity: sriOf(NEW) },
+    },
+  });
+  const day = (days) => new Date(NOW().getTime() - days * 86_400_000).toISOString();
+  const REGISTRY = {
+    w: {
+      versions: { '1.0.0': { dist: { integrity: sriOf(OLD) } }, '1.0.1': { dist: { integrity: sriOf(NEW) } } },
+      time: { created: day(60), '1.0.0': day(60), '1.0.1': day(30) },
+    },
+  };
+  const TARBALLS = { '/w/-/w-1.0.0.tgz': OLD, '/w/-/w-1.0.1.tgz': NEW };
+  const capabilityOf = (/** @type {{ findings: Array<{ checkId: string }> }} */ pkg) =>
+    pkg.findings.filter((finding) => finding.checkId === 'capability-diff');
+
+  it('AC-1 downloads both tarballs through osvFetch with no Authorization header', async () => {
+    const github = fakeGitHub({ 'acme/app': LOCKFILE }, { registry: REGISTRY });
+    const feeds = withTarballs(fakeOsv({ registry: REGISTRY }).fetch, TARBALLS);
+
+    await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, osvFetch: feeds.fetch, now: NOW });
+
+    assert.deepEqual(feeds.calls.map(({ url }) => url.pathname).sort(), ['/w/-/w-1.0.0.tgz', '/w/-/w-1.0.1.tgz']);
+    for (const { init } of feeds.calls) assert.equal(new Headers(init?.headers).get('authorization'), null);
+    assert.equal(github.calls.filter(isTarball).length, 0);
+  });
+
+  it('AC-2 sends no tarball request with capabilityDiff off', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'capability-'));
+    await writeFile(path.join(dir, 'package-lock.json'), LOCKFILE);
+    const feeds = withTarballs(fakeOsv({ registry: REGISTRY }).fetch, TARBALLS);
+
+    await runScan({ path: dir, osvFetch: feeds.fetch, now: NOW, capabilityDiff: false });
+
+    assert.equal(feeds.calls.length, 0);
+  });
+
+  it('AC-3 warns with 20 points on a release that adds child_process use', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'capability-'));
+    await writeFile(path.join(dir, 'package-lock.json'), LOCKFILE);
+    const feeds = withTarballs(fakeOsv({ registry: REGISTRY }).fetch, TARBALLS);
+
+    const report = await runScan({ path: dir, osvFetch: feeds.fetch, now: NOW });
+
+    const findings = capabilityOf(report.repos[0].packages[0]);
+    assert.deepEqual(findings.map((f) => [f.severity, f.points, f.reason]), [
+      ['warn', 20, 'child process use added since the previous release'],
+    ]);
   });
 });

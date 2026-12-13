@@ -27,6 +27,6 @@ flowchart LR
 | scanner | npm-high-impact file on GitHub | external file | `GET /wooorm/npm-high-impact/main/lib/top.js` |
 | scanner | deps.dev API | external API | `GET /v3/projects/github.com%2F{owner}%2F{repo}` |
 
-The release behaviour check reads the npm registry packument and adds no edge.
+The release behaviour check reads the npm registry packument and adds no edge. The capability diff check downloads tarballs from the npm registry and adds no edge.
 
 The scanner has no runtime package dependencies.

@@ -11,6 +11,7 @@ import {
   TIMEOUT_MS,
   TarballError,
   createTarballClient,
+  MAX_SCANNED_FILE_BYTES,
   listTar,
 } from '../lib/tarball.mjs';
 import { REGISTRY_URL } from '../lib/registry.mjs';
@@ -403,3 +404,72 @@ function paxBytes(records) {
     }),
   );
 }
+
+describe('REQ-048 tarball capabilities: summary', () => {
+  it('AC-2 keeps the capabilities and code bytes of code files only', async () => {
+    const index = "const https = require('https');";
+    const tar = buildTar([
+      { name: 'package/index.js', body: index },
+      { name: 'package/README.md', body: "require('fs')" },
+      { name: 'package/package.json', body: '{"name":"a"}' },
+    ]);
+    const { client, digest } = clientFor(tar);
+    const summary = await client.summary('a', '1.0.0', digest);
+    assert.deepEqual(summary, {
+      files: ['README.md', 'index.js', 'package.json'],
+      capabilities: ['network'],
+      codeBytes: Buffer.byteLength(index),
+      unscanned: 0,
+    });
+  });
+
+  it('AC-3 serves files() and summary() from one download', async () => {
+    const tar = buildTar([{ name: 'package/index.js', body: 'eval(x)' }]);
+    const { client, calls, digest } = clientFor(tar);
+    const [files, summary] = await Promise.all([client.files('a', '1.0.0', digest), client.summary('a', '1.0.0', digest)]);
+    assert.deepEqual(files, ['index.js']);
+    assert.deepEqual(summary.capabilities, ['dynamic-code']);
+    assert.equal(calls.length, 1);
+  });
+
+  it('counts the bytes of a code file over the scan cap but finds nothing in it', async () => {
+    const big = `eval(x);${' '.repeat(MAX_SCANNED_FILE_BYTES)}`;
+    const tar = buildTar([{ name: 'package/big.js', body: big }]);
+    const { client, digest } = clientFor(tar);
+    const summary = await client.summary('a', '1.0.0', digest);
+    assert.deepEqual(summary.capabilities, []);
+    assert.equal(summary.codeBytes, Buffer.byteLength(big));
+    assert.equal(summary.unscanned, 1);
+  });
+
+  it('reads the last copy of a duplicate entry, as npm installs it', async () => {
+    const tar = buildTar([
+      { name: 'package/a.js', body: 'plain' },
+      { name: 'package/a.js', body: "require('child_process')" },
+    ]);
+    const { client, digest } = clientFor(tar);
+    const summary = await client.summary('a', '1.0.0', digest);
+    assert.deepEqual(summary.files, ['a.js']);
+    assert.deepEqual(summary.capabilities, ['child-process']);
+    assert.equal(summary.codeBytes, Buffer.byteLength("require('child_process')"));
+  });
+
+  it('drops an earlier copy of a duplicate entry', async () => {
+    const tar = buildTar([
+      { name: 'package/a.js', body: "require('child_process')" },
+      { name: 'package/a.js', body: 'plain' },
+    ]);
+    const { client, digest } = clientFor(tar);
+    const summary = await client.summary('a', '1.0.0', digest);
+    assert.deepEqual(summary.capabilities, []);
+    assert.equal(summary.codeBytes, 5);
+    assert.equal(summary.unscanned, 0);
+  });
+
+  it('keeps no file contents in the summary', async () => {
+    const tar = buildTar([{ name: 'package/index.js', body: 'const secret = "evil.example"; eval(secret);' }]);
+    const { client, digest } = clientFor(tar);
+    const summary = await client.summary('a', '1.0.0', digest);
+    assert.ok(!JSON.stringify(summary).includes('evil'));
+  });
+});

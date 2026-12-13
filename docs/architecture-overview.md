@@ -65,4 +65,5 @@ flowchart LR
 | ADR-0017 | The scanner verifies npm provenance with node:crypto and an embedded Sigstore trust root. A failed signature or a mismatched subject or repo blocks. A trust gap or a dropped attestation warns. |
 | ADR-0018 | For a version with verified provenance, the scanner compares the tarball file list with the signed source commit. A tarball file that the commit lacks warns if its commit folder holds a file with the same extension. |
 | ADR-0019 | A deprecated version or an archived repo warns. An idle repo, a sole maintainer, and a low Scorecard add points. deps.dev serves the Scorecard. |
-| ADR-0020 | The scanner compares each version with its previous release. An added install script warns. A different install script, a first-time publisher, an added patch dependency, and a size jump add points. |
+| ADR-0020 | The scanner compares each version with its previous release. An added install script warns, and 4 weaker signs add points. |
+| ADR-0021 | A release that adds a child process, dynamic code, or obfuscation warns. |

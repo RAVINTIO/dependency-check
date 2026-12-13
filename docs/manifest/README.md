@@ -8,6 +8,7 @@ A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, t
 
 - `docs/adr/`: one file per architecture decision. Manifest: `adr.yml`.
 - `docs/architecture-overview.md`: components, data, and key decisions.
+- `docs/capability-checks.md`: the decisions and points of the capability diff check.
 - `docs/checks.md`: the decisions and points of each check that makes network calls.
 - `docs/component-registry.md`: one row per component.
 - `docs/decisions-index.md`: one row per ADR.
