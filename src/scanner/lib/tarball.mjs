@@ -232,7 +232,7 @@ function walkTar(tar, visit) {
 }
 
 /**
- * @typedef {{ files: string[], capabilities: import('./capabilities.mjs').Capability[], codeBytes: number }} TarballSummary
+ * @typedef {{ files: string[], capabilities: import('./capabilities.mjs').Capability[], codeBytes: number, unscanned: number }} TarballSummary
  */
 
 /**
@@ -242,24 +242,33 @@ function walkTar(tar, visit) {
  * @returns {TarballSummary}
  */
 export function summariseTar(tar) {
-  /** @type {Set<string>} */
-  const files = new Set();
+  // npm writes the entries in order, so the last copy of a path is the one it installs.
+  /** @type {Map<string, Buffer | null>} */
+  const entries = new Map();
+  walkTar(tar, (path, body) => {
+    entries.delete(path);
+    entries.set(path, isCodeFile(path) ? body : null);
+  });
   /** @type {Set<import('./capabilities.mjs').Capability>} */
   const found = new Set();
   let codeBytes = 0;
-  walkTar(tar, (path, body) => {
-    files.add(path);
-    if (!isCodeFile(path)) return;
+  let unscanned = 0;
+  for (const body of entries.values()) {
+    if (body === null) continue;
     codeBytes += body.length;
-    if (body.length > MAX_SCANNED_FILE_BYTES) return;
+    if (body.length > MAX_SCANNED_FILE_BYTES) {
+      unscanned += 1;
+      continue;
+    }
     for (const capability of findCapabilities(Buffer.from(body.buffer, body.byteOffset, body.length).toString('latin1'))) {
       found.add(capability);
     }
-  });
+  }
   return {
-    files: [...files].sort(),
+    files: [...entries.keys()].sort(),
     capabilities: CAPABILITIES.filter((capability) => found.has(capability)),
     codeBytes,
+    unscanned,
   };
 }
 

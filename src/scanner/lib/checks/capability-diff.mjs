@@ -71,8 +71,10 @@ function samePatchLine(a, b) {
 
 /**
  * Returns the findings for 2 tarball summaries, in rule order.
+ * A previous release with a code file over the scan cap gives no capability finding,
+ * as the scan cannot tell what that file holds.
  * @param {{ capabilities: Capability[], codeBytes: number }} current
- * @param {{ capabilities: Capability[], codeBytes: number }} before
+ * @param {{ capabilities: Capability[], codeBytes: number, unscanned?: number }} before
  * @param {boolean} patch Whether the release keeps the previous major and minor.
  * @returns {Finding[]}
  */
@@ -81,8 +83,9 @@ export function capabilityFindings(current, before, patch) {
   const has = new Set(current.capabilities);
   /** @type {Finding[]} */
   const findings = [];
+  const known = !(Number(before.unscanned) > 0);
   for (const [capability, points, reason] of CAPABILITY_RULES) {
-    if (has.has(capability) && !had.has(capability)) findings.push(finding('warn', points, reason));
+    if (known && has.has(capability) && !had.has(capability)) findings.push(finding('warn', points, reason));
   }
   const grown = current.codeBytes - before.codeBytes;
   if (patch && current.codeBytes > GROWTH_FACTOR * before.codeBytes && grown > GROWTH_BYTES) {

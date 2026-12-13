@@ -25,6 +25,8 @@ The north star asks the scanner to flag added network, filesystem, child process
 - A patch release whose code grows by over half and by over 100,000 bytes adds 10 points.
 - The tarball client caches a summary per tarball, so source diff and this check share each download.
 - A `--no-capability-diff` flag stops the downloads.
+- The last copy of a duplicate tar entry counts, as npm installs that copy.
+- If the previous release holds a code file over the 5 MB scan cap, no capability finding fires.
 
 ## Alternatives Considered
 

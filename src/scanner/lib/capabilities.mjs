@@ -12,13 +12,15 @@ const CODE_FILE = /\.(?:c|m)?js$/;
 
 /**
  * Builds a pattern for a module load: `require`, `import()`, `import ... from`, or a bare `import`.
- * A `node:` prefix counts the same.
+ * A `node:` prefix counts the same. Minified code may drop the space before the quote,
+ * and a template literal may hold the name.
  * @param {string} names Module names as a regex alternation.
  */
-const load = (names) => String.raw`(?:\brequire\s*\(\s*|\bimport\s*\(\s*|\bfrom\s+|\bimport\s+)['"](?:node:)?(?:${names})['"]`;
+const load = (names) => String.raw`(?:\brequire\s*\(\s*|\bimport\s*\(\s*|\bfrom\s*|\bimport\s*)['"\x60](?:node:)?(?:${names})['"\x60]`;
 
 // A lookbehind keeps out member calls such as `cache.fetch(` and names such as `prefetch(`.
-const NOT_MEMBER = String.raw`(?<![\w$.])`;
+// A call through the global object, such as `globalThis.fetch(`, still counts.
+const NOT_MEMBER = String.raw`(?:(?<![\w$.])|(?<=(?<![\w$.])(?:globalThis|window|self|global)\.))`;
 
 /** @type {Record<Capability, RegExp>} */
 const PATTERNS = {

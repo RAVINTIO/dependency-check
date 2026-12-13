@@ -19,10 +19,13 @@ The check reads each `.js`, `.cjs`, and `.mjs` file as text. It parses no JavaSc
 | Obfuscation | `_0x` names, or 20 `\x` escapes in a row | 40 |
 | Child process | A load of `child_process` | 20 |
 | Dynamic code | `eval(`, `new Function(`, or a load of `vm` | 20 |
-| Network | A load of `http`, `https`, `http2`, `net`, `tls`, `dns`, or `dgram`, a `fetch(` call, `XMLHttpRequest`, or `new WebSocket` | 10 |
+| Network | A load of `http`, `https`, `http2`, `net`, `tls`, `dns`, or `dgram`, `fetch(`, `XMLHttpRequest`, or `new WebSocket` | 10 |
 | File system | A load of `fs` or `fs/promises` | 5 |
 
-- A load is `require`, `import()`, or an `import` statement. A `node:` prefix counts the same.
+- A load is `require`, `import()`, or an `import` or `export` statement. A `node:` prefix counts the same.
+- A `fetch(` or `eval(` call counts with no object, or through `globalThis`, `global`, `window`, or `self`.
+- The check skips a code file over 5,000,000 bytes. If the previous release holds one, no capability finding fires.
+- If a tarball holds a path twice, the check reads the last copy, as npm installs it.
 - A capability scores only if the previous release lacked it. Each finding is a `warn`.
 - A patch release keeps the major and minor of the previous release.
 - A patch release that grows its code by over half, and by over 100,000 bytes, warns for 10 points.
