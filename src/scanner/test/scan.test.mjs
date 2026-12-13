@@ -1901,12 +1901,12 @@ describe('req-067-manifest-note: companion manifest in the scan', () => {
     assert.deepEqual(seen, [['a']]);
   });
 
-  it('records a Yarn 2+ lockfile as unread with the format named', async () => {
+  it('records a Yarn 2+ lockfile with an unknown version as unread with the version named (REQ-070)', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-berry-'));
-    await writeFile(path.join(dir, 'yarn.lock'), '__metadata:\n  version: 10\n');
+    await writeFile(path.join(dir, 'yarn.lock'), '__metadata:\n  version: 11\n');
     await writeFile(path.join(dir, 'package.json'), '{}');
     const report = await runScan({ path: dir, checks: quiet, imports: false, now: NOW });
-    assert.deepEqual(report.repos[0].lockfiles, [{ path: 'yarn.lock', ecosystem: 'npm', status: 'skipped', reason: 'invalid lockfile: Yarn 2+ lockfile is not supported yet' }]);
+    assert.deepEqual(report.repos[0].lockfiles, [{ path: 'yarn.lock', ecosystem: 'npm', status: 'skipped', reason: 'invalid lockfile: Yarn lockfile version 11 is not supported' }]);
     assert.equal(report.summary.unreadLockfiles, 1);
   });
 

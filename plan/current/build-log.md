@@ -96,3 +96,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-069: src/scanner/test/pnpm-lock.test.mjs, src/scanner/test/ecosystems.test.mjs, src/scanner/test/lockfile-search.test.mjs, src/scanner/test/scan.test.mjs (2026-12-13T22:58:28Z)
 - Real pnpm files: vite 1217 packages, Vue 3.3 755, Vue 3.2 956. Dev flags agree with pnpm's own dev field for 1663 packages. pnpm 11 version 13.0 reads as unread (2026-12-13T22:58:28Z)
 - Done: U2 (code, inline, high, 2026-12-13T22:58:28Z)
+- RED: U3 (2026-12-13T22:59:24Z)
+- GREEN: U3 (2026-12-13T23:00:11Z)
+- Tests run: REQ-070: src/scanner/test/yarn-berry.test.mjs, src/scanner/test/yarn-lock.test.mjs, src/scanner/test/scan.test.mjs (2026-12-13T23:00:11Z)
+- Real Berry file: 1868 packages from 1926 entries, 16 direct, workspace note, 51 ms (2026-12-13T23:00:11Z)
+- Done: U3 (code, inline, high, 2026-12-13T23:00:11Z)
