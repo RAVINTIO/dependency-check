@@ -1393,3 +1393,85 @@ describe('REQ-040 source diff wiring: runScan with the source-diff check', () =>
     assert.equal([...feeds.calls, ...github.calls].filter((call) => isTarball(call) || isTree(call)).length, 0);
   });
 });
+
+describe('REQ-044 maintenance wiring: runScan with the maintenance-health check', () => {
+  const isDepsDev = (/** @type {{ url: URL }} */ { url }) => url.hostname === 'api.deps.dev';
+  const REPOSITORY = { type: 'git', url: 'git+https://github.com/Acme/Widget.git' };
+  /** A lockfile with 2 versions of `w`, both from the acme/widget repo. */
+  const LOCKFILE = JSON.stringify({
+    lockfileVersion: 3,
+    packages: {
+      '': { name: 'app', version: '1.0.0' },
+      'node_modules/w': { version: '1.0.0', resolved: 'https://registry.npmjs.org/w/-/w-1.0.0.tgz' },
+      'node_modules/q': { version: '1.0.0', resolved: 'https://registry.npmjs.org/q/-/q-1.0.0.tgz' },
+      'node_modules/q/node_modules/w': { version: '2.0.0', resolved: 'https://registry.npmjs.org/w/-/w-2.0.0.tgz' },
+    },
+  });
+  const REGISTRY = {
+    w: {
+      versions: { '1.0.0': { repository: REPOSITORY }, '2.0.0': { repository: REPOSITORY } },
+      time: { created: '2020-01-01T00:00:00.000Z', '1.0.0': '2020-01-01T00:00:00.000Z', '2.0.0': '2026-01-01T00:00:00.000Z' },
+      maintainers: [{ name: 'one' }, { name: 'two' }],
+    },
+    q: { versions: { '1.0.0': {} }, time: { created: '2020-01-01T00:00:00.000Z', '1.0.0': '2020-01-01T00:00:00.000Z' } },
+  };
+  const LOW = { scorecard: { date: '2026-08-24T00:00:00Z', overallScore: 2.6, checks: [{ name: 'Maintained', score: 10, reason: 'active' }] } };
+  const maintenanceOf = (/** @type {{ findings: Array<{ checkId: string }> }} */ pkg) =>
+    pkg.findings.filter((finding) => finding.checkId === 'maintenance-health');
+
+  it('AC-1 sends deps.dev calls through osvFetch with no Authorization header, never the GitHub fetch', async () => {
+    const github = fakeGitHub({ 'acme/app': LOCKFILE }, { registry: REGISTRY });
+    const feeds = fakeOsv({ registry: REGISTRY, depsdev: { 'acme/widget': LOW } });
+
+    const report = await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, osvFetch: feeds.fetch, now: NOW });
+
+    const calls = feeds.calls.filter(isDepsDev);
+    assert.deepEqual(calls.map(({ url }) => url.pathname), ['/v3/projects/github.com%2Facme%2Fwidget']);
+    assert.equal(new Headers(calls[0].init?.headers).get('authorization'), null);
+    assert.equal(github.calls.filter(isDepsDev).length, 0);
+    const w = report.repos[0].packages.filter((pkg) => pkg.name === 'w');
+    assert.equal(w.length, 2);
+    for (const pkg of w) {
+      assert.deepEqual(maintenanceOf(pkg).map((finding) => finding.reason), ['OpenSSF Scorecard 2.6 of 10, below 3']);
+    }
+  });
+
+  it('AC-2 sends 1 deps.dev call for 2 versions from one repo', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'maintenance-'));
+    await writeFile(path.join(dir, 'package-lock.json'), LOCKFILE);
+    const feeds = fakeOsv({ registry: REGISTRY, depsdev: { 'acme/widget': LOW } });
+
+    await runScan({ path: dir, osvFetch: feeds.fetch, now: NOW });
+
+    assert.equal(feeds.calls.filter(isDepsDev).length, 1);
+  });
+
+  it('AC-3 gives each covered version 1 info finding when deps.dev answers 503, and the scan finishes', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'maintenance-'));
+    await writeFile(path.join(dir, 'package-lock.json'), LOCKFILE);
+    const feeds = fakeOsv({ registry: REGISTRY, depsdev: 'down' });
+
+    const report = await runScan({ path: dir, osvFetch: feeds.fetch, now: NOW });
+
+    for (const pkg of report.repos[0].packages) {
+      const findings = maintenanceOf(pkg);
+      if (pkg.name === 'q') {
+        assert.deepEqual(findings, []);
+        continue;
+      }
+      assert.deepEqual(findings.map((finding) => [finding.severity, finding.points]), [['info', 0]], pkg.name);
+      assert.match(findings[0].reason, /^maintenance lookup failed \(/);
+    }
+  });
+
+  it('sends deps.dev calls to depsDevUrl', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'maintenance-'));
+    await writeFile(path.join(dir, 'package-lock.json'), LOCKFILE);
+    const depsDevUrl = 'https://deps.example.test';
+    const feeds = fakeOsv({ registry: REGISTRY, depsdev: { 'acme/widget': LOW }, depsDevUrl });
+
+    await runScan({ path: dir, osvFetch: feeds.fetch, depsDevUrl, now: NOW });
+
+    assert.deepEqual(feeds.calls.filter(({ url }) => url.origin === depsDevUrl).length, 1);
+  });
+});

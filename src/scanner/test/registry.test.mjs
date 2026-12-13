@@ -73,7 +73,7 @@ describe('REQ-025 registry client', () => {
       calls.map((call) => call.url.pathname),
       ['/a', '/@s%2Fb'],
     );
-    assert.deepEqual(first, { found: true, versions: { '1.0.0': { dist: {}, provenance: false, repository: null, directory: null } }, time: packumentBody.time });
+    assert.deepEqual(first, { found: true, versions: { '1.0.0': { dist: {}, provenance: false, repository: null, directory: null, deprecated: false } }, time: packumentBody.time, maintainers: null });
     assert.equal(second, first);
     assert.equal(later, first);
     assert.equal(scoped.found, true);
@@ -111,7 +111,7 @@ describe('REQ-025 registry client', () => {
     const { fetch } = fakeFetch(() => json(bodies[i++]));
     const client = createRegistryClient({ fetch, url: BASE });
     for (const name of ['a', 'b', 'c']) {
-      assert.deepEqual(await client.packument(name), { found: true, versions: {}, time: {} });
+      assert.deepEqual(await client.packument(name), { found: true, versions: {}, time: {}, maintainers: null });
     }
   });
 });
@@ -277,10 +277,11 @@ describe('REQ-025 registry client review fixes', () => {
     assert.deepEqual(await client.packument('a'), {
       found: true,
       versions: {
-        '1.0.0': { dist: { integrity: 'sha512-AA==', shasum: 'ab'.repeat(20) }, provenance: false, repository: null, directory: null },
-        '2.0.0': { dist: {}, provenance: false, repository: null, directory: null },
+        '1.0.0': { dist: { integrity: 'sha512-AA==', shasum: 'ab'.repeat(20) }, provenance: false, repository: null, directory: null, deprecated: false },
+        '2.0.0': { dist: {}, provenance: false, repository: null, directory: null, deprecated: false },
       },
       time: { created: '2020-01-01T00:00:00.000Z', '1.0.0': '2020-01-02T00:00:00.000Z' },
+      maintainers: null,
     });
   });
 });
@@ -333,5 +334,43 @@ describe('REQ-040 source diff wiring: slim cache', () => {
       Object.fromEntries(Object.entries(versions).map(([v, m]) => [v, m.directory])),
       { '1.0.0': 'packages/a', '1.1.0': null, '1.2.0': null },
     );
+  });
+});
+
+describe('REQ-042 registry status: slim cache', () => {
+  it('AC-1 keeps a deprecation mark per version', async () => {
+    const body = {
+      versions: {
+        '1.0.0': { dist: {}, deprecated: 'use x' },
+        '1.1.0': { dist: {}, deprecated: '' },
+        '1.2.0': { dist: {}, deprecated: true },
+        '1.3.0': { dist: {} },
+      },
+    };
+    const { fetch } = fakeFetch(() => json(body));
+    const { versions } = await createRegistryClient({ fetch, url: BASE }).packument('a');
+    assert.deepEqual(
+      Object.fromEntries(Object.entries(versions).map(([v, m]) => [v, m.deprecated])),
+      { '1.0.0': true, '1.1.0': false, '1.2.0': false, '1.3.0': false },
+    );
+  });
+
+  it('AC-2 keeps the maintainer count, or null', async () => {
+    const two = { versions: {}, maintainers: [{ name: 'a' }, { name: 'b' }] };
+    const none = { versions: {}, maintainers: 'a' };
+    let answer = two;
+    const { fetch } = fakeFetch(() => json(answer));
+    const client = createRegistryClient({ fetch, url: BASE });
+    assert.equal((await client.packument('two')).maintainers, 2);
+    answer = none;
+    assert.equal((await client.packument('none')).maintainers, null);
+  });
+
+  it('AC-3 keeps no copy of the deprecation text', async () => {
+    const text = '<script>alert(1)</script> **bold** [x](http://evil)';
+    const { fetch } = fakeFetch(() => json({ versions: { '1.0.0': { dist: {}, deprecated: text } } }));
+    const packument = await createRegistryClient({ fetch, url: BASE }).packument('a');
+    assert.ok(!JSON.stringify(packument).includes('alert'));
+    assert.equal(packument.versions['1.0.0'].deprecated, true);
   });
 });

@@ -5,6 +5,7 @@ out_of_scope:
   - "How to run a scan belongs in docs/usage.md."
   - "Design reasons belong in docs/adr/."
   - "The provenance checks belong in docs/provenance-checks.md."
+  - "The maintenance check belongs in docs/maintenance-checks.md."
 sections:
   - "Known vulnerabilities"
   - "Exploit weight"

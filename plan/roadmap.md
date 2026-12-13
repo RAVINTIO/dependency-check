@@ -23,8 +23,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 9 | 0000004-registry-identity | Registry identity | The package exists in the registry, the lockfile hash matches, and versions under N days old are flagged | shipped | [#9](https://github.com/RAVINTIO/dependency-check/pull/9) |
 | 10 | 0000005-name-traps | Name traps | Typosquatting distance to popular names and dependency confusion for private names are flagged | shipped | [#10](https://github.com/RAVINTIO/dependency-check/pull/10) |
 | 11 | 0000006-build-provenance | Build provenance | npm provenance is verified against its Sigstore signature, the lockfile hash, and the source repo, and a dropped attestation is flagged | shipped | [#11](https://github.com/RAVINTIO/dependency-check/pull/11) |
-| 12 | 0000033-source-diff | Source diff | Files in the published tarball that are absent from the source commit named by provenance are flagged | active | - |
-| 13 | 0000007-maintenance-health | Maintenance health | Activity, bus factor, deprecated or archived flags, and the OpenSSF Scorecard feed the score through deps.dev | planned | - |
+| 12 | 0000033-source-diff | Source diff | Files in the published tarball that are absent from the source commit named by provenance are flagged | shipped | [#12](https://github.com/RAVINTIO/dependency-check/pull/12) |
+| 13 | 0000007-maintenance-health | Maintenance health | Activity, bus factor, deprecated or archived flags, and the OpenSSF Scorecard feed the score through deps.dev | active | - |
 | 14 | 0000008-release-behaviour | Release behaviour | Each version is compared with the previous one for install scripts, publisher changes, and size or dependency jumps | planned | - |
 | 15 | 0000009-capability-diff | Capability diff | New network, filesystem, child-process, or eval use, new obfuscation, and oversized patch releases are flagged | planned | - |
 | 16 | 0000010-reputation | Reputation | Downloads and dependents are judged against package age, and download spikes on new packages are flagged | planned | - |
@@ -62,3 +62,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-12T15:11:11Z: 0000006-build-provenance narrowed to provenance, and 0000033-source-diff added at order 12 (the row passed the 8-point medium release budget).
 - 2026-12-12T15:28:57Z: 0000006-build-provenance set to shipped (PR 11 squashed into main).
 - 2026-12-12T15:29:05Z: 0000033-source-diff set to active (first planned row).
+- 2026-12-13T01:42:10Z: 0000033-source-diff set to shipped (PR 12 squashed into main).
+- 2026-12-13T02:31:29Z: 0000007-maintenance-health set to active (first planned row).

@@ -12,5 +12,6 @@ A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, t
 - `docs/component-registry.md`: one row per component.
 - `docs/decisions-index.md`: one row per ADR.
 - `docs/dependency-graph.md`: component and external dependencies.
+- `docs/maintenance-checks.md`: the decisions and points of the maintenance check.
 - `docs/provenance-checks.md`: the decisions and points of the provenance checks.
 - `docs/usage.md`: how to run a scan.

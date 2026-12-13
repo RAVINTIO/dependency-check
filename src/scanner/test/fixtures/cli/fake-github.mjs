@@ -8,6 +8,7 @@ import { EPSS_API_BASE } from '../../../lib/epss.mjs';
 import { KEV_URL } from '../../../lib/kev.mjs';
 import { REGISTRY_URL } from '../../../lib/registry.mjs';
 import { POPULAR_URL } from '../../../lib/popular.mjs';
+import { DEPSDEV_URL } from '../../../lib/depsdev.mjs';
 import { parseLockfile } from '../../../lib/lockfile.mjs';
 
 /** The v3 lockfile fixture: three package versions with integrity, one without. */
@@ -50,7 +51,32 @@ function apiRepo(fullName) {
  * @property {string} [registryUrl] The registry base URL that the fake answers.
  * @property {string[] | 'down'} [popular] The popular names the fake list holds, or `'down'` for a 503.
  * @property {string} [popularUrl] The popular list URL that the fake answers.
+ * @property {FakeDepsDev} [depsdev] The deps.dev projects the fake knows. None by default, so each lookup answers 404.
+ * @property {string} [depsDevUrl] The deps.dev base URL that the fake answers.
  */
+
+/**
+ * @typedef {Record<string, object> | 'down'} FakeDepsDev
+ *   deps.dev project bodies by lower-case `owner/repo`, or `'down'` for a 503 on every call.
+ */
+
+const DEPSDEV_PROJECT = /^\/v3\/projects\/github\.com%2F([^%/]+)%2F([^%/]+)$/;
+
+/**
+ * Answers one deps.dev project request, or returns null when the request goes elsewhere.
+ * @param {URL} url
+ * @param {FakeDepsDev} depsdev
+ * @param {string} depsDevUrl
+ * @returns {Response | null}
+ */
+function answerDepsDev(url, depsdev, depsDevUrl) {
+  if (url.origin !== new URL(depsDevUrl).origin) return null;
+  if (depsdev === 'down') return new Response('unavailable', { status: 503 });
+  const match = DEPSDEV_PROJECT.exec(url.pathname);
+  const key = match ? `${match[1]}/${match[2]}` : '';
+  if (!Object.hasOwn(depsdev, key)) return Response.json({ code: 5, message: 'project not found' }, { status: 404 });
+  return Response.json(depsdev[key]);
+}
 
 /** The popular names that the fake list holds by default. */
 export const POPULAR_NAMES = ['express', 'lodash', 'react', 'cross-env', 'request', 'chalk', 'debug'];
@@ -202,6 +228,8 @@ export function fakeGitHub(
     registryUrl = REGISTRY_URL,
     popular = POPULAR_NAMES,
     popularUrl = POPULAR_URL,
+    depsdev = {},
+    depsDevUrl = DEPSDEV_URL,
   } = {},
 ) {
   /** @type {Array<{ url: URL, init: RequestInit | undefined }>} */
@@ -214,6 +242,7 @@ export function fakeGitHub(
     const feed =
       answerFeed(url, { epss, epssApiBase, kev, kevUrl }) ??
       answerPopular(url, popular, popularUrl) ??
+      answerDepsDev(url, depsdev, depsDevUrl) ??
       answerRegistry(url, registry, registryUrl);
     if (feed) return feed;
     if (url.pathname === '/user/repos') {
@@ -229,7 +258,7 @@ export function fakeGitHub(
 }
 
 /**
- * Returns a fake fetch that answers the OSV API, EPSS, KEV, and the npm registry only. Any other call throws.
+ * Returns a fake fetch that answers the OSV API, EPSS, KEV, the popular list, deps.dev, and the npm registry only. Any other call throws.
  * A local scan uses it, so the test proves that the scan calls no GitHub API.
  * Its registry is `'down'` unless the options supply one, as the fake cannot see the local lockfile.
  * Every OSV, EPSS, KEV, and registry call lands in `calls`.
@@ -246,6 +275,8 @@ export function fakeOsv({
   registryUrl = REGISTRY_URL,
   popular = POPULAR_NAMES,
   popularUrl = POPULAR_URL,
+  depsdev = {},
+  depsDevUrl = DEPSDEV_URL,
 } = {}) {
   /** @type {Array<{ url: URL, init: RequestInit | undefined }>} */
   const calls = [];
@@ -256,8 +287,9 @@ export function fakeOsv({
       ? answerOsv(url, init, osv)
       : (answerFeed(url, { epss, epssApiBase, kev, kevUrl }) ??
         answerPopular(url, popular, popularUrl) ??
+        answerDepsDev(url, depsdev, depsDevUrl) ??
         answerRegistry(url, registry, registryUrl));
-    if (!response) throw new Error('this test must not call any API but OSV, EPSS, KEV, the popular list, or the npm registry');
+    if (!response) throw new Error('this test must not call any API but OSV, EPSS, KEV, the popular list, deps.dev, or the npm registry');
     calls.push({ url, init });
     return response;
   };
