@@ -6,6 +6,7 @@
 import { unhashedSource } from '../score.mjs';
 import { mapLimit } from '../limit.mjs';
 import { OTHER_HOST_REASON, REGISTRY_CONCURRENCY, hashVerdict, skipReason } from './registry-identity.mjs';
+import { NPM_ONLY } from '../ecosystems.mjs';
 
 /** @typedef {import('../score.mjs').PackageVersion} PackageVersion */
 /** @typedef {import('../score.mjs').Finding} Finding */
@@ -219,6 +220,7 @@ export function createNameTrapsCheck({ popular, registry, publicLookup = true })
   }
 
   return {
+    ecosystems: NPM_ONLY,
     id: CHECK_ID,
 
     /**

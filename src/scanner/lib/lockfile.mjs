@@ -38,7 +38,7 @@ const ROOT_DEPENDENCY_FIELDS = [
  * @property {string | null} integrity
  * @property {string | null} license The licence text, printable and 256 characters at most.
  * @property {string | null} resolved
- * @property {boolean} direct True when any copy sits at depth 1 under the root and the root lists it.
+ * @property {boolean} direct True when any copy sits at depth 1, under the root or a workspace folder, and that root or folder declares it.
  * @property {boolean} dev True only when every copy is dev.
  * @property {boolean} inBundle True only when every copy ships inside its parent's tarball.
  * @property {number} depth The lowest count of `node_modules` segments over every copy.
@@ -49,7 +49,7 @@ const ROOT_DEPENDENCY_FIELDS = [
  * @typedef {object} Lockfile
  * @property {number} lockfileVersion
  * @property {PackageVersion[]} packages One per name and version, in first-seen key order.
- * @property {string[]} rootDependencies The names in the root `dependencies` field, the runtime direct dependencies.
+ * @property {string[]} rootDependencies The names in the `dependencies` field of the root and of each workspace folder, the runtime direct dependencies.
  */
 
 /** Raised when the scanner can't read a lockfile. The message states the reason. */
@@ -76,7 +76,7 @@ export function parseLockfile(text) {
   if (entries === undefined) throw new LockfileError('lockfile has no packages object');
   if (!isPlainObject(entries)) throw new LockfileError('lockfile packages is not an object');
 
-  const rootNames = listRootNames(entries['']);
+  const { hoisted, byFolder } = listDirectNames(entries);
   /** @type {Map<string, PackageVersion>} */
   const byNameAndVersion = new Map();
   for (const [path, entry] of Object.entries(entries)) {
@@ -89,13 +89,12 @@ export function parseLockfile(text) {
     if (entry.version === undefined || entry.version === '') {
       throw new LockfileError(`lockfile entry ${quote(path)} has no version`);
     }
-    const record = toPackageVersion(path, entry, location, rootNames);
+    const record = toPackageVersion(path, entry, location, location.atRoot ? hoisted : byFolder.get(location.folder));
     const key = JSON.stringify([record.name, record.version]);
     const seen = byNameAndVersion.get(key);
     byNameAndVersion.set(key, seen ? mergeCopies(seen, record) : record);
   }
-  const runtime = entries['']?.dependencies;
-  const rootDependencies = isPlainObject(runtime) ? Object.keys(runtime) : [];
+  const rootDependencies = listRuntimeNames(entries);
   return { lockfileVersion, packages: [...byNameAndVersion.values()], rootDependencies };
 }
 
@@ -178,10 +177,58 @@ function listRootNames(root) {
 }
 
 /**
+ * True for a `packages` key that names a workspace folder inside the repo: not the root, and no `node_modules` or `..` segment.
+ * @param {string} path
+ * @returns {boolean}
+ */
+function isWorkspaceFolder(path) {
+  if (path === '' || path.startsWith('/')) return false;
+  // A `..` segment points outside the repo, such as a `file:` target, so the scan never reads its imports.
+  return !path.split('/').some((segment) => segment === NODE_MODULES || segment === '..');
+}
+
+/**
+ * Lists the declared names that make a copy direct (ADR-0026).
+ * A hoisted copy is direct when the root declares it, or a workspace folder declares it and holds no nested copy.
+ * A copy under a workspace's own `node_modules` is direct when that workspace declares it.
+ * @param {Record<string, unknown>} entries
+ * @returns {{ hoisted: Set<string>, byFolder: Map<string, Set<string>> }}
+ */
+function listDirectNames(entries) {
+  const hoisted = listRootNames(isPlainObject(entries['']) ? entries[''] : null);
+  /** @type {Map<string, Set<string>>} */
+  const byFolder = new Map();
+  for (const [path, entry] of Object.entries(entries)) {
+    if (!isWorkspaceFolder(path) || !isPlainObject(entry)) continue;
+    const names = listRootNames(entry);
+    byFolder.set(path, names);
+    // The hoisted copy serves the workspace only when the workspace holds no nested copy of its own.
+    for (const name of names) if (!Object.hasOwn(entries, `${path}/${NODE_MODULES}/${name}`)) hoisted.add(name);
+  }
+  return { hoisted, byFolder };
+}
+
+/**
+ * Lists the runtime direct names: the `dependencies` of the root, then of each workspace folder, once each.
+ * @param {Record<string, unknown>} entries
+ * @returns {string[]}
+ */
+function listRuntimeNames(entries) {
+  const names = new Set();
+  for (const [path, entry] of Object.entries(entries)) {
+    if (path !== '' && !isWorkspaceFolder(path)) continue;
+    const runtime = isPlainObject(entry) ? entry.dependencies : undefined;
+    if (isPlainObject(runtime)) for (const name of Object.keys(runtime)) names.add(name);
+  }
+  return [...names];
+}
+
+/**
  * @typedef {object} PackagePath
  * @property {string} installedName The name after the last `node_modules` segment.
  * @property {number} depth The count of `node_modules` segments.
  * @property {boolean} atRoot True when the path starts with `node_modules/`.
+ * @property {string} folder The workspace folder before the first `node_modules` segment, or '' at the root.
  */
 
 /**
@@ -195,6 +242,7 @@ function readPackagePath(path) {
   let index = segments.indexOf(NODE_MODULES);
   if (index === -1 || segments.slice(0, index).some((segment) => segment === '')) return null;
   const atRoot = index === 0;
+  const folder = segments.slice(0, index).join('/');
   let depth = 0;
   let installedName = '';
   while (index < segments.length) {
@@ -206,7 +254,7 @@ function readPackagePath(path) {
     depth += 1;
     index += 1 + nameSegments.length;
   }
-  return { installedName, depth, atRoot };
+  return { installedName, depth, atRoot, folder };
 }
 
 /**
@@ -225,10 +273,10 @@ function isPackageName(nameSegments) {
  * @param {string} path
  * @param {Record<string, any>} entry
  * @param {PackagePath} location
- * @param {Set<string>} rootNames
+ * @param {Set<string> | undefined} directNames The names declared by the root, or by the copy's workspace folder.
  * @returns {PackageVersion}
  */
-function toPackageVersion(path, entry, location, rootNames) {
+function toPackageVersion(path, entry, location, directNames) {
   if (typeof entry.version !== 'string') {
     throw new LockfileError(
       `lockfile entry ${quote(path)} has a version that is not a string (${describeType(entry.version)})`,
@@ -242,7 +290,7 @@ function toPackageVersion(path, entry, location, rootNames) {
   if (!PACKAGE_VERSION.test(entry.version)) {
     throw new LockfileError(`lockfile entry ${quote(path)} has a version that is not a plain version`);
   }
-  const { installedName, depth, atRoot } = location;
+  const { installedName, depth } = location;
   // An npm alias stores the real name in the entry. The root lists the alias from the path.
   const name = entry.name ?? installedName;
   if (!isPackageName(name.split('/'))) {
@@ -255,7 +303,7 @@ function toPackageVersion(path, entry, location, rootNames) {
     integrity: entry.integrity ?? null,
     license: cleanLicence(entry.license),
     resolved: entry.resolved ?? null,
-    direct: atRoot && depth === 1 && rootNames.has(installedName),
+    direct: depth === 1 && (directNames?.has(installedName) ?? false),
     dev: entry.dev === true,
     inBundle: entry.inBundle === true,
     depth,

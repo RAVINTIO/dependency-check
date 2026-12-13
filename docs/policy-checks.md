@@ -2,6 +2,8 @@
 
 > This doc covers the checks that apply a team's policy and judge reachability. The [usage guide](usage.md) lists the flags.
 
+The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
+
 ## Source imports
 
 The scan reads which packages the repo code loads. It keeps the package names only, never the source text.
@@ -32,10 +34,11 @@ The `unused-dependency` check looks for direct runtime packages that the code ne
 
 | Case | Decision | Points |
 |------|----------|--------|
-| A package in the root `dependencies` that no source file or root script imports | `warn` | 10 |
+| A package in the `dependencies` of the root or a workspace folder that no source file or root script imports | `warn` | 10 |
 
 - Dev, optional, peer, and `@types/` packages never get the finding.
 - A skipped import read gives no finding.
+- Each lockfile in a repo uses its own direct list. One import read covers the whole repo.
 - A package that the code loads through a computed name gets the finding. Its 10 points alone stay under the default warn threshold of 20.
 - A package that only a file over 1 MB loads, such as a committed bundle, also gets the finding.
 

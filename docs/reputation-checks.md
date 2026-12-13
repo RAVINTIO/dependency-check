@@ -2,6 +2,8 @@
 
 > This doc lists the check that weighs the downloads and dependents of each young package. The [maintenance check reference](maintenance-checks.md) covers package upkeep.
 
+The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
+
 ## Reputation
 
 The `reputation` check looks for fake popularity, such as heavy downloads on a package that nothing depends on.

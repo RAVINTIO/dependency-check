@@ -34,14 +34,26 @@
  * @property {string | null} [resolved] Where npm fetched the package from.
  * @property {boolean} [inBundle] True for a bundled dependency.
  * @property {true} [copiesDiffer] Set when two lockfile copies carry different hashes or tarball URLs.
+ * @property {string} [ecosystem] The adapter id, such as `npm`.
  */
 /**
  * @typedef {object} Check
  * @property {string} id
  * @property {(pkg: PackageVersion, context?: object) => Finding[] | Promise<Finding[]>} run
  * @property {(packages: PackageVersion[], context: object) => void | Promise<void>} [prepare]
- *   Runs once per repo before scoring. It may store data in the context for `run`.
+ *   Runs once per lockfile before scoring. It may store data in the context for `run`.
+ * @property {readonly string[]} [ecosystems] The ecosystem ids the check serves. With none, it serves every ecosystem.
  */
+
+/**
+ * True when a check serves the package's ecosystem. A package with no ecosystem counts as npm (ADR-0026).
+ * @param {Check} check
+ * @param {PackageVersion} pkg
+ * @returns {boolean}
+ */
+function serves(check, pkg) {
+  return check.ecosystems === undefined || check.ecosystems.includes(pkg.ecosystem ?? 'npm');
+}
 
 export const DEFAULT_WARN_THRESHOLD = 20;
 
@@ -194,7 +206,7 @@ function isFinding(value) {
 }
 
 /**
- * Runs each check in order on one package version, then decides.
+ * Runs each check that serves the package's ecosystem, in order, then decides.
  * A check listed in `failed` does not run; its failure finding stands in.
  * @param {PackageVersion} pkg
  * @param {{ checks?: Check[], warnThreshold?: number, context?: object, failed?: Map<Check, Finding> }} [options]
@@ -207,6 +219,7 @@ export async function scorePackage(
   /** @type {Finding[]} */
   const findings = [];
   for (const check of checks) {
+    if (!serves(check, pkg)) continue;
     const failure = failed.get(check);
     if (failure) findings.push({ ...failure });
     else findings.push(...(await runCheck(check, pkg, context)));
@@ -215,7 +228,7 @@ export async function scorePackage(
 }
 
 /**
- * Awaits the prepare step of each check in order. A check with no prepare step is skipped.
+ * Awaits the prepare step of each check in order, with the packages it serves. A check with no prepare step is skipped.
  * A prepare that throws does not stop the others; its check maps to a failure finding.
  * @param {Check[]} checks
  * @param {PackageVersion[]} packages
@@ -228,7 +241,7 @@ export async function prepareChecks(checks, packages, context) {
   for (const check of checks) {
     if (!check.prepare) continue;
     try {
-      await check.prepare(packages, context);
+      await check.prepare(check.ecosystems ? packages.filter((pkg) => serves(check, pkg)) : packages, context);
     } catch (error) {
       failed.set(check, checkFailure(check, errorName(error)));
     }

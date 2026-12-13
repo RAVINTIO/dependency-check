@@ -19,20 +19,20 @@
 2. From the repo root, run `node src/scanner/bin/dependency-check.mjs scan`.
 3. Read the report paths and decision counts that the command prints.
 
-The scanner reads the root `package-lock.json` of each repo's default branch. If the scanner can't fetch or parse that file, the report marks the repo `skipped` and gives the reason.
+The scanner reads every `package-lock.json` outside `node_modules` on each repo's default branch. The report lists each lockfile with its path and status.
 
-The report also skips a repo in these cases:
+The report marks a lockfile `skipped`, with the reason, in these cases:
 
-- The lockfile is over 50,000,000 bytes. The scanner reads no further than that size.
-- In a local scan, the lockfile path holds a directory or another non-file.
-- In a local scan, the lockfile grew while the scanner read it.
+- The lockfile is over 50,000,000 bytes, or the scanner can't fetch it.
+- The repo holds more than 100 lockfiles. The scanner reads the 100 shallowest.
+- In a local scan, the lockfile path holds a non-file, or the file grew during the read.
 - The lockfile has a `lockfileVersion` other than 2 or 3, or a field of the wrong type.
 - A lockfile entry has no version, or a name or version that npm would never write. The reason names the entry.
 - In a local scan, the lockfile fails to open for a lasting cause, such as a link loop. The reason gives the error code.
 
 ## Scan one folder
 
-Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan reads `../my-app/package-lock.json` and needs no token.
+Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan reads every lockfile in `../my-app` and needs no token.
 
 ## Flags
 
@@ -49,6 +49,7 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 | `--no-sbom` | off | Write no CycloneDX SBOM files |
 | `--allow-package SPEC` | none | Accept a package or `NAME@VERSION` unless it blocks. Repeat the flag for each entry |
 | `--no-imports` | off | Skip the source import read |
+| `--allow-skips` | off | Exit 0, not 4, when a lockfile goes unread |
 
 Each flag with a value takes one value and appears at most once. The scanner checks the `--path` folder and creates the `--out` folder before the scan starts.
 
@@ -60,10 +61,9 @@ Each flag with a value takes one value and appears at most once. The scanner che
 | 1 | At least one package version got `block` |
 | 2 | The scan stopped on an error, such as a wrong flag, a rejected token, a missing `--path` folder, or a failed report write. The message names the cause. |
 | 3 | The scan stopped at a GitHub rate limit, including a 429 or a secondary limit. The message gives the reset time when GitHub sends one. |
+| 4 | No block, but a found lockfile went unread or the run scanned none. A repo without lockfiles never triggers it alone. |
 
 If a rate limit stops the scan after at least one repo, the scanner writes a partial report of the repos scanned so far. The exit code is then 1 if the report holds a `block`, else 3. Stderr says the report is partial.
-
-If you pipe the output into a command that closes early, such as `head`, the scanner's exit code follows the scan.
 
 ## Read the report
 
@@ -74,7 +74,7 @@ Each run writes `scan-{timestamp}.json` and `scan-{timestamp}.md` in the output 
 - If a write fails, the scanner removes the files it made and exits 2.
 - The JSON report lists every repo and every package version with its score, decision, and findings.
 - The Markdown report gives the decision counts and the status of each repo. Its tables list only the package versions that did not get `allow`.
-- The Markdown report shows each value as plain text on one line. It escapes Markdown and HTML marks and shows hidden or control characters as `?`. It cuts a value at 300 characters and adds `...`. The JSON report keeps the full value.
+- The Markdown report shows each value as plain text on one line. It escapes Markdown and HTML marks and shows hidden or control characters as `?`.
 - Each finding names the check that fired and the reason. The [check reference](checks.md) gives the decisions and points of each check that makes network calls. It also links each other check reference.
 - A package with no valid integrity hash gets a `warn` worth 20 points. Git, `file:`, `link:`, and bundled packages get an `info` worth 0 points instead, as npm never hashes them.
 - If a check fails on a package, the package gets a `warn` worth 20 points. The finding names the failed check, and the scan goes on.

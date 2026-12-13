@@ -30,6 +30,8 @@
 | [ADR-0022](adr/0022-reputation-rules.md) | Reputation rules | accepted |
 | [ADR-0023](adr/0023-licence-rules-and-sbom.md) | Licence rules and SBOM | accepted |
 | [ADR-0024](adr/0024-policy-and-reachability.md) | Policy and reachability | accepted |
+| [ADR-0025](adr/0025-ecosystem-roadmap-split.md) | Roadmap split for the ecosystem expansion | accepted |
+| [ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md) | Ecosystem adapters and lockfile search | accepted |
 
 ## Status key
 

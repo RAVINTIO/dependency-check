@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { mkdtemp, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -88,7 +88,7 @@ describe('req-004-scan-cli: dependency-check scan', () => {
     const report = JSON.parse(await readFile(path.join(outDir, jsonFile ?? ''), 'utf8'));
     const docs = report.repos.find((repo) => repo.fullName === 'acme/docs');
     assert.equal(docs.status, 'skipped');
-    assert.equal(docs.reason, 'no package-lock.json');
+    assert.equal(docs.reason, 'no lockfile');
     assert.equal(report.repos.find((repo) => repo.fullName === 'acme/app').status, 'scanned');
   });
 
@@ -185,8 +185,8 @@ describe('req-004-scan-cli: dependency-check scan', () => {
     const registry = calls.filter(({ url }) => url.origin === 'https://registry.npmjs.org');
     const lists = calls.filter(({ url }) => url.pathname.endsWith('/lib/top.js'));
     assert.equal(lists.length, 1);
-    // Each repo also sends 1 archive request for its imports.
-    assert.equal(calls.length - registry.length - lists.length, 6);
+    // Each repo also sends 1 tree request and 1 archive request for its imports.
+    assert.equal(calls.length - registry.length - lists.length, 8);
     assert.equal(registry.length, 4);
     assert.ok(!result.stdout.includes(FAKE_TOKEN));
     assert.ok(!result.stderr.includes(FAKE_TOKEN));
@@ -209,15 +209,15 @@ describe('req-004-scan-cli: a GitHub error on the repo list', () => {
 });
 
 describe('req-004-scan-cli: an unexpected error', () => {
-  it('exits 0, not the block code, when the local lockfile cannot be opened', async () => {
+  it('exits 4, not the block code, when the local lockfile cannot be opened', async () => {
     // A self-referencing symlink fails open with ELOOP, even as root.
-    // Since REQ-021 AC-3 it is a skipped repo, not a scan failure.
+    // REQ-021 AC-3 makes it a skipped repo, and REQ-063 makes an unread lockfile exit 4.
     const dir = await tempDir('req-004-eloop-');
     const { symlink } = await import('node:fs/promises');
     await symlink('package-lock.json', path.join(dir, 'package-lock.json'));
     const out = await tempDir('req-004-eloop-out-');
     const result = await run(['scan', '--path', dir, '--out', out], {});
-    assert.equal(result.code, 0);
+    assert.equal(result.code, 4);
     assert.match(result.stderr, /could not be opened \(ELOOP\)/);
   });
 
@@ -347,7 +347,7 @@ describe('req-014-github-failure-paths: regression', () => {
     ['a network error', async () => { throw new TypeError('fetch failed'); }, 2],
     ['a timeout', async () => { throw new DOMException('timeout', 'TimeoutError'); }, 2],
     ['a body that is not JSON', async () => new Response('<html>oops', { status: 200 }), 2],
-    ['an empty list', async () => Response.json([]), 0],
+    ['an empty list', async () => Response.json([]), 4],
   ];
   for (const [label, fetch, code] of cases) {
     it(`exits ${code} on ${label} on the repo list and keeps the token out`, async () => {
@@ -366,11 +366,11 @@ describe('req-014-github-failure-paths: regression', () => {
     assert.ok(result.stderr.includes(new Date(1765000000 * 1000).toISOString()));
   });
 
-  it('exits 0 and skips a repo whose lockfile fetch returns 500', async () => {
+  it('exits 4 and skips a repo whose lockfile fetch returns 500', async () => {
     const out = await tempDir('req-014-reg-500-');
     const fetch = listThen(['a'], () => new Response('{}', { status: 500 }));
     const result = await run(['scan', '--out', out], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch, checks: [] });
-    assert.equal(result.code, 0);
+    assert.equal(result.code, 4);
     assert.match(result.stderr, /skipped acme\/a: GitHub error 500/);
   });
 });
@@ -744,7 +744,7 @@ describe('req-021-partial-results: round 5 fixes', () => {
     assert.match(result.stderr, /scan failed/i);
   });
 
-  it('AC-3 lists a lockfile linked to itself as skipped and exits 0', async () => {
+  it('AC-3 lists a lockfile linked to itself as skipped and exits 4', async () => {
     const { symlink } = await import('node:fs/promises');
     const dir = await tempDir('req-021-eloop-');
     await symlink('package-lock.json', path.join(dir, 'package-lock.json'));
@@ -752,7 +752,7 @@ describe('req-021-partial-results: round 5 fixes', () => {
 
     const result = await run(['scan', '--path', dir, '--out', out], {}, { checks: [] });
 
-    assert.equal(result.code, 0);
+    assert.equal(result.code, 4);
     const report = await readJsonReport(out);
     assert.equal(report.repos[0].status, 'skipped');
     assert.equal(report.repos[0].reason, 'package-lock.json could not be opened (ELOOP)');
@@ -1038,5 +1038,43 @@ describe('REQ-056 SBOM and licence wiring: the CLI', () => {
     const result = await run(['scan', '--bogus'], {}, {});
     assert.match(result.stderr, /\[--allow-licence ID\]/);
     assert.match(result.stderr, /\[--no-sbom\]/);
+  });
+});
+
+describe('req-063-fail-closed-gate: exit 4 for an unread lockfile', () => {
+  const quiet = [{ id: 'none', run: () => [] }];
+
+  it('AC-1 exits 4 for a broken lockfile, and 0 with --allow-skips', async () => {
+    const dir = await tempDir('dependency-check-gate-');
+    await writeFile(path.join(dir, 'package-lock.json'), '{');
+    const out = await tempDir('dependency-check-out-');
+    const strict = await run(['scan', '--path', dir, '--out', out, '--no-sbom', '--no-imports'], {}, { checks: quiet });
+    assert.equal(strict.code, 4);
+    assert.match(strict.stderr, /1 lockfile could not be read/);
+    const relaxed = await run(['scan', '--path', dir, '--out', out, '--no-sbom', '--no-imports', '--allow-skips'], {}, { checks: quiet });
+    assert.equal(relaxed.code, 0);
+  });
+
+  it('AC-2 exits 4 when the run scans no lockfile', async () => {
+    const dir = await tempDir('dependency-check-gate-');
+    const out = await tempDir('dependency-check-out-');
+    const result = await run(['scan', '--path', dir, '--out', out, '--no-sbom', '--no-imports'], {}, { checks: quiet });
+    assert.equal(result.code, 4);
+    assert.match(result.stderr, /no lockfile was scanned/);
+  });
+
+  it('AC-3 exits 1 for a block beside a broken lockfile', async () => {
+    const dir = await tempDir('dependency-check-gate-');
+    await writeFile(path.join(dir, 'package-lock.json'), await readFile(path.join(LOCAL_DIR, 'package-lock.json'), 'utf8'));
+    await mkdir(path.join(dir, 'apps'), { recursive: true });
+    await writeFile(path.join(dir, 'apps/package-lock.json'), '{');
+    const out = await tempDir('dependency-check-out-');
+    const result = await run(['scan', '--path', dir, '--out', out, '--no-sbom', '--no-imports'], {}, { checks: [alwaysBlock] });
+    assert.equal(result.code, 1);
+  });
+
+  it('refuses a value after --allow-skips', async () => {
+    const result = await run(['scan', '--allow-skips=yes'], {});
+    assert.equal(result.code, 2);
   });
 });

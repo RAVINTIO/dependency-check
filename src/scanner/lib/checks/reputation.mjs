@@ -2,6 +2,7 @@
 // See ADR-0022 for each rule.
 import { mapLimit } from '../limit.mjs';
 import { skipReason } from './registry-identity.mjs';
+import { NPM_ONLY } from '../ecosystems.mjs';
 
 /**
  * @typedef {import('../score.mjs').Finding} Finding
@@ -108,6 +109,7 @@ export function createReputationCheck({ registry, search, now = () => new Date()
   }
 
   return {
+    ecosystems: NPM_ONLY,
     id: CHECK_ID,
 
     /** @param {LockPackage[]} packages */

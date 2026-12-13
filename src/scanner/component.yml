@@ -2,7 +2,7 @@
 id: "scanner"
 name: "Dependency Scanner"
 feature: "0000001-scan-skeleton"
-version: "0.13.0"
+version: "0.14.0"
 status: "active"
 type: "component-pack"
 domain: "supply-chain-security"
@@ -39,10 +39,10 @@ contract:
   inputs:
     - name: "dependency-check scan"
       type: "cli"
-      description: "Flags --out, --path, --warn-threshold, --no-public-lookup, --no-source-diff, --no-capability-diff, --no-reputation, --allow-licence, --no-sbom, --allow-package, and --no-imports, and the GITHUB_TOKEN env var"
+      description: "Flags --out, --path, --warn-threshold, --no-public-lookup, --no-source-diff, --no-capability-diff, --no-reputation, --allow-licence, --no-sbom, --allow-package, --no-imports, and --allow-skips, exit codes 0 to 4, and the GITHUB_TOKEN env var"
     - name: "GitHub REST API"
       type: "http"
-      description: "GET /user/repos, GET /repos/{owner}/{repo}/contents/package-lock.json, and the git trees and contents of a source commit"
+      description: "GET /user/repos, GET /repos/{owner}/{repo}/git/trees/{ref}?recursive=1, GET /repos/{owner}/{repo}/contents/{lockfile path}, the repo archive, and the git trees and contents of a source commit"
     - name: "OSV API"
       type: "http"
       description: "POST /v1/querybatch and GET /v1/vulns/{id}, with no token"
@@ -76,9 +76,9 @@ data:
   migrationPath: "src/scanner/docs/migrations/"
 scope:
   inScope:
-    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, source-diff, maintenance-health, release-behaviour, capability-diff, reputation, licence, and unused-dependency checks with EPSS, KEV, and dev-only weighting, source import reads, an allowlist, scoring, reports, CycloneDX SBOMs, and the CLI"
+    - "Repo discovery, a lockfile search in every repo folder, ecosystem adapters, npm lockfile v2 and v3 parsing with workspace direct dependencies, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, source-diff, maintenance-health, release-behaviour, capability-diff, reputation, licence, and unused-dependency checks with EPSS, KEV, and dev-only weighting, source import reads, an allowlist, scoring, reports, CycloneDX SBOMs, and the CLI"
   outOfScope:
-    - "Other ecosystems, nested lockfiles, a web UI, and scheduled runs"
+    - "Ecosystems other than npm, a web UI, and scheduled runs"
   deferred:
     - "Lockfile v1"
 risk:
@@ -115,6 +115,12 @@ risk:
     - "R-077 token sent to the archive host"
     - "R-078 allowlist hides a real threat"
     - "R-079 link leads the folder walk outside it"
+    - "R-080 test fixture lockfiles add report noise"
+    - "R-081 exit 4 breaks a CI job"
+    - "R-082 crafted tree path escapes the repo"
+    - "R-083 many lockfiles exhaust the rate limit"
+    - "R-084 check runs on an ecosystem it cannot judge"
+    - "R-085 link leads the lockfile walk outside it"
 quality:
   testCoverage:
     unit: 0

@@ -2,6 +2,7 @@
 // See ADR-0020 for each rule.
 import { compareVersions } from '../semver.mjs';
 import { skipReason } from './registry-identity.mjs';
+import { NPM_ONLY } from '../ecosystems.mjs';
 
 /** @typedef {import('../score.mjs').PackageVersion} PackageVersion */
 /** @typedef {import('../score.mjs').Finding} Finding */
@@ -181,6 +182,7 @@ export function releaseFindings(versions, time, version, now) {
  */
 export function createReleaseBehaviourCheck({ registry, now = () => new Date() }) {
   return {
+    ecosystems: NPM_ONLY,
     id: CHECK_ID,
 
     /**

@@ -14,6 +14,8 @@ import { HIDDEN_CHARS } from './hidden.mjs';
  * @typedef {object} PackageEntry
  * @property {string} name
  * @property {string} version
+ * @property {string} [ecosystem] The adapter id, such as `npm` (ADR-0026).
+ * @property {string} [lockfile] The lockfile path from the repo root.
  * @property {boolean} direct
  * @property {boolean} dev
  * @property {number} depth
@@ -22,12 +24,20 @@ import { HIDDEN_CHARS } from './hidden.mjs';
  * @property {Finding[]} findings
  */
 /**
+ * @typedef {object} LockfileEntry
+ * @property {string} path The path from the repo root, or a `**` pattern for lockfiles a search could not reach.
+ * @property {string} ecosystem
+ * @property {'scanned' | 'skipped'} status
+ * @property {string} [reason] On a skipped lockfile only.
+ */
+/**
  * @typedef {object} RepoEntry
  * @property {string} fullName
  * @property {boolean} archived
  * @property {'scanned' | 'skipped'} status
  * @property {string} [reason]
  * @property {{ status: 'read', files: number } | { status: 'skipped', reason: string }} [importScan] On a scanned repo only (ADR-0024).
+ * @property {LockfileEntry[]} [lockfiles] Each lockfile the search found, or could not reach (ADR-0026).
  * @property {PackageEntry[]} packages
  */
 /**
@@ -36,7 +46,8 @@ import { HIDDEN_CHARS } from './hidden.mjs';
  * @property {string} generatedAt
  * @property {{ name: string, version: string }} tool
  * @property {{ warnThreshold: number }} policy
- * @property {{ repos: number, scanned: number, skipped: number, allow: number, warn: number, block: number }} summary
+ * @property {{ repos: number, scanned: number, skipped: number, allow: number, warn: number, block: number, unreadLockfiles: number }} summary
+ *   `unreadLockfiles` counts the skipped lockfile entries.
  * @property {RepoEntry[]} repos
  */
 
@@ -47,10 +58,11 @@ import { HIDDEN_CHARS } from './hidden.mjs';
  */
 export function buildReport({ repos, warnThreshold, generatedAt, tool }) {
   const entries = repos.map(toRepoEntry);
-  const summary = { repos: entries.length, scanned: 0, skipped: 0, allow: 0, warn: 0, block: 0 };
+  const summary = { repos: entries.length, scanned: 0, skipped: 0, allow: 0, warn: 0, block: 0, unreadLockfiles: 0 };
   for (const repo of entries) {
     summary[repo.status] += 1;
     for (const pkg of repo.packages) summary[pkg.decision] += 1;
+    summary.unreadLockfiles += (repo.lockfiles ?? []).filter((lockfile) => lockfile.status === 'skipped').length;
   }
   return { schemaVersion: 1, generatedAt, tool, policy: { warnThreshold }, summary, repos: entries };
 }
@@ -60,9 +72,9 @@ export function buildReport({ repos, warnThreshold, generatedAt, tool }) {
  * @param {RepoEntry} repo
  * @returns {RepoEntry}
  */
-function toRepoEntry({ fullName, archived, status, reason, importScan, packages }) {
-  if (status === 'skipped') return { fullName, archived, status, reason, packages };
-  return { fullName, archived, status, ...(importScan ? { importScan } : {}), packages };
+function toRepoEntry({ fullName, archived, status, reason, importScan, lockfiles = [], packages }) {
+  if (status === 'skipped') return { fullName, archived, status, reason, lockfiles, packages };
+  return { fullName, archived, status, ...(importScan ? { importScan } : {}), lockfiles, packages };
 }
 
 /** HTML entities for the characters that would start raw HTML in Markdown. */
@@ -107,6 +119,7 @@ export function renderMarkdown(report) {
     `- Allow: ${summary.allow}`,
     `- Warn: ${summary.warn}`,
     `- Block: ${summary.block}`,
+    `- Unread lockfiles: ${summary.unreadLockfiles}`,
   ];
   for (const repo of report.repos) lines.push('', ...renderRepo(repo));
   return `${lines.join('\n')}\n`;
@@ -118,31 +131,51 @@ export function renderMarkdown(report) {
  */
 function renderRepo(repo) {
   const lines = [`## ${escapeMarkdown(repo.fullName)}`, ''];
+  const lockfiles = repo.lockfiles ?? [];
   if (repo.status === 'skipped') {
     lines.push(`Status: skipped (${escapeMarkdown(repo.reason ?? 'no reason given')})`);
+    lines.push(...renderLockfiles(lockfiles));
     return lines;
   }
-  lines.push('Status: scanned');
+  lines.push('Status: scanned', ...renderLockfiles(lockfiles));
   const flagged = repo.packages.filter((pkg) => pkg.decision !== 'allow');
   if (flagged.length === 0) {
     lines.push('', 'No package versions to review.');
     return lines;
   }
-  lines.push('', '| Package | Version | Score | Decision | Findings |', '| --- | --- | --- | --- | --- |');
-  lines.push(...flagged.map(renderPackageRow));
+  // A repo with several lockfiles names each package's lockfile, so two copies stay apart.
+  const several = lockfiles.length > 1;
+  const head = several ? '| Package | Version | Lockfile | Score | Decision | Findings |' : '| Package | Version | Score | Decision | Findings |';
+  lines.push('', head, `|${' --- |'.repeat(several ? 6 : 5)}`);
+  lines.push(...flagged.map((pkg) => renderPackageRow(pkg, several)));
   return lines;
+}
+
+/**
+ * Lists the lockfiles of a repo, with the reason for each skip. One scanned lockfile at the root needs no list.
+ * @param {LockfileEntry[]} lockfiles
+ * @returns {string[]}
+ */
+function renderLockfiles(lockfiles) {
+  if (lockfiles.length === 0 || (lockfiles.length === 1 && lockfiles[0].status === 'scanned' && lockfiles[0].path === 'package-lock.json')) return [];
+  return ['', ...lockfiles.map((lockfile) => {
+    const detail = lockfile.status === 'skipped' ? `skipped (${escapeMarkdown(lockfile.reason ?? 'no reason given')})` : 'scanned';
+    return `- Lockfile ${escapeMarkdown(lockfile.path)}: ${detail}`;
+  })];
 }
 
 /**
  * Renders one table row with each fired check id and its reason.
  * @param {PackageEntry} pkg
+ * @param {boolean} [withLockfile] Adds the lockfile column.
  * @returns {string}
  */
-function renderPackageRow(pkg) {
+function renderPackageRow(pkg, withLockfile = false) {
   const findings = pkg.findings
     .map((finding) => `${escapeMarkdown(finding.checkId)}: ${escapeMarkdown(finding.reason)}`)
     .join('<br>');
-  return `| ${escapeMarkdown(pkg.name)} | ${escapeMarkdown(pkg.version)} | ${pkg.score} | ${pkg.decision} | ${findings} |`;
+  const lockfile = withLockfile ? ` ${escapeMarkdown(pkg.lockfile ?? '')} |` : '';
+  return `| ${escapeMarkdown(pkg.name)} | ${escapeMarkdown(pkg.version)} |${lockfile} ${pkg.score} | ${pkg.decision} | ${findings} |`;
 }
 
 /** The highest suffix that a report stem gets when its names exist. */

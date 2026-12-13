@@ -4,6 +4,7 @@ import { mapLimit } from '../limit.mjs';
 import { sha512Hex } from './build-provenance.mjs';
 import { skipReason } from './registry-identity.mjs';
 import { previousRelease } from './release-behaviour.mjs';
+import { NPM_ONLY } from '../ecosystems.mjs';
 
 /** @typedef {import('../score.mjs').PackageVersion} PackageVersion */
 /** @typedef {import('../score.mjs').Finding} Finding */
@@ -164,6 +165,7 @@ export function createCapabilityDiffCheck({ registry, tarballs, now = () => new 
   }
 
   return {
+    ecosystems: NPM_ONLY,
     id: CHECK_ID,
 
     /**

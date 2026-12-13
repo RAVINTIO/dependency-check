@@ -49,13 +49,14 @@ describe('req-004-scan-cli: runScan with the GitHub API', () => {
       fullName: 'acme/docs',
       archived: false,
       status: 'skipped',
-      reason: 'no package-lock.json',
+      reason: 'no lockfile',
+      lockfiles: [],
       packages: [],
     });
     const app = report.repos.find((repo) => repo.fullName === 'acme/app');
     assert.equal(app?.status, 'scanned');
     assert.equal(app?.packages.length, 4);
-    assert.deepEqual(report.summary, { repos: 2, scanned: 1, skipped: 1, allow: 3, warn: 1, block: 0 });
+    assert.deepEqual(report.summary, { repos: 2, scanned: 1, skipped: 1, allow: 3, warn: 1, block: 0, unreadLockfiles: 0 });
     assert.equal(report.generatedAt, '2026-12-12T10:00:00.000Z');
   });
 
@@ -88,6 +89,8 @@ describe('req-004-scan-cli: runScan with the GitHub API', () => {
     assert.deepEqual(pkg, {
       name: 'b',
       version: '2.0.1',
+      ecosystem: 'npm',
+      lockfile: 'package-lock.json',
       direct: false,
       dev: false,
       depth: 2,
@@ -155,7 +158,7 @@ describe('req-004-scan-cli: runScan with a local path', () => {
     const report = await runScan({ path: dir, osvFetch: fakeOsv().fetch, now: NOW });
 
     assert.deepEqual(report.repos, [
-      { fullName: `local:${dir}`, archived: false, status: 'skipped', reason: 'no package-lock.json', packages: [] },
+      { fullName: `local:${dir}`, archived: false, status: 'skipped', reason: 'no lockfile', lockfiles: [], packages: [] },
     ]);
   });
 
@@ -316,7 +319,7 @@ describe('req-007-advisory-reporting: runScan with the known-vulnerability check
       assert.match(finding?.reason ?? '', /^vulnerability data unavailable: .*500/);
       assert.equal(pkg.decision, 'warn');
     }
-    assert.deepEqual(report.summary, { repos: 1, scanned: 1, skipped: 0, allow: 0, warn: 4, block: 0 });
+    assert.deepEqual(report.summary, { repos: 1, scanned: 1, skipped: 0, allow: 0, warn: 4, block: 0, unreadLockfiles: 0 });
   });
 
   it('shares one OSV client across repos, so a package version is looked up once per run', async () => {
@@ -350,10 +353,10 @@ describe('req-007-advisory-reporting: runScan with the known-vulnerability check
       now: NOW,
     });
 
-    // The repo list, the lockfile, and the archive request for the imports.
+    // The repo list, the tree, the lockfile, and the archive request for the imports.
     assert.deepEqual(
       github.calls.map(({ url }) => url.origin),
-      [API_BASE, API_BASE, API_BASE],
+      [API_BASE, API_BASE, API_BASE, API_BASE],
     );
     // Two OSV calls, one EPSS call, and one KEV download, beside the registry calls.
     assert.equal(osv.calls.length - registryCalls(osv.calls).length - popularCalls(osv.calls).length, 4);
@@ -490,7 +493,7 @@ describe('req-010-exploit-reporting: runScan with the EPSS and KEV feeds', () =>
 
     assert.deepEqual(
       calls.filter((call) => !registryCalls([call]).length && !popularCalls([call]).length).map(({ url }) => url.origin),
-      [API_BASE, API_BASE, API_BASE, OSV_API_BASE],
+      [API_BASE, API_BASE, API_BASE, API_BASE, OSV_API_BASE],
     );
   });
 
@@ -512,7 +515,7 @@ describe('req-010-exploit-reporting: runScan with the EPSS and KEV feeds', () =>
 
     assert.deepEqual(
       github.calls.map(({ url }) => url.origin),
-      [API_BASE, API_BASE, API_BASE],
+      [API_BASE, API_BASE, API_BASE, API_BASE],
     );
     assert.equal(epssCalls(feeds.calls, epssApiBase).length, 1);
     assert.equal(kevCalls(feeds.calls, kevUrl).length, 1);
@@ -596,12 +599,14 @@ function hasMkfifo() {
 }
 
 /**
- * Builds the skipped entry a local scan lists for a folder.
+ * Builds the skipped entry a local scan lists for a folder. A root lockfile the scan
+ * found but could not read also lists its skipped lockfile entry.
  * @param {string} dir
  * @param {string} reason
  */
 function skippedLocal(dir, reason) {
-  return { fullName: `local:${dir}`, archived: false, status: 'skipped', reason, packages: [] };
+  const lockfiles = reason === 'no lockfile' ? [] : [{ path: 'package-lock.json', ecosystem: 'npm', status: 'skipped', reason }];
+  return { fullName: `local:${dir}`, archived: false, status: 'skipped', reason, lockfiles, packages: [] };
 }
 
 describe('req-012-safe-lockfile-reads: AC-1 odd local files', () => {
@@ -623,12 +628,12 @@ describe('req-012-safe-lockfile-reads: AC-1 odd local files', () => {
     assert.deepEqual(report.repos, [skippedLocal(dir, NOT_A_FILE)]);
   });
 
-  it('still lists a folder with no lockfile as no package-lock.json', async () => {
+  it('still lists a folder with no lockfile as no lockfile', async () => {
     const dir = await tempDir('missing');
 
     const report = await runScan({ path: dir, osvFetch: fakeOsv().fetch, now: NOW });
 
-    assert.deepEqual(report.repos, [skippedLocal(dir, 'no package-lock.json')]);
+    assert.deepEqual(report.repos, [skippedLocal(dir, 'no lockfile')]);
   });
 
   it('still scans a normal local lockfile', async () => {
@@ -656,10 +661,10 @@ describe('req-012-safe-lockfile-reads: AC-2 oversized files', () => {
   });
 
   it('lists a GitHub lockfile over the cap as skipped, scans the rest, and keeps the token out', async () => {
-    const { fetch: base } = fakeGitHub({ 'acme/big': null, 'acme/app': await readV3Lockfile() });
+    const { fetch: base } = fakeGitHub({ 'acme/big': '{}', 'acme/app': await readV3Lockfile() });
     /** @type {typeof globalThis.fetch} */
     const fetch = async (input, init) =>
-      String(input).includes('/repos/acme/big/')
+      String(input).includes('/repos/acme/big/contents/')
         ? new Response('{}', { status: 200, headers: { 'content-length': String(MAX_LOCKFILE_CHARS + 1) } })
         : base(input, init);
     /** @type {string[]} */
@@ -668,7 +673,14 @@ describe('req-012-safe-lockfile-reads: AC-2 oversized files', () => {
     const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW, log: (line) => lines.push(line) });
 
     const big = report.repos.find((repo) => repo.fullName === 'acme/big');
-    assert.deepEqual(big, { fullName: 'acme/big', archived: false, status: 'skipped', reason: TOO_LARGE, packages: [] });
+    assert.deepEqual(big, {
+      fullName: 'acme/big',
+      archived: false,
+      status: 'skipped',
+      reason: TOO_LARGE,
+      lockfiles: [{ path: 'package-lock.json', ecosystem: 'npm', status: 'skipped', reason: TOO_LARGE }],
+      packages: [],
+    });
     assert.equal(report.summary.scanned, 1);
     assert.ok(lines.every((line) => !line.includes(TOKEN)));
     assert.ok(!JSON.stringify(report).includes(TOKEN));
@@ -677,7 +689,7 @@ describe('req-012-safe-lockfile-reads: AC-2 oversized files', () => {
 
 describe('req-014-github-failure-paths: round 2 fixes', () => {
   it('G-1 stops the scan on a 429 on a lockfile', async () => {
-    const { fetch: base, calls } = fakeGitHub({ 'acme/a': null, 'acme/b': null, 'acme/c': null });
+    const { fetch: base, calls } = fakeGitHub({ 'acme/a': '{}', 'acme/b': '{}', 'acme/c': '{}' });
     /** @type {typeof globalThis.fetch} */
     const fetch = async (input, init) =>
       String(input).includes('/contents/')
@@ -689,11 +701,12 @@ describe('req-014-github-failure-paths: round 2 fixes', () => {
       assert.equal(typeof err.resetAt, 'string');
       return true;
     });
-    assert.equal(calls.length, 1);
+    // The fake records the repo list and the tree. The lockfile call that hit the limit never reaches it.
+    assert.equal(calls.length, 2);
   });
 
   it('G-2 stops the scan with a null reset on a lockfile rate limit with an out of range reset', async () => {
-    const { fetch: base } = fakeGitHub({ 'acme/a': null, 'acme/b': null });
+    const { fetch: base } = fakeGitHub({ 'acme/a': '{}', 'acme/b': '{}' });
     /** @type {typeof globalThis.fetch} */
     const fetch = async (input, init) =>
       String(input).includes('/contents/')
@@ -718,6 +731,7 @@ describe('req-014-github-failure-paths: round 2 fixes', () => {
         });
         return Response.json([null, repo('x', { full_name: undefined }), repo('a', { archived: 'yes' }), repo('b', { default_branch: null })]);
       }
+      if (url.pathname.includes('/git/trees/')) return Response.json({ tree: [{ path: 'package-lock.json', type: 'blob' }], truncated: false });
       return new Response(lockfile, { status: 200 });
     };
 
@@ -946,7 +960,7 @@ describe('req-021-partial-results: round 5 fixes', () => {
   });
 
   it('attaches no partial report when the first lockfile hits the rate limit', async () => {
-    const fetch = rateLimitedOn({ 'o/a': null, 'o/b': null }, 'o/a');
+    const fetch = rateLimitedOn({ 'o/a': '{}', 'o/b': '{}' }, 'o/a');
 
     await assert.rejects(runScan({ token: TOKEN, fetch, apiBase: API_BASE, now: NOW }), (err) => {
       assert.ok(err instanceof RateLimitError);
@@ -1024,7 +1038,7 @@ describe('REQ-028 registry wiring: runScan with the registry-identity check', ()
 
     assert.deepEqual(
       github.calls.map(({ url }) => url.origin),
-      [API_BASE, API_BASE, API_BASE],
+      [API_BASE, API_BASE, API_BASE, API_BASE],
     );
     const calls = registryCalls(feeds.calls);
     assert.deepEqual(calls.map(({ url }) => url.pathname).sort(), ['/@acme%2Fwidgets', '/a', '/b', '/test-runner']);
@@ -1666,5 +1680,160 @@ describe('REQ-054 licence data: report package fields', () => {
     assert.equal(a.integrity, 'sha512-AAAA');
     assert.equal(b.license, null);
     assert.equal(b.integrity, null);
+  });
+});
+
+/**
+ * Builds a small v3 lockfile whose root declares each name at 1.0.0.
+ * @param {string[]} names
+ */
+function lockOf(names) {
+  const packages = { '': { dependencies: Object.fromEntries(names.map((n) => [n, '1.0.0'])) } };
+  for (const name of names) packages[`node_modules/${name}`] = { version: '1.0.0', integrity: `sha512-${name}` };
+  return JSON.stringify({ lockfileVersion: 3, packages });
+}
+
+describe('req-061-lockfile-search: scan every lockfile in a repo', () => {
+  const quiet = [{ id: 'none', run: () => [] }];
+
+  it('AC-1 scans the root and nested lockfiles of a folder and names each one', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-mono-'));
+    await mkdir(path.join(dir, 'packages/api'), { recursive: true });
+    await mkdir(path.join(dir, 'node_modules/x'), { recursive: true });
+    await writeFile(path.join(dir, 'package-lock.json'), lockOf(['left']));
+    await writeFile(path.join(dir, 'packages/api/package-lock.json'), lockOf(['right']));
+    await writeFile(path.join(dir, 'node_modules/x/package-lock.json'), lockOf(['hidden']));
+
+    const report = await runScan({ path: dir, checks: quiet, imports: false, now: NOW });
+    const [repo] = report.repos;
+    assert.equal(repo.status, 'scanned');
+    assert.deepEqual(repo.lockfiles, [
+      { path: 'package-lock.json', ecosystem: 'npm', status: 'scanned' },
+      { path: 'packages/api/package-lock.json', ecosystem: 'npm', status: 'scanned' },
+    ]);
+    assert.deepEqual(repo.packages.map((p) => [p.name, p.ecosystem, p.lockfile]), [
+      ['left', 'npm', 'package-lock.json'],
+      ['right', 'npm', 'packages/api/package-lock.json'],
+    ]);
+    assert.equal(report.summary.unreadLockfiles, 0);
+  });
+
+  it('records a broken nested lockfile as skipped and still scans the rest', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-mono-'));
+    await mkdir(path.join(dir, 'apps/web'), { recursive: true });
+    await writeFile(path.join(dir, 'package-lock.json'), lockOf(['left']));
+    await writeFile(path.join(dir, 'apps/web/package-lock.json'), '{');
+
+    const report = await runScan({ path: dir, checks: quiet, imports: false, now: NOW });
+    const [repo] = report.repos;
+    assert.equal(repo.status, 'scanned');
+    assert.equal(repo.lockfiles[1].status, 'skipped');
+    assert.match(repo.lockfiles[1].reason, /^invalid lockfile: /);
+    assert.equal(report.summary.unreadLockfiles, 1);
+  });
+
+  it('lists a folder with only a broken lockfile as skipped with the lockfile reason', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-mono-'));
+    await writeFile(path.join(dir, 'package-lock.json'), '{');
+    const report = await runScan({ path: dir, checks: quiet, imports: false, now: NOW });
+    assert.equal(report.repos[0].status, 'skipped');
+    assert.match(report.repos[0].reason, /^invalid lockfile: /);
+    assert.equal(report.summary.unreadLockfiles, 1);
+  });
+
+  it('AC-2 sends one tree call and one contents call per lockfile, with the token to the API host only', async () => {
+    const github = fakeGitHub({ 'acme/mono': { 'package-lock.json': lockOf(['left']), 'apps/web/package-lock.json': lockOf(['right']) } });
+    const report = await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
+    const repoCalls = github.calls.filter((c) => c.url.pathname.startsWith('/repos/'));
+    assert.deepEqual(repoCalls.map((c) => c.url.pathname), [
+      '/repos/acme/mono/git/trees/main',
+      '/repos/acme/mono/contents/package-lock.json',
+      '/repos/acme/mono/contents/apps/web/package-lock.json',
+    ]);
+    for (const call of github.calls) assert.equal(call.url.origin, new URL(API_BASE).origin);
+    assert.deepEqual(report.repos[0].lockfiles.map((l) => l.status), ['scanned', 'scanned']);
+  });
+
+  it('AC-3 records a skip for a truncated tree and still reads the listed lockfiles', async () => {
+    const github = fakeGitHub(
+      { 'acme/big': { 'package-lock.json': lockOf(['left']) } },
+      { trees: { 'acme/big': { paths: ['package-lock.json'], truncated: true } } },
+    );
+    const report = await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
+    assert.deepEqual(report.repos[0].lockfiles, [
+      { path: 'package-lock.json', ecosystem: 'npm', status: 'scanned' },
+      { path: '**/package-lock.json', ecosystem: 'npm', status: 'skipped', reason: 'file list truncated' },
+    ]);
+    assert.equal(report.summary.unreadLockfiles, 1);
+  });
+
+  it('AC-3 records each lockfile past the limit as skipped without a fetch', async () => {
+    const paths = Array.from({ length: 101 }, (_, i) => `p/${String(i).padStart(3, '0')}/package-lock.json`);
+    const github = fakeGitHub(
+      { 'acme/many': Object.fromEntries(paths.map((p) => [p, lockOf([])])) },
+    );
+    const report = await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
+    const { lockfiles } = report.repos[0];
+    assert.equal(lockfiles.length, 101);
+    assert.deepEqual(lockfiles[100], { path: 'p/100/package-lock.json', ecosystem: 'npm', status: 'skipped', reason: 'lockfile limit reached' });
+    assert.equal(github.calls.filter((c) => c.url.pathname.includes('/contents/')).length, 100);
+  });
+
+  it('records a failed tree call as an unread search, not as a repo with no lockfile', async () => {
+    const base = fakeGitHub({ 'acme/down': lockOf(['left']) });
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input, init) => {
+      if (String(input).includes('/git/trees/')) return new Response('{}', { status: 500 });
+      return base.fetch(input, init);
+    };
+    const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
+    assert.equal(report.repos[0].status, 'skipped');
+    assert.equal(report.repos[0].reason, 'GitHub error 500');
+    assert.equal(report.summary.unreadLockfiles, 1);
+  });
+
+  it('lists a repo with no lockfile as skipped with no lockfile entry', async () => {
+    const github = fakeGitHub({ 'acme/docs': null });
+    const report = await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
+    assert.deepEqual(report.repos[0], { fullName: 'acme/docs', archived: false, status: 'skipped', reason: 'no lockfile', lockfiles: [], packages: [] });
+    assert.equal(report.summary.unreadLockfiles, 0);
+  });
+});
+
+describe('req-060-ecosystem-seam: AC-6 each lockfile keeps its own direct set', () => {
+  it('judges unused dependencies per lockfile against one repo-wide import read', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-mono-'));
+    await mkdir(path.join(dir, 'apps/web'), { recursive: true });
+    await writeFile(path.join(dir, 'package-lock.json'), lockOf(['left']));
+    await writeFile(path.join(dir, 'apps/web/package-lock.json'), lockOf(['right']));
+    await writeFile(path.join(dir, 'apps/web/index.js'), "import 'right';\n");
+    /** @type {Array<[string, string[]]>} */
+    const seen = [];
+    const spy = { id: 'spy', prepare: (_packages, context) => { seen.push([context.lockfile, [...context.rootDependencies]]); }, run: () => [] };
+    const report = await runScan({ path: dir, checks: [spy], now: NOW });
+    assert.deepEqual(seen, [['package-lock.json', ['left']], ['apps/web/package-lock.json', ['right']]]);
+    assert.deepEqual(report.repos[0].importScan, { status: 'read', files: 1 });
+  });
+});
+
+describe('req-061-lockfile-search: review fixes', () => {
+  it('keeps the lockfiles scanned before a rate limit in the same repo in the partial report', async () => {
+    const { fetch: base } = fakeGitHub({ 'acme/mono': { 'package-lock.json': lockOf(['left']), 'b/package-lock.json': lockOf(['right']) } });
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input, init) =>
+      String(input).includes('/contents/b/')
+        ? new Response('{}', { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1765000000' } })
+        : base(input, init);
+    await assert.rejects(runScan({ token: TOKEN, fetch, apiBase: API_BASE, checks: [alwaysBlock], imports: false, now: NOW }), (err) => {
+      assert.ok(err instanceof RateLimitError);
+      const repo = err.partialReport?.repos[0];
+      assert.equal(repo?.status, 'scanned');
+      assert.deepEqual(repo?.lockfiles, [
+        { path: 'package-lock.json', ecosystem: 'npm', status: 'scanned' },
+        { path: 'b/package-lock.json', ecosystem: 'npm', status: 'skipped', reason: 'rate limit reached before the read' },
+      ]);
+      assert.equal(err.partialReport?.summary.block, 1);
+      return true;
+    });
   });
 });

@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -9,12 +9,37 @@ speed: "standard"
 
 ## Current priority
 
+> The human set this priority on 2026-12-13, after feature 0000012 shipped and the first goal closed.
+
+Extend Dependency Check from npm to every major package ecosystem. The seven check areas below apply to each ecosystem where its data allows.
+
+### Ecosystems, in order
+
+1. A shared adapter layer, and lockfiles in any folder of a repo, not only the root.
+2. Every npm lockfile form: `yarn.lock`, `pnpm-lock.yaml`, npm 6 lockfiles, and `npm-shrinkwrap.json`.
+3. Python, Go, and Rust.
+4. Ruby and PHP.
+5. .NET and Java. Gradle reads its lockfile. Maven resolves the full tree through the Maven resolver, which the scan requires.
+6. Swift, Dart, and GitHub Actions workflows.
+7. Elixir, Scala, R, and Haskell.
+8. C++ through Conan and vcpkg manifests, as an inventory with licence and maintenance checks.
+
+### Rules for every ecosystem
+
+- Each ecosystem runs the vulnerability, exploit, licence, maintenance, and policy checks.
+- Registry, release, and reputation checks run where the registry exposes the data.
+- Language-specific checks reach each language where practical. These cover the capability diff, the source diff, and the unused-dependency read.
+- A repo with no exact-version lockfile gets a skip with a reason. A skip never passes as clean.
+- A package with no advisory source, such as C++, carries a visible "not assessed" mark. It never reads as a clean allow.
+
+## Earlier priority
+
 > The human set this priority on 2026-12-12, after feature 0000003 merged.
 
 Test everything and explore edge cases for bugs. Loop until it's perfect.
 
 - The human chose a fixed number of rounds as the stop rule. ADR-0009 sets it at 5.
-- After the bug hunt, the roadmap resumes the planned rows for the goal below.
+- The five rounds shipped as features 0000024 to 0000028.
 
 ## Goal
 
