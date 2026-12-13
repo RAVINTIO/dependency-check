@@ -16,7 +16,7 @@ The PyPI adapter reads the files below. [ADR-0030](adr/0030-python-adapter.md) r
 | `requirements.txt` | Every pinned line | None |
 
 - Each name takes its PEP 503 normal form, such as `typing-extensions`.
-- A `sha256:` hash becomes the hash that the report and SBOM show.
+- A `sha256`, `sha384`, or `sha512` hash becomes the hash that the report and SBOM show.
 - If the manifest is missing or unreadable, no package reads direct. The lockfile entry notes why.
 
 ## TOML rules
