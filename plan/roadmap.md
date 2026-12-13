@@ -35,8 +35,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 21 | 0000052-pnpm-yarn-berry | pnpm and Yarn Berry | The npm adapter reads `pnpm-lock.yaml` and Yarn 2+ `yarn.lock` files through a YAML subset reader | shipped | [#22](https://github.com/RAVINTIO/dependency-check/pull/22) |
 | 22 | 0000054-pnpm-11-lockfile | pnpm 11 lockfiles | The npm adapter reads pnpm 11 lockfiles, `lockfileVersion` 13.0, with `projects` and catalog specifiers | shipped | [#23](https://github.com/RAVINTIO/dependency-check/pull/23) |
 | 23 | 0000036-python | Python | A PyPI adapter reads `poetry.lock`, `uv.lock`, `Pipfile.lock`, and pinned requirements, and runs every check its data allows | shipped | [#24](https://github.com/RAVINTIO/dependency-check/pull/24) |
-| 24 | 0000037-go | Go | A Go adapter reads `go.mod` and `go.sum`, and runs every check its data allows | active | - |
-| 25 | 0000038-rust | Rust | A crates.io adapter reads `Cargo.lock`, and runs every check its data allows | planned | - |
+| 24 | 0000037-go | Go | A Go adapter reads `go.mod` and `go.sum`, and runs every check its data allows | shipped | [#25](https://github.com/RAVINTIO/dependency-check/pull/25) |
+| 25 | 0000038-rust | Rust | A crates.io adapter reads `Cargo.lock`, and runs every check its data allows | active | - |
 | 26 | 0000039-ruby | Ruby | A RubyGems adapter reads `Gemfile.lock`, and runs every check its data allows | planned | - |
 | 27 | 0000040-php | PHP | A Packagist adapter reads `composer.lock`, and runs every check its data allows | planned | - |
 | 28 | 0000041-dotnet | .NET | A NuGet adapter reads `packages.lock.json`, and runs every check its data allows | planned | - |
@@ -109,3 +109,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T23:14:12Z: 0000036-python set to active (first planned row).
 - 2026-12-13T23:29:45Z: 0000036-python set to shipped (PR 24 squashed into main).
 - 2026-12-13T23:29:58Z: 0000037-go set to active (first planned row).
+- 2026-12-13T23:36:58Z: 0000037-go set to shipped (PR 25 squashed into main).
+- 2026-12-13T23:37:12Z: 0000038-rust set to active (first planned row).

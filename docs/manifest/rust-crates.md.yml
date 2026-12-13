@@ -1,0 +1,16 @@
+doc: docs/rust-crates.md
+type: reference
+scope: The Rust lockfile the scanner reads, how each crate gets its flags and hash, and which checks serve crates.
+out_of_scope:
+  - "How to run a scan belongs in docs/usage.md."
+  - "Other ecosystems belong in their own references."
+  - "Design reasons belong in docs/adr/."
+sections:
+  - "Records"
+  - "Checks"
+limits:
+  words: 400
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/scanner/lib/cargo-lock.mjs"

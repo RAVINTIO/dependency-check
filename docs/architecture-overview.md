@@ -54,7 +54,7 @@ flowchart LR
 | ADR-0006 | Each advisory finding carries an optional `advisory` object. The report `schemaVersion` stays 1. |
 | ADR-0007 | EPSS and the CISA KEV list weight each advisory. A KEV listing blocks. |
 | ADR-0008 | The `advisory` object gains `cves`, `epss`, `kev`, and `breakingFix`. |
-| ADR-0009 | Five bug-hunt rounds run first. |
+| ADR-0009 | Bug-hunt rounds run first. |
 | ADR-0010 | Duplicate lockfile entries merge, and an odd or oversized lockfile skips its repo. A `0.0.x` patch fix counts as breaking. |
 | ADR-0011 | A 429 or a secondary GitHub rate limit exits 3. A withdrawn OSV record drops only itself, and the repo keeps its other advisories. |
 | ADR-0012 | Points and scores stay in 0 to 100, and a failed check becomes a finding. |
@@ -75,5 +75,4 @@ flowchart LR
 | ADR-0027 | npm 6 and Yarn 1 take flags from `package.json`. |
 | ADR-0028 | A YAML reader reads pnpm and Yarn 2+ lockfiles. |
 | ADR-0029 | pnpm 11 maps onto pnpm 9 rules. |
-| ADR-0030 | A TOML reader and a PyPI adapter read Python lockfiles. |
-| ADR-0031 | A Go adapter reads `go.mod` and adds a `stdlib` record. |
+| ADR-0030 to ADR-0032 | One adapter each for PyPI, Go, and crates.io. |
