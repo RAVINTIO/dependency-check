@@ -48,13 +48,13 @@ function sink() {
  * With no fetch given, the fetch answers OSV, EPSS, and KEV with no data and throws on any other call.
  * @param {string[]} argv
  * @param {Record<string, string | undefined>} env
- * @param {{ fetch?: typeof globalThis.fetch, checks?: object[] }} [extra]
+ * @param {{ fetch?: typeof globalThis.fetch, checks?: object[], sbomWriter?: Function }} [extra]
  */
 async function run(argv, env, extra = {}) {
   const stdout = sink();
   const stderr = sink();
   const fetch = extra.fetch ?? fakeOsv().fetch;
-  const code = await main(argv, env, { stdout, stderr, fetch, checks: extra.checks });
+  const code = await main(argv, env, { stdout, stderr, fetch, checks: extra.checks, sbomWriter: extra.sbomWriter });
   return { code, stdout: stdout.text, stderr: stderr.text };
 }
 
@@ -1020,6 +1020,18 @@ describe('REQ-056 SBOM and licence wiring: the CLI', () => {
       assert.match(result.stderr, /--allow-licence/);
     });
   }
+
+  it('prints the report paths and exits 2 when an SBOM write fails', async () => {
+    const dir = await tempDir('dependency-check-req056-fail-');
+    const outDir = await tempDir('dependency-check-req056-failout-');
+    await writeFile(path.join(dir, 'package-lock.json'), LOCKFILE, 'utf8');
+    const result = await run(['scan', '--path', dir, '--out', outDir], {}, { sbomWriter: async () => { throw new Error('disk full'); } });
+
+    assert.equal(result.code, 2);
+    assert.match(result.stdout, /JSON report: .+\nMarkdown report: .+\n/);
+    assert.match(result.stderr, /SBOM write failed\. Error: disk full/);
+    assert.equal((await readdir(outDir)).length, 2);
+  });
 
   it('lists both flags in the usage text', async () => {
     const result = await run(['scan', '--bogus'], {}, {});

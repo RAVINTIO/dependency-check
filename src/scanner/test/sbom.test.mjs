@@ -172,6 +172,33 @@ describe('REQ-056 SBOM: writeSboms', () => {
     assert.deepEqual((await fs.readdir(outDir)).filter((name) => name.endsWith('.tmp')), []);
   });
 
+  it('removes the SBOMs it wrote when a later write fails', async () => {
+    const outDir = await tempDir();
+    let links = 0;
+    const failing = {
+      ...fs,
+      link: async (from, to) => {
+        links += 1;
+        if (links === 2) throw Object.assign(new Error('denied'), { code: 'EPERM' });
+        return fs.link(from, to);
+      },
+    };
+
+    await assert.rejects(writeSboms(report([APP, OTHER]), outDir, 'scan-x', { fs: failing }), /denied/);
+
+    assert.deepEqual(await fs.readdir(outDir), []);
+  });
+
+  it('writes upper-case operators in an expression', () => {
+    const repo = { ...APP, packages: [entry({ license: '(mit or isc) and Apache-2.0 with LLVM-exception' })] };
+    assert.deepEqual(buildSbom(repo, report([repo])).components[0].licenses, [{ expression: '(mit OR isc) AND Apache-2.0 WITH LLVM-exception' }]);
+  });
+
+  it('lists a repeated hash once', () => {
+    const repo = { ...APP, packages: [entry({ integrity: `sha512-${SHA512} sha512-${SHA512}` })] };
+    assert.equal(buildSbom(repo, report([repo])).components[0].hashes.length, 1);
+  });
+
   it('writes nothing for a report with no scanned repo', async () => {
     const outDir = await tempDir();
     assert.deepEqual(await writeSboms(report([SKIPPED]), outDir, 'scan-x'), []);
