@@ -17,7 +17,7 @@ The RubyGems adapter reads each `Gemfile.lock` file. [ADR-0033](adr/0033-ruby-ad
 
 ## Checks
 
-Gems get these results:
+These checks and outputs serve gems:
 
 - `known-vulnerability`, with OSV ecosystem `RubyGems`.
 - `integrity-missing`, which warns when a registry gem has no `CHECKSUMS` entry. Bundler writes that section from version 2.5 on. A git gem gets an `info` finding.
