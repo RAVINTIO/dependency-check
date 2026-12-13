@@ -9,8 +9,8 @@ The crates.io adapter reads each `Cargo.lock` file, versions 1 to 4. [ADR-0032](
 ## Records
 
 - Each package with a `source` gives one crate record.
-- A package with no `source` is a workspace member. It gives no record, and each crate it names reads direct.
-- Every crate reads runtime, as `Cargo.lock` does not mark dev or build dependencies.
+- A package with no `source` is a workspace member. It gives no record, and each crate it names counts as direct.
+- Every crate counts as a runtime dependency, as `Cargo.lock` does not mark dev or build dependencies.
 - The `checksum` field, or a version 1 checksum under `[metadata]`, becomes the crate hash.
 - A git crate has no checksum, so it gets an `info` finding.
 - An unknown lockfile version makes the file unread.
