@@ -17,6 +17,9 @@ export const WEAK_POINTS = 10;
 export const SIZE_FACTOR = 5;
 /** A size jump also needs this many more bytes. */
 export const SIZE_GROWTH_BYTES = 1_000_000;
+/** A weak sign counts only for a version published within this many days. */
+export const RECENT_DAYS = 365;
+const DAY_MS = 86_400_000;
 /** The most dependency names that one reason lists. */
 export const MAX_LISTED_NAMES = 3;
 
@@ -110,13 +113,27 @@ function isFirstTimePublisher(versions, time, version, publisher) {
 }
 
 /**
+ * Tells whether a version came out within RECENT_DAYS of `now`. A missing or future date counts as not recent.
+ * @param {Record<string, string>} time
+ * @param {string} version
+ * @param {number} now
+ */
+function isRecent(time, version, now) {
+  const at = Object.hasOwn(time, version) ? Date.parse(time[version]) : NaN;
+  return Number.isFinite(at) && at <= now && now - at <= RECENT_DAYS * DAY_MS;
+}
+
+/**
  * Returns the release findings for a version and its previous release, in rule order.
+ * An added install script counts at any age. The weak signs count only for a recent version.
+ * A hostile release seldom stays on the registry for a year, so an older change carries little weight.
  * @param {Record<string, any>} versions
  * @param {Record<string, string>} time
  * @param {string} version
+ * @param {number} now The scan time, in milliseconds.
  * @returns {Finding[]}
  */
-export function releaseFindings(versions, time, version) {
+export function releaseFindings(versions, time, version, now) {
   const previous = previousRelease(versions, version);
   if (previous === null) return [];
   const current = versions[version];
@@ -129,7 +146,9 @@ export function releaseFindings(versions, time, version) {
   const priorScript = before.installScripts;
   if (typeof script === 'string' && priorScript === null) {
     findings.push(warn(SCRIPT_ADDED_POINTS, SCRIPT_ADDED_REASON));
-  } else if (typeof script === 'string' && typeof priorScript === 'string' && script !== priorScript) {
+  }
+  if (!isRecent(time, version, now)) return findings;
+  if (typeof script === 'string' && typeof priorScript === 'string' && script !== priorScript) {
     findings.push(warn(WEAK_POINTS, SCRIPT_CHANGED_REASON));
   }
 
@@ -155,10 +174,10 @@ export function releaseFindings(versions, time, version) {
 
 /**
  * Creates the release-behaviour check. It reads the packument that the registry client already caches.
- * @param {{ registry: RegistryClient }} options
+ * @param {{ registry: RegistryClient, now?: () => Date }} options
  * @returns {Check}
  */
-export function createReleaseBehaviourCheck({ registry }) {
+export function createReleaseBehaviourCheck({ registry, now = () => new Date() }) {
   return {
     id: CHECK_ID,
 
@@ -178,7 +197,7 @@ export function createReleaseBehaviourCheck({ registry }) {
       const versions = packument?.found ? packument.versions : undefined;
       if (!versions || typeof versions !== 'object' || !Object.hasOwn(versions, pkg.version)) return [];
       const time = packument.time && typeof packument.time === 'object' ? packument.time : {};
-      return releaseFindings(versions, time, pkg.version);
+      return releaseFindings(versions, time, pkg.version, now().getTime());
     },
   };
 }

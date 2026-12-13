@@ -291,7 +291,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
       enabled: sourceDiff,
     }),
     createMaintenanceHealthCheck({ registry, depsdev: createDepsDevClient({ fetch, url: depsDevUrl }), now }),
-    createReleaseBehaviourCheck({ registry }),
+    createReleaseBehaviourCheck({ registry, now }),
   ];
 }
 
