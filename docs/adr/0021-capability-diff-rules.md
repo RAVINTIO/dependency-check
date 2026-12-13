@@ -1,7 +1,7 @@
 ---
 title: "ADR 0021: Capability diff rules"
 summary: "How the scanner compares the capabilities and code size of each recent release with its previous release."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.10.0"
 ---
