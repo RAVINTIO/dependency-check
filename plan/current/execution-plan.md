@@ -79,10 +79,10 @@ flowchart LR
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
-| U1 TOML reader | none | src/scanner/lib/toml-subset.mjs, src/scanner/test/toml-subset.test.mjs | 1 | U2 and U3 read its output | none |
-| U2 uv and Poetry | U1 | src/scanner/lib/python-lock.mjs, src/scanner/lib/ecosystems.mjs, src/scanner/lib/scan.mjs, src/scanner/test/python-lock.test.mjs | 2 | Adds the adapter that U3 extends | none |
-| U3 Pipenv and pip | U2 | src/scanner/lib/python-lock.mjs, src/scanner/test/python-lock.test.mjs | 3 | Shares files with U2 | none |
-| U4 PyPI checks | U2 | src/scanner/lib/osv.mjs, src/scanner/lib/sbom.mjs, src/scanner/lib/checks/known-vulnerability.mjs, their tests | 3 | none | none |
+| U1 | none | src/scanner/lib/toml-subset.mjs, src/scanner/test/toml-subset.test.mjs | 1 | U2 and U3 read its output | none |
+| U2 | U1 | src/scanner/lib/python-lock.mjs, src/scanner/lib/ecosystems.mjs, src/scanner/lib/scan.mjs, src/scanner/test/python-lock.test.mjs | 2 | Adds the adapter that U3 extends | none |
+| U3 | U2 | src/scanner/lib/python-lock.mjs, src/scanner/test/python-lock.test.mjs | 3 | Shares files with U2 | none |
+| U4 | U2 | src/scanner/lib/osv.mjs, src/scanner/lib/sbom.mjs, src/scanner/lib/checks/known-vulnerability.mjs, their tests | 3 | none | none |
 | U5 living docs | U3, U4 | docs/lockfile-forms.md, docs/checks.md, docs/architecture-overview.md, docs/decisions-index.md, README.md | 4 | Documents U1 to U4 | none |
 
 ## Assumptions
