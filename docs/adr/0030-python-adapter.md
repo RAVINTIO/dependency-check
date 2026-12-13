@@ -1,7 +1,7 @@
 ---
 title: "ADR 0030: Python adapter"
 summary: "How the scanner reads Python lockfiles through a TOML subset reader and a PyPI adapter, and which checks serve PyPI."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.18.0"
 ---
