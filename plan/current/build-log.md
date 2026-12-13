@@ -72,3 +72,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-13T23:46:12Z)
 - Done: U1 (code, inline, none, 2026-12-13T23:46:12Z)
 - Tests run: REQ-080: gemfile-lock, ecosystems, and scan tests (2026-12-13T23:46:12Z)
+- U2 RED came from the U1 run: its test imported the missing parser. The adapter wiring in U1 turned it GREEN with no further code. (2026-12-13T23:46:13Z)
+- RED: U2 (2026-12-13T23:46:13Z)
+- GREEN: U2 (2026-12-13T23:46:14Z)
+- Done: U2 (code, inline, none, 2026-12-13T23:46:14Z)
