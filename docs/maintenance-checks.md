@@ -1,0 +1,30 @@
+# Maintenance check reference
+
+> This doc lists the check that weighs package upkeep. The [check reference](checks.md) covers the other network checks.
+
+## Maintenance health
+
+The `maintenance-health` check weighs signs that a package has lost its upkeep. No single sign blocks. Each adds points, and the sum sets the decision.
+
+- The check covers each package version that the registry identity check covers.
+- It reads the deprecation mark and the maintainer list from the npm packument it already holds.
+- For a version whose `repository` field names a GitHub repo, it reads the OpenSSF Scorecard from deps.dev.
+- deps.dev gets one call per repo per run, with no token.
+
+| Case | Decision | Points |
+|------|----------|--------|
+| The publisher deprecated the version on npm | `warn` | 30 |
+| The Scorecard `Maintained` check reads `project is archived` | `warn` | 30 |
+| The `Maintained` score is 0, and the newest release is over 730 days old | `warn` | 10 |
+| The package has exactly 1 npm maintainer | `warn` | 5 |
+| The Scorecard overall score is below 3 | `warn` | 5 |
+| A deps.dev 429, 5xx, timeout, or network failure | `info` | 0 |
+
+- An archived repo never adds the idle points too.
+- A Scorecard over 365 days old counts for nothing.
+- A repo that deps.dev does not know, or a host other than GitHub, adds nothing.
+- The reason never quotes the deprecation text. A publisher writes that text.
+- After a deps.dev failure, the check sends no more calls in that run.
+- The newest release comes from the packument `time` map. A package with no release date never counts as idle.
+
+A deprecated package with an archived repo scores 60 and warns. A sole maintainer with a low Scorecard scores 10 and passes.
