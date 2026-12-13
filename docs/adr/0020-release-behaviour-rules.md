@@ -24,6 +24,7 @@ The north star asks the scanner to compare each version with the one before it. 
 - A publisher with no earlier release adds 10 points. GitHub Actions with provenance counts as known.
 - A new dependency in a patch release adds 10 points.
 - Unpacked size over 5 times the previous, and over 1,000,000 bytes larger, adds 10 points.
+- The 10-point signs count only for a version published in the last 365 days. A hostile release seldom stays up that long.
 - The data comes from the packument that the registry client already reads.
 - The cache keeps a digest of install scripts, never their text.
 
@@ -50,6 +51,10 @@ The north star asks the scanner to compare each version with the one before it. 
 
 **Negative:**
 - The registry cache grows by 4 small fields per version.
+
+**Change during the build:**
+- A live scan of 553 versions found 31 weak signs. 28 sat on releases over 365 days old.
+- With maintenance signs, 10 old versions reached 20 points and warned. The agent added the 365-day window, and those warns fell to 0.
 
 **Risks:**
 - New maintainers and trusted publishing add weak signs often (R-058).

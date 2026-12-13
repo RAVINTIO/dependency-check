@@ -119,5 +119,5 @@ Attackers who take over a package push a release that behaves unlike the one bef
 - [ ] AC-3: A publisher who released no earlier version adds 10 points, unless GitHub Actions published it with provenance.
 - [ ] AC-4: A patch release that adds a dependency adds 10 points, and the reason names up to 3 checked names.
 - [ ] AC-5: Unpacked size over 5 times the previous and over 1 MB larger adds 10 points.
-- [ ] AC-6: A first release, or a version whose release data is missing, adds no finding.
+- [ ] AC-6: A first release, a version whose release data is missing, or a weak sign on a version over 365 days old adds no finding.
 - [ ] AC-7: The check sends no call beyond the packument, and reasons never quote an install script.

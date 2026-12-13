@@ -46,6 +46,7 @@
 | The publisher released no version with an earlier publish date | warn | 10 |
 | A patch release adds a dependency name, within the same major and minor | warn | 10 |
 | Unpacked size exceeds 5 times the previous, and grows by over 1,000,000 bytes | warn | 10 |
+| The version came out over 365 days ago, or has no publish date | no 10-point finding | - |
 | No previous release, or a missing field on either side | no finding for that rule | - |
 | GitHub Actions published the version with provenance | no publisher finding | - |
 

@@ -23,6 +23,7 @@ As a repo owner, I see a warn when a release adds an install script, and small w
   - a publisher on no version with an earlier publish date: `warn`, 10 points
   - a new dependency name within the same major and minor: `warn`, 10 points
   - unpacked size over 5 times the previous, and over 1,000,000 bytes larger: `warn`, 10 points
+- The 10-point rules count only for a version published in the last 365 days. An added install script counts at any age.
 - A publisher of `GitHub Actions` on a version with provenance gives no publisher finding.
 - A missing value on either side gives no finding for that rule. A version with no previous release gives no finding.
 - The dependency reason names up to 3 new names that pass the npm name pattern, and counts the rest.
