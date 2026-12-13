@@ -15,13 +15,13 @@ describe('req-060-ecosystem-seam: AC-1 adapter lookup', () => {
   });
 
   it('gives no adapter for an unknown name or a path', () => {
-    assert.equal(adapterForFile('yarn.lock'), null);
+    assert.equal(adapterForFile('pnpm-lock.yaml'), null);
     assert.equal(adapterForFile('a/package-lock.json'), null);
     assert.equal(adapterForFile('__proto__'), null);
   });
 
   it('lists every lockfile name once and freezes the registry', () => {
-    assert.deepEqual(LOCKFILE_NAMES, ['package-lock.json']);
+    assert.deepEqual(LOCKFILE_NAMES, ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock']);
     assert.ok(Object.isFrozen(ADAPTERS) && ADAPTERS.every(Object.isFrozen));
   });
 
@@ -64,5 +64,34 @@ describe('req-060-ecosystem-seam: AC-2 check filter', () => {
       const text = readFileSync(new URL(file, dir), 'utf8');
       assert.match(text, /^\s+ecosystems: NPM_ONLY,$/m, `${file} names no ecosystems`);
     }
+  });
+});
+
+describe('req-064-shrinkwrap: AC-1 names and AC-3 same parse', () => {
+  it('maps npm-shrinkwrap.json and yarn.lock to the npm adapter', () => {
+    assert.equal(adapterForFile('npm-shrinkwrap.json')?.id, 'npm');
+    assert.equal(adapterForFile('yarn.lock')?.id, 'npm');
+  });
+
+  it('parses a v3 shrinkwrap as it parses the same package-lock.json text', () => {
+    const text = JSON.stringify({ lockfileVersion: 3, packages: { '': { dependencies: { a: '1.0.0' } }, 'node_modules/a': { version: '1.0.0', integrity: 'sha512-AA==' } } });
+    const adapter = adapterForFile('npm-shrinkwrap.json');
+    assert.deepEqual(adapter?.parse(text, { name: 'npm-shrinkwrap.json' }), adapter?.parse(text, { name: 'package-lock.json' }));
+  });
+});
+
+describe('req-067-manifest-note: companion manifest', () => {
+  const npm = adapterForFile('package-lock.json');
+
+  it('names package.json for a yarn.lock and for an npm 6 lockfile', () => {
+    assert.equal(npm?.manifestFor('yarn.lock', '# yarn lockfile v1\n'), 'package.json');
+    assert.equal(npm?.manifestFor('package-lock.json', '{\n  "name": "x",\n  "lockfileVersion": 1,\n  "requires": true\n}'), 'package.json');
+    assert.equal(npm?.manifestFor('npm-shrinkwrap.json', '{"lockfileVersion":1}'), 'package.json');
+  });
+
+  it('names no manifest for a v2 or v3 npm lockfile', () => {
+    assert.equal(npm?.manifestFor('package-lock.json', '{"lockfileVersion": 3, "packages": {}}'), null);
+    assert.equal(npm?.manifestFor('package-lock.json', '{"lockfileVersion": 2}'), null);
+    assert.equal(npm?.manifestFor('package-lock.json', '{"lockfileVersion": 10}'), null);
   });
 });

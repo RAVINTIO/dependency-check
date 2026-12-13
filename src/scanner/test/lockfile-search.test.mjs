@@ -71,3 +71,21 @@ describe('req-061-lockfile-search: walkLockfiles', () => {
     }
   });
 });
+
+describe('req-064-shrinkwrap: AC-2 search', () => {
+  it('lists package-lock.json, npm-shrinkwrap.json, and yarn.lock in one folder', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'walk-'));
+    try {
+      for (const file of ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml']) await writeFile(path.join(dir, file), '{}');
+      const result = await walkLockfiles(dir);
+      assert.deepEqual(result.lockfiles, ['npm-shrinkwrap.json', 'package-lock.json', 'yarn.lock']);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps every npm lockfile name from a GitHub tree', () => {
+    const result = findLockfiles(['a/yarn.lock', 'npm-shrinkwrap.json', 'node_modules/x/yarn.lock']);
+    assert.deepEqual(result.lockfiles, ['npm-shrinkwrap.json', 'a/yarn.lock']);
+  });
+});

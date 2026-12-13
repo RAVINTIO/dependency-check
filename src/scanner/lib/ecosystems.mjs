@@ -1,10 +1,18 @@
 // The ecosystem adapters (ADR-0026). Each adapter names an ecosystem's lockfiles and parses them.
 import { parseLockfile } from './lockfile.mjs';
+import { MANIFEST_NAME } from './manifest.mjs';
 
 /**
  * @typedef {object} ParsedLockfile
  * @property {(import('./lockfile.mjs').PackageVersion & { ecosystem: string })[]} packages
  * @property {string[]} rootDependencies The runtime direct names, for the unused rule.
+ * @property {string} [note] Names the flags the parse could not set, for the lockfile entry.
+ */
+
+/**
+ * @typedef {object} ParseOptions
+ * @property {string} [name] The lockfile base name. Defaults to the adapter's first name.
+ * @property {import('./manifest.mjs').Manifest | null} [manifest] The companion manifest, or null when none was read.
  */
 
 /**
@@ -13,7 +21,8 @@ import { parseLockfile } from './lockfile.mjs';
  * @property {string} osvEcosystem The ecosystem name that OSV queries use.
  * @property {string} purlType The package URL type for the SBOM.
  * @property {readonly string[]} lockfileNames The file base names this adapter reads.
- * @property {(text: string) => ParsedLockfile} parse Raises LockfileError on a lockfile it can't read.
+ * @property {(text: string, options?: ParseOptions) => ParsedLockfile} parse Raises LockfileError on a lockfile it can't read.
+ * @property {(name: string, text: string) => string | null} manifestFor Names the companion file that a lockfile needs, or null.
  */
 
 /** The ecosystem id of npm packages. */
@@ -22,15 +31,28 @@ export const NPM = 'npm';
 /** The ecosystems list of a check that judges npm packages only. */
 export const NPM_ONLY = Object.freeze([NPM]);
 
+/** The npm lockfile names that hold the `package-lock.json` format. */
+const NPM_LOCKFILES = ['package-lock.json', 'npm-shrinkwrap.json'];
+
+/**
+ * A cheap test for `lockfileVersion` 1, so the scan reads the manifest before the parse.
+ * No package name is a valid `lockfileVersion` key, so a false match costs one read at most.
+ */
+const LOCKFILE_V1 = /"lockfileVersion"\s*:\s*1\s*[,}]/;
+
 /** @type {Adapter} */
 const npmAdapter = Object.freeze({
   id: NPM,
   osvEcosystem: 'npm',
   purlType: 'npm',
-  lockfileNames: Object.freeze(['package-lock.json']),
-  parse(text) {
-    const { packages, rootDependencies } = parseLockfile(text);
+  lockfileNames: Object.freeze([...NPM_LOCKFILES, 'yarn.lock']),
+  parse(text, { manifest = null } = {}) {
+    const { packages, rootDependencies } = parseLockfile(text, { manifest });
     return { packages: packages.map((pkg) => ({ ...pkg, ecosystem: NPM })), rootDependencies };
+  },
+  manifestFor(name, text) {
+    if (name === 'yarn.lock') return MANIFEST_NAME;
+    return NPM_LOCKFILES.includes(name) && LOCKFILE_V1.test(text) ? MANIFEST_NAME : null;
   },
 });
 

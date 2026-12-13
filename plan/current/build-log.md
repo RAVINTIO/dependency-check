@@ -86,3 +86,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-13T14:20:37Z)
+- GREEN: U1 (2026-12-13T14:21:07Z)
+- Tests run: REQ-064, REQ-067: manifest.test.mjs, ecosystems.test.mjs, lockfile-search.test.mjs (2026-12-13T14:21:07Z)
+- Done: U1 (code, inline, high, 2026-12-13T14:21:07Z)
