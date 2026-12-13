@@ -62,9 +62,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T13:50:38Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T13:53:20Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `162` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
@@ -72,3 +72,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Requirement change: cosmetic: the unread-lockfile exit code moves from 3 to 4, as exit 3 already means a GitHub rate limit. P1 test impact scan found it. (2026-12-13T13:51:08Z)
+- Consistency check: clean after 1 fix (units shared a test target label). (2026-12-13T13:53:20Z)
+- Complete: P1 (2026-12-13T13:53:20Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T13:53:20Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
