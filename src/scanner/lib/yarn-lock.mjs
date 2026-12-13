@@ -251,6 +251,8 @@ function buildGraph(items, manifest) {
   const specEdges = new Map();
   /** @type {Map<string, string>} A sha1 from a tarball fragment, used only when no copy has an integrity line. */
   const sha1ByKey = new Map();
+  /** @type {Map<string, string[]>} The descriptors each patch node wraps. */
+  const wrapsByKey = new Map();
   for (const item of items) {
     // An item with no record stays a node, so the reach passes through it.
     let key = `folder line ${item.line}`;
@@ -263,6 +265,7 @@ function buildGraph(items, manifest) {
     }
     for (const specifier of item.specifiers) keyOf.set(specifier, key);
     specEdges.set(key, [...(specEdges.get(key) ?? []), ...item.edges]);
+    if (item.wraps) wrapsByKey.set(key, item.wraps);
   }
   for (const [key, record] of byKey) record.integrity ??= sha1ByKey.get(key) ?? null;
   const packages = [...byKey.values()];
@@ -292,7 +295,9 @@ function buildGraph(items, manifest) {
     return wide || keys.length === 1 ? keys : [];
   });
 
-  const direct = new Set(rootKeys([...manifest.runtime, ...manifest.dev, ...manifest.optional, ...manifest.peer], true));
+  // A direct patch range makes the package it wraps direct.
+  const direct = new Set(rootKeys([...manifest.runtime, ...manifest.dev, ...manifest.optional, ...manifest.peer], true)
+    .flatMap((key) => [key, ...(wrapsByKey.get(key) ?? []).flatMap((specifier) => keyOf.get(specifier) ?? [])]));
   const runtime = reach(rootKeys([...manifest.runtime, ...manifest.optional, ...manifest.peer], true), edgesByKey);
   const devOnly = manifest.workspaces ? new Set() : reach(rootKeys(manifest.dev, false), edgesByKey);
   for (const [key, record] of byKey) {

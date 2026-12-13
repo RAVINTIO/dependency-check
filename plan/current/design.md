@@ -45,6 +45,7 @@
 | Condition | Outcome |
 |-----------|---------|
 | YAML with an anchor, alias, tag, block scalar, `?` key, tab indent, or a flow node over two lines | Unread: `YAML line N: {form} is not supported` |
+| A document that is one flow node over many lines, as pnpm 11 writes | Read whole. Errors name its first line |
 | A duplicate key in one map | Unread, with the line named |
 | Flow nesting deeper than 32 | Unread, with the line named |
 | A scalar | Stays a string. No number or boolean coercion |
@@ -63,7 +64,7 @@
 | Any other `__metadata` version | Unread: `Yarn lockfile version {v} is not supported` |
 | A Berry key | Splits at `, ` into descriptors. A dependency value with no protocol gains `npm:` |
 | A Berry `workspace:`, `link:`, `portal:`, or `file:` resolution | No record. Its edges still count for reach |
-| A Berry `patch:` resolution | No record. An edge leads to the inner descriptor, which holds the record |
+| A Berry `patch:` resolution | No record. An edge leads to the inner descriptor, which holds the record. A direct patch range makes that record direct |
 | A Berry `npm:` resolution | A record with `resolved` set to the resolution text and no integrity |
 | A Berry resolution of any other protocol | A record with `resolved` set to the resolution text |
 | A Berry record | `integrity-missing` gives a 0-point info finding. Registry identity skips it with an info finding |

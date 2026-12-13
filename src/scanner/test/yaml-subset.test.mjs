@@ -137,6 +137,7 @@ describe('REQ-068 YAML subset reader', () => {
     refuses('a: "\\q"\n', 'YAML line 1: unknown escape');
     refuses('a: b: c\n', 'YAML line 1: a plain value holds ": "');
     refuses('a: {b: 1}}\n', 'YAML line 1: text after a flow node');
+    refuses('a: - b\n', 'YAML line 1: a list item after a key');
   });
 
   it('NFR-076 never returns a partial value when a late line fails', () => {

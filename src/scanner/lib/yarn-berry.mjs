@@ -22,6 +22,7 @@ const HAS_PROTOCOL = /^[a-z][a-z+]*:/i;
  * @property {string[]} edges The descriptors this entry depends on.
  * @property {import('./lockfile.mjs').PackageVersion | null} record Null for an entry that gives no record.
  * @property {string | null} sha1
+ * @property {string[]} [wraps] The descriptors a patch entry wraps. A direct patch makes them direct.
  */
 
 /**
@@ -67,7 +68,10 @@ function patchTargets(specifiers) {
     if (at === -1) continue;
     const inner = specifier.slice(at + '@patch:'.length).split('#')[0];
     try {
-      targets.push(decodeURIComponent(inner));
+      const decoded = decodeURIComponent(inner);
+      const split = decoded.indexOf('@', 1);
+      // Yarn 2 wrote the inner range with no protocol, such as `foo@1.0.0`.
+      targets.push(split === -1 ? decoded : `${decoded.slice(0, split)}@${withProtocol(decoded.slice(split + 1))}`);
     } catch {
       // A target that does not decode names no entry, so it adds no edge.
     }
@@ -94,7 +98,10 @@ function toItem(key, entry, line) {
   const protocol = HAS_PROTOCOL.exec(reference)?.[0].slice(0, -1);
   if (!protocol) throw new LockfileError(`yarn.lock entry at line ${line} has a resolution with no protocol`);
   if (FOLDER_PROTOCOLS.has(protocol)) return { line, specifiers, edges, record: null, sha1: null };
-  if (protocol === 'patch') return { line, specifiers, edges: [...edges, ...patchTargets(specifiers)], record: null, sha1: null };
+  if (protocol === 'patch') {
+    const wraps = patchTargets(specifiers);
+    return { line, specifiers, edges: [...edges, ...wraps], record: null, sha1: null, wraps };
+  }
   const name = resolution.slice(0, at);
   if (!isPackageName(name.split('/'))) throw new LockfileError(`yarn.lock entry at line ${line} has a name that is not an npm package name`);
   if (typeof version !== 'string' || !PACKAGE_VERSION.test(version)) {

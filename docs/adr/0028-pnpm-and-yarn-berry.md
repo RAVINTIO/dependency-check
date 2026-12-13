@@ -20,7 +20,7 @@ Row 0000035 left `pnpm-lock.yaml` unfound and Yarn 2+ `yarn.lock` unread (ADR-00
 
 - **YAML.** A subset reader returns plain data per document.
   - It reads block maps and lists, one-line flow nodes, and quoted or plain scalars. Every scalar stays a string.
-  - It refuses anchors, aliases, tags, block scalars, `?` keys, tab indents, and duplicate keys, by line. Flow nesting stops at 32.
+  - It refuses anchors, aliases, tags, block scalars, `?` keys, tab indents, and duplicate keys, by line. Flow nesting stops at 32. A document that is one flow node over many lines reads whole, as pnpm 11 writes it.
 - **pnpm.** The npm adapter lists `pnpm-lock.yaml`. Versions 5.x, 6.x, and 9.x parse. Any other version fails the parse.
   - Direct and dev flags come from the importers. The scan reads no `package.json`.
   - A pnpm 9 env document scans, and its packages read dev.

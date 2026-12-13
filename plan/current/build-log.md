@@ -122,3 +122,10 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: inline, 21 added lines in 7 docs. 1 edit: lockfile-forms names every Yarn form for package.json flags. 1 cycle. prose-check exit 0 (2026-12-13T23:05:00Z)
+- RED: U3 (2026-12-13T23:05:26Z)
+- Rework: REQ-070 (U3): a Yarn 2 patch range with no protocol dropped its edge, and a direct patch range left its package not direct. Review finding (2026-12-13T23:05:53Z)
+- Rework: REQ-071 (U4): the Yarn 2+ pattern matched scp-style git URLs such as git@myhost:org/repo. It now names Yarn protocols. Review finding (2026-12-13T23:05:53Z)
+- Rework: REQ-068 (U1): a list item after a key on one line read as text. It now fails. Review finding (2026-12-13T23:05:53Z)
+- Deviation: the reader reads a many-line flow document, which the design barred. Design and ADR-0028 updated (2026-12-13T23:05:53Z)
+- GREEN: U3 (2026-12-13T23:05:53Z)
+- Tests run: full suite: 1308 passed, 0 failed (2026-12-13T23:05:53Z)

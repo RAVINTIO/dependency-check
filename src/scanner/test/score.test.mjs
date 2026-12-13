@@ -335,6 +335,8 @@ describe('REQ-071 Yarn 2+ hash', () => {
     assert.equal(value('https://registry.npmjs.org/a/-/a-1.0.0.tgz'), null);
     assert.equal(value('git+ssh://git@github.com/a/b.git#abc'), 'git');
     assert.equal(value('github:a/b#abc'), 'git');
+    assert.equal(value('git@myhost:org/repo.git#abc'), null);
+    assert.equal(value('ssh@host:x'), null);
     assert.equal(value('file:../a'), 'file:');
     assert.equal(value('link:../a'), 'link:');
     assert.equal(integrityMissing.run(/** @type {any} */ ({ ...berry, resolved: 'file:../a' }))[0].reason, 'file: entry: npm records no integrity hash for this source');

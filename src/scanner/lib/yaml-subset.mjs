@@ -274,6 +274,7 @@ function readValue(rest, line) {
     return { empty: false, value };
   }
   checkIndicator(char, line);
+  if (text === '-' || text.startsWith('- ')) throw fail(line, 'a list item after a key');
   const comment = text.indexOf(' #');
   const value = (comment === -1 ? text : text.slice(0, comment)).trimEnd();
   if (value.includes(': ') || value.endsWith(':')) throw fail(line, 'a plain value holds ": "');

@@ -70,7 +70,7 @@ const UNHASHED_SOURCES = [
   { type: 'file:', pattern: /^file:/i },
   { type: 'link:', pattern: /^link:/i },
   // A Yarn 2+ resolution, `name@protocol:reference`. Yarn records a checksum of its own zip, never an npm hash (ADR-0028).
-  { type: 'Yarn 2+', pattern: /^(?:@[a-z0-9._~-]+\/)?[a-z0-9._~-]+@[a-z][a-z+]*:/i },
+  { type: 'Yarn 2+', pattern: /^(?:@[a-z0-9._~-]+\/)?[a-z0-9._~-]+@(?:npm|patch|https?|git|git\+[a-z]+|github|exec|file|link|portal|workspace):/i },
 ];
 
 /** The info reason for each unhashed source whose lockfile is not npm's. */

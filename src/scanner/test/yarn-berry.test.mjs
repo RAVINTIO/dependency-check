@@ -76,7 +76,7 @@ describe('REQ-070 Yarn 2+ lockfiles', () => {
       c: [false, false],
       d: [false, true],
       e: [false, false],
-      fsevents: [false, false],
+      fsevents: [true, false],
       g: [false, false],
       'string-width': [false, false],
     });
@@ -113,5 +113,24 @@ describe('REQ-070 Yarn 2+ lockfiles', () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('REQ-070 review fixes', () => {
+  const PATCHED = lock(
+    npmEntry('a@npm:^1.0.0', 'a', '1.0.0', { foo: 'patch:foo@1.0.0#./p.patch' }),
+    npmEntry('foo@npm:1.0.0', 'foo', '1.0.0'),
+    ['"foo@patch:foo@1.0.0#./p.patch":', '  version: 1.0.0', '  resolution: "foo@patch:foo@npm%3A1.0.0#./p.patch::version=1.0.0&hash=1"', '  languageName: node', '  linkType: hard'].join('\n'),
+  );
+
+  it('links a patch descriptor with no protocol to its npm entry', () => {
+    const { packages } = parseYarnLock(PATCHED, manifest({ devDependencies: { a: '^1.0.0' } }));
+    assert.equal(packages.find((p) => p.name === 'foo')?.dev, true);
+  });
+
+  it('marks the package a direct patch range wraps as direct', () => {
+    const { packages } = parseYarnLock(PATCHED, manifest({ dependencies: { foo: 'patch:foo@1.0.0#./p.patch' } }));
+    const foo = packages.find((p) => p.name === 'foo');
+    assert.deepEqual([foo?.direct, foo?.depth], [true, 1]);
   });
 });
