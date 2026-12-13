@@ -3,6 +3,7 @@
 import { cleanLicence, licenceTier, parseLicence } from '../licence.mjs';
 import { previousRelease } from './release-behaviour.mjs';
 import { skipReason } from './registry-identity.mjs';
+import { NPM_ONLY } from '../ecosystems.mjs';
 
 /**
  * @typedef {import('../score.mjs').Finding} Finding
@@ -91,6 +92,7 @@ export function createLicenceCheck({ registry, allowLicences = [] }) {
   };
 
   return {
+    ecosystems: NPM_ONLY,
     id: CHECK_ID,
 
     /**

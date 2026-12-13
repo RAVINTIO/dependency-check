@@ -1,4 +1,5 @@
 // The unused-dependency check: a direct runtime dependency that no source file or root script imports (ADR-0024).
+import { NPM_ONLY } from '../ecosystems.mjs';
 
 /**
  * @typedef {import('../score.mjs').Finding} Finding
@@ -12,10 +13,11 @@ export const UNUSED_REASON = 'no source file or root script imports this direct 
 
 /**
  * Creates the unused-dependency check. It reads the import result and the root runtime
- * names that the scan stores in the per-repo context.
+ * names that the scan stores in the per-lockfile context.
  */
 export function createUnusedDependencyCheck() {
   return {
+    ecosystems: NPM_ONLY,
     id: CHECK_ID,
 
     /**

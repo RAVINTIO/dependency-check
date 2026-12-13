@@ -5,6 +5,7 @@ import { verifyBundle } from '../sigstore.mjs';
 import { TRUST_ROOT } from '../trust-root.mjs';
 import { sha512Hex, subjectMatches } from './build-provenance.mjs';
 import { skipReason } from './registry-identity.mjs';
+import { NPM_ONLY } from '../ecosystems.mjs';
 
 /** @typedef {import('../score.mjs').PackageVersion} PackageVersion */
 /** @typedef {import('../score.mjs').Finding} Finding */
@@ -305,6 +306,7 @@ export function createSourceDiffCheck({
   }
 
   return {
+    ecosystems: NPM_ONLY,
     id: CHECK_ID,
 
     /**

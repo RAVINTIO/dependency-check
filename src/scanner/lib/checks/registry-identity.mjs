@@ -5,6 +5,7 @@
 
 import { unhashedSource } from '../score.mjs';
 import { mapLimit } from '../limit.mjs';
+import { NPM_ONLY } from '../ecosystems.mjs';
 
 /** @typedef {import('../score.mjs').PackageVersion} PackageVersion */
 /** @typedef {import('../score.mjs').Finding} Finding */
@@ -285,6 +286,7 @@ export function identityFindings(pkg, packument, nowMs) {
  */
 export function createRegistryIdentityCheck({ client, now = () => new Date() }) {
   return {
+    ecosystems: NPM_ONLY,
     id: CHECK_ID,
 
     /**

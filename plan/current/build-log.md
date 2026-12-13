@@ -93,3 +93,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-13T13:54:10Z)
 - Done: U2 (code, inline, high, 2026-12-13T13:54:10Z)
 - Tests run: REQ-062: src/scanner/test/lockfile.test.mjs, src/scanner/test/unused-dependency.test.mjs (2026-12-13T13:54:10Z)
+- RED: U1 (2026-12-13T13:54:36Z)
+- GREEN: U1 (2026-12-13T13:55:17Z)
+- Done: U1 (code, inline, high, 2026-12-13T13:55:17Z)
+- Tests run: REQ-060: src/scanner/test/ecosystems.test.mjs, src/scanner/test/score.test.mjs, and every check suite (2026-12-13T13:55:17Z)
