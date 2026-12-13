@@ -240,28 +240,86 @@ export async function listRepos({ token, fetch = globalThis.fetch, apiBase = DEF
 }
 
 /**
- * Fetches the raw package-lock.json from the default branch of a repo.
+ * Encodes a repo-relative path for a contents URL, one segment at a time.
+ * @param {string} relative
+ * @returns {string}
+ * @throws {TypeError} On an empty, `.`, or `..` segment, so no path leaves the repo.
+ */
+function encodeRepoPath(relative) {
+  const segments = relative.split('/');
+  if (segments.some((segment) => segment === '' || segment === '.' || segment === '..')) {
+    throw new TypeError('lockfile path has an empty or dot segment');
+  }
+  return segments.map(encodeURIComponent).join('/');
+}
+
+/**
+ * The branch query of a repo, or '' when the repo record names no default branch.
+ * @param {Pick<Repo, 'defaultBranch'>} repo
+ * @returns {string}
+ */
+function refQuery(repo) {
+  const branch = repo.defaultBranch;
+  return typeof branch === 'string' && branch !== '' ? `?ref=${encodeURIComponent(branch)}` : '';
+}
+
+/**
+ * Lists every blob path on the default branch with one recursive tree call (ADR-0026).
+ * A 404 or a 409 gives an empty tree, as GitHub answers for an empty repo.
  * @param {ClientOptions & { repo: Pick<Repo, 'owner' | 'name' | 'defaultBranch'> }} options
+ * @returns {Promise<{ paths: string[], truncated: boolean }>}
+ */
+export async function listTree({ token, fetch = globalThis.fetch, apiBase = DEFAULT_API_BASE, repo }) {
+  const branch = repo.defaultBranch;
+  const ref = typeof branch === 'string' && branch !== '' ? branch : 'HEAD';
+  const route = `/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/git/trees`;
+  const url = `${apiBase}${route}/${encodeURIComponent(ref)}?recursive=1`;
+  const label = `GET ${route}`;
+
+  const response = await get(fetch, url, token, JSON_MEDIA_TYPE);
+  if (response.status === 404 || response.status === 409) {
+    await discardBody(response);
+    return { paths: [], truncated: false };
+  }
+  if (!response.ok) throw await responseError(response, label);
+  let body;
+  try {
+    body = await readJson(response);
+  } catch (error) {
+    if (!(error instanceof BodyError)) throw error;
+    throw new GitHubError(`GitHub API ${label} gave an unusable body: ${error.message}`, response.status);
+  }
+  const tree = body !== null && typeof body === 'object' ? /** @type {Record<string, unknown>} */ (body).tree : undefined;
+  if (!Array.isArray(tree)) throw new GitHubError(`GitHub API ${label} gave ${shapeOf(body)} with no tree list`, response.status);
+  const paths = tree.flatMap((item) =>
+    item !== null && typeof item === 'object' && item.type === 'blob' && typeof item.path === 'string' ? [item.path] : []);
+  return { paths, truncated: /** @type {Record<string, unknown>} */ (body).truncated === true };
+}
+
+/**
+ * Fetches one raw lockfile from the default branch of a repo.
+ * @param {ClientOptions & { repo: Pick<Repo, 'owner' | 'name' | 'defaultBranch'>, path?: string }} options
+ * The path defaults to the root `package-lock.json`.
  * A body over MAX_LOCKFILE_CHARS bytes raises LockfileTooLargeError, and the fetch never holds it whole.
- * @returns {Promise<string | null>} The lockfile text, or null if the repo has no lockfile.
+ * @returns {Promise<string | null>} The lockfile text, or null if the repo has no file at the path.
+ * @throws {TypeError} On a path with an empty or dot segment, before any call.
  */
 export async function fetchLockfile({
   token,
   fetch = globalThis.fetch,
   apiBase = DEFAULT_API_BASE,
   repo,
+  path = 'package-lock.json',
 }) {
-  const path = `/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/contents/package-lock.json`;
-  const branch = repo.defaultBranch;
-  const query = typeof branch === 'string' && branch !== '' ? `?ref=${encodeURIComponent(branch)}` : '';
-  const url = `${apiBase}${path}${query}`;
+  const route = `/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}/contents/${encodeRepoPath(path)}`;
+  const url = `${apiBase}${route}${refQuery(repo)}`;
 
   const response = await get(fetch, url, token, RAW_MEDIA_TYPE);
   if (response.status === 404) {
     await discardBody(response);
     return null;
   }
-  if (!response.ok) throw await responseError(response, `GET ${path}`);
+  if (!response.ok) throw await responseError(response, `GET ${route}`);
   try {
     return await readText(response, { maxBytes: MAX_LOCKFILE_CHARS });
   } catch (error) {

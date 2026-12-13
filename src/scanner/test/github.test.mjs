@@ -10,6 +10,7 @@ import {
   LockfileTooLargeError,
   listRepos,
   fetchLockfile,
+  listTree,
 } from '../lib/github.mjs';
 import { MAX_LOCKFILE_CHARS } from '../lib/lockfile.mjs';
 
@@ -606,5 +607,66 @@ describe('req-014-github-failure-paths: regression', () => {
     });
 
     assert.equal(String(calls[0].url), `${API_BASE}/repos/o/a%20b%23%3F%25/contents/package-lock.json?ref=feat%2Fx%231`);
+  });
+});
+
+describe('req-061-lockfile-search: listTree and fetchLockfile paths', () => {
+  const repo = { owner: 'acme', name: 'web app', defaultBranch: 'release/1.0' };
+
+  it('AC-2 lists blob paths with one recursive tree call on the default branch', async () => {
+    const tree = [
+      { path: 'package-lock.json', type: 'blob' },
+      { path: 'packages', type: 'tree' },
+      { path: 'packages/api/package-lock.json', type: 'blob' },
+      { path: 'vendor', type: 'commit' },
+      { path: 7, type: 'blob' },
+      null,
+    ];
+    const { fetch, calls } = fakeFetch([json({ sha: 'x', tree, truncated: false })]);
+    const result = await listTree({ token: TOKEN, fetch, apiBase: API_BASE, repo });
+    assert.deepEqual(result, { paths: ['package-lock.json', 'packages/api/package-lock.json'], truncated: false });
+    assert.equal(calls.length, 1);
+    assert.equal(String(calls[0].url), `${API_BASE}/repos/acme/web%20app/git/trees/release%2F1.0?recursive=1`);
+    assert.equal(headerMap(calls[0].init.headers).get('authorization'), `Bearer ${TOKEN}`);
+  });
+
+  it('uses HEAD when the repo record names no default branch', async () => {
+    const { fetch, calls } = fakeFetch([json({ tree: [], truncated: true })]);
+    const result = await listTree({ token: TOKEN, fetch, apiBase: API_BASE, repo: { ...repo, defaultBranch: null } });
+    assert.deepEqual(result, { paths: [], truncated: true });
+    assert.match(String(calls[0].url), /\/git\/trees\/HEAD\?recursive=1$/);
+  });
+
+  for (const status of [404, 409]) {
+    it(`gives an empty tree on ${status}, as for an empty repo`, async () => {
+      const { fetch } = fakeFetch([failure(status)]);
+      assert.deepEqual(await listTree({ token: TOKEN, fetch, apiBase: API_BASE, repo }), { paths: [], truncated: false });
+    });
+  }
+
+  it('raises GitHubError on a 500 or a body with no tree list', async () => {
+    for (const responder of [failure(500), json({ tree: 'x' }), json([])]) {
+      const { fetch } = fakeFetch([responder]);
+      await assert.rejects(listTree({ token: TOKEN, fetch, apiBase: API_BASE, repo }), GitHubError);
+    }
+  });
+
+  it('raises RateLimitError on a 429', async () => {
+    const { fetch } = fakeFetch([failure(429)]);
+    await assert.rejects(listTree({ token: TOKEN, fetch, apiBase: API_BASE, repo }), RateLimitError);
+  });
+
+  it('fetches a lockfile at a nested path and encodes each segment', async () => {
+    const { fetch, calls } = fakeFetch([() => new Response('{}', { status: 200 })]);
+    await fetchLockfile({ token: TOKEN, fetch, apiBase: API_BASE, repo, path: 'apps/my app/package-lock.json' });
+    assert.equal(String(calls[0].url), `${API_BASE}/repos/acme/web%20app/contents/apps/my%20app/package-lock.json?ref=release%2F1.0`);
+  });
+
+  it('refuses an empty, dot, or dot-dot segment before any call', async () => {
+    for (const path of ['', 'a//package-lock.json', './package-lock.json', '../package-lock.json', 'a/../package-lock.json']) {
+      const { fetch, calls } = fakeFetch([]);
+      await assert.rejects(fetchLockfile({ token: TOKEN, fetch, apiBase: API_BASE, repo, path }), TypeError);
+      assert.equal(calls.length, 0);
+    }
   });
 });

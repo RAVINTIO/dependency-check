@@ -97,3 +97,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-13T13:55:17Z)
 - Done: U1 (code, inline, high, 2026-12-13T13:55:17Z)
 - Tests run: REQ-060: src/scanner/test/ecosystems.test.mjs, src/scanner/test/score.test.mjs, and every check suite (2026-12-13T13:55:17Z)
+- RED: U3 (2026-12-13T13:55:59Z)
+- GREEN: U3 (2026-12-13T13:56:34Z)
+- Done: U3 (code, inline, high, 2026-12-13T13:56:34Z)
+- Tests run: REQ-061: src/scanner/test/github.test.mjs, src/scanner/test/lockfile-search.test.mjs (2026-12-13T13:56:34Z)
