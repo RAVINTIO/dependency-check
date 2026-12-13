@@ -71,14 +71,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T03:38:19Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T03:50:35Z` |
+| Wall clock | `12` |
+| Wall clock (s) | `736` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - Baseline: 1064 of 1064 pass at the merge of PR 16, 0 failures recorded. (2026-12-13T03:38:19Z)
 - RED: U1 (code, 2026-12-13T03:39:15Z)
@@ -97,3 +97,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-056 (U3): a failed SBOM write left files and hid the report paths (2026-12-13T03:49:54Z) (2026-12-13T03:49:54Z)
 - Rework: REQ-056 (U3): the SBOM kept lower-case operators and repeated hashes (2026-12-13T03:49:54Z) (2026-12-13T03:49:54Z)
 - Review: 1 confirmed defect and 2 SBOM nits fixed. Known limits: the report licence comes from the lockfile only, and legacy licence arrays read as none (2026-12-13T03:49:54Z)
+- Complete: P2 (2026-12-13T03:50:35Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T03:50:35Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Clean clone: 1121 of 1121 pass. Baseline check: no new failing suite (2026-12-13T03:50:35Z)
