@@ -126,9 +126,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T14:34:52Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T14:37:04Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `132` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `1` |
@@ -140,3 +140,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Dispatch: docs edit pass subagent, primary tier, 97 added doc lines (2026-12-13T14:35:41Z)
 - Verify: 6 brief criteria verified live. REQ-067 AC-3 not-verifiable live (proxy refuses GitHub repo reads) (2026-12-13T14:36:17Z)
 - Docs edit pass: 3 of 8 docs edited in 1 cycle, prose-check exit 0. Two fixes corrected claims against the code (2026-12-13T14:36:44Z)
+- Complete: P3 (2026-12-13T14:37:04Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T14:37:04Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
