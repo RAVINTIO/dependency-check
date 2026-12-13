@@ -30,7 +30,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 16 | 0000010-reputation | Reputation | Downloads and dependents are judged against package age, and download spikes on new packages are flagged | shipped | [#16](https://github.com/RAVINTIO/dependency-check/pull/16) |
 | 17 | 0000011-licence-sbom | Licence and SBOM | Licences are checked against an approved list and for change since approval, and a CycloneDX SBOM is written per repo | shipped | [#17](https://github.com/RAVINTIO/dependency-check/pull/17) |
 | 18 | 0000012-policy-reachability | Policy and reachability | An allowlist, unused-dependency detection, transitive depth weighting, and vulnerable-function reachability apply | shipped | [#18](https://github.com/RAVINTIO/dependency-check/pull/18) |
-| 19 | 0000034-ecosystem-adapters | Ecosystem adapters | An adapter interface splits npm parsing from the checks, the scan finds lockfiles in any folder, workspace entries count as direct, and an all-skip scan exits non-zero | active | - |
+| 19 | 0000034-ecosystem-adapters | Ecosystem adapters | An adapter interface splits npm parsing from the checks, the scan finds lockfiles in any folder, workspace entries count as direct, and an all-skip scan exits non-zero | shipped | [#20](https://github.com/RAVINTIO/dependency-check/pull/20) |
 | 20 | 0000035-npm-lockfile-forms | npm lockfile forms | The npm adapter reads `yarn.lock`, `pnpm-lock.yaml`, npm 6 lockfiles, and `npm-shrinkwrap.json` | planned | - |
 | 21 | 0000036-python | Python | A PyPI adapter reads `poetry.lock`, `uv.lock`, `Pipfile.lock`, and pinned requirements, and runs every check its data allows | planned | - |
 | 22 | 0000037-go | Go | A Go adapter reads `go.mod` and `go.sum`, and runs every check its data allows | planned | - |
@@ -95,3 +95,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T12:30:03Z: 0000012-policy-reachability set to shipped (PR 18 squashed into main).
 - 2026-12-13T13:47:23Z: rows 0000034 to 0000051 added at orders 19 to 36 (the human extended the north star to every major ecosystem, ADR-0025).
 - 2026-12-13T13:47:49Z: 0000034-ecosystem-adapters set to active (first planned row).
+- 2026-12-13T14:13:16Z: 0000034-ecosystem-adapters set to shipped (PR 20 squashed into main).
