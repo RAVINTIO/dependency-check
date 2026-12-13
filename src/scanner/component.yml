@@ -142,6 +142,8 @@ risk:
     - "R-106 later Cargo lockfile version changes fields"
     - "R-107 dev-only gem weighs as runtime"
     - "R-108 gem version with a dash reads short"
+    - "R-109 every registry package warns for a missing hash"
+    - "R-110 crafted composer.json names a package as direct"
 quality:
   testCoverage:
     unit: 0
