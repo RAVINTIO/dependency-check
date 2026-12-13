@@ -1,7 +1,7 @@
 ---
 title: "ADR 0023: Licence rules and SBOM"
 summary: "How the scanner weighs each package licence and writes a CycloneDX SBOM per repo."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.12.0"
 ---

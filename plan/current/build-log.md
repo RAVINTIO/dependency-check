@@ -116,3 +116,37 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Clean clone: 1121 of 1121 pass. Baseline check: no new failing suite (2026-12-13T03:50:35Z)
 - Docs edit pass: 10 edits in 3 files over 2 cycles. prose-check exits 0 (2026-12-13T03:52:28Z)
 - Complete: P3 (2026-12-13T03:52:44Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T03:52:50Z` |
+| End | `2026-12-13T03:53:02Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `12` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 3 (2026-12-13T03:53:02Z)
+- Complete: P4 (2026-12-13T03:53:02Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `18` |
+| Total wall clock (s) | `1087` |
+| Total agents spawned | `3` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `2` |
+| Primary tier agent calls | `3` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `3` |
+| Phases skipped | `none` |
