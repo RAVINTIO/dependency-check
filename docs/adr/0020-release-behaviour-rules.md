@@ -22,7 +22,7 @@ The north star asks the scanner to compare each version with the one before it. 
 - An install script that the previous release lacked warns with 40 points.
 - A changed install script adds 10 points.
 - A publisher with no earlier release adds 10 points. GitHub Actions with provenance counts as known.
-- A new dependency in a patch release adds 10 points.
+- A patch release that adds a dependency adds 10 points.
 - Unpacked size over 5 times the previous, and over 1,000,000 bytes larger, adds 10 points.
 - The 10-point signs count only for a version published in the last 365 days. A hostile release seldom stays up that long.
 - The data comes from the packument that the registry client already reads.
@@ -35,7 +35,7 @@ The north star asks the scanner to compare each version with the one before it. 
 | Block an added install script | Stops the most common attack | Native packages add build scripts in good faith | A warn asks for review |
 | Compare with the release before by date | Follows publish order | A backport on an old line compares with an unrelated major | Semver order keeps a line together |
 | Warn on any first-time publisher | Catches handovers | 17 of 594 pairs, mostly maintainers who were new to the package | Noise hides real risk |
-| Read tarballs for every release pair | Sees file changes | Downloads 2 tarballs per version | The capability diff row owns file contents |
+| Read tarballs for every release pair | Sees file changes | Downloads 2 tarballs per version | The capability diff roadmap feature owns file contents |
 
 ## Affected Components
 
@@ -57,7 +57,7 @@ The north star asks the scanner to compare each version with the one before it. 
 - With maintenance signs, 10 old versions reached 20 points and warned. The agent added the 365-day window, and those warns fell to 0.
 
 **Risks:**
-- New maintainers and trusted publishing add weak signs often (R-058).
+- Maintainers who join a package and trusted publishing add weak signs often (R-058).
 
 ## Related ADRs
 

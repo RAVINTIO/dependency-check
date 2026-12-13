@@ -11,7 +11,7 @@
 - Build provenance: the scanner verifies npm provenance with Sigstore. A bundle with a failed signature or another package's subject gets a `block`. A version that drops provenance gets a `warn`.
 - Source diff: for a version with verified provenance, the scanner compares the tarball with its source commit. A tarball file that the commit lacks gets a `warn` if its commit folder holds a file with the same extension.
 - Maintenance health: a deprecated version or an archived GitHub repo gets a `warn`. An idle repo, a sole maintainer, and a low OpenSSF Scorecard add points.
-- Release behaviour: a release that adds an install script gets a `warn`. A first-time publisher, a new patch dependency, and a size jump add points.
+- Release behaviour: a release that adds an install script gets a `warn`. A different install script, a first-time publisher, an added patch dependency, and a size jump add points.
 
 ## Quick start
 
