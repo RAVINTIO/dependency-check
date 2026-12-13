@@ -19,7 +19,8 @@ As a repo owner, I see points when a young package's downloads spike or nothing 
 - A creation date in the future, or one that does not parse, gives no call and no finding.
 - Rules, in this order:
   - a spike: age 30 days or more, 1,000 or more monthly downloads, and weekly downloads over half the monthly count: `warn`, 10 points
-  - unused popularity: 10,000 or more weekly downloads and 0 dependents: `warn`, 10 points
+  - unused popularity: 10,000 or more weekly downloads and 0 dependents: `warn`, 10 points. A standalone version, with a `bin`, `os`, or `cpu` field, skips it.
+- A name under 2 or over 64 characters gives no call, as the search refuses it.
 - A null number skips its rule.
 - A failed search gives 1 info finding, `reputation lookup failed ({kind})`.
 - `prepare` sends at most 4 calls at once and never throws.

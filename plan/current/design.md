@@ -44,7 +44,7 @@
 | Condition | Decision | Points |
 |-----------|----------|--------|
 | The package is 30 to 365 days old, has 1,000 or more monthly downloads, and its weekly count exceeds half the monthly count | warn | 10 |
-| The package is under 365 days old, has 10,000 or more weekly downloads, and has 0 dependents | warn | 10 |
+| The package is under 365 days old, has 10,000 or more weekly downloads, 0 dependents, and no `bin`, `os`, or `cpu` field | warn | 10 |
 | The package is over 365 days old, has no valid creation date, or search does not return its exact name | no finding | - |
 | The search call fails | info | 0 |
 

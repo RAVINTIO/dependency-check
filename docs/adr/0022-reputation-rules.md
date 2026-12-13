@@ -21,7 +21,8 @@ Bots can inflate the downloads of a hostile package so that it looks popular. Re
 - The check reads one exact name from `GET /-/v1/search?text={name}&size=5` on the registry.
 - Only packages created in the last 365 days get a call.
 - A package 30 to 365 days old with 1,000 or more monthly downloads spikes when its weekly count exceeds half the monthly count. A spike adds 10 points.
-- A package with 10,000 or more weekly downloads and 0 dependents adds 10 points.
+- A package with 10,000 or more weekly downloads and 0 dependents adds 10 points. A CLI with a `bin`, or a platform binary with an `os` or `cpu` list, skips this rule.
+- A name over 64 characters gets no call, as the search refuses it.
 - A failed search gives an info finding. A 429, a 5xx answer, or a network failure stops later calls in the run.
 - The check covers only the entries that the registry identity check covers.
 - A `--no-reputation` flag stops the calls.
@@ -51,6 +52,7 @@ Bots can inflate the downloads of a hostile package so that it looks popular. Re
 
 **Risks:**
 - A real launch can spike (R-067).
+- Cloudflare limits the search rate, and a ban stops later calls in the run (R-068).
 - The search fields can change (A-018).
 
 ## Related ADRs
