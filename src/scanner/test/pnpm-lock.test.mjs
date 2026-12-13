@@ -322,7 +322,7 @@ describe('REQ-069 pnpm lockfiles', () => {
   });
 
   it('AC-2 refuses an unknown version, a bad name, and YAML outside the subset', () => {
-    refuses("lockfileVersion: '13.0'\nprojects: {}\n", 'pnpm lockfile version 13.0 is not supported');
+    refuses("lockfileVersion: '14.0'\nprojects: {}\n", 'pnpm lockfile version 14.0 is not supported');
     refuses('lockfileVersion: 4.0\n', 'pnpm lockfile version 4.0 is not supported');
     refuses('importers: {}\n', 'pnpm lockfile version unknown is not supported');
     refuses('', 'pnpm-lock.yaml holds no document');
@@ -357,5 +357,78 @@ describe('REQ-069 pnpm lockfiles', () => {
     const start = performance.now();
     assert.equal(parsePnpmLock(text).packages.length, 5000);
     assert.ok(performance.now() - start < 1000);
+  });
+});
+
+describe('REQ-072 pnpm 11 lockfiles', () => {
+  // pnpm 11 writes its project document as one flow node over many lines.
+  const V13 = `---
+lockfileVersion: '9.0'
+importers:
+  .:
+    packageManagerDependencies:
+      pnpm:
+        specifier: 11.0.0
+        version: 11.0.0
+packages:
+  pnpm@11.0.0:
+    resolution: {integrity: sha512-PN==}
+snapshots:
+  pnpm@11.0.0: {}
+---
+{
+	"lockfileVersion": "13.0",
+	"settings": {
+		"catalogs": {
+			"default": {"a": "1.0.0", "b": {"specifier": "^2.0.0", "version": "2.0.0"}},
+			"tools": {"e": "5.0.0"},
+		},
+	},
+	"projects": {
+		".": {
+			"dependencies": {"a": "catalog:", "sw": "npm:string-width@4.2.3", "x": "workspace:~", "node": "runtime:26.15.0", "gone": "catalog:missing"},
+			"devDependencies": {"b": "catalog:", "y": {"specifier": "workspace:*", "version": "link:"}},
+		},
+		"packages/x": {
+			"dependencies": {"d": "4.0.0"},
+			"devDependencies": {"e": "catalog:tools"},
+		},
+	},
+	"packages": {
+		"a@1.0.0": {"integrity": "sha512-AA==", "dependencies": {"c": "3.0.0"}},
+		"b@2.0.0": {"integrity": "sha512-BB==", "dependencies": {"c": "3.0.0", "f": "6.0.0"}},
+		"c@3.0.0": {"integrity": "sha512-CC=="},
+		"d@4.0.0": {"integrity": "sha512-DD=="},
+		"e@5.0.0": {"integrity": "sha512-EE=="},
+		"f@6.0.0": {"integrity": "sha512-FF=="},
+		"string-width@4.2.3": {"integrity": "sha512-SW=="},
+		"gone@9.0.0": {"integrity": "sha512-GG=="},
+		"node@runtime:26.15.0": {"resolution": {"type": "variations", "variants": []}},
+	},
+}
+`;
+
+  it('AC-1 reads one package per name and version, with the top-level integrity', () => {
+    const { packages } = parsePnpmLock(V13);
+    const hashes = Object.fromEntries(packages.map((p) => [p.name, p.integrity]));
+    assert.equal(hashes.a, 'sha512-AA==');
+    assert.equal(hashes['string-width'], 'sha512-SW==');
+    assert.equal(packages.length, 9);
+  });
+
+  it('AC-2 sets direct and dev flags through catalogs and aliases, as the 9.0 rules do', () => {
+    const { packages, rootDependencies } = parsePnpmLock(V13);
+    assert.deepEqual(summary(packages.filter((p) => p.name !== 'pnpm' && p.name !== 'string-width' && p.name !== 'gone')), EXPECTED);
+    const flags = Object.fromEntries(packages.map((p) => [p.name, [p.direct, p.dev]]));
+    assert.deepEqual(flags['string-width'], [true, false]);
+    assert.deepEqual(flags.pnpm, [true, true]);
+    assert.deepEqual(rootDependencies, ['a', 'sw']);
+  });
+
+  it('AC-3 gives no record for a runtime package, and no root for a workspace value or a catalog miss', () => {
+    const { packages } = parsePnpmLock(V13);
+    assert.equal(packages.some((p) => p.name === 'node' || p.name === 'x' || p.name === 'y'), false);
+    const gone = packages.find((p) => p.name === 'gone');
+    assert.deepEqual([gone?.direct, gone?.dev], [false, false]);
   });
 });
