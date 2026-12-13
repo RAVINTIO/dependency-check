@@ -104,3 +104,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-067: scan.test.mjs, report.test.mjs, cli.test.mjs, github.test.mjs, lockfile tests (2026-12-13T14:26:24Z)
 - Deviation: the test impact scan missed two scan.test.mjs cases. A failed or truncated search now records 3 skip entries, one per npm lockfile name. Both cases now expect 3 (2026-12-13T14:26:24Z)
 - Done: U4 (code, inline, high, 2026-12-13T14:26:24Z)
+- RED: U5 (2026-12-13T14:28:38Z)
+- GREEN: U5 (2026-12-13T14:28:39Z)
+- Done: U5 (content, inline, none, 2026-12-13T14:28:39Z)
