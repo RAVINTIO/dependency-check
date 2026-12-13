@@ -2,6 +2,8 @@
 // They never touch the network.
 
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 
 import { OSV_API_BASE } from '../../../lib/osv.mjs';
 import { EPSS_API_BASE } from '../../../lib/epss.mjs';
@@ -419,6 +421,65 @@ export function withSigstoreSource(inner, { tree = SIGSTORE_TREE, provenance = t
     if (pathname === '/repos/sigstore/sigstore-js/contents/packages/client/package.json') {
       calls.push({ url, init });
       return Response.json({ name: 'sigstore', version: '3.0.0' });
+    }
+    return inner(input, init);
+  };
+  return { fetch, calls };
+}
+
+/**
+ * Packs files into a gzip tarball under the `package/` folder, as npm does.
+ * @param {Record<string, string>} files File text by path.
+ * @returns {Buffer}
+ */
+export function packTarball(files) {
+  /** @type {Buffer[]} */
+  const parts = [];
+  for (const [name, text] of Object.entries(files)) {
+    const body = Buffer.from(text);
+    const header = Buffer.alloc(512);
+    header.write(`package/${name}`, 0, 100, 'utf8');
+    const octal = (offset, length, value) => header.write(`${value.toString(8).padStart(length - 1, '0')}\0`, offset, length, 'ascii');
+    octal(100, 8, 0o644);
+    octal(108, 8, 0);
+    octal(116, 8, 0);
+    octal(124, 12, body.length);
+    octal(136, 12, 0);
+    header.write('0', 156, 1, 'ascii');
+    header.write('ustar\0', 257, 6, 'ascii');
+    header.write('00', 263, 2, 'ascii');
+    header.fill(0x20, 148, 156);
+    let sum = 0;
+    for (const byte of header) sum += byte;
+    header.write(`${sum.toString(8).padStart(6, '0')}\0 `, 148, 8, 'ascii');
+    parts.push(header, body, Buffer.alloc((512 - (body.length % 512)) % 512));
+  }
+  parts.push(Buffer.alloc(1024));
+  return gzipSync(Buffer.concat(parts));
+}
+
+/**
+ * Returns the sha512 SRI string of some bytes.
+ * @param {Buffer} bytes
+ */
+export function sriOf(bytes) {
+  return `sha512-${createHash('sha512').update(bytes).digest('base64')}`;
+}
+
+/**
+ * Wraps a fake fetch so that it also serves tarballs by URL path. Every tarball call lands in `calls`.
+ * @param {typeof globalThis.fetch} inner
+ * @param {Record<string, Buffer>} tarballs Tarball bytes by path, such as `/w/-/w-1.0.1.tgz`.
+ */
+export function withTarballs(inner, tarballs) {
+  /** @type {Array<{ url: URL, init: RequestInit | undefined }>} */
+  const calls = [];
+  /** @type {typeof globalThis.fetch} */
+  const fetch = async (input, init) => {
+    const url = new URL(String(input));
+    if (url.origin === new URL(REGISTRY_URL).origin && Object.hasOwn(tarballs, url.pathname)) {
+      calls.push({ url, init });
+      return new Response(tarballs[url.pathname], { status: 200 });
     }
     return inner(input, init);
   };

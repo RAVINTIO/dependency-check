@@ -19,6 +19,9 @@ import {
   readV3Lockfile,
   SIGSTORE_LOCKFILE,
   withSigstoreSource,
+  packTarball,
+  sriOf,
+  withTarballs,
 } from './fixtures/cli/fake-github.mjs';
 
 const { main } = cli;
@@ -856,5 +859,42 @@ describe('REQ-040 source diff wiring: the --no-source-diff flag', () => {
 
   it('reads the tarball and the tree without the flag', async () => {
     assert.equal((await sourceCalls([])).length, 2);
+  });
+});
+
+describe('REQ-050 capability wiring: the --no-capability-diff flag', () => {
+  const OLD = packTarball({ 'index.js': 'module.exports = 1;' });
+  const NEW = packTarball({ 'index.js': 'eval(input);' });
+  const day = (days) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const REGISTRY = {
+    w: {
+      versions: { '1.0.0': { dist: { integrity: sriOf(OLD) } }, '1.0.1': { dist: { integrity: sriOf(NEW) } } },
+      time: { created: day(60), '1.0.0': day(60), '1.0.1': day(30) },
+    },
+  };
+  const LOCKFILE = JSON.stringify({
+    lockfileVersion: 3,
+    packages: {
+      '': { name: 'app', version: '1.0.0' },
+      'node_modules/w': { version: '1.0.1', resolved: 'https://registry.npmjs.org/w/-/w-1.0.1.tgz', integrity: sriOf(NEW) },
+    },
+  });
+
+  /** Scans w 1.0.1 with the given extra flags and returns the tarball calls. */
+  async function tarballCalls(/** @type {string[]} */ flags) {
+    const dir = await tempDir('dependency-check-req050-cli-');
+    const outDir = await tempDir('dependency-check-req050-out-');
+    await writeFile(path.join(dir, 'package-lock.json'), LOCKFILE, 'utf8');
+    const feeds = withTarballs(fakeOsv({ registry: REGISTRY }).fetch, { '/w/-/w-1.0.0.tgz': OLD, '/w/-/w-1.0.1.tgz': NEW });
+    await run(['scan', '--path', dir, '--out', outDir, ...flags], {}, { fetch: feeds.fetch });
+    return feeds.calls;
+  }
+
+  it('AC-2 sends no tarball request with the flag', async () => {
+    assert.equal((await tarballCalls(['--no-capability-diff'])).length, 0);
+  });
+
+  it('downloads both tarballs without the flag', async () => {
+    assert.equal((await tarballCalls([])).length, 2);
   });
 });
