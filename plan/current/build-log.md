@@ -94,3 +94,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U4 (docs, 2026-12-13T02:54:25Z)
 - GREEN: U4 (docs, 2026-12-13T02:54:26Z)
 - Done: U4 (docs, inline, none, 2026-12-13T02:54:26Z)
+- Rework: REQ-046 (U2): review nits fixed for equal publish times and leading zeros in the patch line (2026-12-13T02:54:38Z)
+- Live probe: 553 versions, 4 release findings after the window, 0 warns on weak signs alone. (2026-12-13T02:54:38Z)

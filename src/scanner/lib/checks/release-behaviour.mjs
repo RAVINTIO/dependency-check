@@ -74,7 +74,8 @@ export function previousRelease(versions, version) {
 function samePatchLine(a, b) {
   const left = SEMVER.exec(a);
   const right = SEMVER.exec(b);
-  return Boolean(left && right && left[1] === right[1] && left[2] === right[2]);
+  const digits = (/** @type {string} */ text) => text.replace(/^0+(?=\d)/, '');
+  return Boolean(left && right && digits(left[1]) === digits(right[1]) && digits(left[2]) === digits(right[2]));
 }
 
 /**
@@ -105,7 +106,8 @@ function isFirstTimePublisher(versions, time, version, publisher) {
   for (const [other, manifest] of Object.entries(versions)) {
     if (other === version || !Object.hasOwn(time, other)) continue;
     const when = Date.parse(time[other]);
-    if (!Number.isFinite(when) || when >= own || typeof manifest?.publisher !== 'string') continue;
+    // A release with the same publish time counts as earlier.
+    if (!Number.isFinite(when) || when > own || typeof manifest?.publisher !== 'string') continue;
     if (manifest.publisher === publisher) return false;
     earlier++;
   }
