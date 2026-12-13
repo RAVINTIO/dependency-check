@@ -12,6 +12,7 @@ export const MANIFEST_NAME = 'package.json';
  * @property {string[]} dev The names in `devDependencies`.
  * @property {string[]} optional The names in `optionalDependencies`.
  * @property {string[]} peer The names in `peerDependencies`.
+ * @property {Record<string, string>} ranges The declared range of each name, from the first field in runtime, optional, dev, and peer order.
  * @property {boolean} workspaces True when the manifest declares at least one workspace.
  */
 
@@ -52,6 +53,30 @@ function hasWorkspaces(workspaces) {
   return Array.isArray(list) && list.length > 0;
 }
 
+/** The dependency fields, in the order that sets each name's range. */
+const RANGE_FIELDS = ['dependencies', 'optionalDependencies', 'devDependencies', 'peerDependencies'];
+
+/**
+ * Collects the declared range of each name. A range that is not a string is skipped.
+ * @param {Record<string, unknown>} manifest
+ * @returns {Record<string, string>}
+ */
+function rangesOf(manifest) {
+  /** @type {Record<string, string>} */
+  const ranges = {};
+  for (const field of RANGE_FIELDS) {
+    const value = manifest[field];
+    if (!isPlainObject(value)) continue;
+    for (const [name, range] of Object.entries(value)) {
+      // defineProperty keeps a `__proto__` key an own field, never the prototype.
+      if (typeof range === 'string' && !Object.hasOwn(ranges, name)) {
+        Object.defineProperty(ranges, name, { value: range, enumerable: true, writable: true, configurable: true });
+      }
+    }
+  }
+  return ranges;
+}
+
 /**
  * Parses package.json text into its dependency names.
  * @param {string} text
@@ -72,6 +97,7 @@ export function parseManifest(text) {
     dev: namesOf(value.devDependencies),
     optional: namesOf(value.optionalDependencies),
     peer: namesOf(value.peerDependencies),
+    ranges: rangesOf(value),
     workspaces: hasWorkspaces(value.workspaces),
   };
 }

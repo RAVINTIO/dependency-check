@@ -12,12 +12,12 @@ describe('req-067-manifest-note: parseManifest', () => {
       optionalDependencies: { c: '1' },
       peerDependencies: { d: '1' },
     }));
-    assert.deepEqual(manifest, { runtime: ['a'], dev: ['b'], optional: ['c'], peer: ['d'], workspaces: false });
+    assert.deepEqual(manifest, { runtime: ['a'], dev: ['b'], optional: ['c'], peer: ['d'], ranges: { a: '1', c: '1', b: '1', d: '1' }, workspaces: false });
   });
 
   it('reads a missing or malformed field as empty', () => {
     const manifest = parseManifest(JSON.stringify({ dependencies: ['a'], devDependencies: 'b' }));
-    assert.deepEqual(manifest, { runtime: [], dev: [], optional: [], peer: [], workspaces: false });
+    assert.deepEqual(manifest, { runtime: [], dev: [], optional: [], peer: [], ranges: {}, workspaces: false });
   });
 
   it('flags workspaces given as a list or as an object with packages', () => {
@@ -25,6 +25,11 @@ describe('req-067-manifest-note: parseManifest', () => {
     assert.equal(parseManifest('{"workspaces": {"packages": ["a"]}}').workspaces, true);
     assert.equal(parseManifest('{"workspaces": []}').workspaces, false);
     assert.equal(parseManifest('{"workspaces": {"packages": []}}').workspaces, false);
+  });
+
+  it('keeps the first range for each name, in runtime, optional, dev, peer order, and skips a range that is not a string', () => {
+    const manifest = parseManifest(JSON.stringify({ devDependencies: { a: '^2', b: 3 }, dependencies: { a: '^1' } }));
+    assert.deepEqual(manifest.ranges, { a: '^1' });
   });
 
   it('strips a BOM', () => {

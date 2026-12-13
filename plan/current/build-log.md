@@ -94,3 +94,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-13T14:22:33Z)
 - Tests run: REQ-065: lockfile-v1.test.mjs, lockfile.test.mjs, ecosystems.test.mjs (2026-12-13T14:22:33Z)
 - Done: U2 (code, inline, high, 2026-12-13T14:22:33Z)
+- RED: U3 (2026-12-13T14:23:31Z)
+- GREEN: U3 (2026-12-13T14:24:41Z)
+- Tests run: REQ-066: yarn-lock.test.mjs, manifest.test.mjs, ecosystems.test.mjs (2026-12-13T14:24:41Z)
+- Probe: real yarn (1061), React (2042), and npm 6 (834) lockfiles parse. Direct counts match each manifest, less its folder entry (2026-12-13T14:24:41Z)
+- Done: U3 (code, inline, high, 2026-12-13T14:24:41Z)

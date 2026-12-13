@@ -1,6 +1,7 @@
 // The ecosystem adapters (ADR-0026). Each adapter names an ecosystem's lockfiles and parses them.
 import { parseLockfile } from './lockfile.mjs';
 import { MANIFEST_NAME } from './manifest.mjs';
+import { parseYarnLock } from './yarn-lock.mjs';
 
 /**
  * @typedef {object} ParsedLockfile
@@ -46,9 +47,10 @@ const npmAdapter = Object.freeze({
   osvEcosystem: 'npm',
   purlType: 'npm',
   lockfileNames: Object.freeze([...NPM_LOCKFILES, 'yarn.lock']),
-  parse(text, { manifest = null } = {}) {
-    const { packages, rootDependencies } = parseLockfile(text, { manifest });
-    return { packages: packages.map((pkg) => ({ ...pkg, ecosystem: NPM })), rootDependencies };
+  parse(text, { name = 'package-lock.json', manifest = null } = {}) {
+    const parsed = name === 'yarn.lock' ? parseYarnLock(text, manifest) : parseLockfile(text, { manifest });
+    const result = { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: NPM })), rootDependencies: parsed.rootDependencies };
+    return 'note' in parsed && parsed.note !== undefined ? { ...result, note: parsed.note } : result;
   },
   manifestFor(name, text) {
     if (name === 'yarn.lock') return MANIFEST_NAME;
