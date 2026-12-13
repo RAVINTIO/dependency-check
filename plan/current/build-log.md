@@ -109,14 +109,30 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T12:25:50Z` |
+| End | `2026-12-13T12:27:42Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `112` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `2` |
+| MCP calls | `0` |
+| Parallel task batches | `1` |
+| Notes | `none` |
+- Clean clone: 1183 of 1183 pass. Baseline check: no new failing suite (2026-12-13T12:26:07Z)
+- Docs edit pass: 16 edits in 7 files over 2 cycles. prose-check exits 0 (2026-12-13T12:27:30Z)
+- Complete: P3 (2026-12-13T12:27:42Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T12:27:42Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-implement |
+| Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
-- Clean clone: 1183 of 1183 pass. Baseline check: no new failing suite (2026-12-13T12:26:07Z)
-- Docs edit pass: 16 edits in 7 files over 2 cycles. prose-check exits 0 (2026-12-13T12:27:30Z)
