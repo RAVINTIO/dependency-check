@@ -1,7 +1,7 @@
 ---
 title: "ADR 0019: Maintenance health rules"
 summary: "How the scanner weighs deprecation, archived and idle repos, maintainer count, and the OpenSSF Scorecard."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.8.0"
 ---
