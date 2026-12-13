@@ -58,7 +58,7 @@
 | A v1 lockfile or `yarn.lock` | The scan reads the `package.json` in the same folder |
 | A readable manifest | Direct: a name in `dependencies`, `devDependencies`, `optionalDependencies`, or `peerDependencies`. The unused rule reads `dependencies` |
 | Yarn dev flag | True when root `devDependencies` reach the package and root `dependencies` and `optionalDependencies` do not |
-| A missing or unreadable manifest | No package reads direct or dev. The lockfile entry notes `package.json not read: {reason}` |
+| A missing or unreadable manifest | No package reads direct, and no Yarn package reads dev. npm 6 dev flags still come from the lockfile. The entry notes `package.json not read: {reason}` |
 | A manifest with `workspaces` beside a `yarn.lock` | No package reads dev. The note reads `workspace manifests not read: dev flags unknown` |
 | A folder with two lockfiles | Both scan |
 

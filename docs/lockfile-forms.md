@@ -14,9 +14,9 @@ The scanner reads each npm lockfile form below through one npm adapter. Every np
 | `package-lock.json` or `npm-shrinkwrap.json` | `lockfileVersion` 1, from npm 6 | The `package.json` beside it | The lockfile |
 | `yarn.lock` | Yarn 1, with the `# yarn lockfile v1` header | The `package.json` beside it | Reach from `package.json` |
 
-- A folder that holds both npm lockfiles gets both scanned. npm installs from the shrinkwrap, but the scan reads both.
-- A Yarn 2+ `yarn.lock` starts with a `__metadata:` block. The scan reports it unread for now.
-- The scanner does not read `pnpm-lock.yaml` yet. The search does not list it.
+- If a folder holds both npm lockfiles, the scan reads both, though npm installs from the shrinkwrap alone.
+- A Yarn 2+ `yarn.lock` starts with a `__metadata:` block. The scan reports it unread.
+- The scanner does not read `pnpm-lock.yaml`, and the search does not list it.
 
 ## npm 6 lockfiles
 
@@ -39,7 +39,7 @@ The parser walks the nested `dependencies` tree. Depth counts the nesting, as `n
 
 The scan reads the `package.json` in the lockfile's folder for npm 6 and Yarn 1 lockfiles.
 
-- A name in any of the four dependency fields reads as direct.
+- A name in `dependencies`, `devDependencies`, `optionalDependencies`, or `peerDependencies` reads as direct.
 - The unused-dependency check judges the `dependencies` names.
 - A Yarn package reads as dev when root dev dependencies reach it and runtime dependencies don't. Optional and peer dependencies count as runtime.
 - A Yarn package that no root reaches reads as not dev.
@@ -51,8 +51,8 @@ The lockfile entry carries a `note` when the scan could not set every flag. The 
 
 | Note | Cause | Effect |
 |------|-------|--------|
-| `package.json not read: not found` | No `package.json` beside the lockfile | No package reads direct or dev |
-| `package.json not read: {reason}` | The file is too large, not JSON, or not an object | No package reads direct or dev |
+| `package.json not read: not found` | No `package.json` beside the lockfile | No package reads direct. No Yarn package reads dev |
+| `package.json not read: {reason}` | The fetch fails, or the file is too large or not a JSON object | No package reads direct. No Yarn package reads dev |
 | `workspace manifests not read: dev flags unknown` | The `package.json` beside a `yarn.lock` declares `workspaces` | No package reads dev |
 
 A note never makes a lockfile unread. A package with no dev flag gets the full weight of each advisory.

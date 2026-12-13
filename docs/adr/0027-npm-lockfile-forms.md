@@ -30,7 +30,7 @@ The npm adapter reads `package-lock.json` versions 2 and 3 only. Roadmap row 000
 - **Manifest.** The adapter names a companion `package.json` for npm 6 and yarn lockfiles. The scan reads it from the lockfile's folder.
   - Direct names come from its four dependency fields, and the unused rule reads `dependencies`.
   - A yarn package reads dev when root dev dependencies reach it and runtime and optional dependencies do not.
-- **Note.** A lockfile entry gains an optional `note`. It names a missing or unreadable manifest, or a Yarn workspace root. In both cases no package reads dev.
+- **Note.** A lockfile entry gains an optional `note`. It names a missing or unreadable manifest, or a Yarn workspace root. In both cases no Yarn package reads dev.
 
 ## Alternatives Considered
 

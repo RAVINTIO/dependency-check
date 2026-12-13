@@ -72,4 +72,4 @@ flowchart LR
 | ADR-0024 | Unused dependencies add points. Dev-only advisories weigh half. |
 | ADR-0025 | The roadmap adds one ecosystem per feature. |
 | ADR-0026 | Each ecosystem gets an adapter, and the scan finds every lockfile. An unread lockfile exits 4. |
-| ADR-0027 | npm 6, shrinkwrap, and Yarn 1 lockfiles take flags from `package.json`. |
+| ADR-0027 | npm 6 and Yarn 1 lockfiles take flags from `package.json`. |
