@@ -1765,9 +1765,10 @@ describe('req-061-lockfile-search: scan every lockfile in a repo', () => {
       { path: '**/package-lock.json', ecosystem: 'npm', status: 'skipped', reason: 'file list truncated' },
       { path: '**/npm-shrinkwrap.json', ecosystem: 'npm', status: 'skipped', reason: 'file list truncated' },
       { path: '**/yarn.lock', ecosystem: 'npm', status: 'skipped', reason: 'file list truncated' },
+      { path: '**/pnpm-lock.yaml', ecosystem: 'npm', status: 'skipped', reason: 'file list truncated' },
     ]);
     // One skip per lockfile name that the truncated list may hide.
-    assert.equal(report.summary.unreadLockfiles, 3);
+    assert.equal(report.summary.unreadLockfiles, 4);
   });
 
   it('AC-3 records each lockfile past the limit as skipped without a fetch', async () => {
@@ -1792,7 +1793,7 @@ describe('req-061-lockfile-search: scan every lockfile in a repo', () => {
     const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
     assert.equal(report.repos[0].status, 'skipped');
     assert.equal(report.repos[0].reason, 'GitHub error 500');
-    assert.equal(report.summary.unreadLockfiles, 3);
+    assert.equal(report.summary.unreadLockfiles, 4);
   });
 
   it('lists a repo with no lockfile as skipped with no lockfile entry', async () => {

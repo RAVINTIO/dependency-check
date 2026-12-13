@@ -78,7 +78,7 @@ describe('req-064-shrinkwrap: AC-2 search', () => {
     try {
       for (const file of ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml']) await writeFile(path.join(dir, file), '{}');
       const result = await walkLockfiles(dir);
-      assert.deepEqual(result.lockfiles, ['npm-shrinkwrap.json', 'package-lock.json', 'yarn.lock']);
+      assert.deepEqual(result.lockfiles, ['npm-shrinkwrap.json', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock']);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

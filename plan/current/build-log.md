@@ -91,3 +91,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U4 (2026-12-13T22:55:58Z)
 - Tests run: REQ-071: src/scanner/test/score.test.mjs, src/scanner/test/registry-identity.test.mjs (2026-12-13T22:55:58Z)
 - Done: U4 (code, inline, high, 2026-12-13T22:55:58Z)
+- RED: U2 (2026-12-13T22:57:29Z)
+- GREEN: U2 (2026-12-13T22:58:28Z)
+- Tests run: REQ-069: src/scanner/test/pnpm-lock.test.mjs, src/scanner/test/ecosystems.test.mjs, src/scanner/test/lockfile-search.test.mjs, src/scanner/test/scan.test.mjs (2026-12-13T22:58:28Z)
+- Real pnpm files: vite 1217 packages, Vue 3.3 755, Vue 3.2 956. Dev flags agree with pnpm's own dev field for 1663 packages. pnpm 11 version 13.0 reads as unread (2026-12-13T22:58:28Z)
+- Done: U2 (code, inline, high, 2026-12-13T22:58:28Z)
