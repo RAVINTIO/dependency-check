@@ -34,6 +34,7 @@
 | [ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md) | Ecosystem adapters and lockfile search | accepted |
 | [ADR-0027](adr/0027-npm-lockfile-forms.md) | npm lockfile forms | accepted |
 | [ADR-0028](adr/0028-pnpm-and-yarn-berry.md) | pnpm and Yarn 2+ lockfiles | accepted |
+| [ADR-0029](adr/0029-pnpm-11-lockfile.md) | pnpm 11 lockfiles | proposed |
 
 ## Status key
 

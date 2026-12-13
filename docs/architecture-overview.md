@@ -71,6 +71,7 @@ flowchart LR
 | ADR-0023 | Licence tiers and a CycloneDX SBOM per scanned repo. |
 | ADR-0024 | Unused dependencies add points. Dev-only advisories weigh half. |
 | ADR-0025 | One ecosystem per feature. |
-| ADR-0026 | Each ecosystem gets an adapter, and the scan finds every lockfile. An unread lockfile exits 4. |
-| ADR-0027 | npm 6 and Yarn 1 lockfiles take flags from `package.json`. |
-| ADR-0028 | A YAML subset reader reads pnpm and Yarn 2+ lockfiles. |
+| ADR-0026 | One adapter per ecosystem. An unread lockfile exits 4. |
+| ADR-0027 | npm 6 and Yarn 1 take flags from `package.json`. |
+| ADR-0028 | A YAML reader reads pnpm and Yarn 2+ lockfiles. |
+| ADR-0029 | pnpm 11 maps onto pnpm 9 rules. |
