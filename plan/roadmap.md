@@ -37,7 +37,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 23 | 0000036-python | Python | A PyPI adapter reads `poetry.lock`, `uv.lock`, `Pipfile.lock`, and pinned requirements, and runs every check its data allows | shipped | [#24](https://github.com/RAVINTIO/dependency-check/pull/24) |
 | 24 | 0000037-go | Go | A Go adapter reads `go.mod` and `go.sum`, and runs every check its data allows | shipped | [#25](https://github.com/RAVINTIO/dependency-check/pull/25) |
 | 25 | 0000038-rust | Rust | A crates.io adapter reads `Cargo.lock`, and runs every check its data allows | shipped | [#26](https://github.com/RAVINTIO/dependency-check/pull/26) |
-| 26 | 0000039-ruby | Ruby | A RubyGems adapter reads `Gemfile.lock`, and runs every check its data allows | planned | - |
+| 26 | 0000039-ruby | Ruby | A RubyGems adapter reads `Gemfile.lock`, and runs every check its data allows | active | - |
 | 27 | 0000040-php | PHP | A Packagist adapter reads `composer.lock`, and runs every check its data allows | planned | - |
 | 28 | 0000041-dotnet | .NET | A NuGet adapter reads `packages.lock.json`, and runs every check its data allows | planned | - |
 | 29 | 0000042-java-gradle | Java with Gradle | A Maven Central adapter reads `gradle.lockfile`, and runs every check its data allows | planned | - |
@@ -112,3 +112,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T23:36:58Z: 0000037-go set to shipped (PR 25 squashed into main).
 - 2026-12-13T23:37:12Z: 0000038-rust set to active (first planned row).
 - 2026-12-13T23:43:38Z: 0000038-rust set to shipped (PR 26 squashed into main).
+- 2026-12-13T23:43:48Z: 0000039-ruby set to active (first planned row).
