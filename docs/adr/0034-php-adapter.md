@@ -1,7 +1,7 @@
 ---
 title: "ADR 0034: PHP adapter"
 summary: "How the scanner reads composer.lock and sets direct and dev flags."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.22.0"
 ---
