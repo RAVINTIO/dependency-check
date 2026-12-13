@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { decide } from '../lib/score.mjs';
 
 import {
   ARCHIVED_REASON,
@@ -76,7 +77,7 @@ describe('REQ-043 maintenance rules', () => {
     const depsdev = fakeDepsDev(scorecard({ overall: 2.6, maintainedScore: 0 }));
     const findings = await check(fakeRegistry({ maintainers: 1, released: 800 }), depsdev).run(entry(), {});
     assert.deepEqual(findings, [
-      warn(10, IDLE_REASON),
+      warn(5, IDLE_REASON),
       warn(5, SOLE_MAINTAINER_REASON),
       warn(5, 'OpenSSF Scorecard 2.6 of 10, below 3'),
     ]);
@@ -175,5 +176,45 @@ describe('REQ-043 maintenance rules', () => {
 
   it('never quotes deprecation text, as the registry cache keeps a boolean', () => {
     assert.ok(!/\$\{|deprecated:/.test(DEPRECATED_REASON));
+  });
+});
+
+describe('REQ-043 maintenance rules: review and live probe fixes', () => {
+  it('keeps the weak signals together under the warn threshold', async () => {
+    const depsdev = fakeDepsDev(scorecard({ overall: 1.5, maintainedScore: 0 }));
+    const findings = await check(fakeRegistry({ maintainers: 1, released: 2000 }), depsdev).run(entry(), {});
+    assert.equal(findings.length, 3);
+    assert.equal(decide(findings).decision, 'allow');
+  });
+
+  it('compares the rounded Scorecard, so 2.96 adds nothing', async () => {
+    const findings = await check(fakeRegistry(), fakeDepsDev(scorecard({ overall: 2.96 }))).run(entry(), {});
+    assert.deepEqual(findings, []);
+  });
+
+  it('ignores a negative, inconclusive Scorecard', async () => {
+    const findings = await check(fakeRegistry(), fakeDepsDev(scorecard({ overall: -1 }))).run(entry(), {});
+    assert.deepEqual(findings, []);
+  });
+
+  it('ignores a Scorecard dated in the future', async () => {
+    const future = new Date(NOW.getTime() + 10 * 86_400_000).toISOString();
+    const depsdev = fakeDepsDev(scorecard({ date: future, overall: 1, archived: true, maintainedScore: 0 }));
+    assert.deepEqual(await check(fakeRegistry(), depsdev).run(entry(), {}), []);
+  });
+
+  it('skips a release date in the future when it finds the newest release', async () => {
+    const registry = {
+      async packument() {
+        return {
+          found: true,
+          versions: { '1.0.0': { dist: {}, repository: 'acme/widget', deprecated: false } },
+          time: { '1.0.0': daysAgo(2000), '9.9.9': '2999-01-01T00:00:00Z' },
+          maintainers: 2,
+        };
+      },
+    };
+    const findings = await check(registry, fakeDepsDev(scorecard({ maintainedScore: 0 }))).run(entry(), {});
+    assert.deepEqual(findings, [warn(5, IDLE_REASON)]);
   });
 });
