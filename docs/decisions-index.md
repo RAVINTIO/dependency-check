@@ -38,7 +38,7 @@
 | [ADR-0030](adr/0030-python-adapter.md) | Python adapter | accepted |
 | [ADR-0031](adr/0031-go-adapter.md) | Go adapter | accepted |
 | [ADR-0032](adr/0032-rust-adapter.md) | Rust adapter | accepted |
-| [ADR-0033](adr/0033-ruby-adapter.md) | Ruby adapter | proposed |
+| [ADR-0033](adr/0033-ruby-adapter.md) | Ruby adapter | accepted |
 
 ## Status key
 

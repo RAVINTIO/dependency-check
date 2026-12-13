@@ -1,7 +1,7 @@
 ---
 title: "ADR 0033: Ruby adapter"
 summary: "How the scanner reads Gemfile.lock, merges platform copies, and sets direct flags."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.21.0"
 ---
