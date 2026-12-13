@@ -29,8 +29,8 @@ export class RegistryError extends Error {
 }
 
 /**
- * @typedef {{ found: true, versions: Record<string, unknown>, time: Record<string, unknown> }
- *   | { found: false }} Packument
+ * @typedef {{ found: true, versions: Record<string, unknown>, time: Record<string, unknown>,
+ *   maintainers: number | null } | { found: false }} Packument
  */
 
 /**
@@ -64,7 +64,7 @@ export const SLSA_PREDICATE_TYPES = ['https://slsa.dev/provenance/v1', 'https://
 
 /**
  * @typedef {{ dist: { integrity?: string, shasum?: string }, provenance: boolean, repository: string | null,
- *   directory: string | null }} SlimVersion
+ *   directory: string | null, deprecated: boolean }} SlimVersion
  */
 
 /**
@@ -90,6 +90,14 @@ function repositoryUrl(repository) {
 }
 
 /**
+ * Tells whether a manifest `deprecated` field marks the version as deprecated: a non-empty string.
+ * @param {unknown} deprecated
+ */
+function isDeprecated(deprecated) {
+  return typeof deprecated === 'string' && deprecated.trim() !== '';
+}
+
+/**
  * Reads the `directory` property of a manifest `repository` field, the package folder in a monorepo.
  * @param {unknown} repository
  * @returns {string | null}
@@ -100,7 +108,7 @@ function repositoryDirectory(repository) {
 }
 
 /**
- * Keeps the string `integrity` and `shasum` of each version, its provenance mark, and its repository URL and folder.
+ * Keeps the string `integrity` and `shasum` of each version, its provenance and deprecation marks, and its repository URL and folder.
  * The cache holds no readme or manifest.
  * @param {unknown} versions
  * @returns {Record<string, SlimVersion>}
@@ -125,6 +133,8 @@ function slimVersions(versions) {
       provenance: hasProvenance(dist),
       repository: repositoryUrl(repository),
       directory: repositoryDirectory(repository),
+      // The cache keeps a mark only. The message is publisher text and never reaches a report.
+      deprecated: isDeprecated(/** @type {any} */ (manifest).deprecated),
     };
     Object.defineProperty(slim, version, { value, enumerable: true, writable: true, configurable: true });
   }
@@ -219,8 +229,13 @@ export function createRegistryClient({ fetch = globalThis.fetch, url = REGISTRY_
     }
     if (!isPlainObject(body)) throw new RegistryError(NOT_OBJECT, status, false);
 
-    const { versions, time } = /** @type {Record<string, unknown>} */ (body);
-    return { found: true, versions: slimVersions(versions), time: slimTime(time) };
+    const { versions, time, maintainers } = /** @type {Record<string, unknown>} */ (body);
+    return {
+      found: true,
+      versions: slimVersions(versions),
+      time: slimTime(time),
+      maintainers: Array.isArray(maintainers) ? maintainers.length : null,
+    };
   }
 
   /**
