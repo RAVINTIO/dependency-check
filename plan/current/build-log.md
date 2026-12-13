@@ -80,12 +80,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T13:53:20Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T14:07:32Z` |
+| Wall clock | `14` |
+| Wall clock (s) | `852` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -116,3 +116,20 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-062 (U2): a file: target outside the repo counted as a workspace folder (2026-12-13T14:07:20Z)
 - Rework: REQ-061 (U3): a tree 404 read as no lockfile, and a branch slash went out as %2F (2026-12-13T14:07:20Z)
 - Tests run: REQ-061, REQ-062: every suite under src/scanner/test, 1226 passed, 0 failed (2026-12-13T14:07:20Z)
+- Tests run: full suite: 1226 passed, 0 failed (2026-12-13T14:07:32Z)
+- Complete: P2 (2026-12-13T14:07:32Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T14:07:32Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
