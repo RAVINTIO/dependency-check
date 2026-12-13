@@ -68,3 +68,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-13T23:20:01Z)
+- GREEN: U1 (2026-12-13T23:20:09Z)
+- Done: U1 (code, inline, none, 2026-12-13T23:20:09Z)
+- Tests run: REQ-073: src/scanner/test/toml-subset.test.mjs (2026-12-13T23:20:09Z) (2026-12-13T23:20:09Z)
