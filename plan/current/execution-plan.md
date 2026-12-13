@@ -96,10 +96,10 @@ flowchart LR
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
-| U1 | none | src/scanner/lib/ecosystems.mjs, src/scanner/lib/score.mjs, src/scanner/lib/checks/*.mjs, their tests | 1 | | none |
-| U2 | none | src/scanner/lib/lockfile.mjs, its tests | 1 | | none |
-| U3 | none | src/scanner/lib/lockfile-search.mjs, src/scanner/lib/github.mjs, their tests | 1 | | none |
-| U4 | U1, U2, U3 | src/scanner/lib/scan.mjs, src/scanner/lib/report.mjs, src/scanner/lib/sbom.mjs, src/scanner/bin/dependency-check.mjs, the CLI fixture, their tests | 2 | Wires U1 to U3 into the scan | none |
+| U1 | none | src/scanner/lib/ecosystems.mjs, src/scanner/lib/score.mjs, src/scanner/lib/checks/*.mjs, src/scanner/test/ecosystems.test.mjs, src/scanner/test/score.test.mjs | 1 | | none |
+| U2 | none | src/scanner/lib/lockfile.mjs, src/scanner/test/lockfile.test.mjs | 1 | | none |
+| U3 | none | src/scanner/lib/lockfile-search.mjs, src/scanner/lib/github.mjs, src/scanner/test/lockfile-search.test.mjs, src/scanner/test/github.test.mjs | 1 | | none |
+| U4 | U1, U2, U3 | src/scanner/lib/scan.mjs, src/scanner/lib/report.mjs, src/scanner/lib/sbom.mjs, src/scanner/bin/dependency-check.mjs, src/scanner/test/fixtures/cli/fake-github.mjs, src/scanner/test/scan.test.mjs, src/scanner/test/cli.test.mjs, src/scanner/test/report.test.mjs | 2 | Wires U1 to U3 into the scan | none |
 | U5 living docs | U4 | docs/usage.md, docs/architecture-overview.md, docs/checks.md, README.md, src/scanner/component.yml, src/scanner/docs/data-contract.md | 3 | Documents the wired scan | none |
 
 ## Assumptions
