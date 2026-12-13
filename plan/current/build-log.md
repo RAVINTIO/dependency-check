@@ -80,3 +80,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-13T23:10:52Z)
+- GREEN: U1 (2026-12-13T23:11:34Z)
+- Tests run: REQ-072: src/scanner/test/pnpm-lock.test.mjs (2026-12-13T23:11:34Z)
+- Rework: REQ-072 (U1): the mapping added an empty packageManagerDependencies group, which marked the project document as env. It now adds only present groups (2026-12-13T23:11:34Z)
+- Real pnpm 11 file: 835 packages, 28 direct, 751 dev, all with integrity (2026-12-13T23:11:34Z)
+- Done: U1 (code, inline, high, 2026-12-13T23:11:35Z)

@@ -1,4 +1,5 @@
-// Parses a pnpm-lock.yaml in lockfile versions 5.x, 6.x, and 9.x into npm package version records (ADR-0028).
+// Parses a pnpm-lock.yaml in lockfile versions 5.x, 6.x, 9.x, and 13.x into npm package version records.
+// ADR-0028 sets the rules. ADR-0029 maps the pnpm 11 form, 13.x, onto the 9.x shape.
 // The importers list every workspace, so direct and dev flags come from the lockfile alone.
 // The parser never logs or quotes the raw lockfile text.
 
@@ -15,7 +16,7 @@ import {
 import { readYaml } from './yaml-subset.mjs';
 
 /** The major lockfile versions the parser reads. */
-const SUPPORTED_MAJORS = new Set(['5', '6', '9']);
+const SUPPORTED_MAJORS = new Set(['5', '6', '9', '13']);
 
 /** A lockfile version safe to name in a reason. */
 const VERSION_TEXT = /^[0-9][0-9.]{0,15}$/;
@@ -171,13 +172,71 @@ function readMajor(document) {
   return major;
 }
 
+/** pnpm 11 project values that name no registry package. */
+const LOCAL_VALUE = /^(?:workspace|link|runtime|file|portal):/;
+
+/**
+ * Turns one pnpm 11 project value into a 9.x version text, or null when it names no registry package.
+ * @param {string} name
+ * @param {unknown} value
+ * @param {YamlMap} catalogs
+ * @returns {string | null}
+ */
+function projectVersion(name, value, catalogs) {
+  if (typeof value !== 'string') return importerVersion(value);
+  if (value.startsWith('catalog:')) {
+    const catalog = mapAt(catalogs, value.slice('catalog:'.length) || 'default');
+    return Object.hasOwn(catalog, name) ? importerVersion(catalog[name]) : null;
+  }
+  if (value.startsWith('npm:')) return value.slice('npm:'.length);
+  return LOCAL_VALUE.test(value) ? null : value;
+}
+
+/**
+ * Maps a pnpm 11 document onto the 9.x shape: projects become importers, and packages also serve as snapshots.
+ * @param {YamlMap} document
+ * @returns {YamlMap}
+ */
+function fromVersion13(document) {
+  const catalogs = mapAt(mapAt(document, 'settings'), 'catalogs');
+  /** @type {YamlMap} */
+  const importers = Object.create(null);
+  for (const [folder, project] of Object.entries(mapAt(document, 'projects'))) {
+    /** @type {YamlMap} */
+    const importer = Object.create(null);
+    // Only the groups the project holds, as an empty `packageManagerDependencies` would mark an env document.
+    for (const group of [...RUNTIME_GROUPS, ...DEV_GROUPS].filter((name) => Object.hasOwn(mapAt({ project }, 'project'), name))) {
+      /** @type {YamlMap} */
+      const deps = Object.create(null);
+      for (const [name, value] of Object.entries(mapAt(project, group))) {
+        const version = projectVersion(name, value, catalogs);
+        if (version !== null) deps[name] = version;
+      }
+      importer[group] = deps;
+    }
+    importers[folder] = importer;
+  }
+  /** @type {YamlMap} */
+  const packages = Object.create(null);
+  for (const [key, entry] of Object.entries(mapAt(document, 'packages'))) {
+    if (key.indexOf('@runtime:', 1) !== -1) continue;
+    const item = mapAt({ entry }, 'entry');
+    const resolution = Object.assign(Object.create(null), mapAt(item, 'resolution'));
+    if (typeof item.integrity === 'string' && typeof resolution.integrity !== 'string') resolution.integrity = item.integrity;
+    packages[key] = Object.assign(Object.create(null), item, { resolution });
+  }
+  return Object.assign(Object.create(null), { lockfileVersion: '9.0', importers, packages, snapshots: packages });
+}
+
 /**
  * Parses one document into records keyed by name and version, with their flags set.
- * @param {YamlMap} document
+ * @param {YamlMap} source
  * @returns {{ records: Map<string, PackageVersion>, rootDependencies: string[] }}
  */
-function parseDocument(document) {
-  const major = readMajor(document);
+function parseDocument(source) {
+  const sourceMajor = readMajor(source);
+  const document = sourceMajor === '13' ? fromVersion13(source) : source;
+  const major = sourceMajor === '13' ? '9' : sourceMajor;
   const importers = isPlainObject(document.importers) || isNullMap(document.importers)
     ? /** @type {YamlMap} */ (document.importers)
     : { '.': document };
