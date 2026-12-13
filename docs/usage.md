@@ -19,7 +19,7 @@
 2. From the repo root, run `node src/scanner/bin/dependency-check.mjs scan`.
 3. Read the report paths and decision counts that the command prints.
 
-The scanner reads every npm and Python lockfile outside `node_modules` on each repo's default branch. The [lockfile forms reference](lockfile-forms.md) and the [Python lockfiles reference](python-lockfiles.md) list the forms.
+The scanner reads every npm, Python, and Go lockfile outside `node_modules` on each repo's default branch. The [lockfile forms](lockfile-forms.md), [Python lockfiles](python-lockfiles.md), and [Go modules](go-modules.md) references list the forms.
 
 The report marks a lockfile `skipped`, with the reason, in these cases:
 

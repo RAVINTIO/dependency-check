@@ -1,0 +1,30 @@
+---
+title: "Go modules"
+summary: "The Go files the scanner reads, how each module gets its flags and hash, and which checks run."
+---
+# Go modules
+
+The Go adapter reads each `go.mod` file and the `go.sum` beside it. [ADR-0031](adr/0031-go-adapter.md) records the design.
+
+## Records
+
+- Each `require` line gives one module record. A line marked `// indirect` reads transitive. Every other line reads direct.
+- No Go module reads dev, as Go has no dev dependencies.
+- A `replace` to another module swaps the path and version. A `replace` to a local folder drops the module.
+- The `toolchain` directive gives a `stdlib` record for the Go standard library. With no `toolchain` line, the `go` directive gives it.
+- A directive the parser does not know makes the file unread. The reason names the line.
+- A `go.mod` older than Go 1.17 omits indirect modules, so only its direct modules scan.
+
+## Hashes
+
+Each module takes its `h1:` hash from `go.sum`. That hash covers the module's file tree, so the SBOM lists no hash for it. If `go.sum` is missing, every module except `stdlib` warns for a missing hash, and the lockfile entry notes why.
+
+## Checks
+
+Go modules get these results:
+
+- `known-vulnerability`, with OSV ecosystem `Go`. The `stdlib` record gets the standard library advisories.
+- `integrity-missing`, which warns when a module has no `h1:` hash. The `stdlib` record needs none.
+- A `pkg:golang` component in the SBOM.
+
+The registry, licence, maintenance, reputation, and source checks serve npm only.

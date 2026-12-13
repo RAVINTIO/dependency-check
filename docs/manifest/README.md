@@ -21,4 +21,5 @@ A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, t
 - `docs/release-checks.md`: the decisions and points of the release check.
 - `docs/lockfile-forms.md`: the npm lockfile forms the scanner reads, and their direct and dev flags.
 - `docs/python-lockfiles.md`: the Python lockfiles the scanner reads, their flags, and the checks that serve PyPI.
+- `docs/go-modules.md`: the Go files the scanner reads, their flags and hashes, and the checks that serve Go.
 - `docs/usage.md`: how to run a scan.

@@ -3,6 +3,7 @@ import { parseLockfile } from './lockfile.mjs';
 import { MANIFEST_NAME } from './manifest.mjs';
 import { parseYarnLock } from './yarn-lock.mjs';
 import { parsePnpmLock } from './pnpm-lock.mjs';
+import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
 /**
@@ -34,6 +35,9 @@ export const NPM = 'npm';
 
 /** The ecosystems list of a check that judges npm packages only. */
 export const NPM_ONLY = Object.freeze([NPM]);
+
+/** The ecosystem id of Go modules. */
+export const GO = 'go';
 
 /** The ecosystem id of PyPI packages. */
 export const PYPI = 'pypi';
@@ -98,8 +102,26 @@ const pypiAdapter = Object.freeze({
   readManifest: readPythonManifest,
 });
 
+/** @type {Adapter} */
+const goAdapter = Object.freeze({
+  id: GO,
+  osvEcosystem: 'Go',
+  purlType: 'golang',
+  lockfileNames: Object.freeze(['go.mod']),
+  parse(text, { manifest = null } = {}) {
+    const parsed = parseGoMod(text, manifest);
+    return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: GO })), rootDependencies: parsed.rootDependencies };
+  },
+  manifestFor() {
+    return 'go.sum';
+  },
+  readManifest(_name, text) {
+    return readGoSum(text);
+  },
+});
+
 /** Every adapter, in the order the search lists their lockfiles. */
-export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter]);
+export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter]);
 
 /**
  * Finds the adapter of an ecosystem id. A missing id counts as npm (ADR-0026).

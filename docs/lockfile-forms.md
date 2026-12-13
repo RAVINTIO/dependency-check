@@ -4,7 +4,7 @@ summary: "The npm, pnpm, and Yarn lockfile forms the scanner reads, and where ea
 ---
 # Lockfile forms
 
-The npm adapter reads each form below, and every npm check runs on its packages. For Python lockfiles, see [Python lockfiles](python-lockfiles.md).
+The npm adapter reads each form below, and every npm check runs on its packages. See also [Python lockfiles](python-lockfiles.md) and [Go modules](go-modules.md).
 
 ## Forms
 

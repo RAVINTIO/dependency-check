@@ -2,7 +2,7 @@
 id: "scanner"
 name: "Dependency Scanner"
 feature: "0000001-scan-skeleton"
-version: "0.18.0"
+version: "0.19.0"
 status: "active"
 type: "component-pack"
 domain: "supply-chain-security"
@@ -135,6 +135,9 @@ risk:
     - "R-099 compiled requirements file marks transitive packages direct"
     - "R-100 PEP 440 version compares out of order in a fix hint"
     - "R-101 crafted TOML key pollutes a prototype"
+    - "R-102 pre-1.17 go.mod omits indirect modules"
+    - "R-103 Go pseudo-version compares out of order in a fix hint"
+    - "R-104 crafted go.mod line causes slow regex matching"
 quality:
   testCoverage:
     unit: 0

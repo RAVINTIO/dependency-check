@@ -58,7 +58,7 @@ flowchart LR
 | ADR-0010 | Duplicate lockfile entries merge, and an odd or oversized lockfile skips its repo. A `0.0.x` patch fix counts as breaking. |
 | ADR-0011 | A 429 or a secondary GitHub rate limit exits 3. A withdrawn OSV record drops only itself, and the repo keeps its other advisories. |
 | ADR-0012 | Points and scores stay in 0 to 100, and a failed check becomes a finding. |
-| ADR-0013 | Report files get mode 0600 and never replace a file. |
+| ADR-0013 | Report files get mode 0600. |
 | ADR-0014 | A late rate limit keeps its partial report. The parser checks each name and version. One package version gets one decision per run. |
 | ADR-0015 | The scanner checks each version's existence, hash, tarball URL, and age in the npm registry. |
 | ADR-0016 | A name one edit from a popular package warns. A private-host name warns if its public namesake differs. |
@@ -76,3 +76,4 @@ flowchart LR
 | ADR-0028 | A YAML reader reads pnpm and Yarn 2+ lockfiles. |
 | ADR-0029 | pnpm 11 maps onto pnpm 9 rules. |
 | ADR-0030 | A TOML reader and a PyPI adapter read Python lockfiles. |
+| ADR-0031 | A Go adapter reads `go.mod` and adds a `stdlib` record. |

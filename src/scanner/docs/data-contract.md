@@ -2,14 +2,14 @@
 title: "Data Contract: scanner"
 summary: "Defines the precise schema of the scan report files that the scanner owns."
 status: "active"
-version: "0.18.0"
+version: "0.19.0"
 ---
 # Data Contract - scanner
 
 **Component:** scanner
 **Feature:** 0000001-scan-skeleton
 **Owner:** scanner
-**Schema Version:** 1.7.0
+**Schema Version:** 1.8.0
 
 > This is the authoritative schema definition for this component's data. The scanner stores no tables. It writes JSON report files.
 
@@ -43,7 +43,7 @@ version: "0.18.0"
 | Column | Type | Nullable | Default | Constraints |
 |--------|------|----------|---------|------------|
 | path | string | no | none | the path from the repo root, or `**/{name}` for lockfiles a search could not reach |
-| ecosystem | string | no | none | an adapter id: `npm` or `pypi` |
+| ecosystem | string | no | none | an adapter id: `npm`, `pypi`, or `go` |
 | status | string | no | none | `scanned` or `skipped` |
 | reason | string | yes | none | present when status is `skipped` |
 | note | string | yes | none | present on a scanned lockfile when the scan could not set every direct or dev flag (ADR-0027) |
@@ -54,7 +54,7 @@ version: "0.18.0"
 |--------|------|----------|---------|------------|
 | name | string | no | none | npm package name |
 | version | string | no | none | npm version |
-| ecosystem | string | no | none | the adapter id of the lockfile: `npm` or `pypi` |
+| ecosystem | string | no | none | the adapter id of the lockfile: `npm`, `pypi`, or `go` |
 | lockfile | string | no | none | the lockfile path from the repo root |
 | direct | boolean | no | false | none |
 | dev | boolean | no | false | none |
@@ -113,3 +113,4 @@ version: "0.18.0"
 | M-006 | 1.5.0 | Repo entries gain `lockfiles`, package entries gain `ecosystem` and `lockfile`, and the summary gains `unreadLockfiles` | applied | no |
 | M-007 | 1.6.0 | Lockfile entries gain an optional `note` | applied | no |
 | M-008 | 1.7.0 | The `ecosystem` field gains `pypi`, and the SBOM gains `pkg:pypi` URLs | applied | no |
+| M-009 | 1.8.0 | The `ecosystem` field gains `go`, and the SBOM gains `pkg:golang` URLs | applied | no |

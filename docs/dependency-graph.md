@@ -19,7 +19,7 @@ flowchart LR
 
 | From | To | Kind | Contract |
 |------|----|------|----------|
-| scanner | GitHub REST API | external API | `GET /user/repos`, `GET /repos/{owner}/{repo}/git/trees/{ref}?recursive=1`, `GET /repos/{owner}/{repo}/contents/{lockfile path}` and the manifest beside an npm 6, Yarn, Poetry, or Pipenv lockfile, `GET /repos/{owner}/{repo}/git/trees/{sha}`, `GET /repos/{owner}/{repo}/contents/{folder}/package.json`, `GET /repos/{owner}/{repo}/tarball` |
+| scanner | GitHub REST API | external API | `GET /user/repos`, `GET /repos/{owner}/{repo}/git/trees/{ref}?recursive=1`, `GET /repos/{owner}/{repo}/contents/{lockfile path}` and the manifest or `go.sum` beside a lockfile that needs one, `GET /repos/{owner}/{repo}/git/trees/{sha}`, `GET /repos/{owner}/{repo}/contents/{folder}/package.json`, `GET /repos/{owner}/{repo}/tarball` |
 | scanner | OSV API | external API | `POST /v1/querybatch`, `GET /v1/vulns/{id}` |
 | scanner | FIRST EPSS API | external API | `GET /data/v1/epss?cve={list}` |
 | scanner | CISA KEV file on GitHub | external file | `GET /cisagov/kev-data/main/known_exploited_vulnerabilities.json` |
