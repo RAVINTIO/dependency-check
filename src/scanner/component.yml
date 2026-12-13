@@ -138,6 +138,8 @@ risk:
     - "R-102 pre-1.17 go.mod omits indirect modules"
     - "R-103 Go pseudo-version compares out of order in a fix hint"
     - "R-104 crafted go.mod line causes slow regex matching"
+    - "R-105 dev-only crate weighs as runtime"
+    - "R-106 later Cargo lockfile version changes fields"
 quality:
   testCoverage:
     unit: 0
