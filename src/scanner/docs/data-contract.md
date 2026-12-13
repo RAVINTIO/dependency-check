@@ -9,7 +9,7 @@ version: "0.12.0"
 **Component:** scanner
 **Feature:** 0000001-scan-skeleton
 **Owner:** scanner
-**Schema Version:** 1.3.0
+**Schema Version:** 1.4.0
 
 > This is the authoritative schema definition for this component's data. The scanner stores no tables. It writes JSON report files.
 
@@ -34,6 +34,7 @@ version: "0.12.0"
 | archived | boolean | no | false | none |
 | status | string | no | none | `scanned` or `skipped` |
 | reason | string | yes | none | present when status is `skipped`, quotes at most 80 lockfile characters, no control characters |
+| importScan | object | yes | none | present when status is `scanned`. `status` is `read` with `files`, or `skipped` with a constant `reason` |
 | packages | array | no | `[]` | one entry per package version |
 
 ### package entry
@@ -81,6 +82,7 @@ version: "0.12.0"
 - `score` is the sum of finding points, capped at 100.
 - No field holds the GitHub token.
 - `advisory` appears only on a `known-vulnerability` finding from an OSV record.
+- An `allowlist` finding sits only on a package version that decides `allow`. Its score keeps every other finding.
 - `advisory.epss` is null or holds `score` and `percentile` from 0 to 1. `advisory.kev` is null when KEV data failed or the scan has no KEV client. Otherwise it is true only when the KEV list holds a CVE of the advisory.
 - Each name and version pair appears once per repo. The scanner merges duplicate lockfile copies into one entry.
 - A merged entry is `direct` if any copy is direct. It is `dev` only if every copy is dev.
@@ -93,3 +95,4 @@ version: "0.12.0"
 | M-002 | 1.1.0 | Optional `advisory` on findings: `id`, `aliases`, `severity`, `fixedIn`, `url` | applied | no |
 | M-003 | 1.2.0 | `advisory` gains `cves`, `epss`, `kev`, and `breakingFix` | applied | no |
 | M-004 | 1.3.0 | The package entry gains `license` and `integrity`. The SBOM file joins the contract | applied | no |
+| M-005 | 1.4.0 | The scanned repo entry gains `importScan` | applied | no |

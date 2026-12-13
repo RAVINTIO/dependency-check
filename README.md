@@ -17,6 +17,8 @@
 
 The licence check warns on a package with no licence or a licence outside its permissive approved list. Each scan also writes a CycloneDX SBOM per scanned repo.
 
+Policy: a runtime dependency that no source file imports adds points. An advisory on a dev-only package weighs half. `--allow-package` accepts a package unless it blocks.
+
 ## Quick start
 
 1. Install Node.js 22 or later. The scanner has no npm dependencies.
@@ -36,6 +38,7 @@ To scan one local folder with no token, run `node src/scanner/bin/dependency-che
 - The [capability check reference](docs/capability-checks.md) lists the decisions and points of the capability diff check.
 - The [reputation check reference](docs/reputation-checks.md) lists the decisions and points of the reputation check.
 - The [licence check reference](docs/licence-checks.md) gives the decisions and points of the licence check. It also describes the SBOM file.
+- The [policy check reference](docs/policy-checks.md) covers the import read, unused dependencies, and the allowlist.
 - The [data contract](src/scanner/docs/data-contract.md) defines the report schema.
 - The [decisions index](docs/decisions-index.md) lists the design decisions.
 
