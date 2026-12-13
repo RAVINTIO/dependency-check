@@ -54,3 +54,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): A broken lockfile records a skip, and the run exits 3 unless --allow-skips. [source: agent] (2026-12-13T13:49:46Z)
 - Scope Lock (cross-session continuity): Each run writes its own report files and never replaces an older one. [source: agent] (2026-12-13T13:49:46Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-13T13:49:46Z)
+- Design confirmed: agent (2026-12-13T13:50:30Z)
