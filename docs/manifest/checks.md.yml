@@ -7,6 +7,7 @@ out_of_scope:
   - "The provenance checks belong in docs/provenance-checks.md."
   - "The maintenance check belongs in docs/maintenance-checks.md."
   - "The release check belongs in docs/release-checks.md."
+  - "The capability diff check belongs in docs/capability-checks.md."
 sections:
   - "Known vulnerabilities"
   - "Exploit weight"
