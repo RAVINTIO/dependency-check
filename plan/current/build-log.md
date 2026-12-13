@@ -97,3 +97,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U5 (docs, inline, none, 2026-12-13T02:40:43Z)
 - Rework: REQ-043 (U3): live scan put 17 idle micro-packages at 20 points, so idle drops to 5 (2026-12-13T02:42:22Z) (2026-12-13T02:42:22Z)
 - Rework: REQ-043 (U3): review nits fixed for future dates, negative scores, and the rounded Scorecard compare (2026-12-13T02:42:22Z) (2026-12-13T02:42:22Z)
+- Live probe: 121 versions, warns fell from 29 to 14 after the idle cut. left-pad, request, and is-even warn. (2026-12-13T02:42:38Z)
