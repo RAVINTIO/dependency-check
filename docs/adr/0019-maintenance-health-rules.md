@@ -18,19 +18,21 @@ The north star asks whether each dependency is still looked after. It names acti
 
 ## Decision
 
-- deps.dev serves the Scorecard, one call per GitHub repo per run, through the feed fetch with no token.
-- A deprecated version warns with 30 points. So does a repo whose Scorecard reads `project is archived`.
+- deps.dev serves the Scorecard. The scanner sends one call per GitHub repo per run.
+- Each call goes through the feed fetch and carries no token.
+- A deprecated version warns with 30 points. A repo whose Scorecard `Maintained` reason reads `project is archived` also warns with 30 points.
 - An idle repo adds 5 points only when the newest release is over 730 days old.
 - Exactly 1 npm maintainer adds 5 points. A Scorecard overall score below 3 adds 5 points.
 - A Scorecard over 365 days old, an unknown repo, or a host other than GitHub adds nothing.
-- A deps.dev 429, 5xx, network failure, or timeout gives each covered version with a GitHub repo a 0-point info finding, and later calls stop.
-- Reasons never quote the deprecation text, as a publisher writes it.
+- A failed deps.dev lookup gives the version a 0-point `info` finding.
+- After a 429, 5xx, network failure, or timeout, the client sends no more calls in that run.
+- Reasons never quote the deprecation text, because the publisher controls it.
 
 ## Alternatives Considered
 
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
-| Warn on every weak signal | Easy to read | 11 of 20 popular packages would warn | Noise hides real risk |
+| Warn on every weak signal | Each sign shows on its own | 11 of 20 popular packages would warn | Noise hides real risk |
 | Call the Scorecard API | First-party data | Another host, and deps.dev serves the same data | One host covers more rows |
 | Read GitHub for activity | Fresh commit dates | Costs a token and several calls per repo | The release date and Scorecard suffice |
 | Block an archived repo | Forces a move | Many archived packages still work | A warn asks for review |
@@ -55,8 +57,8 @@ The north star asks whether each dependency is still looked after. It names acti
 
 **Change during the build:**
 - The idle rule started at 10 points. A live scan of 121 versions put 17 finished micro-packages at exactly 20, so they warned.
-- The agent cut idle to 5 points. The 3 weak signs now sum to 15 and never warn alone, as the design intended.
-- A date after the scan time, or a negative Scorecard, now counts as invalid.
+- The agent cut idle to 5 points. The 3 weak signs sum to 15 and never warn alone, as the design intended.
+- The agent made a date after the scan time, or a negative Scorecard, count as invalid.
 
 ## Related ADRs
 
