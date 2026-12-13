@@ -23,7 +23,7 @@ The scanner reads every `package-lock.json` outside `node_modules` on each repo'
 
 The report marks a lockfile `skipped`, with the reason, in these cases:
 
-- The scanner can't fetch the lockfile, or it is over 50,000,000 bytes.
+- The lockfile is over 50,000,000 bytes, or the scanner can't fetch it.
 - The repo holds more than 100 lockfiles. The scanner reads the 100 shallowest.
 - In a local scan, the lockfile path holds a non-file, or the file grew during the read.
 - The lockfile has a `lockfileVersion` other than 2 or 3, or a field of the wrong type.
@@ -61,7 +61,7 @@ Each flag with a value takes one value and appears at most once. The scanner che
 | 1 | At least one package version got `block` |
 | 2 | The scan stopped on an error, such as a wrong flag, a rejected token, a missing `--path` folder, or a failed report write. The message names the cause. |
 | 3 | The scan stopped at a GitHub rate limit, including a 429 or a secondary limit. The message gives the reset time when GitHub sends one. |
-| 4 | No block, but a found lockfile went unread or the run scanned no lockfile. A repo with no lockfile never counts. |
+| 4 | No block, but a found lockfile went unread or the run scanned none. A repo without lockfiles never triggers it alone. |
 
 If a rate limit stops the scan after at least one repo, the scanner writes a partial report of the repos scanned so far. The exit code is then 1 if the report holds a `block`, else 3. Stderr says the report is partial.
 

@@ -71,4 +71,4 @@ flowchart LR
 | ADR-0023 | Licence tiers and a CycloneDX SBOM per scanned repo. |
 | ADR-0024 | Unused dependencies add points. Dev-only advisories weigh half. |
 | ADR-0025 | The roadmap adds one ecosystem per feature. |
-| ADR-0026 | Ecosystem adapters, a search for every lockfile, and exit 4 for an unread lockfile. |
+| ADR-0026 | Each ecosystem gets an adapter, and the scan finds every lockfile. An unread lockfile exits 4. |

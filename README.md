@@ -1,6 +1,6 @@
 # dependency-check
 
-`dependency-check` reads every npm lockfile in each GitHub repo that your token can read, monorepo folders included. It scores each package version and decides `allow`, `warn`, or `block`. It exits 4 when a found lockfile goes unread, so a gate never passes unchecked code.
+`dependency-check` reads every npm lockfile in each GitHub repo that your token can read, monorepo folders included. It scores each package version and decides `allow`, `warn`, or `block`. It exits 4 when a found lockfile goes unread, so a CI gate fails instead of passing unread code.
 
 ## What it checks
 
