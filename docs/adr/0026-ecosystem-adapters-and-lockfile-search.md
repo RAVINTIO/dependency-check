@@ -1,7 +1,7 @@
 ---
 title: "ADR 0026: Ecosystem adapters and lockfile search"
 summary: "How the scanner splits ecosystem parsing from the checks, finds every lockfile in a repo, reads workspace dependencies as direct, and fails the gate on an unread lockfile."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.14.0"
 ---
