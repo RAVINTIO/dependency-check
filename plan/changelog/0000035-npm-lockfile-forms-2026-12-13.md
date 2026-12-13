@@ -2,7 +2,7 @@
 
 **Feature:** npm lockfile forms
 **Version:** 0.15.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#21](https://github.com/RAVINTIO/dependency-check/pull/21). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

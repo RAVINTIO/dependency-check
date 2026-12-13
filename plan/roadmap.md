@@ -31,7 +31,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 17 | 0000011-licence-sbom | Licence and SBOM | Licences are checked against an approved list and for change since approval, and a CycloneDX SBOM is written per repo | shipped | [#17](https://github.com/RAVINTIO/dependency-check/pull/17) |
 | 18 | 0000012-policy-reachability | Policy and reachability | An allowlist, unused-dependency detection, transitive depth weighting, and vulnerable-function reachability apply | shipped | [#18](https://github.com/RAVINTIO/dependency-check/pull/18) |
 | 19 | 0000034-ecosystem-adapters | Ecosystem adapters | An adapter interface splits npm parsing from the checks, the scan finds lockfiles in any folder, workspace entries count as direct, and an all-skip scan exits non-zero | shipped | [#20](https://github.com/RAVINTIO/dependency-check/pull/20) |
-| 20 | 0000035-npm-lockfile-forms | npm lockfile forms | The npm adapter reads npm 6 lockfiles, `npm-shrinkwrap.json`, and classic `yarn.lock` files, with `package.json` for direct and dev flags | active | - |
+| 20 | 0000035-npm-lockfile-forms | npm lockfile forms | The npm adapter reads npm 6 lockfiles, `npm-shrinkwrap.json`, and classic `yarn.lock` files, with `package.json` for direct and dev flags | shipped | [#21](https://github.com/RAVINTIO/dependency-check/pull/21) |
 | 21 | 0000052-pnpm-yarn-berry | pnpm and Yarn Berry | The npm adapter reads `pnpm-lock.yaml` and Yarn 2+ `yarn.lock` files through a YAML subset reader | planned | - |
 | 22 | 0000036-python | Python | A PyPI adapter reads `poetry.lock`, `uv.lock`, `Pipfile.lock`, and pinned requirements, and runs every check its data allows | planned | - |
 | 23 | 0000037-go | Go | A Go adapter reads `go.mod` and `go.sum`, and runs every check its data allows | planned | - |
@@ -99,3 +99,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T14:13:16Z: 0000034-ecosystem-adapters set to shipped (PR 20 squashed into main).
 - 2026-12-13T14:13:29Z: 0000035-npm-lockfile-forms set to active (first planned row).
 - 2026-12-13T14:15:19Z: 0000035 split. It keeps npm 6, shrinkwrap, and classic yarn. Row 0000052 takes pnpm and Yarn Berry, which need a YAML reader (ADR-0027).
+- 2026-12-13T14:38:42Z: 0000035-npm-lockfile-forms set to shipped (PR 21 squashed into main).
