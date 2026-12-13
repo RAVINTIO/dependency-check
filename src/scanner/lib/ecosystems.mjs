@@ -2,6 +2,7 @@
 import { parseLockfile } from './lockfile.mjs';
 import { MANIFEST_NAME } from './manifest.mjs';
 import { parseYarnLock } from './yarn-lock.mjs';
+import { parsePnpmLock } from './pnpm-lock.mjs';
 
 /**
  * @typedef {object} ParsedLockfile
@@ -56,9 +57,12 @@ const npmAdapter = Object.freeze({
   id: NPM,
   osvEcosystem: 'npm',
   purlType: 'npm',
-  lockfileNames: Object.freeze([...NPM_LOCKFILES, 'yarn.lock']),
+  lockfileNames: Object.freeze([...NPM_LOCKFILES, 'yarn.lock', 'pnpm-lock.yaml']),
   parse(text, { name = 'package-lock.json', manifest = null } = {}) {
-    const parsed = name === 'yarn.lock' ? parseYarnLock(text, manifest) : parseLockfile(text, { manifest });
+    let parsed;
+    if (name === 'yarn.lock') parsed = parseYarnLock(text, manifest);
+    else if (name === 'pnpm-lock.yaml') parsed = parsePnpmLock(text);
+    else parsed = parseLockfile(text, { manifest });
     const result = { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: NPM })), rootDependencies: parsed.rootDependencies };
     return 'note' in parsed && parsed.note !== undefined ? { ...result, note: parsed.note } : result;
   },

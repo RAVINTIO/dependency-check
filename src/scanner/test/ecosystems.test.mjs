@@ -15,13 +15,13 @@ describe('req-060-ecosystem-seam: AC-1 adapter lookup', () => {
   });
 
   it('gives no adapter for an unknown name or a path', () => {
-    assert.equal(adapterForFile('pnpm-lock.yaml'), null);
+    assert.equal(adapterForFile('bun.lock'), null);
     assert.equal(adapterForFile('a/package-lock.json'), null);
     assert.equal(adapterForFile('__proto__'), null);
   });
 
   it('lists every lockfile name once and freezes the registry', () => {
-    assert.deepEqual(LOCKFILE_NAMES, ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock']);
+    assert.deepEqual(LOCKFILE_NAMES, ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml']);
     assert.ok(Object.isFrozen(ADAPTERS) && ADAPTERS.every(Object.isFrozen));
   });
 

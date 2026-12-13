@@ -31,24 +31,25 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 17 | 0000011-licence-sbom | Licence and SBOM | Licences are checked against an approved list and for change since approval, and a CycloneDX SBOM is written per repo | shipped | [#17](https://github.com/RAVINTIO/dependency-check/pull/17) |
 | 18 | 0000012-policy-reachability | Policy and reachability | An allowlist, unused-dependency detection, transitive depth weighting, and vulnerable-function reachability apply | shipped | [#18](https://github.com/RAVINTIO/dependency-check/pull/18) |
 | 19 | 0000034-ecosystem-adapters | Ecosystem adapters | An adapter interface splits npm parsing from the checks, the scan finds lockfiles in any folder, workspace entries count as direct, and an all-skip scan exits non-zero | shipped | [#20](https://github.com/RAVINTIO/dependency-check/pull/20) |
-| 20 | 0000035-npm-lockfile-forms | npm lockfile forms | The npm adapter reads npm 6 lockfiles, `npm-shrinkwrap.json`, and classic `yarn.lock` files, with `package.json` for direct and dev flags | active | - |
-| 21 | 0000052-pnpm-yarn-berry | pnpm and Yarn Berry | The npm adapter reads `pnpm-lock.yaml` and Yarn 2+ `yarn.lock` files through a YAML subset reader | planned | - |
-| 22 | 0000036-python | Python | A PyPI adapter reads `poetry.lock`, `uv.lock`, `Pipfile.lock`, and pinned requirements, and runs every check its data allows | planned | - |
-| 23 | 0000037-go | Go | A Go adapter reads `go.mod` and `go.sum`, and runs every check its data allows | planned | - |
-| 24 | 0000038-rust | Rust | A crates.io adapter reads `Cargo.lock`, and runs every check its data allows | planned | - |
-| 25 | 0000039-ruby | Ruby | A RubyGems adapter reads `Gemfile.lock`, and runs every check its data allows | planned | - |
-| 26 | 0000040-php | PHP | A Packagist adapter reads `composer.lock`, and runs every check its data allows | planned | - |
-| 27 | 0000041-dotnet | .NET | A NuGet adapter reads `packages.lock.json`, and runs every check its data allows | planned | - |
-| 28 | 0000042-java-gradle | Java with Gradle | A Maven Central adapter reads `gradle.lockfile`, and runs every check its data allows | planned | - |
-| 29 | 0000043-java-maven | Java with Maven | The Maven resolver lists the full tree of a `pom.xml` project, and a scan without the resolver skips the repo with a reason | planned | - |
-| 30 | 0000044-swift | Swift | A SwiftPM adapter reads `Package.resolved`, and runs every check its data allows | planned | - |
-| 31 | 0000045-dart | Dart | A pub.dev adapter reads `pubspec.lock`, and runs every check its data allows | planned | - |
-| 32 | 0000046-github-actions | GitHub Actions | Workflow `uses:` lines get the vulnerability and policy checks, and an action pinned to a tag instead of a commit warns | planned | - |
-| 33 | 0000047-elixir | Elixir | A Hex adapter reads `mix.lock`, and runs every check its data allows | planned | - |
-| 34 | 0000048-scala | Scala | An sbt adapter lists the resolved Maven Central tree, and runs every check its data allows | planned | - |
-| 35 | 0000049-r | R | A CRAN adapter reads `renv.lock`, and runs every check its data allows | planned | - |
-| 36 | 0000050-haskell | Haskell | A Hackage adapter reads `cabal.project.freeze` and Stack lockfiles, and runs every check its data allows | planned | - |
-| 37 | 0000051-cpp-inventory | C++ inventory | Conan and vcpkg manifests feed the SBOM, licence, and maintenance checks, and each package shows a not-assessed vulnerability mark | planned | - |
+| 20 | 0000035-npm-lockfile-forms | npm lockfile forms | The npm adapter reads npm 6 lockfiles, `npm-shrinkwrap.json`, and classic `yarn.lock` files, with `package.json` for direct and dev flags | shipped | [#21](https://github.com/RAVINTIO/dependency-check/pull/21) |
+| 21 | 0000052-pnpm-yarn-berry | pnpm and Yarn Berry | The npm adapter reads `pnpm-lock.yaml` and Yarn 2+ `yarn.lock` files through a YAML subset reader | active | - |
+| 22 | 0000054-pnpm-11-lockfile | pnpm 11 lockfiles | The npm adapter reads pnpm 11 lockfiles, `lockfileVersion` 13.0, with `projects` and catalog specifiers | planned | - |
+| 23 | 0000036-python | Python | A PyPI adapter reads `poetry.lock`, `uv.lock`, `Pipfile.lock`, and pinned requirements, and runs every check its data allows | planned | - |
+| 24 | 0000037-go | Go | A Go adapter reads `go.mod` and `go.sum`, and runs every check its data allows | planned | - |
+| 25 | 0000038-rust | Rust | A crates.io adapter reads `Cargo.lock`, and runs every check its data allows | planned | - |
+| 26 | 0000039-ruby | Ruby | A RubyGems adapter reads `Gemfile.lock`, and runs every check its data allows | planned | - |
+| 27 | 0000040-php | PHP | A Packagist adapter reads `composer.lock`, and runs every check its data allows | planned | - |
+| 28 | 0000041-dotnet | .NET | A NuGet adapter reads `packages.lock.json`, and runs every check its data allows | planned | - |
+| 29 | 0000042-java-gradle | Java with Gradle | A Maven Central adapter reads `gradle.lockfile`, and runs every check its data allows | planned | - |
+| 30 | 0000043-java-maven | Java with Maven | The Maven resolver lists the full tree of a `pom.xml` project, and a scan without the resolver skips the repo with a reason | planned | - |
+| 31 | 0000044-swift | Swift | A SwiftPM adapter reads `Package.resolved`, and runs every check its data allows | planned | - |
+| 32 | 0000045-dart | Dart | A pub.dev adapter reads `pubspec.lock`, and runs every check its data allows | planned | - |
+| 33 | 0000046-github-actions | GitHub Actions | Workflow `uses:` lines get the vulnerability and policy checks, and an action pinned to a tag instead of a commit warns | planned | - |
+| 34 | 0000047-elixir | Elixir | A Hex adapter reads `mix.lock`, and runs every check its data allows | planned | - |
+| 35 | 0000048-scala | Scala | An sbt adapter lists the resolved Maven Central tree, and runs every check its data allows | planned | - |
+| 36 | 0000049-r | R | A CRAN adapter reads `renv.lock`, and runs every check its data allows | planned | - |
+| 37 | 0000050-haskell | Haskell | A Hackage adapter reads `cabal.project.freeze` and Stack lockfiles, and runs every check its data allows | planned | - |
+| 38 | 0000051-cpp-inventory | C++ inventory | Conan and vcpkg manifests feed the SBOM, licence, and maintenance checks, and each package shows a not-assessed vulnerability mark | planned | - |
 
 ## Change log
 
@@ -99,3 +100,6 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T14:13:16Z: 0000034-ecosystem-adapters set to shipped (PR 20 squashed into main).
 - 2026-12-13T14:13:29Z: 0000035-npm-lockfile-forms set to active (first planned row).
 - 2026-12-13T14:15:19Z: 0000035 split. It keeps npm 6, shrinkwrap, and classic yarn. Row 0000052 takes pnpm and Yarn Berry, which need a YAML reader (ADR-0027).
+- 2026-12-13T14:38:42Z: 0000035-npm-lockfile-forms set to shipped (PR 21 squashed into main).
+- 2026-12-13T14:38:53Z: 0000052-pnpm-yarn-berry set to active (first planned row).
+- 2026-12-13T23:04:49Z: Row 0000054-pnpm-11-lockfile added after 0000052. The pnpm repo lockfile uses version 13.0, which 0000052 reports unread. Backlog 0000054.

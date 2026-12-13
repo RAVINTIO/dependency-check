@@ -1,4 +1,4 @@
-// Parses a classic yarn.lock (Yarn 1) into npm package version records (ADR-0027).
+// Parses a yarn.lock into npm package version records: classic Yarn 1 (ADR-0027) or Yarn 2+ (ADR-0028).
 // The file holds no tree and no dev flag, so direct and dev flags come from the companion package.json.
 // The parser never logs the raw lockfile text.
 
@@ -9,9 +9,7 @@ import {
   isPackageName,
   mergeCopies,
 } from './lockfile.mjs';
-
-/** The unread reason for a Yarn 2+ lockfile, until a reader for its YAML form exists. */
-export const BERRY_REASON = 'Yarn 2+ lockfile is not supported yet';
+import { readBerryItems } from './yarn-berry.mjs';
 
 /** The lockfile note for a workspace root, whose workspace manifests the scan does not read. */
 export const WORKSPACE_NOTE = 'workspace manifests not read: dev flags unknown';
@@ -93,7 +91,6 @@ function readEntries(text) {
     const indent = raw.length - content.length;
     const body = content.trimEnd();
     if (indent === 0) {
-      if (body === '__metadata:') throw new LockfileError(BERRY_REASON);
       if (!body.endsWith(':')) throw new LockfileError(`yarn.lock line ${line}: an entry key must end with a colon`);
       entry = { line, specifiers: readSpecifiers(body.slice(0, -1), line), fields: {}, edges: [] };
       entries.push(entry);
@@ -211,17 +208,41 @@ function reach(starts, edgesByKey) {
   return seen;
 }
 
+/** A `__metadata:` key at indent 0 marks a Yarn 2+ lockfile. */
+const BERRY_METADATA = /^__metadata:[ \t]*$/m;
+
 /**
- * Parses classic yarn.lock text.
+ * Turns one classic entry into a graph item. A folder entry gives no record.
+ * @param {YarnEntry} entry
+ * @returns {import('./yarn-berry.mjs').GraphItem}
+ */
+function classicItem(entry) {
+  if (isFolderEntry(entry)) return { line: entry.line, specifiers: entry.specifiers, edges: entry.edges, record: null, sha1: null };
+  const { record, sha1 } = toRecord(entry);
+  return { line: entry.line, specifiers: entry.specifiers, edges: entry.edges, record, sha1 };
+}
+
+/**
+ * Parses yarn.lock text, classic or Yarn 2+.
  * @param {string} text
  * @param {import('./manifest.mjs').Manifest | null} manifest
  * @returns {{ packages: import('./lockfile.mjs').PackageVersion[], rootDependencies: string[], note?: string }}
- * @throws {LockfileError} If the text is too long, a Yarn 2+ lockfile, or a line fits no rule.
+ * @throws {LockfileError} If the text is too long, or a line or entry fits no rule.
  */
 export function parseYarnLock(text, manifest) {
   if (text.length > MAX_LOCKFILE_CHARS) throw new LockfileError(`lockfile is longer than ${MAX_LOCKFILE_CHARS} characters`);
-  const entries = readEntries(text.startsWith('\uFEFF') ? text.slice(1) : text);
+  const body = text.startsWith('\uFEFF') ? text.slice(1) : text;
+  const items = BERRY_METADATA.test(body) ? readBerryItems(body) : readEntries(body).map(classicItem);
+  return buildGraph(items, manifest);
+}
 
+/**
+ * Turns graph items into records, and sets direct and dev flags from the manifest.
+ * @param {import('./yarn-berry.mjs').GraphItem[]} items
+ * @param {import('./manifest.mjs').Manifest | null} manifest
+ * @returns {{ packages: import('./lockfile.mjs').PackageVersion[], rootDependencies: string[], note?: string }}
+ */
+function buildGraph(items, manifest) {
   /** @type {Map<string, import('./lockfile.mjs').PackageVersion>} */
   const byKey = new Map();
   /** @type {Map<string, string>} The record key of each specifier. */
@@ -230,18 +251,21 @@ export function parseYarnLock(text, manifest) {
   const specEdges = new Map();
   /** @type {Map<string, string>} A sha1 from a tarball fragment, used only when no copy has an integrity line. */
   const sha1ByKey = new Map();
-  for (const entry of entries) {
-    // A folder entry gives no record, but it stays a node, so the reach passes through it.
-    let key = `folder line ${entry.line}`;
-    if (!isFolderEntry(entry)) {
-      const { record, sha1 } = toRecord(entry);
+  /** @type {Map<string, string[]>} The descriptors each patch node wraps. */
+  const wrapsByKey = new Map();
+  for (const item of items) {
+    // An item with no record stays a node, so the reach passes through it.
+    let key = `folder line ${item.line}`;
+    if (item.record) {
+      const { record, sha1 } = item;
       key = JSON.stringify([record.name, record.version]);
       const seen = byKey.get(key);
       byKey.set(key, seen ? mergeCopies(seen, record) : record);
       if (sha1 && !sha1ByKey.has(key)) sha1ByKey.set(key, sha1);
     }
-    for (const specifier of entry.specifiers) keyOf.set(specifier, key);
-    specEdges.set(key, [...(specEdges.get(key) ?? []), ...entry.edges]);
+    for (const specifier of item.specifiers) keyOf.set(specifier, key);
+    specEdges.set(key, [...(specEdges.get(key) ?? []), ...item.edges]);
+    if (item.wraps) wrapsByKey.set(key, item.wraps);
   }
   for (const [key, record] of byKey) record.integrity ??= sha1ByKey.get(key) ?? null;
   const packages = [...byKey.values()];
@@ -263,13 +287,17 @@ export function parseYarnLock(text, manifest) {
   // A root whose range matches no specifier, as in a stale lockfile, takes every key of its name.
   // A dev root takes a key only when one exists, so a doubt never widens the dev set.
   const rootKeys = (/** @type {string[]} */ names, /** @type {boolean} */ wide) => names.flatMap((name) => {
-    const exact = keyOf.get(`${name}@${manifest.ranges[name] ?? ''}`);
+    const range = manifest.ranges[name] ?? '';
+    // A Yarn 2+ key names the protocol, so a bare range also matches its `npm:` form.
+    const exact = keyOf.get(`${name}@${range}`) ?? keyOf.get(`${name}@npm:${range}`);
     if (exact) return [exact];
     const keys = keysByName.get(name) ?? [];
     return wide || keys.length === 1 ? keys : [];
   });
 
-  const direct = new Set(rootKeys([...manifest.runtime, ...manifest.dev, ...manifest.optional, ...manifest.peer], true));
+  // A direct patch range makes the package it wraps direct.
+  const direct = new Set(rootKeys([...manifest.runtime, ...manifest.dev, ...manifest.optional, ...manifest.peer], true)
+    .flatMap((key) => [key, ...(wrapsByKey.get(key) ?? []).flatMap((specifier) => keyOf.get(specifier) ?? [])]));
   const runtime = reach(rootKeys([...manifest.runtime, ...manifest.optional, ...manifest.peer], true), edgesByKey);
   const devOnly = manifest.workspaces ? new Set() : reach(rootKeys(manifest.dev, false), edgesByKey);
   for (const [key, record] of byKey) {

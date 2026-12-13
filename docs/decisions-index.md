@@ -33,6 +33,7 @@
 | [ADR-0025](adr/0025-ecosystem-roadmap-split.md) | Roadmap split for the ecosystem expansion | accepted |
 | [ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md) | Ecosystem adapters and lockfile search | accepted |
 | [ADR-0027](adr/0027-npm-lockfile-forms.md) | npm lockfile forms | accepted |
+| [ADR-0028](adr/0028-pnpm-and-yarn-berry.md) | pnpm and Yarn 2+ lockfiles | accepted |
 
 ## Status key
 

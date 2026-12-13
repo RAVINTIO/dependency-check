@@ -1765,9 +1765,10 @@ describe('req-061-lockfile-search: scan every lockfile in a repo', () => {
       { path: '**/package-lock.json', ecosystem: 'npm', status: 'skipped', reason: 'file list truncated' },
       { path: '**/npm-shrinkwrap.json', ecosystem: 'npm', status: 'skipped', reason: 'file list truncated' },
       { path: '**/yarn.lock', ecosystem: 'npm', status: 'skipped', reason: 'file list truncated' },
+      { path: '**/pnpm-lock.yaml', ecosystem: 'npm', status: 'skipped', reason: 'file list truncated' },
     ]);
     // One skip per lockfile name that the truncated list may hide.
-    assert.equal(report.summary.unreadLockfiles, 3);
+    assert.equal(report.summary.unreadLockfiles, 4);
   });
 
   it('AC-3 records each lockfile past the limit as skipped without a fetch', async () => {
@@ -1792,7 +1793,7 @@ describe('req-061-lockfile-search: scan every lockfile in a repo', () => {
     const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
     assert.equal(report.repos[0].status, 'skipped');
     assert.equal(report.repos[0].reason, 'GitHub error 500');
-    assert.equal(report.summary.unreadLockfiles, 3);
+    assert.equal(report.summary.unreadLockfiles, 4);
   });
 
   it('lists a repo with no lockfile as skipped with no lockfile entry', async () => {
@@ -1900,12 +1901,12 @@ describe('req-067-manifest-note: companion manifest in the scan', () => {
     assert.deepEqual(seen, [['a']]);
   });
 
-  it('records a Yarn 2+ lockfile as unread with the format named', async () => {
+  it('records a Yarn 2+ lockfile with an unknown version as unread with the version named (REQ-070)', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-berry-'));
-    await writeFile(path.join(dir, 'yarn.lock'), '__metadata:\n  version: 10\n');
+    await writeFile(path.join(dir, 'yarn.lock'), '__metadata:\n  version: 11\n');
     await writeFile(path.join(dir, 'package.json'), '{}');
     const report = await runScan({ path: dir, checks: quiet, imports: false, now: NOW });
-    assert.deepEqual(report.repos[0].lockfiles, [{ path: 'yarn.lock', ecosystem: 'npm', status: 'skipped', reason: 'invalid lockfile: Yarn 2+ lockfile is not supported yet' }]);
+    assert.deepEqual(report.repos[0].lockfiles, [{ path: 'yarn.lock', ecosystem: 'npm', status: 'skipped', reason: 'invalid lockfile: Yarn lockfile version 11 is not supported' }]);
     assert.equal(report.summary.unreadLockfiles, 1);
   });
 

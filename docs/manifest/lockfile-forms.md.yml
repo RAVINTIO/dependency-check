@@ -1,12 +1,13 @@
 doc: docs/lockfile-forms.md
 type: reference
-scope: The npm lockfile forms the scanner reads, how each one sets direct and dev flags, and the lockfile notes.
+scope: The npm, pnpm, and Yarn lockfile forms the scanner reads, how each one sets direct and dev flags, and the lockfile notes.
 out_of_scope:
   - "How to run a scan belongs in docs/usage.md."
   - "The report shape belongs in src/scanner/docs/data-contract.md."
   - "Design reasons belong in docs/adr/."
 sections:
   - "Forms"
+  - "YAML lockfiles"
   - "npm 6 lockfiles"
   - "Yarn 1 lockfiles"
   - "Flags from package.json"
@@ -21,3 +22,6 @@ update_when:
   - "src/scanner/lib/lockfile-v1.mjs"
   - "src/scanner/lib/yarn-lock.mjs"
   - "src/scanner/lib/manifest.mjs"
+  - "src/scanner/lib/pnpm-lock.mjs"
+  - "src/scanner/lib/yarn-berry.mjs"
+  - "src/scanner/lib/yaml-subset.mjs"
