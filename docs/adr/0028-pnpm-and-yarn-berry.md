@@ -1,7 +1,7 @@
 ---
 title: "ADR 0028: pnpm and Yarn 2+ lockfiles"
 summary: "How the npm adapter reads pnpm-lock.yaml and Yarn 2+ yarn.lock files through a YAML subset reader, and how their hashes score."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.16.0"
 ---
