@@ -77,12 +77,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T14:19:59Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T14:34:52Z` |
+| Wall clock | `14` |
+| Wall clock (s) | `893` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
@@ -117,3 +117,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-066 (U3): a sha1 fragment copy beside a sha512 copy set copiesDiffer (2026-12-13T14:34:37Z)
 - Deviation: the v1 file: rule and yarn folder rule changed after review. Design, ADR-0027, and docs/lockfile-forms.md match the code (2026-12-13T14:34:37Z)
 - Tests run: REQ-065, REQ-066, REQ-067: yarn-lock, lockfile-v1, ecosystems, manifest, lockfile, scan req-061 and req-067 (2026-12-13T14:34:38Z)
+- Tests run: full suite: 1281 passed, 0 failed (2026-12-13T14:34:52Z)
+- Dispatch: fresh-context review subagent on the P2 parsers. 8 findings, all fixed (2026-12-13T14:34:52Z)
+- Complete: P2 (2026-12-13T14:34:52Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T14:34:52Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
