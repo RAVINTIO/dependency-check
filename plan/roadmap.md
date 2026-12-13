@@ -25,7 +25,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 11 | 0000006-build-provenance | Build provenance | npm provenance is verified against its Sigstore signature, the lockfile hash, and the source repo, and a dropped attestation is flagged | shipped | [#11](https://github.com/RAVINTIO/dependency-check/pull/11) |
 | 12 | 0000033-source-diff | Source diff | Files in the published tarball that are absent from the source commit named by provenance are flagged | shipped | [#12](https://github.com/RAVINTIO/dependency-check/pull/12) |
 | 13 | 0000007-maintenance-health | Maintenance health | Activity, bus factor, deprecated or archived flags, and the OpenSSF Scorecard feed the score through deps.dev | shipped | [#13](https://github.com/RAVINTIO/dependency-check/pull/13) |
-| 14 | 0000008-release-behaviour | Release behaviour | Each version is compared with the previous one for install scripts, publisher changes, and size or dependency jumps | planned | - |
+| 14 | 0000008-release-behaviour | Release behaviour | Each version is compared with the previous one for install scripts, publisher changes, and size or dependency jumps | active | - |
 | 15 | 0000009-capability-diff | Capability diff | New network, filesystem, child-process, or eval use, new obfuscation, and oversized patch releases are flagged | planned | - |
 | 16 | 0000010-reputation | Reputation | Downloads and dependents are judged against package age, and download spikes on new packages are flagged | planned | - |
 | 17 | 0000011-licence-sbom | Licence and SBOM | Licences are checked against an approved list and for change since approval, and a CycloneDX SBOM is written per repo | planned | - |
@@ -65,3 +65,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T01:42:10Z: 0000033-source-diff set to shipped (PR 12 squashed into main).
 - 2026-12-13T02:31:29Z: 0000007-maintenance-health set to active (first planned row).
 - 2026-12-13T02:46:33Z: 0000007-maintenance-health set to shipped (PR 13 squashed into main).
+- 2026-12-13T02:46:42Z: 0000008-release-behaviour set to active (first planned row).
