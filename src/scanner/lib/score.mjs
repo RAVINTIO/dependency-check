@@ -118,6 +118,8 @@ export const integrityMissing = {
       ];
     }
     if (hasSriHash(pkg.integrity)) return [];
+    // A Go module carries a go.sum `h1:` tree hash, and the standard library has none (ADR-0031).
+    if (pkg.ecosystem === 'go' && (pkg.name === 'stdlib' || /^h1:[A-Za-z0-9+/]+=*$/.test(pkg.integrity ?? ''))) return [];
     return [
       {
         checkId: integrityMissing.id,

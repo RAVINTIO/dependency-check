@@ -87,3 +87,34 @@ describe('REQ-076 go.mod', () => {
     assert.equal(packages.find((p) => p.name === 'github.com/a/one')?.integrity, 'h1:AAAA=');
   });
 });
+
+describe('REQ-077 Go checks', async () => {
+  const { integrityMissing } = await import('../lib/score.mjs');
+  const { lowestFix, createKnownVulnerabilityCheck } = await import('../lib/checks/known-vulnerability.mjs');
+  const { buildSbom } = await import('../lib/sbom.mjs');
+
+  it('AC-2 compares Go fix versions without the v prefix', () => {
+    const record = {
+      id: 'GO-1',
+      affected: [
+        { package: { ecosystem: 'Go', name: 'stdlib' }, ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '1.21.9' }] }] },
+        { package: { ecosystem: 'Go', name: 'golang.org/x/net' }, ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '0.23.0' }] }] },
+      ],
+    };
+    assert.equal(lowestFix(record, /** @type {any} */ ({ name: 'golang.org/x/net', version: 'v0.17.0', ecosystem: 'go' })), '0.23.0');
+    assert.equal(lowestFix(record, /** @type {any} */ ({ name: 'golang.org/x/net', version: 'v0.24.0', ecosystem: 'go' })), null);
+    assert.ok(createKnownVulnerabilityCheck({ client: /** @type {any} */ ({}) }).ecosystems?.includes('go'));
+  });
+
+  it('AC-3 accepts h1 hashes, skips stdlib, and writes pkg:golang URLs', () => {
+    const run = (/** @type {any} */ pkg) => integrityMissing.run({ resolved: null, ecosystem: 'go', ...pkg });
+    assert.deepEqual(run({ name: 'a.com/x', version: 'v1.0.0', integrity: 'h1:AAAA=' }), []);
+    assert.deepEqual(run({ name: 'stdlib', version: 'v1.22.3', integrity: null }), []);
+    assert.equal(run({ name: 'a.com/y', version: 'v1.0.0', integrity: null })[0]?.severity, 'warn');
+    assert.equal(integrityMissing.run(/** @type {any} */ ({ name: 'n', version: '1', integrity: 'h1:AAAA=', resolved: null }))[0]?.severity, 'warn');
+    const repo = /** @type {any} */ ({ fullName: 'acme/go', packages: [{ name: 'github.com/a/one', version: 'v1.2.3', ecosystem: 'go', integrity: 'h1:AAAA=', license: null }] });
+    const [component] = /** @type {any} */ (buildSbom(repo, /** @type {any} */ ({ generatedAt: 'x', tool: { name: 't', version: '1' }, repos: [repo] }))).components;
+    assert.equal(component.purl, 'pkg:golang/github.com/a/one@v1.2.3');
+    assert.equal(component.hashes, undefined);
+  });
+});
