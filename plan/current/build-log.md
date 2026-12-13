@@ -112,9 +112,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T23:01:32Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T23:06:10Z` |
+| Wall clock | `4` |
+| Wall clock (s) | `278` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -129,3 +129,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Deviation: the reader reads a many-line flow document, which the design barred. Design and ADR-0028 updated (2026-12-13T23:05:53Z)
 - GREEN: U3 (2026-12-13T23:05:53Z)
 - Tests run: full suite: 1308 passed, 0 failed (2026-12-13T23:05:53Z)
+- Clean clone: 1308 passed, 0 failed. Baseline check: no new failures. Archetype gates: none installed (2026-12-13T23:06:10Z)
+- Complete: P3 (2026-12-13T23:06:10Z)
