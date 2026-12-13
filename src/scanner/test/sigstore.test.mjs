@@ -386,7 +386,7 @@ describe('REQ-034 Sigstore verify', () => {
   it('gives malformed, without throwing, for garbage input', () => {
     for (const input of [null, undefined, {}, [], 'bundle', 42, { dsseEnvelope: 'x' }]) {
       const result = verifyBundle(input);
-      assert.deepEqual(result, { status: 'malformed', statement: null, repo: null });
+      assert.deepEqual(result, { status: 'malformed', statement: null, repo: null, commit: null });
     }
   });
 
@@ -436,6 +436,7 @@ describe('REQ-034 Sigstore verify', () => {
       status: 'signature',
       statement: null,
       repo: 'https://github.com/sigstore/sigstore-js',
+      commit: '3a57a741bfb9f7c3bca69b63e170fc28e9432e69',
     });
   });
 
@@ -443,6 +444,17 @@ describe('REQ-034 Sigstore verify', () => {
     const start = performance.now();
     for (let i = 0; i < 100; i += 1) assert.equal(verifyBundle(SIGSTORE).status, 'ok');
     assert.ok(performance.now() - start < 2000);
+  });
+});
+
+describe('REQ-040 source diff wiring: verifier commit', () => {
+  it('returns the source commit of each real bundle from its Fulcio extension', () => {
+    assert.equal(verifyBundle(SIGSTORE).commit, '3a57a741bfb9f7c3bca69b63e170fc28e9432e69');
+    assert.equal(verifyBundle(VITE).commit, 'e6dcf986d63006cf31fdaa3dc31fdfa4237f11b6');
+  });
+
+  it('gives a null commit for a malformed bundle', () => {
+    assert.equal(verifyBundle({}).commit, null);
   });
 });
 

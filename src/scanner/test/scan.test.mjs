@@ -25,6 +25,9 @@ import {
   generateLockfile,
   readV3Lockfile,
   registryFor,
+  SIGSTORE_LOCKFILE,
+  SIGSTORE_TREE,
+  withSigstoreSource,
 } from './fixtures/cli/fake-github.mjs';
 
 const TOKEN = 'ghp_fake-token-for-scan-tests';
@@ -1334,5 +1337,59 @@ describe('REQ-036 provenance wiring: runScan with the build-provenance check', (
     await runScan({ path: fileURLToPath(V3_LOCKFILE_DIR), osvFetch: feeds.fetch, now: NOW });
 
     assert.equal(feeds.calls.filter(isAttestationCall).length, 0);
+  });
+});
+
+describe('REQ-040 source diff wiring: runScan with the source-diff check', () => {
+  const isTarball = (/** @type {{ url: URL }} */ { url }) => url.pathname.endsWith('.tgz');
+  const isTree = (/** @type {{ url: URL }} */ { url }) => url.pathname.includes('/git/trees/');
+
+  it('AC-1 sends the tarball call with no Authorization header and the tree call through the GitHub fetch', async () => {
+    const github = withSigstoreSource(fakeGitHub({ 'acme/app': SIGSTORE_LOCKFILE }).fetch);
+    const feeds = withSigstoreSource(fakeOsv().fetch);
+
+    const report = await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, osvFetch: feeds.fetch, now: NOW });
+
+    const tarballs = feeds.calls.filter(isTarball);
+    assert.equal(tarballs.length, 1);
+    assert.equal(new Headers(tarballs[0].init?.headers).get('authorization'), null);
+    const trees = github.calls.filter(isTree);
+    assert.equal(trees.length, 1);
+    assert.equal(new Headers(trees[0].init?.headers).get('authorization'), `Bearer ${TOKEN}`);
+    assert.equal(feeds.calls.filter(isTree).length + github.calls.filter(isTarball).length, 0);
+    const findings = report.repos[0].packages[0].findings;
+    assert.deepEqual(findings.filter((finding) => finding.checkId === 'source-diff'), []);
+    assert.equal(findings.find((finding) => finding.checkId === 'build-provenance')?.reason, 'npm provenance verified');
+  });
+
+  it('warns when the tarball holds a file beside source files that the commit lacks', async () => {
+    const tree = SIGSTORE_TREE.filter((path) => !path.endsWith('config.ts')).concat('packages/client/dist/index.js');
+    const github = withSigstoreSource(fakeGitHub({ 'acme/app': SIGSTORE_LOCKFILE }).fetch, { tree });
+    const feeds = withSigstoreSource(fakeOsv().fetch);
+
+    const report = await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, osvFetch: feeds.fetch, now: NOW });
+
+    const findings = report.repos[0].packages[0].findings.filter((finding) => finding.checkId === 'source-diff');
+    assert.deepEqual(findings.map((finding) => [finding.severity, finding.points]), [['warn', 40]]);
+    // dist/sigstore.js mirrors src/sigstore.ts, and the tree lacks src/config.ts.
+    assert.match(findings[0].reason, /^1 tarball file absent/);
+  });
+
+  it('AC-3 sends no tarball or tree call for a version without the provenance mark', async () => {
+    const github = withSigstoreSource(fakeGitHub({ 'acme/app': SIGSTORE_LOCKFILE }).fetch, { provenance: false });
+    const feeds = withSigstoreSource(fakeOsv().fetch, { provenance: false });
+
+    await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, osvFetch: feeds.fetch, now: NOW });
+
+    assert.equal([...feeds.calls, ...github.calls].filter((call) => isTarball(call) || isTree(call)).length, 0);
+  });
+
+  it('sends no tarball or tree call with sourceDiff off', async () => {
+    const github = withSigstoreSource(fakeGitHub({ 'acme/app': SIGSTORE_LOCKFILE }).fetch);
+    const feeds = withSigstoreSource(fakeOsv().fetch);
+
+    await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, osvFetch: feeds.fetch, now: NOW, sourceDiff: false });
+
+    assert.equal([...feeds.calls, ...github.calls].filter((call) => isTarball(call) || isTree(call)).length, 0);
   });
 });

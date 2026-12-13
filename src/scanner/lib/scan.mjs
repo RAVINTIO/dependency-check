@@ -26,6 +26,9 @@ import { createPopularClient, POPULAR_URL } from './popular.mjs';
 import { createNameTrapsCheck } from './checks/name-traps.mjs';
 import { createAttestationClient } from './attestations.mjs';
 import { createBuildProvenanceCheck } from './checks/build-provenance.mjs';
+import { createSourceDiffCheck } from './checks/source-diff.mjs';
+import { createSourceTreeClient } from './source-tree.mjs';
+import { createTarballClient } from './tarball.mjs';
 
 /** @typedef {import('./score.mjs').Check} Check */
 /** @typedef {import('./report.mjs').RepoEntry} RepoEntry */
@@ -56,6 +59,7 @@ const MAX_WARN_THRESHOLD = 100;
  * @property {string} [registryUrl] The npm registry base URL. Registry calls go through `osvFetch`.
  * @property {string} [popularUrl] The popular names list URL. The call goes through `osvFetch`.
  * @property {boolean} [publicLookup] Looks up private-host names on the public registry. True by default (ADR-0016).
+ * @property {boolean} [sourceDiff] Compares verified tarballs with their source commit. True by default (ADR-0018).
  * @property {() => Date} [now]
  * @property {(line: string) => void} [log] Receives one progress line per repo.
  */
@@ -248,15 +252,18 @@ function progressLine(entry) {
  * @property {string} popularUrl
  * @property {boolean} publicLookup
  * @property {() => Date} now
+ * @property {{ fetch: typeof globalThis.fetch, apiBase?: string, token?: string }} github
+ *   The GitHub fetch, API base, and token, used for source commit trees only.
+ * @property {boolean} sourceDiff Whether the source-diff check runs.
  */
 
 /**
  * Builds the default checks with one client per feed, so every cache spans the run.
- * Each registry check has its own registry client. No client gets the GitHub token.
+ * Each registry check has its own registry client. Only the source tree client gets the GitHub token.
  * @param {FeedOptions} feeds
  * @returns {Check[]}
  */
-function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, popularUrl, publicLookup, now }) {
+function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, popularUrl, publicLookup, now, github, sourceDiff }) {
   const client = createOsvClient({ fetch, apiBase: osvApiBase });
   const epss = createEpssClient({ fetch, apiBase: epssApiBase });
   const kev = createKevClient({ fetch, url: kevUrl });
@@ -271,6 +278,13 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
     createRegistryIdentityCheck({ client: registry, now }),
     createNameTrapsCheck({ popular, registry: publicNames, publicLookup }),
     createBuildProvenanceCheck({ registry, attestations }),
+    createSourceDiffCheck({
+      registry,
+      attestations,
+      tarballs: createTarballClient({ fetch, url: registryUrl }),
+      sourceTrees: createSourceTreeClient(github),
+      enabled: sourceDiff,
+    }),
   ];
 }
 
@@ -298,6 +312,7 @@ export async function runScan({
   registryUrl = REGISTRY_URL,
   popularUrl = POPULAR_URL,
   publicLookup = true,
+  sourceDiff = true,
   now = () => new Date(),
   log = () => {},
 }) {
@@ -318,6 +333,8 @@ export async function runScan({
       popularUrl,
       publicLookup,
       now,
+      github: { fetch, apiBase, token },
+      sourceDiff,
     });
   const sources =
     localPath === undefined

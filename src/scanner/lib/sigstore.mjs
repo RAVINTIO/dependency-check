@@ -16,7 +16,8 @@ import { TRUST_ROOT } from './trust-root.mjs';
  * @typedef {object} VerifyResult
  * @property {VerifyStatus} status
  * @property {any} statement The parsed in-toto statement, or null when the payload does not parse.
- * @property {string | null} repo The GitHub repo URL from the leaf SAN, or null.
+ * @property {string | null} repo The GitHub repo URL from the leaf's source repo extension, or null.
+ * @property {string | null} commit The 40-character source commit from the leaf's Fulcio extension, or null.
  */
 
 const IN_TOTO = 'application/vnd.in-toto+json';
@@ -54,12 +55,12 @@ export function githubRepo(uri) {
  */
 export function verifyBundle(bundle, { root = TRUST_ROOT } = {}) {
   /** @type {VerifyResult} */
-  const result = { status: 'malformed', statement: null, repo: null };
+  const result = { status: 'malformed', statement: null, repo: null, commit: null };
   try {
     const parts = parseBundle(bundle);
     if (!parts) return result;
     result.statement = parseStatement(parts.payload);
-    result.repo = sourceRepo(parts.leaf);
+    ({ repo: result.repo, commit: result.commit } = source(parts.leaf));
     if (!crypto.verify('sha256', pae(parts.payloadType, parts.payload), parts.leaf.publicKey, parts.sig)) {
       result.status = 'signature';
       return result;
@@ -68,7 +69,7 @@ export function verifyBundle(bundle, { root = TRUST_ROOT } = {}) {
     result.status = trusted(parts, root) ? 'ok' : 'trust';
     return result;
   } catch {
-    return { status: 'malformed', statement: null, repo: null };
+    return { status: 'malformed', statement: null, repo: null, commit: null };
   }
 }
 
@@ -258,19 +259,25 @@ const GITHUB_ISSUER = 'https://token.actions.githubusercontent.com';
 const OID_ISSUER_V1 = '1.3.6.1.4.1.57264.1.1';
 const OID_ISSUER_V2 = '1.3.6.1.4.1.57264.1.8';
 const OID_SOURCE_REPO = '1.3.6.1.4.1.57264.1.12';
+const OID_SOURCE_COMMIT = '1.3.6.1.4.1.57264.1.13';
+const COMMIT = /^[0-9a-f]{40}$/;
 
 /**
- * Reads the repo that a GitHub Actions run built from, out of the leaf's Fulcio extensions.
+ * Reads the repo and commit that a GitHub Actions run built from, out of the leaf's Fulcio extensions.
  * The SAN names the workflow file, which a reusable workflow keeps in another repo.
  * @param {crypto.X509Certificate} leaf
- * @returns {string | null} Null when the issuer is not GitHub Actions or the extension is absent.
+ * @returns {{ repo: string | null, commit: string | null }} Both null when the issuer is not GitHub Actions.
  */
-function sourceRepo(leaf) {
+function source(leaf) {
   const extensions = fulcioExtensions(leaf.raw);
   const issuer = extensions.get(OID_ISSUER_V2) ?? extensions.get(OID_ISSUER_V1);
-  if (issuer !== GITHUB_ISSUER) return null;
+  if (issuer !== GITHUB_ISSUER) return { repo: null, commit: null };
   const repo = extensions.get(OID_SOURCE_REPO);
-  return typeof repo === 'string' && /^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(repo) ? repo.toLowerCase() : null;
+  const commit = extensions.get(OID_SOURCE_COMMIT);
+  return {
+    repo: typeof repo === 'string' && /^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(repo) ? repo.toLowerCase() : null,
+    commit: typeof commit === 'string' && COMMIT.test(commit.toLowerCase()) ? commit.toLowerCase() : null,
+  };
 }
 
 /**

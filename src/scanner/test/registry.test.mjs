@@ -73,7 +73,7 @@ describe('REQ-025 registry client', () => {
       calls.map((call) => call.url.pathname),
       ['/a', '/@s%2Fb'],
     );
-    assert.deepEqual(first, { found: true, versions: { '1.0.0': { dist: {}, provenance: false, repository: null } }, time: packumentBody.time });
+    assert.deepEqual(first, { found: true, versions: { '1.0.0': { dist: {}, provenance: false, repository: null, directory: null } }, time: packumentBody.time });
     assert.equal(second, first);
     assert.equal(later, first);
     assert.equal(scoped.found, true);
@@ -277,8 +277,8 @@ describe('REQ-025 registry client review fixes', () => {
     assert.deepEqual(await client.packument('a'), {
       found: true,
       versions: {
-        '1.0.0': { dist: { integrity: 'sha512-AA==', shasum: 'ab'.repeat(20) }, provenance: false, repository: null },
-        '2.0.0': { dist: {}, provenance: false, repository: null },
+        '1.0.0': { dist: { integrity: 'sha512-AA==', shasum: 'ab'.repeat(20) }, provenance: false, repository: null, directory: null },
+        '2.0.0': { dist: {}, provenance: false, repository: null, directory: null },
       },
       time: { created: '2020-01-01T00:00:00.000Z', '1.0.0': '2020-01-02T00:00:00.000Z' },
     });
@@ -313,6 +313,25 @@ describe('REQ-036 provenance wiring: slim cache', () => {
         '1.2.0': [false, null],
         '1.3.0': [false, null],
       },
+    );
+  });
+});
+
+describe('REQ-040 source diff wiring: slim cache', () => {
+  it('keeps the repository directory of each version, or null', async () => {
+    const body = {
+      versions: {
+        '1.0.0': { dist: {}, repository: { type: 'git', url: 'u', directory: 'packages/a' } },
+        '1.1.0': { dist: {}, repository: { url: 'u', directory: 7 } },
+        '1.2.0': { dist: {}, repository: 'acme/a' },
+      },
+    };
+    const { fetch } = fakeFetch(() => json(body));
+    const { versions } = await createRegistryClient({ fetch, url: BASE }).packument('a');
+
+    assert.deepEqual(
+      Object.fromEntries(Object.entries(versions).map(([v, m]) => [v, m.directory])),
+      { '1.0.0': 'packages/a', '1.1.0': null, '1.2.0': null },
     );
   });
 });

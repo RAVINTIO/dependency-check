@@ -2,7 +2,7 @@
 id: "scanner"
 name: "Dependency Scanner"
 feature: "0000001-scan-skeleton"
-version: "0.6.0"
+version: "0.7.0"
 status: "active"
 type: "component-pack"
 domain: "supply-chain-security"
@@ -39,10 +39,10 @@ contract:
   inputs:
     - name: "dependency-check scan"
       type: "cli"
-      description: "Flags --out, --path, and --warn-threshold, and the GITHUB_TOKEN env var"
+      description: "Flags --out, --path, --warn-threshold, --no-public-lookup, and --no-source-diff, and the GITHUB_TOKEN env var"
     - name: "GitHub REST API"
       type: "http"
-      description: "GET /user/repos and GET /repos/{owner}/{repo}/contents/package-lock.json"
+      description: "GET /user/repos, GET /repos/{owner}/{repo}/contents/package-lock.json, and the git trees and contents of a source commit"
     - name: "OSV API"
       type: "http"
       description: "POST /v1/querybatch and GET /v1/vulns/{id}, with no token"
@@ -54,7 +54,7 @@ contract:
       description: "GET raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json, with no token"
     - name: "npm registry"
       type: "http"
-      description: "GET registry.npmjs.org/{name} and /-/npm/v1/attestations/{name}@{version}, with no token"
+      description: "GET registry.npmjs.org/{name}, /-/npm/v1/attestations/{name}@{version}, and tarballs, with no token"
     - name: "npm-high-impact list"
       type: "http"
       description: "GET raw.githubusercontent.com/wooorm/npm-high-impact/main/lib/top.js, read as text, with no token"
@@ -73,7 +73,7 @@ data:
   migrationPath: "src/scanner/docs/migrations/"
 scope:
   inScope:
-    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing, known-vulnerability, registry-identity, name-traps, and build-provenance checks with EPSS and KEV weighting, scoring, reports, and the CLI"
+    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, and source-diff checks with EPSS and KEV weighting, scoring, reports, and the CLI"
   outOfScope:
     - "Other ecosystems, nested lockfiles, a web UI, and scheduled runs"
   deferred:
@@ -95,6 +95,8 @@ risk:
     - "R-039 hostile popular list"
     - "R-043 crafted provenance bundle"
     - "R-045 forged provenance bundle"
+    - "R-048 hostile tarball"
+    - "R-051 token sent to the registry"
 quality:
   testCoverage:
     unit: 0

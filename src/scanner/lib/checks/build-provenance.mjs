@@ -112,7 +112,7 @@ export function provenanceRepo(statement) {
  * @param {unknown} integrity
  * @returns {string[]}
  */
-function sha512Hex(integrity) {
+export function sha512Hex(integrity) {
   if (typeof integrity !== 'string') return [];
   const digests = [];
   for (const token of integrity.trim().split(/\s+/)) {

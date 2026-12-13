@@ -321,3 +321,74 @@ export const alwaysBlock = {
     return [{ checkId: 'always-block', severity: 'block', points: 100, reason: 'test check blocks every package' }];
   },
 };
+
+const SIGSTORE_TARBALL = new URL('../tarball/sigstore-3.0.0.tgz', import.meta.url);
+const SIGSTORE_ATTESTATIONS = new URL('../sigstore/sigstore-3.0.0.json', import.meta.url);
+/** The integrity of the real sigstore 3.0.0 tarball. */
+export const SIGSTORE_INTEGRITY =
+  'sha512-PHMifhh3EN4loMcHCz6l3v/luzgT3za+9f8subGgeMNjbJjzH4Ij/YoX3Gvu+kaouJRIlVdTHHCREADYf+ZteA==';
+/** The source commit that the real sigstore 3.0.0 bundle names. */
+export const SIGSTORE_COMMIT = '3a57a741bfb9f7c3bca69b63e170fc28e9432e69';
+
+/** A v3 lockfile with the real sigstore 3.0.0 from the npm registry. */
+export const SIGSTORE_LOCKFILE = JSON.stringify({
+  lockfileVersion: 3,
+  packages: {
+    '': { name: 'app', dependencies: { sigstore: '3.0.0' } },
+    'node_modules/sigstore': {
+      version: '3.0.0',
+      resolved: 'https://registry.npmjs.org/sigstore/-/sigstore-3.0.0.tgz',
+      integrity: SIGSTORE_INTEGRITY,
+    },
+  },
+});
+
+/** The source tree of the sigstore-js commit: the package folder holds `src/`, never `dist/`. */
+export const SIGSTORE_TREE = [
+  'package.json',
+  'packages/client/package.json',
+  'packages/client/src/config.ts',
+  'packages/client/src/index.ts',
+  'packages/client/src/sigstore.ts',
+];
+
+/**
+ * Wraps a fake fetch so that it also serves the real sigstore 3.0.0 packument, bundle, and tarball,
+ * and the tree and package.json name of its source commit. Every call it answers lands in `calls`.
+ * @param {typeof globalThis.fetch} inner
+ * @param {{ tree?: string[], provenance?: boolean }} [options]
+ */
+export function withSigstoreSource(inner, { tree = SIGSTORE_TREE, provenance = true } = {}) {
+  /** @type {Array<{ url: URL, init: RequestInit | undefined }>} */
+  const calls = [];
+  /** @type {typeof globalThis.fetch} */
+  const fetch = async (input, init) => {
+    const url = new URL(String(input));
+    const { pathname } = url;
+    if (url.origin === new URL(REGISTRY_URL).origin && pathname === '/sigstore') {
+      calls.push({ url, init });
+      const dist = { integrity: SIGSTORE_INTEGRITY };
+      if (provenance) dist.attestations = { url: 'x', provenance: { predicateType: 'https://slsa.dev/provenance/v1' } };
+      const repository = { type: 'git', url: 'git+https://github.com/sigstore/sigstore-js.git', directory: 'packages/client' };
+      return Response.json({ name: 'sigstore', versions: { '3.0.0': { dist, repository } }, time: {} });
+    }
+    if (pathname === '/-/npm/v1/attestations/sigstore@3.0.0') {
+      calls.push({ url, init });
+      return new Response(await readFile(SIGSTORE_ATTESTATIONS), { status: 200 });
+    }
+    if (pathname === '/sigstore/-/sigstore-3.0.0.tgz') {
+      calls.push({ url, init });
+      return new Response(await readFile(SIGSTORE_TARBALL), { status: 200 });
+    }
+    if (pathname === `/repos/sigstore/sigstore-js/git/trees/${SIGSTORE_COMMIT}`) {
+      calls.push({ url, init });
+      return Response.json({ sha: SIGSTORE_COMMIT, truncated: false, tree: tree.map((path) => ({ path, type: 'blob' })) });
+    }
+    if (pathname === '/repos/sigstore/sigstore-js/contents/packages/client/package.json') {
+      calls.push({ url, init });
+      return Response.json({ name: 'sigstore', version: '3.0.0' });
+    }
+    return inner(input, init);
+  };
+  return { fetch, calls };
+}

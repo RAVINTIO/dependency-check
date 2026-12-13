@@ -17,6 +17,8 @@ import {
   fakeGitHub,
   fakeOsv,
   readV3Lockfile,
+  SIGSTORE_LOCKFILE,
+  withSigstoreSource,
 } from './fixtures/cli/fake-github.mjs';
 
 const { main } = cli;
@@ -830,5 +832,29 @@ describe('REQ-032 name traps wiring: the --no-public-lookup flag', () => {
     await run(['scan', '--path', dir, '--out', outDir], {}, { fetch: feeds.fetch });
 
     assert.equal(feeds.calls.filter(({ url }) => url.pathname === '/internal-utils').length, 1);
+  });
+});
+
+describe('REQ-040 source diff wiring: the --no-source-diff flag', () => {
+  const isSourceCall = (/** @type {{ url: URL }} */ { url }) =>
+    url.pathname.endsWith('.tgz') || url.pathname.includes('/git/trees/');
+
+  /** Scans the real sigstore 3.0.0 with the given extra flags and returns the source calls. */
+  async function sourceCalls(/** @type {string[]} */ flags) {
+    const dir = await tempDir('dependency-check-req040-cli-');
+    const outDir = await tempDir('dependency-check-req040-out-');
+    await writeFile(path.join(dir, 'package-lock.json'), SIGSTORE_LOCKFILE, 'utf8');
+    const feeds = withSigstoreSource(fakeOsv().fetch);
+    const result = await run(['scan', '--path', dir, '--out', outDir, ...flags], {}, { fetch: feeds.fetch });
+    assert.equal(result.code, 0);
+    return feeds.calls.filter(isSourceCall);
+  }
+
+  it('AC-2 sends no tarball or tree request with the flag', async () => {
+    assert.equal((await sourceCalls(['--no-source-diff'])).length, 0);
+  });
+
+  it('reads the tarball and the tree without the flag', async () => {
+    assert.equal((await sourceCalls([])).length, 2);
   });
 });

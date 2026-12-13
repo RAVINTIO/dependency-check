@@ -1,8 +1,8 @@
 # product.yml: product-level version manifest.
 id: "dependency-check"
 name: "Dependency Check"
-version: "0.6.0"
-feature: "0000006-build-provenance"
+version: "0.7.0"
+feature: "0000033-source-diff"
 versionPolicy: "max-component-version"
 releaseSize: "medium"
 baselineCommand: "npm test"

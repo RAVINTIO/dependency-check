@@ -8,7 +8,8 @@
 - To scan GitHub, create a token that can read your repos and the repos of your organisations.
 - If an organisation enforces SAML SSO, authorise the token for that organisation.
 - Copy the token with no spaces or line breaks. The scanner refuses any whitespace or control character before it calls GitHub.
-- Allow HTTPS calls to `api.osv.dev`, `api.first.org`, `raw.githubusercontent.com`, and `registry.npmjs.org`. The scanner reads advisories, EPSS scores, the CISA KEV list, the popular package list, package metadata, and provenance bundles there. It sends them no token.
+- Allow HTTPS calls to `api.osv.dev`, `api.first.org`, `raw.githubusercontent.com`, and `registry.npmjs.org`. The scanner reads advisories, EPSS scores, the CISA KEV list, the popular package list, package metadata, provenance bundles, and tarballs there. It sends them no token.
+- Allow HTTPS calls to `api.github.com`, even for a local scan, unless you pass `--no-source-diff`. The source diff check reads commit trees and `package.json` files there. Without a token, GitHub allows 60 calls an hour.
 - If your network sends HTTPS through a proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`. Node.js `fetch` ignores the proxy otherwise, and every advisory and registry lookup fails.
 
 ## Scan every repo
@@ -40,6 +41,7 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 | `--path DIR` | none | Scan one local folder in place of GitHub |
 | `--warn-threshold N` | `20` | The score from 1 to 100 at which a package version gets `warn` |
 | `--no-public-lookup` | off | Send no private-host package name to the public registry |
+| `--no-source-diff` | off | Download no tarball and read no source commit tree |
 
 Each flag with a value takes one value and appears at most once. The scanner checks the `--path` folder and creates the `--out` folder before the scan starts.
 
@@ -66,6 +68,6 @@ Each run writes `scan-{timestamp}.json` and `scan-{timestamp}.md` in the output 
 - The JSON report lists every repo and every package version with its score, decision, and findings.
 - The Markdown report gives the decision counts and the status of each repo. Its tables list only the package versions that did not get `allow`.
 - The Markdown report shows each value as plain text on one line. It escapes Markdown and HTML marks and shows hidden or control characters as `?`. It cuts a value at 300 characters and adds `...`. The JSON report keeps the full value.
-- Each finding names the check that fired and the reason. The [check reference](checks.md) gives the decisions and points of each check that makes network calls.
+- Each finding names the check that fired and the reason. The [check reference](checks.md) gives the decisions and points of each check that makes network calls. The [provenance check reference](provenance-checks.md) covers the build provenance and source diff checks.
 - A package with no valid integrity hash gets a `warn` worth 20 points. Git, `file:`, `link:`, and bundled packages get an `info` worth 0 points instead, as npm never hashes them.
 - If a check fails on a package, the package gets a `warn` worth 20 points. The finding names the failed check, and the scan goes on.
