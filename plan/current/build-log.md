@@ -91,3 +91,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Test change: 5 CLI and scan assertions filter out SBOM files and licence findings, which the default scan adds (U3) (2026-12-13T03:46:20Z)
 - GREEN: U3 (code, 2026-12-13T03:46:20Z)
 - Done: U3 (code, inline, high, 2026-12-13T03:46:20Z)
+- RED: U4 (docs, 2026-12-13T03:48:10Z)
+- GREEN: U4 (docs, 2026-12-13T03:48:11Z)
+- Done: U4 (docs, inline, none, 2026-12-13T03:48:11Z)
