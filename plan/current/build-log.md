@@ -109,3 +109,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Docs edit pass: inline, 3 docs, 0 edits, 1 cycle. prose-check exit 0 (2026-12-13T23:12:21Z)
 - Clean clone: 1311 passed, 0 failed. Baseline check: no new failures. Archetype gates: none installed (2026-12-13T23:12:21Z)
 - Complete: P3 (2026-12-13T23:12:21Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T23:12:40Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
