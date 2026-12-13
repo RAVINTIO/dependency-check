@@ -76,7 +76,7 @@ data:
   migrationPath: "src/scanner/docs/migrations/"
 scope:
   inScope:
-    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, source-diff, and maintenance-health checks with EPSS and KEV weighting, scoring, reports, and the CLI"
+    - "Repo discovery, npm lockfile v2 and v3 parsing, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, source-diff, maintenance-health, and release-behaviour checks with EPSS and KEV weighting, scoring, reports, and the CLI"
   outOfScope:
     - "Other ecosystems, nested lockfiles, a web UI, and scheduled runs"
   deferred:
@@ -103,6 +103,7 @@ risk:
     - "R-055 hostile deprecation text"
     - "R-056 deps.dev outage"
     - "R-057 token sent to deps.dev"
+    - "R-059 hostile script text or dependency names"
 quality:
   testCoverage:
     unit: 0
