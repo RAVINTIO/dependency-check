@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "2 backlog entries across 2 themes."
+summary: "3 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -11,6 +11,7 @@ summary: "2 backlog entries across 2 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000055 | PyPI registry checks | medium | open | 2026-12-13 |
+| 0000056 | Go registry checks | medium | open | 2026-12-13 |
 
 ## lockfile-parsing
 
