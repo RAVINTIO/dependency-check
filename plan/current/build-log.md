@@ -131,7 +131,10 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Wall clock (s) | `pending` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Tests run: clean clone full suite: 1281 passed, 0 failed (2026-12-13T14:35:41Z)
+- Baseline check: no new failures. Archetype gates: none installed (2026-12-13T14:35:41Z)
+- Dispatch: docs edit pass subagent, primary tier, 97 added doc lines (2026-12-13T14:35:41Z)
