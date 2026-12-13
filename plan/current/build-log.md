@@ -129,7 +129,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Wall clock (s) | `pending` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Tests run: clean clone full suite: 1226 passed, 0 failed (2026-12-13T14:10:21Z)
+- Baseline check: no new failures. Archetype gates: none installed (2026-12-13T14:10:21Z)
+- Verify: 11 criteria verified, REQ-061 AC-2 not-verifiable live (proxy refuses GitHub repo reads) (2026-12-13T14:10:21Z)
+- Dispatch: docs edit pass subagent, primary tier, 54 added doc lines (2026-12-13T14:10:21Z)
