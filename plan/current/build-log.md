@@ -68,3 +68,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-13T23:32:45Z)
+- GREEN: U1 (2026-12-13T23:33:27Z)
+- Done: U1 (code, inline, none, 2026-12-13T23:33:27Z)
+- Tests run: REQ-076: go-mod, ecosystems, and scan tests (2026-12-13T23:33:27Z)
