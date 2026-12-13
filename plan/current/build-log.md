@@ -71,14 +71,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T03:20:13Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T03:30:48Z` |
+| Wall clock | `10` |
+| Wall clock (s) | `635` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `4` |
 | Notes | `none` |
 - Baseline: 1023 of 1023 pass at the merge of PR 15, 0 failures recorded. (2026-12-13T03:20:21Z)
 - RED: U1 (code, 2026-12-13T03:20:49Z)
@@ -96,3 +96,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U4 (docs, 2026-12-13T03:28:59Z)
 - GREEN: U4 (docs, 2026-12-13T03:29:00Z)
 - Done: U4 (docs, inline, none, 2026-12-13T03:29:00Z)
+- Live probe: 267 young names. Before the standalone fix, 6 of 6 answered names warned on 0 dependents, all CLIs or platform binaries. (2026-12-13T03:30:48Z)
+- Live probe after the fix: 24 answered names gave 0 warns, then a Cloudflare 429 stopped 242 calls with an info finding each. Decisions stayed 145 allow, 122 warn with the check on or off. 0 Authorization headers. (2026-12-13T03:30:48Z)
+- Complete: P2 (2026-12-13T03:30:48Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T03:30:48Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
