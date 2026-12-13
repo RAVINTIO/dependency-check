@@ -37,6 +37,7 @@
 | [ADR-0029](adr/0029-pnpm-11-lockfile.md) | pnpm 11 lockfiles | accepted |
 | [ADR-0030](adr/0030-python-adapter.md) | Python adapter | accepted |
 | [ADR-0031](adr/0031-go-adapter.md) | Go adapter | accepted |
+| [ADR-0032](adr/0032-rust-adapter.md) | Rust adapter | proposed |
 
 ## Status key
 
