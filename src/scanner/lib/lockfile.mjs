@@ -49,6 +49,7 @@ const ROOT_DEPENDENCY_FIELDS = [
  * @typedef {object} Lockfile
  * @property {number} lockfileVersion
  * @property {PackageVersion[]} packages One per name and version, in first-seen key order.
+ * @property {string[]} rootDependencies The names in the root `dependencies` field, the runtime direct dependencies.
  */
 
 /** Raised when the scanner can't read a lockfile. The message states the reason. */
@@ -93,7 +94,9 @@ export function parseLockfile(text) {
     const seen = byNameAndVersion.get(key);
     byNameAndVersion.set(key, seen ? mergeCopies(seen, record) : record);
   }
-  return { lockfileVersion, packages: [...byNameAndVersion.values()] };
+  const runtime = entries['']?.dependencies;
+  const rootDependencies = isPlainObject(runtime) ? Object.keys(runtime) : [];
+  return { lockfileVersion, packages: [...byNameAndVersion.values()], rootDependencies };
 }
 
 /**

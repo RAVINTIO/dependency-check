@@ -88,3 +88,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (code, 2026-12-13T12:15:51Z)
 - Done: U1 (code, inline, high, 2026-12-13T12:15:51Z)
 - RED: U2 (code, 2026-12-13T12:16:38Z)
+- Test fix: the malware case needs a MAL- id, as a severity label never marks malware (U2) (2026-12-13T12:17:06Z)
+- GREEN: U2 (code, 2026-12-13T12:17:06Z)
+- Done: U2 (code, inline, high, 2026-12-13T12:17:06Z)
