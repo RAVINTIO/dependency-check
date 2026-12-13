@@ -20,7 +20,8 @@ export const DEPSDEV_CONCURRENCY = 8;
 
 export const DEPRECATED_POINTS = 30;
 export const ARCHIVED_POINTS = 30;
-export const IDLE_POINTS = 10;
+/** The idle, sole maintainer, and low Scorecard points sum to 15, under the warn threshold. */
+export const IDLE_POINTS = 5;
 export const SOLE_MAINTAINER_POINTS = 5;
 export const LOW_SCORECARD_POINTS = 5;
 
@@ -58,15 +59,17 @@ const kindOf = (error) => {
 
 /**
  * Returns the time of the newest release in a packument `time` map, in milliseconds, or null.
+ * A date after `now` counts as invalid.
  * @param {unknown} time
+ * @param {number} now
  */
-function newestRelease(time) {
+function newestRelease(time, now) {
   if (!time || typeof time !== 'object') return null;
   let newest = null;
   for (const [key, value] of Object.entries(time)) {
     if (key === 'created' || key === 'modified' || typeof value !== 'string') continue;
     const at = Date.parse(value);
-    if (Number.isFinite(at) && (newest === null || at > newest)) newest = at;
+    if (Number.isFinite(at) && at <= now && (newest === null || at > newest)) newest = at;
   }
   return newest;
 }
@@ -82,6 +85,16 @@ function githubRepo(repository) {
 }
 
 /**
+ * Tells whether a Scorecard has a date in the last STALE_SCORECARD_DAYS days. A date after `now` counts as invalid.
+ * @param {Scorecard} scorecard
+ * @param {number} now
+ */
+function isFresh(scorecard, now) {
+  const date = typeof scorecard.date === 'string' ? Date.parse(scorecard.date) : NaN;
+  return Number.isFinite(date) && date <= now && now - date <= STALE_SCORECARD_DAYS * DAY_MS;
+}
+
+/**
  * Returns the Scorecard findings, or none for a Scorecard that is missing or too old.
  * @param {Scorecard | null | undefined} scorecard
  * @param {number | null} released The newest release time, in milliseconds.
@@ -89,9 +102,7 @@ function githubRepo(repository) {
  * @returns {Finding[]}
  */
 function scorecardFindings(scorecard, released, now) {
-  if (!scorecard) return [];
-  const date = scorecard.date === null ? NaN : Date.parse(scorecard.date);
-  if (!Number.isFinite(date) || now - date > STALE_SCORECARD_DAYS * DAY_MS) return [];
+  if (!scorecard || !isFresh(scorecard, now)) return [];
   /** @type {Finding[]} */
   const findings = [];
   if (scorecard.archived) {
@@ -162,7 +173,7 @@ export function createMaintenanceHealthCheck({ registry, depsdev, now = () => ne
       if (entry === null) return [];
       const { packument, manifest } = entry;
       const at = now().getTime();
-      const released = newestRelease(packument.time);
+      const released = newestRelease(packument.time, at);
 
       /** @type {Finding[]} */
       const findings = [];
@@ -195,9 +206,9 @@ export function createMaintenanceHealthCheck({ registry, depsdev, now = () => ne
  */
 function lowScorecard(scorecard, now) {
   if (!scorecard || typeof scorecard.overall !== 'number' || !Number.isFinite(scorecard.overall)) return [];
-  const date = scorecard.date === null ? NaN : Date.parse(scorecard.date);
-  if (!Number.isFinite(date) || now - date > STALE_SCORECARD_DAYS * DAY_MS) return [];
-  if (scorecard.overall >= LOW_SCORECARD) return [];
+  if (!isFresh(scorecard, now)) return [];
+  // Scorecard gives -1 for an inconclusive score. The text shows the rounded score, so the rule compares that.
   const score = Math.round(scorecard.overall * 10) / 10;
+  if (score < 0 || score >= LOW_SCORECARD) return [];
   return [finding('warn', LOW_SCORECARD_POINTS, `OpenSSF Scorecard ${score} of 10, below ${LOW_SCORECARD}`)];
 }

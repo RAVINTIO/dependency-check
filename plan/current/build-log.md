@@ -95,3 +95,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U5 (docs, 2026-12-13T02:40:42Z)
 - GREEN: U5 (docs, 2026-12-13T02:40:43Z)
 - Done: U5 (docs, inline, none, 2026-12-13T02:40:43Z)
+- Rework: REQ-043 (U3): live scan put 17 idle micro-packages at 20 points, so idle drops to 5 (2026-12-13T02:42:22Z) (2026-12-13T02:42:22Z)
+- Rework: REQ-043 (U3): review nits fixed for future dates, negative scores, and the rounded Scorecard compare (2026-12-13T02:42:22Z) (2026-12-13T02:42:22Z)
