@@ -22,14 +22,15 @@ The scanner reads each npm lockfile form below through one npm adapter. Every np
 
 The parser walks the nested `dependencies` tree. Depth counts the nesting, as `node_modules` segments do in version 2.
 
-- A `file:` version is a local folder, so the scan skips it and its subtree.
+- A `file:` version holds no plain version, so the entry gives no record. The packages nested under it still scan.
 - A git version holds no plain version. The lockfile then reads as unread, and the reason names the entry.
 - An `npm:` alias version gives the real package name.
 
 ## Yarn 1 lockfiles
 
 - An alias such as `alias@npm:real@^1` gives the real name.
-- A `link:`, `portal:`, `file:`, or `workspace:` entry is a local folder. The scan skips it.
+- A `link:`, `portal:`, `file:`, or `workspace:` entry is a local folder. It gives no record, but its dependencies still count for reach.
+- A key that mixes a folder range with another range makes the lockfile unread.
 - An entry with no `integrity` line may hold a sha1 in its tarball URL. The scan turns it into a `sha1-` hash.
 - A git URL keeps its commit fragment and gets no hash.
 - A line that fits no Yarn 1 rule makes the lockfile unread. The reason names the line.
@@ -42,6 +43,7 @@ The scan reads the `package.json` in the lockfile's folder for npm 6 and Yarn 1 
 - The unused-dependency check judges the `dependencies` names.
 - A Yarn package reads as dev when root dev dependencies reach it and runtime dependencies don't. Optional and peer dependencies count as runtime.
 - A Yarn package that no root reaches reads as not dev.
+- A stale runtime range that matches no entry counts every version of that name as a root.
 
 ## Lockfile notes
 

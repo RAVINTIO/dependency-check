@@ -103,12 +103,12 @@ describe('req-065-npm-v1: AC-2 direct', () => {
 });
 
 describe('req-065-npm-v1: AC-3 odd versions', () => {
-  it('skips a file: entry and its nested tree', () => {
+  it('skips a file: entry and keeps its nested tree', () => {
     const lockfile = parseLockfile(v1({
       local: { version: 'file:../local', dependencies: { x: { version: '1.0.0' } } },
       y: { version: '1.0.0' },
     }));
-    assert.deepEqual(lockfile.packages.map((p) => p.name), ['y']);
+    assert.deepEqual(lockfile.packages.map((p) => p.name), ['y', 'x']);
   });
 
   it('fails a git entry and names it', () => {
@@ -130,5 +130,12 @@ describe('req-065-npm-v1: AC-3 odd versions', () => {
     for (const [text, pattern] of cases) {
       assert.throws(() => parseLockfile(/** @type {string} */ (text)), (error) => error instanceof LockfileError && pattern.test(error.message), String(pattern));
     }
+  });
+});
+
+describe('req-065-npm-v1: review fixes', () => {
+  it('skips a file: entry but keeps the packages nested under it', () => {
+    const lockfile = parseLockfile(v1({ foo: { version: 'file:foo-1.0.0.tgz', integrity: 'sha512-x', dependencies: { lodash: { version: '4.17.20' } } } }));
+    assert.deepEqual(lockfile.packages.map((p) => [p.name, p.version, p.path, p.depth]), [['lodash', '4.17.20', 'node_modules/foo/node_modules/lodash', 2]]);
   });
 });

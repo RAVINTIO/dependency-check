@@ -223,6 +223,16 @@ function siblingPath(lockfilePath, name) {
 }
 
 /**
+ * Rewords a lockfile read reason for a companion file, so the note never blames the lockfile.
+ * @param {string | undefined} reason
+ * @returns {string}
+ */
+function companionReason(reason) {
+  if (reason === TOO_LARGE) return `larger than ${MAX_LOCKFILE_CHARS} bytes`;
+  return (reason ?? 'read failed').replace(/^lockfile fetch failed: /, 'fetch failed: ');
+}
+
+/**
  * Reads the companion manifest that a lockfile needs (ADR-0027).
  * A missing or unusable manifest gives a note and no manifest, so no package reads direct or dev.
  * @param {LockfileItem} item
@@ -231,7 +241,7 @@ function siblingPath(lockfilePath, name) {
  */
 async function readCompanion(item, name) {
   const { text, reason, missing } = await item.readSibling(name);
-  if (text === null) return { manifest: null, note: `${name} not read: ${missing ? 'not found' : reason}` };
+  if (text === null) return { manifest: null, note: `${name} not read: ${missing ? 'not found' : companionReason(reason)}` };
   try {
     return { manifest: parseManifest(text) };
   } catch (error) {

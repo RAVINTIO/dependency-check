@@ -47,12 +47,14 @@
 |-----------|---------|
 | `npm-shrinkwrap.json` or `package-lock.json` with `lockfileVersion` 2 or 3 | The 0.14.0 parser reads it |
 | Either name with `lockfileVersion` 1 | The v1 parser walks the nested `dependencies` tree |
-| A v1 entry whose version starts with `file:` | Skipped, as npm v2 skips a link entry |
+| A v1 entry whose version starts with `file:` | The entry gives no record. The packages nested under it scan |
 | A v1 entry with any other version that is not a plain version | The lockfile reads as unread, with the entry named |
 | `yarn.lock` with a `__metadata:` block | Unread: `Yarn 2+ lockfile is not supported yet` |
-| A yarn entry keyed `link:`, `portal:`, `file:`, or `workspace:` | Skipped |
+| A yarn entry keyed `link:`, `portal:`, `file:`, or `workspace:` | No record. Its edges still count for reach |
+| A yarn key that mixes a folder range with another range | The lockfile reads as unread |
+| A runtime root whose range matches no specifier | Every version of the name counts as a root. A dev root needs one match |
 | A yarn alias `alias@npm:real@range` | The package takes the real name |
-| A yarn entry with no `integrity` and a 40-hex `#` fragment on `resolved` | Integrity becomes `sha1-{base64}`. The fragment leaves `resolved` |
+| A yarn entry with no `integrity` and a 40-hex `#` fragment on `resolved` | When no copy has an integrity line, integrity becomes `sha1-{base64}`. The fragment leaves `resolved` |
 | A v1 lockfile or `yarn.lock` | The scan reads the `package.json` in the same folder |
 | A readable manifest | Direct: a name in `dependencies`, `devDependencies`, `optionalDependencies`, or `peerDependencies`. The unused rule reads `dependencies` |
 | Yarn dev flag | True when root `devDependencies` reach the package and root `dependencies` and `optionalDependencies` do not |

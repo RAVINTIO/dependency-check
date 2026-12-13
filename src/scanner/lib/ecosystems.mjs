@@ -36,10 +36,20 @@ export const NPM_ONLY = Object.freeze([NPM]);
 const NPM_LOCKFILES = ['package-lock.json', 'npm-shrinkwrap.json'];
 
 /**
- * A cheap test for `lockfileVersion` 1, so the scan reads the manifest before the parse.
+ * A cheap read of the first `lockfileVersion` value, so the scan reads the manifest before the parse.
  * No package name is a valid `lockfileVersion` key, so a false match costs one read at most.
  */
-const LOCKFILE_V1 = /"lockfileVersion"\s*:\s*1\s*[,}]/;
+const LOCKFILE_VERSION = /"lockfileVersion"\s*:\s*(-?[0-9][0-9.eE+-]*)/;
+
+/**
+ * True when the text declares `lockfileVersion` 1, in any JSON number form, such as `1.0` or `1e0`.
+ * @param {string} text
+ * @returns {boolean}
+ */
+function isLockfileV1(text) {
+  const match = LOCKFILE_VERSION.exec(text);
+  return match !== null && Number(match[1]) === 1;
+}
 
 /** @type {Adapter} */
 const npmAdapter = Object.freeze({
@@ -54,7 +64,7 @@ const npmAdapter = Object.freeze({
   },
   manifestFor(name, text) {
     if (name === 'yarn.lock') return MANIFEST_NAME;
-    return NPM_LOCKFILES.includes(name) && LOCKFILE_V1.test(text) ? MANIFEST_NAME : null;
+    return NPM_LOCKFILES.includes(name) && isLockfileV1(text) ? MANIFEST_NAME : null;
   },
 });
 

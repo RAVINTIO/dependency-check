@@ -59,31 +59,44 @@ export function parseLockfileV1(dependencies, manifest) {
       if (typeof entry.version !== 'string') {
         throw new LockfileError(`lockfile entry ${quote(path)} has a version that is not a string (${describeType(entry.version)})`);
       }
-      // A `file:` entry is a local folder, which npm 2+ writes as a link. Its subtree belongs to that folder.
-      if (entry.version.startsWith('file:')) continue;
-      const alias = readAlias(path, entry.version);
-      if (!PACKAGE_VERSION.test(alias.version)) {
-        throw new LockfileError(`lockfile entry ${quote(path)} has a version that is not a plain version`);
-      }
-      const record = {
-        name: alias.name ?? installedName,
-        version: alias.version,
-        path,
-        integrity: typeof entry.integrity === 'string' ? entry.integrity : null,
-        license: null,
-        resolved: typeof entry.resolved === 'string' ? entry.resolved : null,
-        direct: depth === 1 && declared.has(installedName),
-        dev: entry.dev === true,
-        inBundle: entry.bundled === true,
-        depth,
-      };
-      const key = JSON.stringify([record.name, record.version]);
-      const seen = byNameAndVersion.get(key);
-      byNameAndVersion.set(key, seen ? mergeCopies(seen, record) : record);
+      // A `file:` entry holds no plain version, so it gives no record. npm still installs the packages nested under it.
+      const local = entry.version.startsWith('file:');
+      if (!local) addRecord(byNameAndVersion, path, entry, depth, declared, installedName);
       if (entry.dependencies === undefined) continue;
       if (!isPlainObject(entry.dependencies)) throw new LockfileError(`lockfile dependencies of ${quote(path)} is not an object`);
       queue.push({ map: entry.dependencies, prefix: `${path}/`, depth: depth + 1 });
     }
   }
   return { packages: [...byNameAndVersion.values()], rootDependencies: manifest ? [...manifest.runtime] : [] };
+}
+
+/**
+ * Adds the record of one registry or git entry, merging copies of one name and version.
+ * @param {Map<string, import('./lockfile.mjs').PackageVersion>} byNameAndVersion
+ * @param {string} path
+ * @param {Record<string, any>} entry
+ * @param {number} depth
+ * @param {Set<string>} declared
+ * @param {string} installedName
+ */
+function addRecord(byNameAndVersion, path, entry, depth, declared, installedName) {
+  const alias = readAlias(path, entry.version);
+  if (!PACKAGE_VERSION.test(alias.version)) {
+    throw new LockfileError(`lockfile entry ${quote(path)} has a version that is not a plain version`);
+  }
+  const record = {
+    name: alias.name ?? installedName,
+    version: alias.version,
+    path,
+    integrity: typeof entry.integrity === 'string' ? entry.integrity : null,
+    license: null,
+    resolved: typeof entry.resolved === 'string' ? entry.resolved : null,
+    direct: depth === 1 && declared.has(installedName),
+    dev: entry.dev === true,
+    inBundle: entry.bundled === true,
+    depth,
+  };
+  const key = JSON.stringify([record.name, record.version]);
+  const seen = byNameAndVersion.get(key);
+  byNameAndVersion.set(key, seen ? mergeCopies(seen, record) : record);
 }

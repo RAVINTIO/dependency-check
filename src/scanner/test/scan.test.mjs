@@ -1923,6 +1923,23 @@ describe('req-067-manifest-note: companion manifest in the scan', () => {
     assert.equal(report.repos[0].packages.find((p) => p.lockfile === 'yarn.lock' && p.name === 'a')?.direct, true);
   });
 
+  it('names package.json, not the lockfile, in a size note', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-yarn-'));
+    await writeFile(path.join(dir, 'yarn.lock'), yarnLock);
+    await writeFile(path.join(dir, 'package.json'), '{}');
+    await truncate(path.join(dir, 'package.json'), MAX_LOCKFILE_CHARS + 1);
+    const report = await runScan({ path: dir, checks: quiet, imports: false, now: NOW });
+    assert.equal(report.repos[0].lockfiles[0].note, `package.json not read: larger than ${MAX_LOCKFILE_CHARS} bytes`);
+  });
+
+  it('names package.json, not the lockfile, in a fetch failure note', async () => {
+    const { fetch: base } = fakeGitHub({ 'acme/down': { 'yarn.lock': yarnLock, 'package.json': '{}' } });
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input, init) => (String(input).includes('/contents/package.json') ? Promise.reject(new TypeError('network')) : base(input, init));
+    const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
+    assert.equal(report.repos[0].lockfiles[0].note, 'package.json not read: fetch failed: TypeError');
+  });
+
   it('notes a manifest missing from the default branch', async () => {
     const github = fakeGitHub({ 'acme/nomanifest': { 'yarn.lock': yarnLock } });
     const report = await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });

@@ -162,3 +162,52 @@ describe('req-066-yarn-classic: AC-3 berry', () => {
     assert.equal(BERRY_REASON, 'Yarn 2+ lockfile is not supported yet');
   });
 });
+
+describe('req-066-yarn-classic: review fixes', () => {
+  it('keeps the runtime reach through a local folder entry', () => {
+    const text = lock(
+      '"local@file:./local":\n  version "1.0.0"\n  dependencies:\n    lodash "^4.17.0"',
+      'jest@^29.0.0:\n  version "29.0.0"\n  dependencies:\n    lodash "^4.17.0"',
+      'lodash@^4.17.0:\n  version "4.17.21"',
+    );
+    const { packages } = parseYarnLock(text, manifest({ dependencies: { local: 'file:./local' }, devDependencies: { jest: '^29.0.0' } }));
+    assert.deepEqual(packages.map((p) => [p.name, p.dev]), [['jest', true], ['lodash', false]]);
+  });
+
+  it('counts every version of a runtime root whose range matches no specifier', () => {
+    const text = lock(
+      'app-a@^1.0.0:\n  version "1.0.0"\n  dependencies:\n    shared "^1.0.0"',
+      'app-a@^2.0.0:\n  version "2.0.0"\n  dependencies:\n    shared "^1.0.0"',
+      'devtool@^1.0.0:\n  version "1.0.0"\n  dependencies:\n    shared "^1.0.0"\n    app-a "^2.0.0"',
+      'shared@^1.0.0:\n  version "1.0.0"',
+    );
+    const { packages } = parseYarnLock(text, manifest({ dependencies: { 'app-a': '^1.1.0' }, devDependencies: { devtool: '^1.0.0' } }));
+    assert.deepEqual(packages.map((p) => [p.name, p.version, p.direct, p.dev]), [
+      ['app-a', '1.0.0', true, false],
+      ['app-a', '2.0.0', true, false],
+      ['devtool', '1.0.0', true, true],
+      ['shared', '1.0.0', false, false],
+    ]);
+  });
+
+  it('fails a key that mixes a local folder with a registry range', () => {
+    const text = lock('lodash@^4.17.0, "x@file:./x":\n  version "4.17.20"\n  resolved "https://registry.yarnpkg.com/lodash/-/lodash-4.17.20.tgz"');
+    assert.throws(() => parseYarnLock(text, null), (error) => error instanceof LockfileError && /entry at line 5 mixes a local folder with other ranges/.test(error.message));
+  });
+
+  it('reads a quoted block name', () => {
+    const text = lock('a@^1:\n  version "1.0.0"\n  "dependencies":\n    b "^1"', 't@^1:\n  version "1.0.0"\n  dependencies:\n    b "^1"', 'b@^1:\n  version "1.0.0"');
+    const { packages } = parseYarnLock(text, manifest({ dependencies: { a: '^1' }, devDependencies: { t: '^1' } }));
+    assert.equal(packages.find((p) => p.name === 'b')?.dev, false);
+  });
+
+  it('merges a sha512 copy and a sha1-fragment copy of one tarball without a mismatch flag', () => {
+    const text = lock(
+      'a@^1:\n  version "1.0.0"\n  resolved "https://registry.yarnpkg.com/a/-/a-1.0.0.tgz"\n  integrity sha512-AA==',
+      `a@1.0.0:\n  version "1.0.0"\n  resolved "https://registry.yarnpkg.com/a/-/a-1.0.0.tgz#${SHA1_HEX}"`,
+    );
+    const [a] = parseYarnLock(text, null).packages;
+    assert.equal(a.copiesDiffer, undefined);
+    assert.equal(a.integrity, 'sha512-AA==');
+  });
+});

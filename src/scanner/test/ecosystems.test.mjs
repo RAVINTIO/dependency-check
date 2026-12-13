@@ -95,3 +95,12 @@ describe('req-067-manifest-note: companion manifest', () => {
     assert.equal(npm?.manifestFor('package-lock.json', '{"lockfileVersion": 10}'), null);
   });
 });
+
+describe('req-067-manifest-note: review fixes', () => {
+  it('names package.json for any JSON number equal to 1', () => {
+    const npm = adapterForFile('package-lock.json');
+    assert.equal(npm?.manifestFor('package-lock.json', '{"lockfileVersion":1.0}'), 'package.json');
+    assert.equal(npm?.manifestFor('package-lock.json', '{"lockfileVersion": 1e0, "x": 1}'), 'package.json');
+    assert.equal(npm?.manifestFor('package-lock.json', '{"lockfileVersion": 1.5}'), null);
+  });
+});

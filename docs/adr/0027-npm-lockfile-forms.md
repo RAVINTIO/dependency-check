@@ -20,9 +20,11 @@ The npm adapter reads `package-lock.json` versions 2 and 3 only. Roadmap row 000
 
 - **Split.** This row reads shrinkwrap, npm 6, and classic yarn. Row 0000052 takes pnpm and Yarn 2+, which need a YAML subset reader.
 - **Names.** The npm adapter lists `package-lock.json`, `npm-shrinkwrap.json`, and `yarn.lock`. A folder with both npm lockfiles scans both.
-- **npm 6.** The parser walks the nested `dependencies` tree. Depth counts the nesting. A `file:` version skips the entry, as npm v2 skips a link. Any other version that is not a plain version fails the parse.
+- **npm 6.** The parser walks the nested `dependencies` tree. Depth counts the nesting. A `file:` version gives no record, but the packages nested under it scan. Any other version that is not a plain version fails the parse.
 - **Yarn.** A line reader parses classic `yarn.lock`.
-  - An alias takes the real name. A `link:`, `portal:`, `file:`, or `workspace:` entry skips.
+  - An alias takes the real name. A `link:`, `portal:`, `file:`, or `workspace:` entry gives no record, but its edges count for reach.
+  - A key that mixes a folder range with another range fails the parse.
+  - A runtime root whose range matches no specifier takes every version of its name. A dev root needs one match.
   - A sha1 in the `resolved` fragment becomes a `sha1-` integrity token when the entry has none.
   - A `__metadata:` block fails the parse with a reason that names Yarn 2+.
 - **Manifest.** The adapter names a companion `package.json` for npm 6 and yarn lockfiles. The scan reads it from the lockfile's folder.

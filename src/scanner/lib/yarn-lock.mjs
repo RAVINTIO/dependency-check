@@ -101,7 +101,8 @@ function readEntries(text) {
     } else if (indent === 2) {
       if (!entry) throw new LockfileError(`yarn.lock line ${line}: a field outside an entry`);
       if (body.endsWith(':') && !body.includes(' ')) {
-        block = body.slice(0, -1);
+        // A quoted block name, such as `"dependencies":`, names the same block.
+        block = readToken(body.slice(0, -1), line).value;
         continue;
       }
       block = null;
@@ -144,13 +145,26 @@ function readResolved(resolved) {
 }
 
 /**
- * Builds the record of one entry, or null for a folder entry.
+ * True when every specifier of the entry points at a local folder. Yarn never mixes a folder with other ranges in one key.
  * @param {YarnEntry} entry
- * @returns {import('./lockfile.mjs').PackageVersion | null}
+ * @returns {boolean}
+ * @throws {LockfileError} If the key mixes a folder range with another range, which could hide a registry package.
+ */
+function isFolderEntry(entry) {
+  const folders = entry.specifiers.filter((specifier) => FOLDER_RANGE.test(splitSpecifier(specifier).range)).length;
+  if (folders > 0 && folders < entry.specifiers.length) {
+    throw new LockfileError(`yarn.lock entry at line ${entry.line} mixes a local folder with other ranges`);
+  }
+  return folders > 0;
+}
+
+/**
+ * Builds the record of one registry or git entry, and the sha1 that its tarball fragment holds.
+ * @param {YarnEntry} entry
+ * @returns {{ record: import('./lockfile.mjs').PackageVersion, sha1: string | null }}
  */
 function toRecord(entry) {
   const first = splitSpecifier(entry.specifiers[0] ?? '');
-  if (entry.specifiers.some((specifier) => FOLDER_RANGE.test(splitSpecifier(specifier).range))) return null;
   let { name } = first;
   if (first.range.startsWith(ALIAS_PREFIX)) name = splitSpecifier(first.range.slice(ALIAS_PREFIX.length)).name;
   if (!isPackageName(name.split('/'))) {
@@ -162,11 +176,11 @@ function toRecord(entry) {
     throw new LockfileError(`yarn.lock entry at line ${entry.line} has a version that is not a plain version`);
   }
   const { resolved, sha1 } = readResolved(entry.fields.resolved);
-  return {
+  const record = {
     name,
     version,
     path: entry.specifiers[0],
-    integrity: integrity ?? sha1,
+    integrity: integrity ?? null,
     license: null,
     resolved,
     direct: false,
@@ -174,6 +188,7 @@ function toRecord(entry) {
     inBundle: false,
     depth: 2,
   };
+  return { record, sha1 };
 }
 
 /**
@@ -213,15 +228,22 @@ export function parseYarnLock(text, manifest) {
   const keyOf = new Map();
   /** @type {Map<string, string[]>} The specifiers each record depends on. */
   const specEdges = new Map();
+  /** @type {Map<string, string>} A sha1 from a tarball fragment, used only when no copy has an integrity line. */
+  const sha1ByKey = new Map();
   for (const entry of entries) {
-    const record = toRecord(entry);
-    if (!record) continue;
-    const key = JSON.stringify([record.name, record.version]);
-    const seen = byKey.get(key);
-    byKey.set(key, seen ? mergeCopies(seen, record) : record);
+    // A folder entry gives no record, but it stays a node, so the reach passes through it.
+    let key = `folder line ${entry.line}`;
+    if (!isFolderEntry(entry)) {
+      const { record, sha1 } = toRecord(entry);
+      key = JSON.stringify([record.name, record.version]);
+      const seen = byKey.get(key);
+      byKey.set(key, seen ? mergeCopies(seen, record) : record);
+      if (sha1 && !sha1ByKey.has(key)) sha1ByKey.set(key, sha1);
+    }
     for (const specifier of entry.specifiers) keyOf.set(specifier, key);
     specEdges.set(key, [...(specEdges.get(key) ?? []), ...entry.edges]);
   }
+  for (const [key, record] of byKey) record.integrity ??= sha1ByKey.get(key) ?? null;
   const packages = [...byKey.values()];
   if (!manifest) return { packages, rootDependencies: [] };
 
@@ -238,16 +260,18 @@ export function parseYarnLock(text, manifest) {
     if (!keys.includes(key)) keys.push(key);
     keysByName.set(name, keys);
   }
-  const rootKeys = (/** @type {string[]} */ names) => names.flatMap((name) => {
+  // A root whose range matches no specifier, as in a stale lockfile, takes every key of its name.
+  // A dev root takes a key only when one exists, so a doubt never widens the dev set.
+  const rootKeys = (/** @type {string[]} */ names, /** @type {boolean} */ wide) => names.flatMap((name) => {
     const exact = keyOf.get(`${name}@${manifest.ranges[name] ?? ''}`);
     if (exact) return [exact];
     const keys = keysByName.get(name) ?? [];
-    return keys.length === 1 ? keys : [];
+    return wide || keys.length === 1 ? keys : [];
   });
 
-  const direct = new Set(rootKeys([...manifest.runtime, ...manifest.dev, ...manifest.optional, ...manifest.peer]));
-  const runtime = reach(rootKeys([...manifest.runtime, ...manifest.optional, ...manifest.peer]), edgesByKey);
-  const devOnly = manifest.workspaces ? new Set() : reach(rootKeys(manifest.dev), edgesByKey);
+  const direct = new Set(rootKeys([...manifest.runtime, ...manifest.dev, ...manifest.optional, ...manifest.peer], true));
+  const runtime = reach(rootKeys([...manifest.runtime, ...manifest.optional, ...manifest.peer], true), edgesByKey);
+  const devOnly = manifest.workspaces ? new Set() : reach(rootKeys(manifest.dev, false), edgesByKey);
   for (const [key, record] of byKey) {
     record.direct = direct.has(key);
     record.depth = record.direct ? 1 : 2;
