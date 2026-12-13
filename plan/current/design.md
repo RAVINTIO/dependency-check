@@ -48,7 +48,7 @@
 |-----------|---------|
 | A path whose base name matches an adapter lockfile name, with no `node_modules` segment | The scan reads it |
 | More than 100 matching paths | The first 100 in path order scan. The rest record `lockfile limit reached` |
-| A truncated GitHub tree | The root lockfile scans. A skip records `file list truncated` |
+| A truncated GitHub tree, an incomplete local walk, or a failed tree call | Each listed lockfile scans. One skip per lockfile name records the reason, with a `**` path such as `**/package-lock.json` |
 | No lockfile in a repo | The repo records `no lockfile`. The gate ignores it |
 | A found lockfile that fails to fetch, read, or parse | The lockfile records a skip with its reason |
 | At least one skipped lockfile, or no scanned lockfile in the run | Exit 4, unless an error gives exit 2, a rate limit gives exit 3, or a block gives exit 1 |

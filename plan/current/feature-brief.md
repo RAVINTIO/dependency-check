@@ -123,7 +123,7 @@ The north star extends the scanner to every major package ecosystem. Today the s
 ## Acceptance Criteria
 
 - [ ] AC-1: A scan finds every `package-lock.json` outside `node_modules` and scans each one. The repo entry lists each with its path, ecosystem, and status. Each package names its ecosystem and lockfile.
-- [ ] AC-2: A GitHub scan lists the tree with one call. A truncated tree reads the root lockfile only and records a skip. Past 100 lockfiles, the rest record a skip.
+- [ ] AC-2: A GitHub scan lists the tree with one call. A truncated tree reads the lockfiles it lists and records a skip. Past 100 lockfiles, the rest record a skip.
 - [ ] AC-3: A dependency that a workspace folder entry declares reads as direct.
 - [ ] AC-4: The run exits 4 when a found lockfile goes unread or no lockfile scans. A block still exits 1. `--allow-skips` turns exit 4 into 0.
 - [ ] AC-5: Each check runs only on packages of an ecosystem it names. An npm repo with one root lockfile keeps the 0.13.0 decisions and scores.

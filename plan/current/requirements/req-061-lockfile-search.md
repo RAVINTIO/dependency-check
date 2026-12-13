@@ -20,7 +20,7 @@ As a repo owner, I see every lockfile in my repo scanned, with its path.
 - `fetchLockfile` takes a `path`. It encodes each segment and refuses an empty, `.`, or `..` segment.
 - `findLockfiles(paths)` keeps the paths whose base name matches an adapter and that hold no `node_modules` segment. It sorts them and keeps the first 100. It returns the rest as overflow.
 - `walkLockfiles(dir)` walks a local folder without following links. It skips `node_modules` and `.git`, and stops at 200,000 entries.
-- A truncated tree scans the root lockfile only, and records a skip with reason `file list truncated`.
+- A truncated tree, an incomplete walk, or a failed tree call records one skip per lockfile name, with a `**` path such as `**/package-lock.json`. The scan still reads each listed lockfile.
 - Each lockfile gets its own check context, with its own direct set. The import read runs once per repo.
 - Each repo entry holds `lockfiles`, a list of `{ path, ecosystem, status, reason? }`. Each package holds `ecosystem` and `lockfile`.
 - A repo entry reads `scanned` when at least one lockfile scans. Otherwise it reads `skipped`, with `no lockfile` or the first lockfile reason.

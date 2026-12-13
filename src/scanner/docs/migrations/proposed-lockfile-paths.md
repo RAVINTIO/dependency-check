@@ -15,10 +15,10 @@ version: "0.14.0"
 
 | Entity | Field | Type | Nullable | Notes |
 |--------|-------|------|----------|-------|
-| repo entry | lockfiles | array | no, empty when the repo has none or the listing failed | Each item holds `path`, `ecosystem`, `status`, and `reason` on a skip |
+| repo entry | lockfiles | array | no, empty when the repo has none | Each item holds `path`, `ecosystem`, `status`, and `reason` on a skip. A `**` path, such as `**/package-lock.json`, stands for lockfiles a failed or partial search could not reach |
 | package | ecosystem | string | no | The adapter id, such as `npm` |
 | package | lockfile | string | no | The lockfile path from the repo root, such as `packages/api/package-lock.json` |
-| summary | unreadLockfiles | integer | no | The count of lockfile entries that read `skipped`, plus repos whose listing failed |
+| summary | unreadLockfiles | integer | no | The count of lockfile entries that read `skipped` |
 
 ## Compatibility
 

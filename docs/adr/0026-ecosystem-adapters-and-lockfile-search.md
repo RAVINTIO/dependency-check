@@ -22,7 +22,7 @@ ADR-0025 extends the scanner to every major ecosystem. The scanner reads one `pa
 - **Check filter.** Each check lists the adapter ids it serves in `ecosystems`. The scorer skips a check for a package of another ecosystem. Every current check lists npm, so npm scores stay the same.
 - **Search.** A GitHub scan sends one recursive tree call on the default branch, then one contents call per lockfile. A local scan walks the `--path` folder without following links.
   - The search skips `node_modules` paths and keeps at most 100 lockfiles in path order.
-  - A truncated tree scans the root lockfile only.
+  - A truncated tree scans the lockfiles it lists. A `**` entry, such as `**/package-lock.json`, records the skip.
 - **Report.** Each repo entry lists its lockfiles with a path, ecosystem, status, and reason. Each package names its ecosystem and lockfile.
 - **Context.** Each lockfile gets its own check context and direct set. The import read runs once per repo.
 - **Workspaces.** Each `packages` key with no `node_modules` segment, other than the root, adds its declared names to the direct set.
