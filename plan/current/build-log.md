@@ -107,3 +107,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-061, REQ-063: every suite under src/scanner/test, 1223 passed, 0 failed (2026-12-13T14:01:29Z)
 - Deviation: a truncated tree scans every lockfile it lists, not the root only. It reads more and still records the skip. Design and docs updated. (2026-12-13T14:01:29Z)
 - Deviation: an unreachable part of a search records one skipped entry per lockfile name, with a ** path, such as **/package-lock.json. The migration proposal names the pattern. (2026-12-13T14:01:29Z)
+- RED: U5 (2026-12-13T14:01:48Z)
+- GREEN: U5 (2026-12-13T14:03:43Z)
+- Done: U5 (content, inline, none, 2026-12-13T14:03:43Z)
