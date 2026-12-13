@@ -26,11 +26,40 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T02:31:29Z` |
+| End | `2026-12-13T02:33:50Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `141` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `1` |
+| Notes | `none` |
+- P0 exchange (problem): Q: What must this row add? / A: Weigh deprecation, archived or idle repos, maintainer count, and Scorecard. Source: north-star area 3. (2026-12-13T02:33:49Z)
+- P0 exchange (source): Q: Where does Scorecard data come from? / A: The deps.dev projects endpoint, one call per GitHub repo. Source: discovery probe. (2026-12-13T02:33:49Z)
+- P0 exchange (noise): Q: Which signals may warn alone? / A: Deprecation and archived repos. Idle repos, lone maintainers, and low Scorecards add small weights. Source: 20-package sample. (2026-12-13T02:33:49Z)
+- P0 exchange (lag): Q: How does the rule handle a stale Scorecard? / A: Idle counts only with no release in 730 days, and Scorecards over 365 days count for nothing. Source: discovery. (2026-12-13T02:33:49Z)
+- P0 exchange (policy): Q: How does it score? / A: 30 points for deprecated or archived, 10 for idle, 5 each for one maintainer or a low Scorecard. Source: north-star rule. (2026-12-13T02:33:49Z)
+- P0 exchange (gaps): Q: What about issue response times? / A: Out of scope, as deps.dev does not serve them. Source: discovery. (2026-12-13T02:33:49Z)
+- P0 exchange (version): Q: Which version? / A: 0.8.0, a minor bump from 0.7.0. Source: run-start output. (2026-12-13T02:33:49Z)
+- Scope Lock (happy path): Each GitHub repo gets one deps.dev call, and deprecated or archived packages warn. [source: agent] (2026-12-13T02:33:49Z)
+- Scope Lock (first-run path): The caches start empty in each run and need no stored state. [source: agent] (2026-12-13T02:33:50Z)
+- Scope Lock (error path): A deps.dev failure adds an info finding per covered version, and later calls stop. [source: agent] (2026-12-13T02:33:50Z)
+- Scope Lock (cross-session continuity): Scorecards live in memory only, so a rerun repeats the calls. [source: agent] (2026-12-13T02:33:50Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-13T02:33:50Z)
+- Design confirmed: agent (2026-12-13T02:33:37Z)
+- Complete: P0 (2026-12-13T02:33:50Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T02:33:50Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-north-star,ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
