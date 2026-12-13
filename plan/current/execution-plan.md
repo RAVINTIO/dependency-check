@@ -68,6 +68,7 @@ flowchart LR
 | The parse takes a manifest | none found. `parseLockfile(text)` keeps its one-argument form | U2 |
 | GitHub scans read `package.json` | `src/scanner/test/fixtures/cli/fake-github.mjs` contents route serves any mapped path. none found for call counts, as no existing fixture holds a v1 or yarn lockfile | U4 |
 | Lockfile entries gain `note` | none found. The field is optional and absent for v2 and v3 | U4 |
+| Each search skip covers 3 lockfile names | `src/scanner/test/scan.test.mjs` truncated-tree and failed-tree cases, which counted 1 skip. P2 found them after the scan missed them | U4 |
 | New test files | `manifest.test.mjs`, `lockfile-v1.test.mjs`, and `yarn-lock.test.mjs`. The root `npm test` glob `src/scanner/test/**/*.test.mjs` picks them up | U1, U2, U3 |
 
 ## Branch-point reads
