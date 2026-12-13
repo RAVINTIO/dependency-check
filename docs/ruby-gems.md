@@ -1,0 +1,26 @@
+---
+title: "Ruby gems"
+summary: "The Ruby lockfile the scanner reads, how each gem gets its flags and hash, and which checks run."
+---
+# Ruby gems
+
+The RubyGems adapter reads each `Gemfile.lock` file. [ADR-0033](adr/0033-ruby-adapter.md) records the design.
+
+## Records
+
+- Each gem version in a `GEM` or `GIT` section gives one record.
+- A gem built for several platforms, such as `nokogiri`, gives one record. Each platform checksum becomes one of its hashes.
+- A gem in a `PATH` section is the repo's own code. It gives no record, and each gem it needs counts as direct.
+- Each gem that `DEPENDENCIES` names counts as direct.
+- Every gem counts as a runtime dependency, as `Gemfile.lock` does not record Gemfile groups.
+- A spec line the parser cannot read makes the file unread. The reason names the line.
+
+## Checks
+
+Gems get these results:
+
+- `known-vulnerability`, with OSV ecosystem `RubyGems`.
+- `integrity-missing`, which warns when a registry gem has no `CHECKSUMS` entry. Bundler writes that section from version 2.5 on. A git gem gets an `info` finding.
+- A `pkg:gem` component in the SBOM, with its SHA-256 hashes.
+
+The registry, licence, maintenance, reputation, and source checks serve npm only.

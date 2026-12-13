@@ -140,6 +140,8 @@ risk:
     - "R-104 crafted go.mod line causes slow regex matching"
     - "R-105 dev-only crate weighs as runtime"
     - "R-106 later Cargo lockfile version changes fields"
+    - "R-107 dev-only gem weighs as runtime"
+    - "R-108 gem version with a dash reads short"
 quality:
   testCoverage:
     unit: 0
