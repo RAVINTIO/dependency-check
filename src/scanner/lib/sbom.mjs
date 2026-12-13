@@ -65,7 +65,9 @@ function hashesOf(integrity) {
     const digest = item.slice(cut + 1).replace(/\?.*$/, '');
     if (!known || !BASE64.test(digest)) continue;
     const bytes = Buffer.from(digest, 'base64');
-    if (bytes.length === known.bytes) hashes.push({ alg: known.alg, content: bytes.toString('hex') });
+    const content = bytes.toString('hex');
+    const repeat = hashes.some((hash) => hash.alg === known.alg && hash.content === content);
+    if (bytes.length === known.bytes && !repeat) hashes.push({ alg: known.alg, content });
   }
   return hashes;
 }
@@ -81,7 +83,8 @@ function licencesOf(licence) {
   if ('id' in tree && tree.id === licence) {
     return KNOWN_IDS.has(licence) ? [{ license: { id: licence } }] : [{ license: { name: licence } }];
   }
-  return [{ expression: licence }];
+  // SPDX operators are upper case. The parser takes any case, so the SBOM writes them in upper case.
+  return [{ expression: licence.replace(/(^|[\s()])(and|or|with)(?=[\s()]|$)/gi, (_, lead, op) => lead + op.toUpperCase()) }];
 }
 
 /**
@@ -125,6 +128,7 @@ export function buildSbom(repo, report) {
  * Writes one SBOM file per scanned repo as `{stem}-sbom-{slug}.cdx.json`.
  * Each file goes to a temporary file with mode 0600, then to a hard link at its
  * name. A link never replaces a file, so a clash moves the name to `-1` to `-99`.
+ * If a write fails, the call removes every SBOM it made and throws.
  * @param {ScanReport} report
  * @param {string} outDir
  * @param {string} stem The report file name without its extension.
@@ -134,16 +138,21 @@ export function buildSbom(repo, report) {
 export async function writeSboms(report, outDir, stem, { fs: files = fs } = {}) {
   /** @type {string[]} */
   const written = [];
-  for (const repo of report.repos) {
-    if (repo.status !== 'scanned') continue;
-    const base = `${stem}-sbom-${sbomSlug(repo.fullName)}`;
-    const temp = path.join(outDir, `.${base}.${randomBytes(8).toString('hex')}.tmp`);
-    try {
-      await writeExclusive(files, temp, `${JSON.stringify(buildSbom(repo, report), null, 2)}\n`);
-      written.push(await linkFree(files, temp, outDir, base));
-    } finally {
-      await removeQuietly(files, temp);
+  try {
+    for (const repo of report.repos) {
+      if (repo.status !== 'scanned') continue;
+      const base = `${stem}-sbom-${sbomSlug(repo.fullName)}`;
+      const temp = path.join(outDir, `.${base}.${randomBytes(8).toString('hex')}.tmp`);
+      try {
+        await writeExclusive(files, temp, `${JSON.stringify(buildSbom(repo, report), null, 2)}\n`);
+        written.push(await linkFree(files, temp, outDir, base));
+      } finally {
+        await removeQuietly(files, temp);
+      }
     }
+  } catch (error) {
+    for (const file of written) await removeQuietly(files, file);
+    throw error;
   }
   return written;
 }

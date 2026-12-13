@@ -94,3 +94,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U4 (docs, 2026-12-13T03:48:10Z)
 - GREEN: U4 (docs, 2026-12-13T03:48:11Z)
 - Done: U4 (docs, inline, none, 2026-12-13T03:48:11Z)
+- Rework: REQ-056 (U3): a failed SBOM write left files and hid the report paths (2026-12-13T03:49:54Z) (2026-12-13T03:49:54Z)
+- Rework: REQ-056 (U3): the SBOM kept lower-case operators and repeated hashes (2026-12-13T03:49:54Z) (2026-12-13T03:49:54Z)
+- Review: 1 confirmed defect and 2 SBOM nits fixed. Known limits: the report licence comes from the lockfile only, and legacy licence arrays read as none (2026-12-13T03:49:54Z)

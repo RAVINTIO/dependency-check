@@ -41,12 +41,14 @@ Each scan writes 1 CycloneDX 1.5 JSON SBOM per scanned repo, next to the report.
 - Each file gets mode 0600, and the writer never replaces a file.
 - On a name clash, the writer adds a suffix from `-1` to `-99`.
 - The scan prints an `SBOM:` line with each path.
+- If an SBOM write fails, the scan removes the SBOM files it made and exits 2. The report files stay.
 
 Each component holds the package name, version, purl, hashes, and licences.
 
 - The hashes come from the lockfile integrity, in hex.
 - A known licence id becomes a `license.id`. Other single ids become a `license.name`.
-- A compound expression becomes an `expression`. Text that does not parse becomes a `license.name`.
+- A compound expression becomes an `expression`, with its operators in upper case.
+- Text that does not parse becomes a `license.name`.
 - A name and version that the lockfile holds twice gives 1 component.
 
 To skip the SBOM files, pass `--no-sbom`.

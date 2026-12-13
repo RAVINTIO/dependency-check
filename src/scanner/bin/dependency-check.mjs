@@ -35,6 +35,7 @@ const UNSAFE_TOKEN_CHARS = /[\s\p{Cc}]/u;
  * @property {{ write: (chunk: string) => unknown }} stderr
  * @property {typeof globalThis.fetch} fetch
  * @property {import('../lib/score.mjs').Check[]} [checks] Replaces the default checks. Tests use it.
+ * @property {typeof import('../lib/sbom.mjs').writeSboms} [sbomWriter] Replaces the SBOM writer. Tests use it.
  */
 
 /** Raised when the command line doesn't match the usage. */
@@ -226,7 +227,7 @@ export async function main(argv, env, io) {
       const partial = /** @type {RateLimitError & { partialReport?: ScanReport }} */ (error).partialReport;
       if (!partial) return EXIT_RATE_LIMIT;
       stderr.write('The report is partial. It holds only the repos scanned before the rate limit.\n');
-      const written = await writeAndPrint(partial, options, stdout, stderr, token);
+      const written = await writeAndPrint(partial, { ...options, sbomWriter: io.sbomWriter }, stdout, stderr, token);
       if (written !== EXIT_OK) return written;
       return partial.summary.block > 0 ? EXIT_BLOCK : EXIT_RATE_LIMIT;
     }
@@ -237,7 +238,7 @@ export async function main(argv, env, io) {
     return scanFailed(stderr, error, token);
   }
 
-  const written = await writeAndPrint(report, options, stdout, stderr, token);
+  const written = await writeAndPrint(report, { ...options, sbomWriter: io.sbomWriter }, stdout, stderr, token);
   if (written !== EXIT_OK) return written;
   return report.summary.block > 0 ? EXIT_BLOCK : EXIT_OK;
 }
@@ -245,25 +246,34 @@ export async function main(argv, env, io) {
 /**
  * Writes the report and each SBOM, then prints their paths and the decision counts.
  * @param {ScanReport} report
- * @param {{ out: string, sbom: boolean }} options
+ * @param {{ out: string, sbom: boolean, sbomWriter?: typeof writeSboms }} options The SBOM writer is replaceable in tests.
  * @param {{ write(chunk: string): unknown }} stdout
  * @param {{ write(chunk: string): unknown }} stderr
  * @param {string | undefined} token
  * @returns {Promise<number>} EXIT_OK, or the usage code if the write failed.
  */
-async function writeAndPrint(report, { out, sbom }, stdout, stderr, token) {
+async function writeAndPrint(report, { out, sbom, sbomWriter = writeSboms }, stdout, stderr, token) {
   let jsonPath;
   let mdPath;
   /** @type {string[]} */
   let sbomPaths = [];
   try {
     ({ jsonPath, mdPath } = await writeReport(report, out));
-    if (sbom) sbomPaths = await writeSboms(report, out, path.basename(jsonPath, '.json'));
   } catch (error) {
     return scanFailed(stderr, error, token);
   }
-  const { allow, warn, block } = report.summary;
   stdout.write(`JSON report: ${jsonPath}\nMarkdown report: ${mdPath}\n`);
+  if (sbom) {
+    try {
+      sbomPaths = await sbomWriter(report, out, path.basename(jsonPath, '.json'));
+    } catch (error) {
+      // The reports exist, so the run prints their paths and then fails on the SBOM alone.
+      const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+      stderr.write(`SBOM write failed. ${redact(text, token)}\n`);
+      return EXIT_USAGE;
+    }
+  }
+  const { allow, warn, block } = report.summary;
   for (const sbomPath of sbomPaths) stdout.write(`SBOM: ${sbomPath}\n`);
   stdout.write(`Decisions: allow ${allow}, warn ${warn}, block ${block}\n`);
   return EXIT_OK;
