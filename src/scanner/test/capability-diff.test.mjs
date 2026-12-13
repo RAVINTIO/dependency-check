@@ -58,7 +58,7 @@ function fakeTarballs(summaries) {
   };
 }
 
-const summary = (capabilities = [], codeBytes = 1000) => ({ files: ['index.js'], capabilities, codeBytes });
+const summary = (capabilities = [], codeBytes = 1000, unscanned = 0) => ({ files: ['index.js'], capabilities, codeBytes, unscanned });
 const entry = (version = '1.0.1', fields = {}) => ({
   name: 'widget',
   version,
@@ -193,5 +193,17 @@ describe('REQ-049 capability rules', () => {
     assert.equal(tarballs.calls.length, 22);
     const broken = check({ packument: async () => { throw new Error('x'); } }, tarballs);
     await broken.prepare(entries);
+  });
+});
+
+describe('REQ-049 capability rules: unscanned files', () => {
+  it('adds no capability when the previous release holds a file over the scan cap', async () => {
+    const tarballs = fakeTarballs({ [hex(1)]: summary([], 5_000_180, 1), [hex(2)]: summary(['child-process', 'network'], 4_900_080) });
+    assert.deepEqual(await check(fakeRegistry(), tarballs).run(entry(), {}), []);
+  });
+
+  it('still weighs a big patch when the previous release holds a file over the scan cap', async () => {
+    const tarballs = fakeTarballs({ [hex(1)]: summary([], 150_000, 1), [hex(2)]: summary(['network'], 350_000) });
+    assert.deepEqual(await check(fakeRegistry(), tarballs).run(entry(), {}), [warn(10, 'patch release grows its code by over half')]);
   });
 });

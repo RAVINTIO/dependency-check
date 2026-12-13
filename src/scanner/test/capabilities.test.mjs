@@ -78,3 +78,33 @@ describe('REQ-048 tarball capabilities: patterns', () => {
     assert.equal(isCodeFile('README.md'), false);
   });
 });
+
+describe('REQ-048 tarball capabilities: review fixes', () => {
+  it('finds minified ESM loads with no space before the quote', () => {
+    assert.deepEqual(found('import{execSync as e}from"node:child_process";'), ['child-process']);
+    assert.deepEqual(found('import"child_process";'), ['child-process']);
+    assert.deepEqual(found('export*from"https";'), ['network']);
+    assert.deepEqual(found('import{readFileSync as r}from"fs";'), ['filesystem']);
+  });
+
+  it('finds fetch and eval called through the global object', () => {
+    assert.deepEqual(found('globalThis.fetch(u)'), ['network']);
+    assert.deepEqual(found('window.fetch(u)'), ['network']);
+    assert.deepEqual(found('self.fetch(u)'), ['network']);
+    assert.deepEqual(found('global.fetch(u)'), ['network']);
+    assert.deepEqual(found('globalThis.eval(s)'), ['dynamic-code']);
+  });
+
+  it('still skips fetch and eval on other objects', () => {
+    assert.deepEqual(found('cache.fetch(u); obj.eval(s); myself.fetch(u)'), []);
+  });
+
+  it('finds loads with a template literal specifier', () => {
+    assert.deepEqual(found('require(`child_process`)'), ['child-process']);
+    assert.deepEqual(found('import(`node:fs`)'), ['filesystem']);
+  });
+
+  it('keeps words that end in from or import out of a match', () => {
+    assert.deepEqual(found('xfrom"fs"; reimport"https"'), []);
+  });
+});

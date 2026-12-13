@@ -419,6 +419,7 @@ describe('REQ-048 tarball capabilities: summary', () => {
       files: ['README.md', 'index.js', 'package.json'],
       capabilities: ['network'],
       codeBytes: Buffer.byteLength(index),
+      unscanned: 0,
     });
   });
 
@@ -438,9 +439,10 @@ describe('REQ-048 tarball capabilities: summary', () => {
     const summary = await client.summary('a', '1.0.0', digest);
     assert.deepEqual(summary.capabilities, []);
     assert.equal(summary.codeBytes, Buffer.byteLength(big));
+    assert.equal(summary.unscanned, 1);
   });
 
-  it('reads capabilities across a code file and its duplicate entry', async () => {
+  it('reads the last copy of a duplicate entry, as npm installs it', async () => {
     const tar = buildTar([
       { name: 'package/a.js', body: 'plain' },
       { name: 'package/a.js', body: "require('child_process')" },
@@ -449,6 +451,19 @@ describe('REQ-048 tarball capabilities: summary', () => {
     const summary = await client.summary('a', '1.0.0', digest);
     assert.deepEqual(summary.files, ['a.js']);
     assert.deepEqual(summary.capabilities, ['child-process']);
+    assert.equal(summary.codeBytes, Buffer.byteLength("require('child_process')"));
+  });
+
+  it('drops an earlier copy of a duplicate entry', async () => {
+    const tar = buildTar([
+      { name: 'package/a.js', body: "require('child_process')" },
+      { name: 'package/a.js', body: 'plain' },
+    ]);
+    const { client, digest } = clientFor(tar);
+    const summary = await client.summary('a', '1.0.0', digest);
+    assert.deepEqual(summary.capabilities, []);
+    assert.equal(summary.codeBytes, 5);
+    assert.equal(summary.unscanned, 0);
   });
 
   it('keeps no file contents in the summary', async () => {

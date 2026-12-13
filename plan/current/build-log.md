@@ -93,3 +93,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U4 (docs, 2026-12-13T03:07:37Z)
 - GREEN: U4 (docs, 2026-12-13T03:07:38Z)
 - Done: U4 (docs, inline, none, 2026-12-13T03:07:38Z)
+- Rework: REQ-048 (U1): review found minified imports, global fetch and eval, template specifiers, and duplicate entries missed or double-counted (2026-12-13T03:09:01Z)
+- Rework: REQ-049 (U2): review found a code file over the scan cap reads as no capabilities, so the next release falsely adds them (2026-12-13T03:09:01Z)
