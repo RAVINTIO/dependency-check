@@ -47,7 +47,7 @@ The parser walks the nested `dependencies` tree. Depth counts the nesting, as `n
 
 ## Flags from package.json
 
-The scan reads the `package.json` in the lockfile's folder for npm 6 and Yarn 1 lockfiles.
+The scan reads the `package.json` in the lockfile's folder for npm 6 and Yarn lockfiles.
 
 - A name in `dependencies`, `devDependencies`, `optionalDependencies`, or `peerDependencies` reads as direct.
 - The unused-dependency check judges the `dependencies` names.
