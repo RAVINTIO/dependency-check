@@ -76,3 +76,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-13T23:22:47Z)
 - Done: U2 (code, inline, none, 2026-12-13T23:22:47Z)
 - Tests run: REQ-073: python-lock, ecosystems, lockfile-search, and scan tests (2026-12-13T23:22:47Z)
+- RED: U3 (2026-12-13T23:23:00Z)
+- GREEN: U3 (2026-12-13T23:23:06Z)
+- Done: U3 (code, inline, none, 2026-12-13T23:23:06Z)
+- Tests run: REQ-074: src/scanner/test/python-lock.test.mjs (2026-12-13T23:23:06Z)

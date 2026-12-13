@@ -230,3 +230,69 @@ describe('poetry.lock', () => {
     assert.deepEqual([...manifest.dev].sort(), ['d', 'f']);
   });
 });
+
+describe('Pipfile.lock', () => {
+  const adapter = /** @type {import('../lib/ecosystems.mjs').Adapter} */ (adapterForFile('Pipfile.lock'));
+  const LOCK = JSON.stringify({
+    _meta: { 'pipfile-spec': 6 },
+    default: {
+      Requests: { hashes: [`sha256:${HEX_A}`], version: '==2.31.0' },
+      idna: { version: '==3.7' },
+      both: { version: '==1.0' },
+      local: { path: '.', editable: true },
+    },
+    develop: { pytest: { version: '==8.0.0', hashes: [`sha256:${HEX_B}`] }, both: { version: '==1.0' } },
+  });
+
+  it('reads dev from the sections and direct from Pipfile', () => {
+    const manifest = adapter.readManifest?.('Pipfile', '[packages]\nrequests = "*"\n\n[dev-packages]\nPyTest = "*"\n');
+    const { packages, rootDependencies } = adapter.parse(LOCK, { name: 'Pipfile.lock', manifest });
+    assert.deepEqual(flags(packages), {
+      'requests@2.31.0': { direct: true, dev: false, depth: 1 },
+      'idna@3.7': { direct: false, dev: false, depth: 2 },
+      'both@1.0': { direct: false, dev: false, depth: 2 },
+      'pytest@8.0.0': { direct: true, dev: true, depth: 1 },
+    });
+    assert.equal(packages[0].integrity, SRI_A);
+    assert.deepEqual(rootDependencies, ['requests']);
+  });
+
+  it('refuses text that is not a JSON object', () => {
+    assert.throws(() => adapter.parse('{', { name: 'Pipfile.lock' }), new LockfileError('Pipfile.lock is not valid JSON'));
+    assert.throws(() => adapter.parse('[]', { name: 'Pipfile.lock' }), new LockfileError('Pipfile.lock is not a JSON object'));
+  });
+});
+
+describe('requirements.txt', () => {
+  const adapter = /** @type {import('../lib/ecosystems.mjs').Adapter} */ (adapterForFile('requirements.txt'));
+
+  it('reads pinned lines with hashes and notes unpinned lines', () => {
+    const text = [
+      '# comment',
+      '-r other.txt',
+      '--index-url https://example.test/simple',
+      'Django[argon2]==4.2.1 ; python_version >= "3.8" \\',
+      `    --hash=sha256:${HEX_A} \\`,
+      `    --hash=sha256:${HEX_B}`,
+      'six===1.16.0  # pinned',
+      'flask>=2',
+      'pkg @ https://example.test/pkg.whl',
+      '-e .',
+      'wild==1.*',
+    ].join('\n');
+    const result = adapter.parse(text, { name: 'requirements.txt' });
+    assert.deepEqual(flags(result.packages), {
+      'django@4.2.1': { direct: true, dev: false, depth: 1 },
+      'six@1.16.0': { direct: true, dev: false, depth: 1 },
+    });
+    assert.equal(result.packages[0].integrity, `${SRI_A} ${SRI_B}`);
+    assert.equal(result.note, '3 requirement lines name no pinned version');
+    assert.deepEqual(result.rootDependencies, ['django', 'six']);
+  });
+
+  it('gives no note when every line pins a version', () => {
+    const result = adapter.parse('a==1\n', { name: 'requirements.txt' });
+    assert.equal(result.note, undefined);
+    assert.equal(adapter.parse('b\n', { name: 'requirements.txt' }).note, '1 requirement line names no pinned version');
+  });
+});
