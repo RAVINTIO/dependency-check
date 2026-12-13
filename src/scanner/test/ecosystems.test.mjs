@@ -58,11 +58,12 @@ describe('req-060-ecosystem-seam: AC-2 check filter', () => {
     assert.deepEqual(seen, [['a']]);
   });
 
-  it('gives every shipped check an npm-only ecosystems list', () => {
+  it('gives every shipped check an ecosystems list, npm-only apart from the vulnerability check', () => {
     const dir = new URL('../lib/checks/', import.meta.url);
     for (const file of readdirSync(dir)) {
       const text = readFileSync(new URL(file, dir), 'utf8');
-      assert.match(text, /^\s+ecosystems: NPM_ONLY,$/m, `${file} names no ecosystems`);
+      const list = file === 'known-vulnerability.mjs' ? 'SERVED' : 'NPM_ONLY';
+      assert.match(text, new RegExp(`^\\s+ecosystems: ${list},$`, 'm'), `${file} names no ecosystems`);
     }
   });
 });

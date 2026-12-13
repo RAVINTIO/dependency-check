@@ -80,3 +80,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (2026-12-13T23:23:06Z)
 - Done: U3 (code, inline, none, 2026-12-13T23:23:06Z)
 - Tests run: REQ-074: src/scanner/test/python-lock.test.mjs (2026-12-13T23:23:06Z)
+- RED: U4 (2026-12-13T23:23:28Z)
+- GREEN: U4 (2026-12-13T23:24:12Z)
+- Done: U4 (code, inline, none, 2026-12-13T23:24:12Z)
+- Tests run: REQ-075: pypi-checks and ecosystems tests (2026-12-13T23:24:12Z)
