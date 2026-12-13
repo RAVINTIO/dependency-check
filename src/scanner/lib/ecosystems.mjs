@@ -5,6 +5,7 @@ import { parseYarnLock } from './yarn-lock.mjs';
 import { parsePnpmLock } from './pnpm-lock.mjs';
 import { parseCargoLock } from './cargo-lock.mjs';
 import { parseGemfileLock } from './gemfile-lock.mjs';
+import { parseComposerLock, readComposerJson } from './composer-lock.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
@@ -40,6 +41,9 @@ export const NPM_ONLY = Object.freeze([NPM]);
 
 /** The ecosystem id of Ruby gems. */
 export const GEM = 'gem';
+
+/** The ecosystem id of PHP packages from Packagist. */
+export const COMPOSER = 'composer';
 
 /** The ecosystem id of Rust crates. */
 export const CARGO = 'cargo';
@@ -158,8 +162,25 @@ const gemAdapter = Object.freeze({
   },
 });
 
+/** @type {Adapter} */
+const composerAdapter = Object.freeze({
+  id: COMPOSER,
+  osvEcosystem: 'Packagist',
+  purlType: 'composer',
+  lockfileNames: Object.freeze(['composer.lock']),
+  parse(text, { manifest = null } = {}) {
+    const parsed = parseComposerLock(text, manifest);
+    const result = { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: COMPOSER })), rootDependencies: parsed.rootDependencies };
+    return parsed.note === undefined ? result : { ...result, note: parsed.note };
+  },
+  manifestFor() {
+    return 'composer.json';
+  },
+  readManifest: readComposerJson,
+});
+
 /** Every adapter, in the order the search lists their lockfiles. */
-export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter]);
+export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter]);
 
 /**
  * Finds the adapter of an ecosystem id. A missing id counts as npm (ADR-0026).
