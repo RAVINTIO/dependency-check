@@ -12,6 +12,7 @@ import {
   previousRelease,
 } from '../lib/checks/release-behaviour.mjs';
 
+const NOW = new Date('2026-12-13T00:00:00Z');
 const DIGEST_A = 'a'.repeat(64);
 const DIGEST_B = 'b'.repeat(64);
 
@@ -54,7 +55,8 @@ const entry = (version, name = 'widget') => ({
 });
 
 const warn = (points, reason) => ({ checkId: CHECK_ID, severity: 'warn', points, reason });
-const run = (versions, version, time) => createReleaseBehaviourCheck({ registry: fakeRegistry(versions, time) }).run(entry(version), {});
+const run = (versions, version, time) =>
+  createReleaseBehaviourCheck({ registry: fakeRegistry(versions, time), now: () => NOW }).run(entry(version), {});
 
 describe('REQ-046 release rules', () => {
   it('exports the check id', () => {
@@ -183,7 +185,7 @@ describe('REQ-046 release rules', () => {
 
   it('skips other-host entries, missing versions, and registry failures', async () => {
     const registry = fakeRegistry({ '1.0.0': slim(), '1.0.1': slim({ installScripts: DIGEST_A }) });
-    const check = createReleaseBehaviourCheck({ registry });
+    const check = createReleaseBehaviourCheck({ registry, now: () => NOW });
     assert.deepEqual(await check.run({ ...entry('1.0.1'), resolved: 'https://npm.example.test/widget/-/widget-1.0.1.tgz' }, {}), []);
     assert.deepEqual(await check.run(entry('9.9.9'), {}), []);
     const failing = createReleaseBehaviourCheck({ registry: { packument: async () => { throw new Error('down'); } } });
@@ -197,5 +199,28 @@ describe('REQ-046 release rules', () => {
     versions['1.0.0'] = slim();
     versions['1.0.1'] = slim({ installScripts: DIGEST_A });
     assert.deepEqual(await run(versions, '1.0.1'), [warn(40, SCRIPT_ADDED_REASON)]);
+  });
+
+  it('counts the weak signs only for a version published in the last 365 days', async () => {
+    const versions = {
+      '1.0.0': slim({ installScripts: DIGEST_A }),
+      '1.0.1': slim({ installScripts: DIGEST_B, publisher: 'mallory', dependencies: ['b'], unpackedSize: 9_000_000 }),
+    };
+    const old = { '1.0.0': '2020-01-01T00:00:00Z', '1.0.1': '2025-12-01T00:00:00Z' };
+    assert.deepEqual(await run(versions, '1.0.1', old), []);
+    const fresh = { '1.0.0': '2020-01-01T00:00:00Z', '1.0.1': '2026-12-01T00:00:00Z' };
+    assert.equal((await run(versions, '1.0.1', fresh)).length, 4);
+  });
+
+  it('counts an added install script at any age', async () => {
+    const versions = { '1.0.0': slim(), '1.0.1': slim({ installScripts: DIGEST_A }) };
+    const old = { '1.0.0': '2015-01-01T00:00:00Z', '1.0.1': '2016-01-01T00:00:00Z' };
+    assert.deepEqual(await run(versions, '1.0.1', old), [warn(40, SCRIPT_ADDED_REASON)]);
+  });
+
+  it('gives no weak sign for a version with no publish date, or one dated in the future', async () => {
+    const versions = { '1.0.0': slim(), '1.0.1': slim({ dependencies: ['b'] }) };
+    assert.deepEqual(await run(versions, '1.0.1', { '1.0.0': '2026-01-01T00:00:00Z' }), []);
+    assert.deepEqual(await run(versions, '1.0.1', { '1.0.0': '2026-01-01T00:00:00Z', '1.0.1': '2027-06-01T00:00:00Z' }), []);
   });
 });
