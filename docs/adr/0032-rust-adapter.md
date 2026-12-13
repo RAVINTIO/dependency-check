@@ -1,7 +1,7 @@
 ---
 title: "ADR 0032: Rust adapter"
 summary: "How the scanner reads Cargo.lock, sets direct flags from workspace members, and serves every adapter in the vulnerability check."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.20.0"
 ---
