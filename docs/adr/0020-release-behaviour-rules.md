@@ -1,7 +1,7 @@
 ---
 title: "ADR 0020: Release behaviour rules"
 summary: "How the scanner compares each version with its previous release for install scripts, publisher, patch dependencies, and size."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.9.0"
 ---
