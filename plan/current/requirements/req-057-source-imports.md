@@ -25,6 +25,7 @@ As a repo owner, I see whether the scan read my source imports.
 - Both readers read `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx`, `.vue`, and `.svelte` files of 1 MB at most.
 - Both readers stop at 20,000 source files. The archive reader stops at 64 MB compressed and 256 MB unpacked.
 - Each reader returns `{ status: 'read', files, names }` or `{ status: 'skipped', reason }`. The reason holds constants only.
+- A read that finds no source file gives a skip, so a lockfile-only folder flags nothing.
 
 ## Acceptance Criteria
 - [ ] AC-1: Import forms

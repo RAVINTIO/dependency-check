@@ -103,7 +103,14 @@ describe('REQ-057 source imports: the collector', () => {
   it('skips a file over the size cap', () => {
     const collector = createImportCollector();
     collector.add('big.js', Buffer.alloc(MAX_SOURCE_FILE_BYTES + 1, 0x20));
-    assert.equal(collector.result().files, 0);
+    collector.add('small.js', Buffer.from("require('x')"));
+    assert.equal(collector.result().files, 1);
+  });
+
+  it('gives a skip when it read no source file', () => {
+    const collector = createImportCollector();
+    collector.add('package.json', Buffer.from('{"scripts":{"a":"b"}}'));
+    assert.deepEqual(collector.result(), { status: 'skipped', reason: 'no source files' });
   });
 
   it('gives a skip past the file count cap', () => {

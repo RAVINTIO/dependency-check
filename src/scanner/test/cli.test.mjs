@@ -185,7 +185,8 @@ describe('req-004-scan-cli: dependency-check scan', () => {
     const registry = calls.filter(({ url }) => url.origin === 'https://registry.npmjs.org');
     const lists = calls.filter(({ url }) => url.pathname.endsWith('/lib/top.js'));
     assert.equal(lists.length, 1);
-    assert.equal(calls.length - registry.length - lists.length, 4);
+    // Each repo also sends 1 archive request for its imports.
+    assert.equal(calls.length - registry.length - lists.length, 6);
     assert.equal(registry.length, 4);
     assert.ok(!result.stdout.includes(FAKE_TOKEN));
     assert.ok(!result.stderr.includes(FAKE_TOKEN));

@@ -13,6 +13,7 @@ export const MAX_WALK_ENTRIES = 200_000;
 
 export const TOO_MANY_FILES = 'too many source files';
 export const READ_FAILED = 'source read failed';
+export const NO_SOURCE = 'no source files';
 
 /**
  * @typedef {{ status: 'read', files: number, names: Set<string> }} ImportsRead
@@ -33,6 +34,15 @@ const PATTERNS = [
   // import('a'), require('a'), require.resolve('a')
   new RegExp(`\\b(?:import|require(?:\\.resolve)?)\\s*\\(\\s*${QUOTED}\\s*\\)`, 'g'),
 ];
+
+/** The longest npm package name. */
+export const MAX_PACKAGE_NAME_CHARS = 214;
+
+/**
+ * Tells whether the text is one npm package name, with or without a scope.
+ * @param {string} text
+ */
+export const isPackageName = (text) => text.length <= MAX_PACKAGE_NAME_CHARS && PACKAGE_NAME.test(text);
 
 /**
  * Returns the package that a specifier loads, or null for a path, a built-in, or a bad name.
@@ -143,6 +153,8 @@ export function createImportCollector({ maxFiles = MAX_SOURCE_FILES } = {}) {
     /** @returns {ImportResult} */
     result() {
       if (overflow) return { status: 'skipped', reason: TOO_MANY_FILES };
+      // With no source file read, every runtime dependency would look unused, so the read counts as skipped.
+      if (files === 0) return { status: 'skipped', reason: NO_SOURCE };
       return { status: 'read', files, names };
     },
   };

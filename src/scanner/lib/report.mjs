@@ -27,6 +27,7 @@ import { HIDDEN_CHARS } from './hidden.mjs';
  * @property {boolean} archived
  * @property {'scanned' | 'skipped'} status
  * @property {string} [reason]
+ * @property {{ status: 'read', files: number } | { status: 'skipped', reason: string }} [importScan] On a scanned repo only (ADR-0024).
  * @property {PackageEntry[]} packages
  */
 /**
@@ -59,9 +60,9 @@ export function buildReport({ repos, warnThreshold, generatedAt, tool }) {
  * @param {RepoEntry} repo
  * @returns {RepoEntry}
  */
-function toRepoEntry({ fullName, archived, status, reason, packages }) {
+function toRepoEntry({ fullName, archived, status, reason, importScan, packages }) {
   if (status === 'skipped') return { fullName, archived, status, reason, packages };
-  return { fullName, archived, status, packages };
+  return { fullName, archived, status, ...(importScan ? { importScan } : {}), packages };
 }
 
 /** HTML entities for the characters that would start raw HTML in Markdown. */

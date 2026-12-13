@@ -92,3 +92,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (code, 2026-12-13T12:17:06Z)
 - Done: U2 (code, inline, high, 2026-12-13T12:17:06Z)
 - RED: U3 (code, 2026-12-13T12:18:00Z)
+- Deviation: a read with 0 source files counts as skipped, as a lockfile-only folder flagged every runtime dependency (U3) (2026-12-13T12:19:14Z)
+- Test change: 5 call-count assertions gain 1 archive request per GitHub repo (U3) (2026-12-13T12:19:14Z)
+- GREEN: U3 (code, 2026-12-13T12:19:15Z)
+- Done: U3 (code, inline, high, 2026-12-13T12:19:15Z)

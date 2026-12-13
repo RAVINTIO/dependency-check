@@ -8,13 +8,14 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { checkLocalFolder, runScan } from '../lib/scan.mjs';
+import { checkLocalFolder, runScan, splitPackageSpec } from '../lib/scan.mjs';
+import { isPackageName } from '../lib/imports.mjs';
 import { isLicenceId } from '../lib/licence.mjs';
 import { writeReport } from '../lib/report.mjs';
 import { writeSboms } from '../lib/sbom.mjs';
 import { AuthError, GitHubError, RateLimitError } from '../lib/github.mjs';
 
-const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N] [--no-public-lookup] [--no-source-diff] [--no-capability-diff] [--no-reputation] [--allow-licence ID] [--no-sbom]';
+const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N] [--no-public-lookup] [--no-source-diff] [--no-capability-diff] [--no-reputation] [--allow-licence ID] [--no-sbom] [--allow-package SPEC] [--no-imports]';
 const DEFAULT_OUT_DIR = 'reports';
 const MIN_WARN_THRESHOLD = 1;
 const MAX_WARN_THRESHOLD = 100;
@@ -44,7 +45,7 @@ class UsageError extends Error {}
 /**
  * Parses the command line into scan options.
  * @param {string[]} argv The arguments after the script name.
- * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined, publicLookup: boolean, sourceDiff: boolean, capabilityDiff: boolean, reputation: boolean, allowLicences: string[], sbom: boolean }}
+ * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined, publicLookup: boolean, sourceDiff: boolean, capabilityDiff: boolean, reputation: boolean, allowLicences: string[], sbom: boolean, allowPackages: string[], imports: boolean }}
  * @throws {UsageError} If a flag, a value, or the command is wrong.
  */
 function parseCommandLine(argv) {
@@ -64,6 +65,8 @@ function parseCommandLine(argv) {
         'no-reputation': { type: 'boolean' },
         'allow-licence': { type: 'string', multiple: true },
         'no-sbom': { type: 'boolean' },
+        'allow-package': { type: 'string', multiple: true },
+        'no-imports': { type: 'boolean' },
       },
     });
   } catch (error) {
@@ -85,7 +88,28 @@ function parseCommandLine(argv) {
     reputation: values['no-reputation'] !== true,
     allowLicences: parseAllowLicences(values['allow-licence']),
     sbom: values['no-sbom'] !== true,
+    allowPackages: parseAllowPackages(values['allow-package']),
+    imports: values['no-imports'] !== true,
   };
+}
+
+/** An allowlist version: letters, digits, and the marks a semver version uses. */
+const SPEC_VERSION = /^[A-Za-z0-9.+_-]{1,64}$/;
+
+/**
+ * Checks each `--allow-package` value: a package name, with an optional `@VERSION`.
+ * @param {string[] | undefined} values
+ * @returns {string[]}
+ * @throws {UsageError} If a value is not a package name or a name and version.
+ */
+function parseAllowPackages(values = []) {
+  for (const value of values) {
+    const { name, version } = splitPackageSpec(value);
+    if (!isPackageName(name) || (version !== null && !SPEC_VERSION.test(version))) {
+      throw new UsageError('--allow-package needs a package name, or a name and version, such as left-pad@1.3.0.');
+    }
+  }
+  return values;
 }
 
 /**
@@ -213,6 +237,8 @@ export async function main(argv, env, io) {
       capabilityDiff: options.capabilityDiff,
       reputation: options.reputation,
       allowLicences: options.allowLicences,
+      allowPackages: options.allowPackages,
+      imports: options.imports,
       checks: io.checks,
       log: (line) => stderr.write(`${line}\n`),
     });
