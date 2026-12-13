@@ -8,6 +8,7 @@ import {
   decide,
   integrityMissing,
   prepareChecks,
+  unhashedSource,
   scorePackage,
 } from '../lib/score.mjs';
 
@@ -310,5 +311,32 @@ describe('req-017-score-rules: improve cycle 1 fixes', () => {
     const { findings, score } = await scorePackage(pkg, { checks: [check] });
     assert.deepEqual(findings.map((f) => f.points), [0, 19, 0]);
     assert.equal(score, 19);
+  });
+});
+
+describe('REQ-071 Yarn 2+ hash', () => {
+  const berry = { name: 'a', version: '1.0.0', integrity: null, resolved: 'a@npm:1.0.0' };
+
+  it('AC-1 gives one 0-point info finding with the Yarn 2+ reason', () => {
+    assert.deepEqual(integrityMissing.run(/** @type {any} */ (berry)), [
+      {
+        checkId: 'integrity-missing',
+        severity: 'info',
+        points: 0,
+        reason: 'Yarn 2+ entry: the lockfile holds a Yarn checksum, not an npm integrity hash',
+      },
+    ]);
+    assert.equal(unhashedSource(/** @type {any} */ ({ ...berry, name: '@s/b', resolved: '@s/b@patch:@s/b@npm%3A1.0.0#x' })), 'Yarn 2+');
+    assert.equal(unhashedSource(/** @type {any} */ ({ ...berry, resolved: 'a@https://example.test/a.tgz' })), 'Yarn 2+');
+  });
+
+  it('AC-3 keeps the 0.15.0 value for a registry URL, a git URL, and a file: value', () => {
+    const value = (/** @type {string} */ resolved) => unhashedSource(/** @type {any} */ ({ ...berry, resolved }));
+    assert.equal(value('https://registry.npmjs.org/a/-/a-1.0.0.tgz'), null);
+    assert.equal(value('git+ssh://git@github.com/a/b.git#abc'), 'git');
+    assert.equal(value('github:a/b#abc'), 'git');
+    assert.equal(value('file:../a'), 'file:');
+    assert.equal(value('link:../a'), 'link:');
+    assert.equal(integrityMissing.run(/** @type {any} */ ({ ...berry, resolved: 'file:../a' }))[0].reason, 'file: entry: npm records no integrity hash for this source');
   });
 });

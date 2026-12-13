@@ -168,13 +168,14 @@ describe('REQ-026 identity rules', () => {
     ]);
   });
 
-  it('skips git, file:, and bundled entries with no client call', async () => {
+  it('skips git, file:, bundled, and Yarn 2+ entries with no client call (REQ-071 AC-2)', async () => {
     const client = fakeClient();
     const check = createRegistryIdentityCheck({ client, now: () => new Date(NOW_MS) });
     const cases = [
       [entry({ resolved: 'git+ssh://git@github.com/a/b.git#abc' }), 'git'],
       [entry({ resolved: 'file:../local' }), 'file:'],
       [entry({ inBundle: true }), 'bundled'],
+      [entry({ resolved: 'left-pad@npm:1.3.0', integrity: null }), 'Yarn 2+'],
     ];
     for (const [pkg, source] of cases) {
       assert.deepEqual(await check.run(pkg, {}), [

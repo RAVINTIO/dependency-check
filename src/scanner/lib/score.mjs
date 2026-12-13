@@ -69,7 +69,12 @@ const UNHASHED_SOURCES = [
   { type: 'git', pattern: /^(git(\+[a-z]+)?|github|gitlab|bitbucket|gist):/i },
   { type: 'file:', pattern: /^file:/i },
   { type: 'link:', pattern: /^link:/i },
+  // A Yarn 2+ resolution, `name@protocol:reference`. Yarn records a checksum of its own zip, never an npm hash (ADR-0028).
+  { type: 'Yarn 2+', pattern: /^(?:@[a-z0-9._~-]+\/)?[a-z0-9._~-]+@[a-z][a-z+]*:/i },
 ];
+
+/** The info reason for each unhashed source whose lockfile is not npm's. */
+const UNHASHED_REASONS = new Map([['Yarn 2+', 'Yarn 2+ entry: the lockfile holds a Yarn checksum, not an npm integrity hash']]);
 
 /**
  * Names the source type of an entry that never carries a hash, or null for any other entry.
@@ -108,7 +113,7 @@ export const integrityMissing = {
           checkId: integrityMissing.id,
           severity: 'info',
           points: 0,
-          reason: `${source} entry: npm records no integrity hash for this source`,
+          reason: UNHASHED_REASONS.get(source) ?? `${source} entry: npm records no integrity hash for this source`,
         },
       ];
     }

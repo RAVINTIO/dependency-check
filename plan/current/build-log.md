@@ -87,3 +87,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-068: src/scanner/test/yaml-subset.test.mjs (2026-12-13T22:55:30Z)
 - Deviation: the pnpm repo's lockfile holds a pnpm 11 second document, lockfileVersion 13.0, in a many-line flow form. The reader reads it. The pnpm parser refuses version 13 by name (2026-12-13T22:55:30Z)
 - Done: U1 (code, inline, high, 2026-12-13T22:55:30Z)
+- RED: U4 (2026-12-13T22:55:48Z)
+- GREEN: U4 (2026-12-13T22:55:58Z)
+- Tests run: REQ-071: src/scanner/test/score.test.mjs, src/scanner/test/registry-identity.test.mjs (2026-12-13T22:55:58Z)
+- Done: U4 (code, inline, high, 2026-12-13T22:55:58Z)
