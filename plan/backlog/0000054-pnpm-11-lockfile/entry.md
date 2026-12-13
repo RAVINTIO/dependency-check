@@ -1,7 +1,7 @@
 ---
 title: "Backlog Entry: 0000054 - pnpm 11 lockfile"
 summary: "A pnpm 11 lockfile, version 13.0, reads as unread, so the run exits 4."
-status: "open"
+status: "done"
 priority: "high"
 theme: "lockfile-parsing"
 ---
