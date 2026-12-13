@@ -28,6 +28,7 @@
 | [ADR-0020](adr/0020-release-behaviour-rules.md) | Release behaviour rules | accepted |
 | [ADR-0021](adr/0021-capability-diff-rules.md) | Capability diff rules | accepted |
 | [ADR-0022](adr/0022-reputation-rules.md) | Reputation rules | accepted |
+| [ADR-0023](adr/0023-licence-rules-and-sbom.md) | Licence rules and SBOM | proposed |
 
 ## Status key
 
