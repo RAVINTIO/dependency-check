@@ -154,7 +154,7 @@ const MAX_STEM_SUFFIX = 99;
  * @param {string} filePath
  * @param {string} content
  */
-async function writeExclusive(files, filePath, content) {
+export async function writeExclusive(files, filePath, content) {
   const handle = await files.open(filePath, 'wx', 0o600);
   let failure;
   try {
@@ -175,7 +175,7 @@ async function writeExclusive(files, filePath, content) {
  * @param {typeof fs} files
  * @param {string} filePath
  */
-async function removeQuietly(files, filePath) {
+export async function removeQuietly(files, filePath) {
   try {
     await files.rm(filePath, { force: true });
   } catch {
@@ -190,7 +190,7 @@ async function removeQuietly(files, filePath) {
  * @param {string} to
  * @returns {Promise<boolean>}
  */
-async function linkNew(files, from, to) {
+export async function linkNew(files, from, to) {
   try {
     await files.link(from, to);
     return true;

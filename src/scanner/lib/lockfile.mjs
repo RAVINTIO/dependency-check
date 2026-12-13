@@ -2,6 +2,7 @@
 // The parser never logs the raw lockfile text.
 
 import { HIDDEN_CHARS } from './hidden.mjs';
+import { cleanLicence } from './licence.mjs';
 
 /** The longest lockfile text the parser accepts, in characters. */
 export const MAX_LOCKFILE_CHARS = 50_000_000;
@@ -35,6 +36,7 @@ const ROOT_DEPENDENCY_FIELDS = [
  * @property {string} version
  * @property {string} path The lockfile key of the copy with the lowest depth.
  * @property {string | null} integrity
+ * @property {string | null} license The licence text, printable and 256 characters at most.
  * @property {string | null} resolved
  * @property {boolean} direct True when any copy sits at depth 1 under the root and the root lists it.
  * @property {boolean} dev True only when every copy is dev.
@@ -248,6 +250,7 @@ function toPackageVersion(path, entry, location, rootNames) {
     version: entry.version,
     path,
     integrity: entry.integrity ?? null,
+    license: cleanLicence(entry.license),
     resolved: entry.resolved ?? null,
     direct: atRoot && depth === 1 && rootNames.has(installedName),
     dev: entry.dev === true,

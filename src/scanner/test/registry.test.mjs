@@ -73,7 +73,7 @@ describe('REQ-025 registry client', () => {
       calls.map((call) => call.url.pathname),
       ['/a', '/@s%2Fb'],
     );
-    assert.deepEqual(first, { found: true, versions: { '1.0.0': { dist: {}, provenance: false, repository: null, directory: null, deprecated: false, installScripts: null, publisher: null, unpackedSize: null, dependencies: [], standalone: false } }, time: packumentBody.time, maintainers: null });
+    assert.deepEqual(first, { found: true, versions: { '1.0.0': { dist: {}, provenance: false, repository: null, directory: null, deprecated: false, installScripts: null, publisher: null, unpackedSize: null, dependencies: [], standalone: false, license: null } }, time: packumentBody.time, maintainers: null });
     assert.equal(second, first);
     assert.equal(later, first);
     assert.equal(scoped.found, true);
@@ -277,8 +277,8 @@ describe('REQ-025 registry client review fixes', () => {
     assert.deepEqual(await client.packument('a'), {
       found: true,
       versions: {
-        '1.0.0': { dist: { integrity: 'sha512-AA==', shasum: 'ab'.repeat(20) }, provenance: false, repository: null, directory: null, deprecated: false, installScripts: null, publisher: null, unpackedSize: null, dependencies: [], standalone: false },
-        '2.0.0': { dist: {}, provenance: false, repository: null, directory: null, deprecated: false, installScripts: null, publisher: null, unpackedSize: null, dependencies: [], standalone: false },
+        '1.0.0': { dist: { integrity: 'sha512-AA==', shasum: 'ab'.repeat(20) }, provenance: false, repository: null, directory: null, deprecated: false, installScripts: null, publisher: null, unpackedSize: null, dependencies: [], standalone: false, license: null },
+        '2.0.0': { dist: {}, provenance: false, repository: null, directory: null, deprecated: false, installScripts: null, publisher: null, unpackedSize: null, dependencies: [], standalone: false, license: null },
       },
       time: { created: '2020-01-01T00:00:00.000Z', '1.0.0': '2020-01-02T00:00:00.000Z' },
       maintainers: null,
@@ -452,5 +452,23 @@ describe('REQ-052 registry slim cache: standalone packages', () => {
     });
     const marks = Object.fromEntries(Object.entries(versions).map(([version, slim]) => [version, slim.standalone]));
     assert.deepEqual(marks, { '1.0.0': true, '1.0.1': true, '1.0.2': true, '1.0.3': true, '1.0.4': false, '1.0.5': false, '1.0.6': false });
+  });
+});
+
+describe('REQ-054 licence data: registry slim licence', () => {
+  async function readVersions(versions) {
+    const fetch = async () => new Response(JSON.stringify({ name: 'a', versions, time: {} }), { status: 200 });
+    const packument = await createRegistryClient({ fetch, url: 'https://registry.example.test' }).packument('a');
+    return packument.found ? packument.versions : {};
+  }
+
+  it('keeps a licence string or a legacy type object, else null', async () => {
+    const versions = await readVersions({
+      '1.0.0': { license: 'MIT' },
+      '1.0.1': { license: { type: 'BSD-3-Clause', url: 'x' } },
+      '1.0.2': { licenses: [{ type: 'MIT' }] },
+      '1.0.3': { license: 7 },
+    });
+    assert.deepEqual(Object.values(versions).map((slim) => slim.license), ['MIT', 'BSD-3-Clause', null, null]);
   });
 });

@@ -91,6 +91,8 @@ describe('req-004-scan-cli: runScan with the GitHub API', () => {
       direct: false,
       dev: false,
       depth: 2,
+      license: null,
+      integrity: null,
       score: 100,
       decision: 'block',
       findings: [alwaysBlock.run()[0]],
@@ -239,7 +241,8 @@ describe('req-007-advisory-reporting: runScan with the known-vulnerability check
     const json = JSON.parse(await readFile(jsonPath, 'utf8'));
 
     const pkg = json.repos[0].packages.find((/** @type {any} */ entry) => entry.name === 'a');
-    assert.deepEqual(pkg.findings, [
+    // The fixture declares no licence for a, so the licence check adds its own finding.
+    assert.deepEqual(pkg.findings.filter((/** @type {any} */ f) => f.checkId !== 'licence'), [
       {
         checkId: 'known-vulnerability',
         severity: 'warn',
@@ -259,7 +262,8 @@ describe('req-007-advisory-reporting: runScan with the known-vulnerability check
       },
     ]);
     assert.equal(pkg.decision, 'warn');
-    const integrity = json.repos[0].packages.find((/** @type {any} */ entry) => entry.name === 'b').findings;
+    const integrity = json.repos[0].packages.find((/** @type {any} */ entry) => entry.name === 'b').findings
+      .filter((/** @type {any} */ f) => f.checkId !== 'licence');
     assert.deepEqual(integrity.map((/** @type {any} */ finding) => 'advisory' in finding), [false]);
   });
 
@@ -1640,5 +1644,26 @@ describe('REQ-053 reputation wiring: runScan with the reputation check', () => {
     const old = scanned.packages.find((pkg) => pkg.name === 'old');
     assert.deepEqual(reputationOf(young).map((finding) => [finding.severity, finding.points]), [['warn', 10], ['warn', 10]]);
     assert.deepEqual(reputationOf(old), []);
+  });
+});
+
+describe('REQ-054 licence data: report package fields', () => {
+  it('AC-3 adds the lockfile licence and integrity to each package entry', async () => {
+    const lockfile = JSON.stringify({
+      lockfileVersion: 3,
+      packages: {
+        '': { name: 'app', version: '1.0.0', dependencies: { a: '1.0.0', b: '1.0.0' } },
+        'node_modules/a': { version: '1.0.0', integrity: 'sha512-AAAA', license: 'MIT' },
+        'node_modules/b': { version: '1.0.0' },
+      },
+    });
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'licence-'));
+    await writeFile(path.join(dir, 'package-lock.json'), lockfile);
+    const report = await runScan({ path: dir, checks: [], now: NOW });
+    const [a, b] = report.repos[0].packages;
+    assert.equal(a.license, 'MIT');
+    assert.equal(a.integrity, 'sha512-AAAA');
+    assert.equal(b.license, null);
+    assert.equal(b.integrity, null);
   });
 });

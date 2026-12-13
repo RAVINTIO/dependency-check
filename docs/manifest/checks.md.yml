@@ -9,6 +9,7 @@ out_of_scope:
   - "The release check belongs in docs/release-checks.md."
   - "The capability diff check belongs in docs/capability-checks.md."
   - "The reputation check belongs in docs/reputation-checks.md."
+  - "The licence check belongs in docs/licence-checks.md."
 sections:
   - "Known vulnerabilities"
   - "Exploit weight"

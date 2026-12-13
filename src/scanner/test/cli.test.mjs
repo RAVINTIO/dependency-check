@@ -48,15 +48,21 @@ function sink() {
  * With no fetch given, the fetch answers OSV, EPSS, and KEV with no data and throws on any other call.
  * @param {string[]} argv
  * @param {Record<string, string | undefined>} env
- * @param {{ fetch?: typeof globalThis.fetch, checks?: object[] }} [extra]
+ * @param {{ fetch?: typeof globalThis.fetch, checks?: object[], sbomWriter?: Function }} [extra]
  */
 async function run(argv, env, extra = {}) {
   const stdout = sink();
   const stderr = sink();
   const fetch = extra.fetch ?? fakeOsv().fetch;
-  const code = await main(argv, env, { stdout, stderr, fetch, checks: extra.checks });
+  const code = await main(argv, env, { stdout, stderr, fetch, checks: extra.checks, sbomWriter: extra.sbomWriter });
   return { code, stdout: stdout.text, stderr: stderr.text };
 }
+
+/**
+ * Tells whether a file name is a JSON report rather than an SBOM.
+ * @param {string} name
+ */
+const isReportJson = (name) => name.endsWith('.json') && !name.endsWith('.cdx.json');
 
 /** @param {string} prefix */
 function tempDir(prefix) {
@@ -78,7 +84,7 @@ describe('req-004-scan-cli: dependency-check scan', () => {
     const result = await run(['scan', '--out', outDir], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch });
 
     assert.equal(result.code, 0);
-    const jsonFile = (await readdir(outDir)).find((name) => name.endsWith('.json'));
+    const jsonFile = (await readdir(outDir)).find(isReportJson);
     const report = JSON.parse(await readFile(path.join(outDir, jsonFile ?? ''), 'utf8'));
     const docs = report.repos.find((repo) => repo.fullName === 'acme/docs');
     assert.equal(docs.status, 'skipped');
@@ -93,9 +99,11 @@ describe('req-004-scan-cli: dependency-check scan', () => {
 
     assert.equal(result.code, 0);
     const files = (await readdir(outDir)).sort();
-    assert.equal(files.length, 2);
-    assert.match(files[0], /^scan-.+\.json$/);
-    assert.match(files[1], /^scan-.+\.md$/);
+    const reports = files.filter((name) => !name.endsWith('.cdx.json'));
+    assert.equal(reports.length, 2);
+    assert.match(reports[0], /^scan-.+\.json$/);
+    assert.match(reports[1], /^scan-.+\.md$/);
+    assert.equal(files.length, 3);
     for (const file of files) assert.ok(result.stdout.includes(path.join(outDir, file)));
     assert.match(result.stdout, /allow 3/);
     assert.match(result.stdout, /warn 1/);
@@ -157,7 +165,7 @@ describe('req-004-scan-cli: dependency-check scan', () => {
     const result = await run(['scan', '--path', LOCAL_DIR, '--out', outDir, '--warn-threshold', '100'], {});
 
     assert.equal(result.code, 0);
-    const jsonFile = (await readdir(outDir)).find((name) => name.endsWith('.json'));
+    const jsonFile = (await readdir(outDir)).find(isReportJson);
     const report = JSON.parse(await readFile(path.join(outDir, jsonFile ?? ''), 'utf8'));
     assert.equal(report.policy.warnThreshold, 100);
     assert.equal(report.summary.warn, 0);
@@ -182,7 +190,7 @@ describe('req-004-scan-cli: dependency-check scan', () => {
     assert.ok(!result.stdout.includes(FAKE_TOKEN));
     assert.ok(!result.stderr.includes(FAKE_TOKEN));
     const files = await readdir(outDir);
-    assert.equal(files.length, 2);
+    assert.equal(files.filter((name) => !name.endsWith('.cdx.json')).length, 2);
     for (const file of files) {
       assert.ok(!(await readFile(path.join(outDir, file), 'utf8')).includes(FAKE_TOKEN), file);
     }
@@ -604,7 +612,7 @@ describe('req-020-cli-exit-rules: regression', () => {
     const result = await run(['scan', `--path=${dir}`, `--out=${out}`], {});
 
     assert.equal(result.code, 0);
-    assert.equal((await readdir(out)).length, 2);
+    assert.equal((await readdir(out)).filter((name) => !name.endsWith('.cdx.json')).length, 2);
   });
 
   it('creates a nested --out folder before the scan', async () => {
@@ -664,7 +672,7 @@ function rateLimitedOn(lockfiles, limited, options) {
  * @param {string} out
  */
 async function readJsonReport(out) {
-  const name = (await readdir(out)).find((file) => file.endsWith('.json'));
+  const name = (await readdir(out)).find(isReportJson);
   assert.ok(name, 'no JSON report written');
   return JSON.parse(await readFile(path.join(out, name), 'utf8'));
 }
@@ -684,7 +692,7 @@ describe('req-021-partial-results: round 5 fixes', () => {
     assert.equal(result.code, 1);
     assert.match(result.stderr, /rate limit/i);
     assert.match(result.stderr, /partial/i);
-    assert.match(result.stdout, /JSON report: .+\nMarkdown report: .+\nDecisions: allow \d+, warn \d+, block 1\n/);
+    assert.match(result.stdout, /JSON report: .+\nMarkdown report: .+\n(?:SBOM: .+\n)*Decisions: allow \d+, warn \d+, block 1\n/);
     const report = await readJsonReport(out);
     assert.deepEqual(report.repos.map((repo) => repo.fullName), ['o/a']);
     assert.ok(!result.stderr.includes(FAKE_TOKEN));
@@ -933,5 +941,101 @@ describe('REQ-053 reputation wiring: the --no-reputation flag', () => {
   it('lists the flag in the usage text', async () => {
     const result = await run(['scan', '--bogus'], {}, {});
     assert.match(result.stderr, /\[--no-reputation\]/);
+  });
+});
+
+describe('REQ-056 SBOM and licence wiring: the CLI', () => {
+  const LOCKFILE = JSON.stringify({
+    lockfileVersion: 3,
+    packages: {
+      '': { name: 'app', version: '1.0.0' },
+      'node_modules/gpl': { version: '1.0.0', license: 'GPL-3.0-only', integrity: 'sha512-AAAA' },
+    },
+  });
+
+  /** Scans the gpl lockfile with the given flags and returns the run, the output folder, and the report. */
+  async function scanGpl(/** @type {string[]} */ flags) {
+    const dir = await tempDir('dependency-check-req056-cli-');
+    const outDir = await tempDir('dependency-check-req056-out-');
+    await writeFile(path.join(dir, 'package-lock.json'), LOCKFILE, 'utf8');
+    const result = await run(['scan', '--path', dir, '--out', outDir, ...flags], {});
+    const files = (await readdir(outDir)).sort();
+    const jsonFile = files.find((name) => /^scan-[^.]+\.json$/.test(name));
+    const report = jsonFile ? JSON.parse(await readFile(path.join(outDir, jsonFile), 'utf8')) : null;
+    return { result, outDir, files, report };
+  }
+
+  /** @param {any} report */
+  const licenceFindings = (report) => report.repos[0].packages[0].findings.filter((f) => f.checkId === 'licence');
+
+  it('AC-2 writes 1 SBOM per scanned repo with mode 0600 and prints its path', async () => {
+    const { result, outDir, files } = await scanGpl([]);
+
+    assert.equal(result.code, 0);
+    const sboms = files.filter((name) => name.endsWith('.cdx.json'));
+    assert.equal(sboms.length, 1);
+    assert.match(sboms[0], /^scan-.+-sbom-local-.+\.cdx\.json$/);
+    const file = path.join(outDir, sboms[0]);
+    assert.equal((await stat(file)).mode & 0o777, 0o600);
+    assert.ok(result.stdout.includes(`SBOM: ${file}\n`));
+    const doc = JSON.parse(await readFile(file, 'utf8'));
+    assert.equal(doc.components[0].purl, 'pkg:npm/gpl@1.0.0');
+  });
+
+  it('AC-2 names each SBOM after the report stem', async () => {
+    const { files } = await scanGpl([]);
+    const stem = files.find((name) => /^scan-[^.]+\.json$/.test(name)).replace(/\.json$/, '');
+    assert.ok(files.includes(`${stem}.md`));
+    assert.ok(files.some((name) => name.startsWith(`${stem}-sbom-`)));
+  });
+
+  it('AC-3 writes no SBOM and prints no SBOM line with --no-sbom', async () => {
+    const { result, files } = await scanGpl(['--no-sbom']);
+
+    assert.equal(result.code, 0);
+    assert.equal(files.length, 2);
+    assert.doesNotMatch(result.stdout, /SBOM:/);
+  });
+
+  it('warns on a GPL package without the allow list', async () => {
+    const { report } = await scanGpl([]);
+    assert.deepEqual(licenceFindings(report).map((f) => f.points), [20]);
+  });
+
+  it('AC-3 gives a GPL package no licence finding with --allow-licence GPL-3.0-only', async () => {
+    const { report } = await scanGpl(['--allow-licence', 'GPL-3.0-only']);
+    assert.deepEqual(licenceFindings(report), []);
+  });
+
+  it('takes --allow-licence more than once', async () => {
+    const { result, report } = await scanGpl(['--allow-licence', 'WTFPL', '--allow-licence', 'GPL-3.0-only']);
+    assert.equal(result.code, 0);
+    assert.deepEqual(licenceFindings(report), []);
+  });
+
+  for (const bad of ['', 'MIT OR ISC', 'a'.repeat(65), 'GPL;rm', '-x']) {
+    it(`exits 2 on the licence id ${JSON.stringify(bad.slice(0, 12))}`, async () => {
+      const result = await run(['scan', '--path', LOCAL_DIR, `--allow-licence=${bad}`], {});
+      assert.equal(result.code, 2);
+      assert.match(result.stderr, /--allow-licence/);
+    });
+  }
+
+  it('prints the report paths and exits 2 when an SBOM write fails', async () => {
+    const dir = await tempDir('dependency-check-req056-fail-');
+    const outDir = await tempDir('dependency-check-req056-failout-');
+    await writeFile(path.join(dir, 'package-lock.json'), LOCKFILE, 'utf8');
+    const result = await run(['scan', '--path', dir, '--out', outDir], {}, { sbomWriter: async () => { throw new Error('disk full'); } });
+
+    assert.equal(result.code, 2);
+    assert.match(result.stdout, /JSON report: .+\nMarkdown report: .+\n/);
+    assert.match(result.stderr, /SBOM write failed\. Error: disk full/);
+    assert.equal((await readdir(outDir)).length, 2);
+  });
+
+  it('lists both flags in the usage text', async () => {
+    const result = await run(['scan', '--bogus'], {}, {});
+    assert.match(result.stderr, /\[--allow-licence ID\]/);
+    assert.match(result.stderr, /\[--no-sbom\]/);
   });
 });

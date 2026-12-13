@@ -57,6 +57,7 @@ describe('req-002-lockfile-inventory: AC-1 version 3 lockfile', () => {
       version: '2.1.3',
       path: 'node_modules/@acme/widgets',
       integrity: 'sha512-QWNtZVdpZGdldHMyMTM=',
+      license: 'MIT',
       resolved: 'https://registry.npmjs.org/@acme/widgets/-/widgets-2.1.3.tgz',
       direct: true,
       dev: false,
@@ -80,6 +81,7 @@ describe('req-002-lockfile-inventory: AC-1 version 3 lockfile', () => {
       version: '2.0.1',
       path: 'node_modules/a/node_modules/b',
       integrity: null,
+      license: null,
       resolved: 'https://registry.npmjs.org/b/-/b-2.0.1.tgz',
       direct: false,
       dev: false,
@@ -684,5 +686,21 @@ describe('REQ-026 lockfile copies of one version', () => {
     for (const { packages } of [same, partial]) {
       assert.equal(packages.find((pkg) => pkg.name === 'lodash')?.copiesDiffer, undefined);
     }
+  });
+});
+
+describe('REQ-054 licence data: lockfile licence', () => {
+  const parse = (entries) =>
+    parseLockfile(JSON.stringify({ lockfileVersion: 3, packages: { '': { name: 'app', version: '1.0.0' }, ...entries } })).packages;
+
+  it('keeps a printable licence string of 256 characters at most', () => {
+    const packages = parse({
+      'node_modules/a': { version: '1.0.0', license: '(MIT OR Apache-2.0)' },
+      'node_modules/b': { version: '1.0.0', license: 'x'.repeat(257) },
+      'node_modules/c': { version: '1.0.0', license: 'MIT\n' },
+      'node_modules/d': { version: '1.0.0', license: { type: 'ISC' } },
+      'node_modules/e': { version: '1.0.0' },
+    });
+    assert.deepEqual(packages.map((pkg) => pkg.license), ['(MIT OR Apache-2.0)', null, null, 'ISC', null]);
   });
 });

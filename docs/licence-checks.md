@@ -1,0 +1,54 @@
+# Licence check reference
+
+> This doc lists the check that weighs each package licence, and the SBOM file each scan writes. The [usage guide](usage.md) lists the flags.
+
+## Licence
+
+The `licence` check weighs the licence each package version declares.
+
+- The check reads the `license` field of the lockfile entry first.
+- If the entry has none, the check reads the registry manifest of that version.
+- An entry from outside the npm registry gets no registry call. It keeps only its lockfile licence.
+- If the registry call fails, the check uses the lockfile licence alone.
+- The check reads SPDX expressions with `AND`, `OR`, `WITH`, and parentheses.
+
+| Case | Decision | Points |
+|------|----------|--------|
+| The package declares no licence | `warn` | 10 |
+| The licence reads `SEE LICENSE IN` a file | `warn` | 10 |
+| The licence reads `UNLICENSED` | `warn` | 20 |
+| The licence expression does not parse | `warn` | 10 |
+| The licence sits outside the approved and review lists | `warn` | 20 |
+| The licence sits on the review list | `warn` | 10 |
+| The previous release had an approved licence and this one does not | `warn` | 10 |
+
+- The approved list holds permissive licences, such as MIT, ISC, Apache-2.0, and the BSD licences.
+- The review list holds weak copyleft licences, such as LGPL, MPL, and EPL.
+- Strong copyleft licences, such as GPL and AGPL, sit outside both lists.
+- An `OR` expression takes its best choice. An `AND` expression takes its worst part.
+- A `WITH` exception keeps the tier of its licence.
+- The previous-release finding adds to any other finding. A missing licence counts as not approved.
+- The reason never quotes the licence text.
+
+To approve a licence for one scan, pass `--allow-licence ID`. Repeat the flag for each id. The approved ids also apply to the previous release.
+
+## SBOM
+
+Each scan writes 1 CycloneDX 1.5 JSON SBOM per scanned repo, next to the report.
+
+- The file name takes the report name, then `-sbom-`, the repo slug, and `.cdx.json`.
+- The slug keeps letters, digits, dots, and hyphens from the repo name.
+- Each file gets mode 0600, and the writer never replaces a file.
+- On a name clash, the writer adds a suffix from `-1` to `-99`.
+- The scan prints an `SBOM:` line with each path.
+- If an SBOM write fails, the scan removes the SBOM files it made and exits 2. The report files stay.
+
+Each component holds the package name, version, and purl. It adds hashes and licences when the lockfile has them.
+
+- The hashes come from the lockfile integrity, in hex.
+- An id on the approved or review list becomes a `license.id`. Other single ids become a `license.name`.
+- A compound expression becomes an `expression`, with its operators in upper case.
+- Text that does not parse becomes a `license.name`.
+- A name and version that the lockfile holds twice gives 1 component.
+
+To skip the SBOM files, pass `--no-sbom`.
