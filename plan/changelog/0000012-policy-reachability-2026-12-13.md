@@ -2,7 +2,7 @@
 
 **Feature:** Policy and reachability
 **Version:** 0.13.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#18](https://github.com/RAVINTIO/dependency-check/pull/18). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
