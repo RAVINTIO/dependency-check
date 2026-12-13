@@ -72,3 +72,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-13T23:40:10Z)
 - Done: U1 (code, inline, none, 2026-12-13T23:40:10Z)
 - Tests run: REQ-078: cargo-lock, ecosystems, and scan tests (2026-12-13T23:40:10Z)
+- RED: U2 (2026-12-13T23:40:11Z)
+- GREEN: U2 (2026-12-13T23:40:28Z)
+- Done: U2 (code, inline, none, 2026-12-13T23:40:28Z)
+- Tests run: REQ-079: src/scanner/test/cargo-lock.test.mjs (2026-12-13T23:40:28Z)

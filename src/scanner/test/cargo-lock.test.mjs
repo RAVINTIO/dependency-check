@@ -102,3 +102,30 @@ describe('REQ-078 Cargo.lock', () => {
     assert.ok(adapter.parse(LOCK, { name: 'Cargo.lock' }).packages.every((p) => p.ecosystem === 'cargo'));
   });
 });
+
+describe('REQ-079 Rust checks', async () => {
+  const { ADAPTERS } = await import('../lib/ecosystems.mjs');
+  const { createKnownVulnerabilityCheck } = await import('../lib/checks/known-vulnerability.mjs');
+  const { buildSbom } = await import('../lib/sbom.mjs');
+
+  it('AC-2 serves every adapter id in the vulnerability check', () => {
+    assert.deepEqual([...(createKnownVulnerabilityCheck({ client: /** @type {any} */ ({}) }).ecosystems ?? [])], ADAPTERS.map((a) => a.id));
+  });
+
+  it('AC-1 and AC-3 query crates.io and write pkg:cargo URLs with hashes', async () => {
+    const { createOsvClient } = await import('../lib/osv.mjs');
+    /** @type {any[]} */
+    const bodies = [];
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (_u, init) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ results: [{}] }), { status: 200, headers: { 'content-type': 'application/json' } });
+    };
+    await createOsvClient({ fetch, apiBase: 'https://osv.test' }).lookup([/** @type {any} */ ({ name: 'serde', version: '1.0.0', ecosystem: 'cargo' })]);
+    assert.equal(bodies[0].queries[0].package.ecosystem, 'crates.io');
+    const repo = /** @type {any} */ ({ fullName: 'a/r', packages: [{ name: 'serde', version: '1.0.0', ecosystem: 'cargo', integrity: SRI, license: null }] });
+    const [c] = /** @type {any} */ (buildSbom(repo, /** @type {any} */ ({ generatedAt: 'x', tool: { name: 't', version: '1' }, repos: [repo] }))).components;
+    assert.equal(c.purl, 'pkg:cargo/serde@1.0.0');
+    assert.deepEqual(c.hashes, [{ alg: 'SHA-256', content: HEX }]);
+  });
+});
