@@ -1,0 +1,19 @@
+doc: docs/python-lockfiles.md
+type: reference
+scope: The Python lockfiles the scanner reads, how each one sets direct and dev flags, and which checks serve PyPI packages.
+out_of_scope:
+  - "How to run a scan belongs in docs/usage.md."
+  - "npm lockfiles belong in docs/lockfile-forms.md."
+  - "Design reasons belong in docs/adr/."
+sections:
+  - "Forms"
+  - "TOML rules"
+  - "Entries with no record"
+  - "Checks"
+limits:
+  words: 700
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/scanner/lib/python-lock.mjs"
+  - "src/scanner/lib/toml-subset.mjs"

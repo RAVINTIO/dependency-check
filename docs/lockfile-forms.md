@@ -4,7 +4,7 @@ summary: "The npm, pnpm, and Yarn lockfile forms the scanner reads, and where ea
 ---
 # Lockfile forms
 
-The scanner reads each npm lockfile form below through one npm adapter. Every npm check runs on its packages. ADR-0026, ADR-0027, and ADR-0028 record the design.
+The npm adapter reads each form below, and every npm check runs on its packages. For Python lockfiles, see [Python lockfiles](python-lockfiles.md).
 
 ## Forms
 

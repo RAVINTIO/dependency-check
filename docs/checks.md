@@ -2,11 +2,11 @@
 
 > This doc lists each check that makes network calls, when it fires, and how many points it gives. The [usage guide](usage.md#read-the-report) covers the `integrity-missing` check. The [provenance check reference](provenance-checks.md) covers the provenance checks. The [maintenance check reference](maintenance-checks.md) covers package upkeep. The [release check reference](release-checks.md) covers changes between releases. The [capability check reference](capability-checks.md) covers the capabilities that a release adds to its code. The [reputation check reference](reputation-checks.md) covers downloads and dependents. The [licence check reference](licence-checks.md) covers licences. The [policy check reference](policy-checks.md) covers source imports, unused dependencies, dev-only advisories, and the allowlist.
 
-Each check names the ecosystems it serves and skips packages of other ecosystems. Every check in this reference serves npm only ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
+Each check names the ecosystems it serves and skips packages of other ecosystems. The `known-vulnerability` check serves npm and PyPI. Every other check in this reference serves npm only ([ADR-0030](adr/0030-python-adapter.md)).
 
 ## Known vulnerabilities
 
-The `known-vulnerability` check looks up each package version in OSV. Each advisory gives one finding.
+The `known-vulnerability` check looks up each package version in OSV, under its own ecosystem. Each advisory gives one finding.
 
 | Advisory | Decision | Points |
 |----------|----------|--------|

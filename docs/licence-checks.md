@@ -45,7 +45,7 @@ Each scan writes 1 CycloneDX 1.5 JSON SBOM per scanned repo, next to the report.
 - The scan prints an `SBOM:` line with each path.
 - If an SBOM write fails, the scan removes the SBOM files it made and exits 2. The report files stay.
 
-Each component holds the package name, version, and purl. It adds hashes and licences when the lockfile has them.
+Each component holds the package name, version, and purl. A PyPI package gets a `pkg:pypi` purl. The component adds hashes and licences when the lockfile has them.
 
 - The hashes come from the lockfile integrity, in hex.
 - An id on the approved or review list becomes a `license.id`. Other single ids become a `license.name`.

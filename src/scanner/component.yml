@@ -131,6 +131,10 @@ risk:
     - "R-093 pnpm and Yarn 2+ packages skip registry identity"
     - "R-094 unexpected pnpm peer suffix hides an edge"
     - "R-095 pnpm env document adds pnpm's own packages"
+    - "R-098 TOML subset refuses a valid lockfile"
+    - "R-099 compiled requirements file marks transitive packages direct"
+    - "R-100 PEP 440 version compares out of order in a fix hint"
+    - "R-101 crafted TOML key pollutes a prototype"
 quality:
   testCoverage:
     unit: 0
