@@ -137,3 +137,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline check: no new failures. Archetype gates: none installed (2026-12-13T14:10:21Z)
 - Verify: 11 criteria verified, REQ-061 AC-2 not-verifiable live (proxy refuses GitHub repo reads) (2026-12-13T14:10:21Z)
 - Dispatch: docs edit pass subagent, primary tier, 54 added doc lines (2026-12-13T14:10:21Z)
+- Docs edit pass: 4 of 14 docs edited in 1 cycle, prose-check exit 0. The pipe and 300-char facts stay in ADR-0013 (2026-12-13T14:11:09Z)
