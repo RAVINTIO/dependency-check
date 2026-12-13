@@ -89,3 +89,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U2 (2026-12-13T13:53:45Z)
+- GREEN: U2 (2026-12-13T13:54:10Z)
+- Done: U2 (code, inline, high, 2026-12-13T13:54:10Z)
+- Tests run: REQ-062: src/scanner/test/lockfile.test.mjs, src/scanner/test/unused-dependency.test.mjs (2026-12-13T13:54:10Z)

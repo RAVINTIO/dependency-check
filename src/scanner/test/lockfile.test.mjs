@@ -704,3 +704,54 @@ describe('REQ-054 licence data: lockfile licence', () => {
     assert.deepEqual(packages.map((pkg) => pkg.license), ['(MIT OR Apache-2.0)', null, null, 'ISC', null]);
   });
 });
+
+describe('req-062-workspace-direct: workspace folder dependencies', () => {
+  const text = JSON.stringify({
+    lockfileVersion: 3,
+    packages: {
+      '': { name: 'mono', workspaces: ['packages/*'], dependencies: { left: '1.0.0' } },
+      'packages/api': { name: 'api', version: '1.0.0', dependencies: { express: '^4.0.0', pinned: '1.0.0' }, devDependencies: { tap: '1.0.0' } },
+      'node_modules/api': { resolved: 'packages/api', link: true },
+      'node_modules/left': { version: '1.0.0' },
+      'node_modules/express': { version: '4.21.2' },
+      'node_modules/tap': { version: '1.0.0', dev: true },
+      'node_modules/pinned': { version: '2.0.0' },
+      'packages/api/node_modules/pinned': { version: '1.0.0' },
+      'node_modules/express/node_modules/debug': { version: '2.6.9' },
+      'node_modules/other': { version: '1.0.0' },
+    },
+  });
+  const { packages, rootDependencies } = parseLockfile(text);
+  const direct = (name, version) => packages.find((p) => p.name === name && p.version === version)?.direct;
+
+  it('AC-1 marks a hoisted workspace dependency as direct', () => {
+    assert.equal(direct('express', '4.21.2'), true);
+    assert.equal(direct('tap', '1.0.0'), true);
+  });
+
+  it('AC-2 marks a copy under the workspace node_modules as direct', () => {
+    assert.equal(direct('pinned', '1.0.0'), true);
+  });
+
+  it('keeps nested and undeclared packages indirect', () => {
+    assert.equal(direct('debug', '2.6.9'), false);
+    assert.equal(direct('other', '1.0.0'), false);
+  });
+
+  it('adds workspace runtime names to rootDependencies once each', () => {
+    assert.deepEqual(rootDependencies, ['left', 'express', 'pinned']);
+  });
+
+  it('AC-3 leaves a lockfile with no workspace entries unchanged', () => {
+    const plain = parseLockfile(JSON.stringify({
+      lockfileVersion: 3,
+      packages: { '': { dependencies: { left: '1.0.0' } }, 'node_modules/left': { version: '1.0.0' }, 'node_modules/x': { version: '1.0.0' } },
+    }));
+    assert.deepEqual(plain.packages.map((p) => [p.name, p.direct]), [['left', true], ['x', false]]);
+    assert.deepEqual(plain.rootDependencies, ['left']);
+  });
+
+  it('ignores a workspace entry that is not an object', () => {
+    assert.throws(() => parseLockfile(JSON.stringify({ lockfileVersion: 3, packages: { '': {}, 'packages/api': 'x' } })), LockfileError);
+  });
+});
