@@ -1,6 +1,7 @@
 // npm registry client that fetches one packument per package name.
 // It keeps a cache for one run and sends no credentials (ADR-0015).
 
+import { createHash } from 'node:crypto';
 import { BodyError, MAX_BODY_BYTES, discardBody, readJson } from './body.mjs';
 
 export const REGISTRY_URL = 'https://registry.npmjs.org';
@@ -64,7 +65,8 @@ export const SLSA_PREDICATE_TYPES = ['https://slsa.dev/provenance/v1', 'https://
 
 /**
  * @typedef {{ dist: { integrity?: string, shasum?: string }, provenance: boolean, repository: string | null,
- *   directory: string | null, deprecated: boolean }} SlimVersion
+ *   directory: string | null, deprecated: boolean, installScripts: string | null, publisher: string | null,
+ *   unpackedSize: number | null, dependencies: string[] }} SlimVersion
  */
 
 /**
@@ -97,6 +99,56 @@ function isDeprecated(deprecated) {
   return typeof deprecated === 'string' && deprecated.trim() !== '';
 }
 
+/** The scripts that npm runs when it installs a package. */
+const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall'];
+const MAX_NAME_LENGTH = 214;
+
+/**
+ * Returns a sha256 hex digest of a manifest's install scripts, or null when it has none.
+ * The cache keeps the digest only, as the scripts are publisher text.
+ * @param {unknown} scripts
+ * @returns {string | null}
+ */
+function installScriptsDigest(scripts) {
+  if (!isPlainObject(scripts)) return null;
+  const record = /** @type {Record<string, unknown>} */ (scripts);
+  const kept = INSTALL_SCRIPTS.map((name) => {
+    const value = Object.hasOwn(record, name) ? record[name] : undefined;
+    return typeof value === 'string' && value.trim() !== '' ? value : null;
+  });
+  if (kept.every((value) => value === null)) return null;
+  return createHash('sha256').update(JSON.stringify(kept)).digest('hex');
+}
+
+/**
+ * Reads the publisher name of a manifest `_npmUser` field, or null.
+ * @param {unknown} user
+ * @returns {string | null}
+ */
+function publisherName(user) {
+  const name = isPlainObject(user) ? /** @type {any} */ (user).name : undefined;
+  return typeof name === 'string' && name.length > 0 && name.length <= MAX_NAME_LENGTH ? name : null;
+}
+
+/**
+ * Reads a finite unpacked size of 0 or more, or null.
+ * @param {unknown} dist
+ * @returns {number | null}
+ */
+function unpackedSizeOf(dist) {
+  const size = isPlainObject(dist) ? /** @type {any} */ (dist).unpackedSize : undefined;
+  return typeof size === 'number' && Number.isFinite(size) && size >= 0 ? size : null;
+}
+
+/**
+ * Returns the sorted names of a manifest `dependencies` object, or an empty list.
+ * @param {unknown} dependencies
+ * @returns {string[]}
+ */
+function dependencyNames(dependencies) {
+  return isPlainObject(dependencies) ? Object.keys(/** @type {object} */ (dependencies)).sort() : [];
+}
+
 /**
  * Reads the `directory` property of a manifest `repository` field, the package folder in a monorepo.
  * @param {unknown} repository
@@ -109,7 +161,8 @@ function repositoryDirectory(repository) {
 
 /**
  * Keeps the string `integrity` and `shasum` of each version, its provenance and deprecation marks, and its repository URL and folder.
- * The cache holds no readme or manifest.
+ * It also keeps the release fields: an install script digest, the publisher, the unpacked size, and the dependency names.
+ * The cache holds no readme, manifest, or script text.
  * @param {unknown} versions
  * @returns {Record<string, SlimVersion>}
  */
@@ -135,6 +188,10 @@ function slimVersions(versions) {
       directory: repositoryDirectory(repository),
       // The cache keeps a mark only. The message is publisher text and never reaches a report.
       deprecated: isDeprecated(/** @type {any} */ (manifest).deprecated),
+      installScripts: installScriptsDigest(/** @type {any} */ (manifest).scripts),
+      publisher: publisherName(/** @type {any} */ (manifest)._npmUser),
+      unpackedSize: unpackedSizeOf(dist),
+      dependencies: dependencyNames(/** @type {any} */ (manifest).dependencies),
     };
     Object.defineProperty(slim, version, { value, enumerable: true, writable: true, configurable: true });
   }

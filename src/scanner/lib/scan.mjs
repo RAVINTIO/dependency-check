@@ -31,6 +31,7 @@ import { createSourceTreeClient } from './source-tree.mjs';
 import { createTarballClient } from './tarball.mjs';
 import { createDepsDevClient, DEPSDEV_URL } from './depsdev.mjs';
 import { createMaintenanceHealthCheck } from './checks/maintenance-health.mjs';
+import { createReleaseBehaviourCheck } from './checks/release-behaviour.mjs';
 
 /** @typedef {import('./score.mjs').Check} Check */
 /** @typedef {import('./report.mjs').RepoEntry} RepoEntry */
@@ -290,6 +291,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
       enabled: sourceDiff,
     }),
     createMaintenanceHealthCheck({ registry, depsdev: createDepsDevClient({ fetch, url: depsDevUrl }), now }),
+    createReleaseBehaviourCheck({ registry, now }),
   ];
 }
 
