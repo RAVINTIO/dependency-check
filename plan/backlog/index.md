@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "4 backlog entries across 2 themes."
+summary: "5 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -13,6 +13,7 @@ summary: "4 backlog entries across 2 themes."
 | 0000055 | PyPI registry checks | medium | open | 2026-12-13 |
 | 0000056 | Go registry checks | medium | open | 2026-12-13 |
 | 0000057 | Rust registry checks | medium | open | 2026-12-13 |
+| 0000058 | Ruby registry checks | medium | open | 2026-12-13 |
 
 ## lockfile-parsing
 
