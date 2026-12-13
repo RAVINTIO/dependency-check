@@ -26,11 +26,40 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T03:34:55Z` |
+| End | `2026-12-13T03:36:58Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `123` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- P0 exchange (problem): Q: What must this row add? / A: Licence checks against an approved list and a release change, plus a CycloneDX SBOM per repo. Source: north-star area 6. (2026-12-13T03:36:58Z)
+- P0 exchange (source): Q: Where do licences come from? / A: The lockfile license field, with the packument as a fallback and for the previous release. Source: discovery. (2026-12-13T03:36:58Z)
+- P0 exchange (policy): Q: Which licences pass by default? / A: Permissive ones. Weak copyleft gets 10 points, others 20. Source: good practice. (2026-12-13T03:36:58Z)
+- P0 exchange (state): Q: What stands in for the last approved version? / A: The previous release, as the scanner keeps no state. Source: ADR-0020. (2026-12-13T03:36:58Z)
+- P0 exchange (sbom): Q: Which SBOM format? / A: CycloneDX 1.5 JSON, as the roadmap row names. Source: roadmap. (2026-12-13T03:36:58Z)
+- P0 exchange (schema): Q: Does the report change? / A: Package entries gain license and integrity, an additive change. Source: hard limit 3. (2026-12-13T03:36:58Z)
+- P0 exchange (version): Q: Which version? / A: 0.12.0, a minor bump from 0.11.0. Source: run-start output. (2026-12-13T03:36:58Z)
+- Scope Lock (happy path): A GPL package warns, and the output folder holds one SBOM per repo. [source: agent] (2026-12-13T03:36:58Z)
+- Scope Lock (first-run path): No state persists, so the previous release stands in for the last approved version. [source: agent] (2026-12-13T03:36:58Z)
+- Scope Lock (error path): An expression that does not parse gets points, and the SBOM keeps the raw text as a name. [source: agent] (2026-12-13T03:36:58Z)
+- Scope Lock (cross-session continuity): Each run writes its own SBOM files and never replaces an older one. [source: agent] (2026-12-13T03:36:58Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-13T03:36:58Z)
+- Design confirmed: agent (2026-12-13T03:36:58Z)
+- Complete: P0 (2026-12-13T03:36:58Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T03:36:58Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-north-star,ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
