@@ -4,13 +4,13 @@
 
 ## Reputation
 
-The `reputation` check looks for fake popularity, such as bot downloads on a package that nothing uses.
+The `reputation` check looks for fake popularity, such as heavy downloads on a package that nothing depends on.
 
 - The check covers each package version that the registry identity check covers.
 - Only a package created in the last 365 days gets the check. The packument `time.created` date gives the age.
 - The check sends 1 registry search call per package name: `GET /-/v1/search?text={name}&size=5`.
 - It reads the weekly downloads, the monthly downloads, and the dependents count of the result with the exact name.
-- Dependents counts the packages on npm that depend on this one.
+- The dependents count gives the number of npm packages that depend on this one.
 
 | Case | Decision | Points |
 |------|----------|--------|
@@ -21,7 +21,7 @@ The `reputation` check looks for fake popularity, such as bot downloads on a pac
 - A normal package holds about a quarter of its monthly downloads in its last week.
 - A package under 30 days old has a short month, so the spike case skips it. The registry identity check already warns on it.
 - A CLI with a `bin`, or a platform binary with an `os` or `cpu` list, skips the 0-dependents case. Such packages seldom have dependents.
-- A name the search does not return gives no finding. So does a name over 64 characters, which the search refuses.
+- A name the search does not return gives no finding. So does a name under 2 or over 64 characters, as the search refuses both.
 - A 429, a 5xx answer, or a network failure stops later search calls in the run. Cloudflare limits the search rate, so a lockfile with many young packages can hit a 429.
 - The reason never quotes the search answer.
 
