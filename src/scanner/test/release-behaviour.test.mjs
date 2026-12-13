@@ -224,3 +224,17 @@ describe('REQ-046 release rules', () => {
     assert.deepEqual(await run(versions, '1.0.1', { '1.0.0': '2026-01-01T00:00:00Z', '1.0.1': '2027-06-01T00:00:00Z' }), []);
   });
 });
+
+describe('REQ-046 release rules: review fixes', () => {
+  it('counts a release with the same publish time as earlier for the publisher rule', async () => {
+    const versions = { '1.0.0': slim({ publisher: 'a' }), '1.0.1': slim({ publisher: 'b' }), '1.0.2': slim({ publisher: 'b' }) };
+    const time = { '1.0.0': '2026-06-01T00:00:00Z', '1.0.1': '2026-07-01T00:00:00Z', '1.0.2': '2026-07-01T00:00:00Z' };
+    const findings = await run(versions, '1.0.2', time);
+    assert.ok(!findings.some((f) => f.reason === NEW_PUBLISHER_REASON));
+  });
+
+  it('compares the patch line by number, so leading zeros match', async () => {
+    const findings = await run({ '1.02.0': slim(), '1.2.1': slim({ dependencies: ['evil'] }) }, '1.2.1');
+    assert.deepEqual(findings, [warn(10, 'patch release adds 1 dependency: evil')]);
+  });
+});
