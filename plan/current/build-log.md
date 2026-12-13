@@ -35,3 +35,16 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- P0 exchange (problem): Q: What must this row add? / A: Compare each version with its previous release. Source: north-star area 4. (2026-12-13T02:48:41Z)
+- P0 exchange (source): Q: Where does release data come from? / A: The packument the registry client already reads. No other host. Source: discovery. (2026-12-13T02:48:41Z)
+- P0 exchange (noise): Q: Which signs may warn alone? / A: An added install script only. 0 of 594 sampled pairs added one. Source: sample. (2026-12-13T02:48:41Z)
+- P0 exchange (publisher): Q: How does trusted publishing count? / A: GitHub Actions with provenance counts as known. Source: 8 of 17 sampled first-time publishers. (2026-12-13T02:48:41Z)
+- P0 exchange (policy): Q: How does it score? / A: 40 for an added script, 10 each for changed script, new publisher, patch dependency, size jump. Source: ADR-0019. (2026-12-13T02:48:41Z)
+- P0 exchange (previous): Q: Which release is previous? / A: The highest lower version, skipping prereleases for a stable version. Source: semver.mjs. (2026-12-13T02:48:41Z)
+- P0 exchange (version): Q: Which version? / A: 0.9.0, a minor bump from 0.8.0. Source: run-start output. (2026-12-13T02:48:41Z)
+- Scope Lock (happy path): A version that adds an install script warns, and weaker changes add 10 points each. [source: agent] (2026-12-13T02:48:41Z)
+- Scope Lock (first-run path): The caches start empty in each run and need no stored state. [source: agent] (2026-12-13T02:48:41Z)
+- Scope Lock (error path): A registry failure gives no finding here, as the registry identity check reports it. [source: agent] (2026-12-13T02:48:41Z)
+- Scope Lock (cross-session continuity): Packuments live in memory only, so a rerun repeats the calls. [source: agent] (2026-12-13T02:48:41Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-13T02:48:41Z)
+- Design confirmed: agent (2026-12-13T02:48:42Z)
