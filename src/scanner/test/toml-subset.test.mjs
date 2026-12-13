@@ -80,14 +80,14 @@ describe('readToml', () => {
     refuses('a = """\nx\n"""', 'TOML line 1: multi-line strings are not supported');
     refuses("a = '''x'''", 'TOML line 1: multi-line strings are not supported');
     refuses('a = 1979-05-27', 'TOML line 1: value is not supported');
-    refuses('a = "1"\na = "2"', 'TOML line 2: duplicate key a');
-    refuses('[t]\n[t]', 'TOML line 2: table t is defined twice');
-    refuses('a = "1"\n[a]', 'TOML line 2: table a is defined twice');
+    refuses('a = "1"\na = "2"', 'TOML line 2: duplicate key');
+    refuses('[t]\n[t]', 'TOML line 2: table is defined twice');
+    refuses('a = "1"\n[a]', 'TOML line 2: table is defined twice');
     refuses('a = [1,\n', 'TOML line 1: unclosed array');
     refuses('a = "x', 'TOML line 1: unclosed string');
     refuses('a = "x" b', 'TOML line 1: unexpected text after value');
     refuses('= "x"', 'TOML line 1: key expected');
     refuses('a = "\\q"', 'TOML line 1: escape is not supported');
-    refuses('a = { b = "1", b = "2" }', 'TOML line 1: duplicate key b');
+    refuses('a = { b = "1", b = "2" }', 'TOML line 1: duplicate key');
   });
 });

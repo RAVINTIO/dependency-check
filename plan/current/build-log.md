@@ -104,3 +104,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Rework: REQ-073 (U1): TOML errors quoted key text from the lockfile (2026-12-13T23:27:03Z)

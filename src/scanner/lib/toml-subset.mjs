@@ -139,11 +139,11 @@ export function readToml(text) {
     for (const part of parts.slice(0, -1)) {
       if (!Object.hasOwn(target, part)) target[part] = newMap();
       const next = target[part];
-      if (!isMap(next) || closed.has(next)) throw fail(`duplicate key ${parts.join('.')}`, at);
+      if (!isMap(next) || closed.has(next)) throw fail('duplicate key', at);
       target = next;
     }
     const last = /** @type {string} */ (parts.at(-1));
-    if (Object.hasOwn(target, last)) throw fail(`duplicate key ${parts.join('.')}`, at);
+    if (Object.hasOwn(target, last)) throw fail('duplicate key', at);
     target[last] = value;
   }
 
@@ -224,7 +224,7 @@ export function readToml(text) {
       if (!Object.hasOwn(target, part)) target[part] = newMap();
       let next = target[part];
       if (Array.isArray(next) && tableArrays.has(next)) next = /** @type {TomlValue} */ (next.at(-1));
-      if (!isMap(next)) throw fail(`table ${parts.join('.')} is defined twice`, at);
+      if (!isMap(next)) throw fail('table is defined twice', at);
       target = next;
     }
     return target;
@@ -239,12 +239,11 @@ export function readToml(text) {
     if (text[pos] !== ']' || (many && text[pos + 1] !== ']')) throw fail('unclosed table header', at);
     pos += many ? 2 : 1;
     endLine();
-    const name = parts.join('.');
     const parent = walk(parts.slice(0, -1), at);
     const last = /** @type {string} */ (parts.at(-1));
     const existing = Object.hasOwn(parent, last) ? parent[last] : undefined;
     if (many) {
-      if (existing !== undefined && !(Array.isArray(existing) && tableArrays.has(existing))) throw fail(`table ${name} is defined twice`, at);
+      if (existing !== undefined && !(Array.isArray(existing) && tableArrays.has(existing))) throw fail('table is defined twice', at);
       const list = existing ?? [];
       if (existing === undefined) {
         tableArrays.add(list);
@@ -254,7 +253,7 @@ export function readToml(text) {
       /** @type {TomlValue[]} */ (list).push(current);
       return;
     }
-    if (existing !== undefined && (!isMap(existing) || closed.has(existing))) throw fail(`table ${name} is defined twice`, at);
+    if (existing !== undefined && (!isMap(existing) || closed.has(existing))) throw fail('table is defined twice', at);
     current = existing ?? newMap();
     parent[last] = current;
     closed.add(current);
