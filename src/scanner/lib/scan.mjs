@@ -29,6 +29,8 @@ import { createBuildProvenanceCheck } from './checks/build-provenance.mjs';
 import { createSourceDiffCheck } from './checks/source-diff.mjs';
 import { createSourceTreeClient } from './source-tree.mjs';
 import { createTarballClient } from './tarball.mjs';
+import { createDepsDevClient, DEPSDEV_URL } from './depsdev.mjs';
+import { createMaintenanceHealthCheck } from './checks/maintenance-health.mjs';
 
 /** @typedef {import('./score.mjs').Check} Check */
 /** @typedef {import('./report.mjs').RepoEntry} RepoEntry */
@@ -60,6 +62,7 @@ const MAX_WARN_THRESHOLD = 100;
  * @property {string} [popularUrl] The popular names list URL. The call goes through `osvFetch`.
  * @property {boolean} [publicLookup] Looks up private-host names on the public registry. True by default (ADR-0016).
  * @property {boolean} [sourceDiff] Compares verified tarballs with their source commit. True by default (ADR-0018).
+ * @property {string} [depsDevUrl] The deps.dev API base URL. deps.dev calls go through `osvFetch`.
  * @property {() => Date} [now]
  * @property {(line: string) => void} [log] Receives one progress line per repo.
  */
@@ -255,6 +258,7 @@ function progressLine(entry) {
  * @property {{ fetch: typeof globalThis.fetch, apiBase?: string, token?: string }} github
  *   The GitHub fetch, API base, and token, used for source commit trees only.
  * @property {boolean} sourceDiff Whether the source-diff check runs.
+ * @property {string} depsDevUrl
  */
 
 /**
@@ -263,7 +267,7 @@ function progressLine(entry) {
  * @param {FeedOptions} feeds
  * @returns {Check[]}
  */
-function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, popularUrl, publicLookup, now, github, sourceDiff }) {
+function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, popularUrl, publicLookup, now, github, sourceDiff, depsDevUrl }) {
   const client = createOsvClient({ fetch, apiBase: osvApiBase });
   const epss = createEpssClient({ fetch, apiBase: epssApiBase });
   const kev = createKevClient({ fetch, url: kevUrl });
@@ -285,6 +289,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
       sourceTrees: createSourceTreeClient(github),
       enabled: sourceDiff,
     }),
+    createMaintenanceHealthCheck({ registry, depsdev: createDepsDevClient({ fetch, url: depsDevUrl }), now }),
   ];
 }
 
@@ -313,6 +318,7 @@ export async function runScan({
   popularUrl = POPULAR_URL,
   publicLookup = true,
   sourceDiff = true,
+  depsDevUrl = DEPSDEV_URL,
   now = () => new Date(),
   log = () => {},
 }) {
@@ -335,6 +341,7 @@ export async function runScan({
       now,
       github: { fetch, apiBase, token },
       sourceDiff,
+      depsDevUrl,
     });
   const sources =
     localPath === undefined
