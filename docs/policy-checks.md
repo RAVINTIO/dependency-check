@@ -39,6 +39,7 @@ The `unused-dependency` check looks for direct runtime packages that the code ne
 - Dev, optional, peer, and `@types/` packages never get the finding.
 - A skipped import read gives no finding.
 - Each lockfile in a repo uses its own direct list. One import read covers the whole repo.
+- An npm 6 or Yarn 1 lockfile takes its direct list from the `package.json` beside it. With no readable `package.json`, the check gives no finding.
 - A package that the code loads through a computed name gets the finding. Its 10 points alone stay under the default warn threshold of 20.
 - A package that only a file over 1 MB loads, such as a committed bundle, also gets the finding.
 
@@ -49,6 +50,7 @@ OSV records for npm name no vulnerable function. The scanner judges reachability
 - An advisory `warn` on a dev-only package carries half its points, rounded down. Its reason ends with `Dev only.`.
 - A dev-only package never ships with a production install.
 - A block stays a block, so malware and KEV advisories keep their weight.
+- A Yarn 1 package is dev-only when only root dev dependencies reach it. The [lockfile forms reference](lockfile-forms.md) gives the rule.
 
 ## Allowlist
 

@@ -29,6 +29,7 @@ import { HIDDEN_CHARS } from './hidden.mjs';
  * @property {string} ecosystem
  * @property {'scanned' | 'skipped'} status
  * @property {string} [reason] On a skipped lockfile only.
+ * @property {string} [note] Names direct or dev flags the scan could not set (ADR-0027).
  */
 /**
  * @typedef {object} RepoEntry
@@ -152,14 +153,16 @@ function renderRepo(repo) {
 }
 
 /**
- * Lists the lockfiles of a repo, with the reason for each skip. One scanned lockfile at the root needs no list.
+ * Lists the lockfiles of a repo, with the reason for each skip and any note. One scanned root lockfile with no note needs no list.
  * @param {LockfileEntry[]} lockfiles
  * @returns {string[]}
  */
 function renderLockfiles(lockfiles) {
-  if (lockfiles.length === 0 || (lockfiles.length === 1 && lockfiles[0].status === 'scanned' && lockfiles[0].path === 'package-lock.json')) return [];
+  const [only] = lockfiles;
+  if (lockfiles.length === 0 || (lockfiles.length === 1 && only.status === 'scanned' && only.path === 'package-lock.json' && !only.note)) return [];
   return ['', ...lockfiles.map((lockfile) => {
-    const detail = lockfile.status === 'skipped' ? `skipped (${escapeMarkdown(lockfile.reason ?? 'no reason given')})` : 'scanned';
+    const note = lockfile.note ? `. Note: ${escapeMarkdown(lockfile.note)}` : '';
+    const detail = lockfile.status === 'skipped' ? `skipped (${escapeMarkdown(lockfile.reason ?? 'no reason given')})` : `scanned${note}`;
     return `- Lockfile ${escapeMarkdown(lockfile.path)}: ${detail}`;
   })];
 }

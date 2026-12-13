@@ -60,9 +60,9 @@ flowchart LR
 | ADR-0012 | Points and scores stay in 0 to 100, and a failed check becomes a finding. |
 | ADR-0013 | Report files get mode 0600 and never replace a file. |
 | ADR-0014 | A late rate limit keeps its partial report. The parser checks each name and version. One package version gets one decision per run. |
-| ADR-0015 | The scanner checks each package version against the npm registry for existence, hash, tarball URL, and age. An entry on another host sends no call. |
+| ADR-0015 | The scanner checks each version's existence, hash, tarball URL, and age in the npm registry. |
 | ADR-0016 | A name one edit from a popular package warns. A private-host name warns if its public namesake differs. |
-| ADR-0017 | The scanner verifies npm provenance with node:crypto and an embedded Sigstore trust root. A failed signature or a mismatched subject or repo blocks. |
+| ADR-0017 | The scanner verifies npm provenance against an embedded Sigstore trust root. A failed check blocks. |
 | ADR-0018 | For a version with verified provenance, the scanner compares the tarball with its source commit. A file the commit lacks warns if its folder holds that extension. |
 | ADR-0019 | A deprecated version or an archived repo warns. An idle repo, a sole maintainer, and a low Scorecard add points. deps.dev serves the Scorecard. |
 | ADR-0020 | The scanner compares each version with its previous release. An added install script warns, and 4 weaker signs add points. |
@@ -72,3 +72,4 @@ flowchart LR
 | ADR-0024 | Unused dependencies add points. Dev-only advisories weigh half. |
 | ADR-0025 | The roadmap adds one ecosystem per feature. |
 | ADR-0026 | Each ecosystem gets an adapter, and the scan finds every lockfile. An unread lockfile exits 4. |
+| ADR-0027 | npm 6 and Yarn 1 lockfiles take flags from `package.json`. |

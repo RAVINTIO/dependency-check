@@ -100,12 +100,12 @@ describe('req-002-lockfile-inventory: AC-2 empty package map', () => {
 });
 
 describe('req-002-lockfile-inventory: AC-3 unsupported lockfile', () => {
-  it('raises LockfileError that names lockfile version 1', () => {
+  it('raises LockfileError that names lockfile version 4', () => {
     assert.throws(
-      () => parseLockfile(readFixture('v1.json')),
+      () => parseLockfile(JSON.stringify({ lockfileVersion: 4, packages: {} })),
       (error) =>
         error instanceof LockfileError &&
-        /lockfile version 1 is not supported/.test(error.message),
+        /lockfile version 4 is not supported/.test(error.message),
     );
   });
 

@@ -2,14 +2,14 @@
 title: "Data Contract: scanner"
 summary: "Defines the precise schema of the scan report files that the scanner owns."
 status: "active"
-version: "0.14.0"
+version: "0.15.0"
 ---
 # Data Contract - scanner
 
 **Component:** scanner
 **Feature:** 0000001-scan-skeleton
 **Owner:** scanner
-**Schema Version:** 1.5.0
+**Schema Version:** 1.6.0
 
 > This is the authoritative schema definition for this component's data. The scanner stores no tables. It writes JSON report files.
 
@@ -46,6 +46,7 @@ version: "0.14.0"
 | ecosystem | string | no | none | an adapter id, such as `npm` |
 | status | string | no | none | `scanned` or `skipped` |
 | reason | string | yes | none | present when status is `skipped` |
+| note | string | yes | none | present on a scanned lockfile when the scan could not set every direct or dev flag (ADR-0027) |
 
 ### package entry
 
@@ -110,3 +111,4 @@ version: "0.14.0"
 | M-004 | 1.3.0 | The package entry gains `license` and `integrity`. The SBOM file joins the contract | applied | no |
 | M-005 | 1.4.0 | The scanned repo entry gains `importScan` | applied | no |
 | M-006 | 1.5.0 | Repo entries gain `lockfiles`, package entries gain `ecosystem` and `lockfile`, and the summary gains `unreadLockfiles` | applied | no |
+| M-007 | 1.6.0 | Lockfile entries gain an optional `note` | applied | no |

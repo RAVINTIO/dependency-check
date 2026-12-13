@@ -2,7 +2,7 @@
 
 **Feature:** Ecosystem adapters and lockfile search
 **Version:** 0.14.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#20](https://github.com/RAVINTIO/dependency-check/pull/20). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

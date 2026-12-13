@@ -32,6 +32,7 @@
 | [ADR-0024](adr/0024-policy-and-reachability.md) | Policy and reachability | accepted |
 | [ADR-0025](adr/0025-ecosystem-roadmap-split.md) | Roadmap split for the ecosystem expansion | accepted |
 | [ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md) | Ecosystem adapters and lockfile search | accepted |
+| [ADR-0027](adr/0027-npm-lockfile-forms.md) | npm lockfile forms | accepted |
 
 ## Status key
 

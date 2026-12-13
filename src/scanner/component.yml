@@ -2,7 +2,7 @@
 id: "scanner"
 name: "Dependency Scanner"
 feature: "0000001-scan-skeleton"
-version: "0.14.0"
+version: "0.15.0"
 status: "active"
 type: "component-pack"
 domain: "supply-chain-security"
@@ -42,7 +42,7 @@ contract:
       description: "Flags --out, --path, --warn-threshold, --no-public-lookup, --no-source-diff, --no-capability-diff, --no-reputation, --allow-licence, --no-sbom, --allow-package, --no-imports, and --allow-skips, exit codes 0 to 4, and the GITHUB_TOKEN env var"
     - name: "GitHub REST API"
       type: "http"
-      description: "GET /user/repos, GET /repos/{owner}/{repo}/git/trees/{ref}?recursive=1, GET /repos/{owner}/{repo}/contents/{lockfile path}, the repo archive, and the git trees and contents of a source commit"
+      description: "GET /user/repos, GET /repos/{owner}/{repo}/git/trees/{ref}?recursive=1, GET /repos/{owner}/{repo}/contents/{lockfile path} and the package.json beside an npm 6 or yarn lockfile, the repo archive, and the git trees and contents of a source commit"
     - name: "OSV API"
       type: "http"
       description: "POST /v1/querybatch and GET /v1/vulns/{id}, with no token"
@@ -76,7 +76,7 @@ data:
   migrationPath: "src/scanner/docs/migrations/"
 scope:
   inScope:
-    - "Repo discovery, a lockfile search in every repo folder, ecosystem adapters, npm lockfile v2 and v3 parsing with workspace direct dependencies, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, source-diff, maintenance-health, release-behaviour, capability-diff, reputation, licence, and unused-dependency checks with EPSS, KEV, and dev-only weighting, source import reads, an allowlist, scoring, reports, CycloneDX SBOMs, and the CLI"
+    - "Repo discovery, a lockfile search in every repo folder, ecosystem adapters, npm lockfile v1 to v3, npm-shrinkwrap.json, and Yarn 1 yarn.lock parsing with workspace and package.json direct dependencies, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, source-diff, maintenance-health, release-behaviour, capability-diff, reputation, licence, and unused-dependency checks with EPSS, KEV, and dev-only weighting, source import reads, an allowlist, scoring, reports, CycloneDX SBOMs, and the CLI"
   outOfScope:
     - "Ecosystems other than npm, a web UI, and scheduled runs"
   deferred:
@@ -121,6 +121,11 @@ risk:
     - "R-083 many lockfiles exhaust the rate limit"
     - "R-084 check runs on an ecosystem it cannot judge"
     - "R-085 link leads the lockfile walk outside it"
+    - "R-086 unusual yarn.lock layout fails to parse"
+    - "R-087 yarn workspace root marks no package dev"
+    - "R-088 two npm lockfiles in one folder double-count"
+    - "R-089 manifest read adds a GitHub call"
+    - "R-090 crafted path sends the manifest read outside the repo"
 quality:
   testCoverage:
     unit: 0

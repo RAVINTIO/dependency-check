@@ -1763,8 +1763,11 @@ describe('req-061-lockfile-search: scan every lockfile in a repo', () => {
     assert.deepEqual(report.repos[0].lockfiles, [
       { path: 'package-lock.json', ecosystem: 'npm', status: 'scanned' },
       { path: '**/package-lock.json', ecosystem: 'npm', status: 'skipped', reason: 'file list truncated' },
+      { path: '**/npm-shrinkwrap.json', ecosystem: 'npm', status: 'skipped', reason: 'file list truncated' },
+      { path: '**/yarn.lock', ecosystem: 'npm', status: 'skipped', reason: 'file list truncated' },
     ]);
-    assert.equal(report.summary.unreadLockfiles, 1);
+    // One skip per lockfile name that the truncated list may hide.
+    assert.equal(report.summary.unreadLockfiles, 3);
   });
 
   it('AC-3 records each lockfile past the limit as skipped without a fetch', async () => {
@@ -1789,7 +1792,7 @@ describe('req-061-lockfile-search: scan every lockfile in a repo', () => {
     const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
     assert.equal(report.repos[0].status, 'skipped');
     assert.equal(report.repos[0].reason, 'GitHub error 500');
-    assert.equal(report.summary.unreadLockfiles, 1);
+    assert.equal(report.summary.unreadLockfiles, 3);
   });
 
   it('lists a repo with no lockfile as skipped with no lockfile entry', async () => {
@@ -1833,6 +1836,129 @@ describe('req-061-lockfile-search: review fixes', () => {
         { path: 'b/package-lock.json', ecosystem: 'npm', status: 'skipped', reason: 'rate limit reached before the read' },
       ]);
       assert.equal(err.partialReport?.summary.block, 1);
+      return true;
+    });
+  });
+});
+
+describe('req-067-manifest-note: companion manifest in the scan', () => {
+  const quiet = [{ id: 'none', run: () => [] }];
+  const yarnLock = '# yarn lockfile v1\n\n\na@^1:\n  version "1.0.0"\n  integrity sha512-AA==\n  dependencies:\n    b "^1"\n\nb@^1:\n  version "1.0.0"\n  integrity sha512-BB==\n';
+  const v1Lock = JSON.stringify({ lockfileVersion: 1, dependencies: { a: { version: '1.0.0', integrity: 'sha512-AA==' }, c: { version: '1.0.0', integrity: 'sha512-CC==', dev: true } } });
+
+  it('AC-1 notes a missing package.json and marks no package direct or dev', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-yarn-'));
+    await writeFile(path.join(dir, 'yarn.lock'), yarnLock);
+    const report = await runScan({ path: dir, checks: quiet, imports: false, now: NOW });
+    const [repo] = report.repos;
+    assert.deepEqual(repo.lockfiles, [{ path: 'yarn.lock', ecosystem: 'npm', status: 'scanned', note: 'package.json not read: not found' }]);
+    assert.deepEqual(repo.packages.map((p) => [p.name, p.direct, p.dev, p.lockfile]), [['a', false, false, 'yarn.lock'], ['b', false, false, 'yarn.lock']]);
+    assert.equal(report.summary.unreadLockfiles, 0);
+    assert.match(renderMarkdown(report), /- Lockfile yarn\.lock: scanned\. Note: package\.json not read: not found/);
+  });
+
+  it('notes an unreadable package.json with its reason', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-yarn-'));
+    await writeFile(path.join(dir, 'yarn.lock'), yarnLock);
+    await writeFile(path.join(dir, 'package.json'), '[]');
+    const report = await runScan({ path: dir, checks: quiet, imports: false, now: NOW });
+    assert.equal(report.repos[0].lockfiles[0].note, 'package.json not read: not a JSON object');
+  });
+
+  it('reads the package.json beside the yarn.lock for direct and dev flags', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-yarn-'));
+    await mkdir(path.join(dir, 'web'));
+    await writeFile(path.join(dir, 'web/yarn.lock'), yarnLock);
+    await writeFile(path.join(dir, 'web/package.json'), JSON.stringify({ devDependencies: { a: '^1' } }));
+    const report = await runScan({ path: dir, checks: quiet, imports: false, now: NOW });
+    const [repo] = report.repos;
+    assert.deepEqual(repo.lockfiles, [{ path: 'web/yarn.lock', ecosystem: 'npm', status: 'scanned' }]);
+    assert.deepEqual(repo.packages.map((p) => [p.name, p.direct, p.dev, p.depth]), [['a', true, true, 1], ['b', false, true, 2]]);
+  });
+
+  it('AC-2 notes a workspace root and marks no package dev', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-yarn-'));
+    await writeFile(path.join(dir, 'yarn.lock'), yarnLock);
+    await writeFile(path.join(dir, 'package.json'), JSON.stringify({ workspaces: ['packages/*'], devDependencies: { a: '^1' } }));
+    const report = await runScan({ path: dir, checks: quiet, imports: false, now: NOW });
+    const [repo] = report.repos;
+    assert.equal(repo.lockfiles[0].note, 'workspace manifests not read: dev flags unknown');
+    assert.ok(repo.packages.every((p) => !p.dev));
+  });
+
+  it('reads an npm 6 lockfile with its manifest, and gives the unused rule its runtime names', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-v1-'));
+    await writeFile(path.join(dir, 'npm-shrinkwrap.json'), v1Lock);
+    await writeFile(path.join(dir, 'package.json'), JSON.stringify({ dependencies: { a: '1.0.0' }, devDependencies: { c: '1.0.0' } }));
+    /** @type {string[][]} */
+    const seen = [];
+    const spy = [{ id: 'spy', prepare: (_packages, context) => { seen.push([...context.rootDependencies]); }, run: () => [] }];
+    const report = await runScan({ path: dir, checks: spy, imports: false, now: NOW });
+    const [repo] = report.repos;
+    assert.deepEqual(repo.lockfiles, [{ path: 'npm-shrinkwrap.json', ecosystem: 'npm', status: 'scanned' }]);
+    assert.deepEqual(repo.packages.map((p) => [p.name, p.direct, p.dev]), [['a', true, false], ['c', true, true]]);
+    assert.deepEqual(seen, [['a']]);
+  });
+
+  it('records a Yarn 2+ lockfile as unread with the format named', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-berry-'));
+    await writeFile(path.join(dir, 'yarn.lock'), '__metadata:\n  version: 10\n');
+    await writeFile(path.join(dir, 'package.json'), '{}');
+    const report = await runScan({ path: dir, checks: quiet, imports: false, now: NOW });
+    assert.deepEqual(report.repos[0].lockfiles, [{ path: 'yarn.lock', ecosystem: 'npm', status: 'skipped', reason: 'invalid lockfile: Yarn 2+ lockfile is not supported yet' }]);
+    assert.equal(report.summary.unreadLockfiles, 1);
+  });
+
+  it('AC-3 sends one contents call for the manifest of a yarn.lock, and none for a v3 lockfile', async () => {
+    const github = fakeGitHub({ 'acme/mixed': { 'package-lock.json': lockOf(['left']), 'yarn.lock': yarnLock, 'package.json': JSON.stringify({ dependencies: { a: '^1' } }) } });
+    const report = await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
+    const repoCalls = github.calls.filter((c) => c.url.pathname.startsWith('/repos/'));
+    assert.deepEqual(repoCalls.map((c) => c.url.pathname), [
+      '/repos/acme/mixed/git/trees/main',
+      '/repos/acme/mixed/contents/package-lock.json',
+      '/repos/acme/mixed/contents/yarn.lock',
+      '/repos/acme/mixed/contents/package.json',
+    ]);
+    assert.deepEqual(report.repos[0].lockfiles.map((l) => [l.path, l.status, l.note]), [['package-lock.json', 'scanned', undefined], ['yarn.lock', 'scanned', undefined]]);
+    assert.equal(report.repos[0].packages.find((p) => p.lockfile === 'yarn.lock' && p.name === 'a')?.direct, true);
+  });
+
+  it('names package.json, not the lockfile, in a size note', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-yarn-'));
+    await writeFile(path.join(dir, 'yarn.lock'), yarnLock);
+    await writeFile(path.join(dir, 'package.json'), '{}');
+    await truncate(path.join(dir, 'package.json'), MAX_LOCKFILE_CHARS + 1);
+    const report = await runScan({ path: dir, checks: quiet, imports: false, now: NOW });
+    assert.equal(report.repos[0].lockfiles[0].note, `package.json not read: larger than ${MAX_LOCKFILE_CHARS} bytes`);
+  });
+
+  it('names package.json, not the lockfile, in a fetch failure note', async () => {
+    const { fetch: base } = fakeGitHub({ 'acme/down': { 'yarn.lock': yarnLock, 'package.json': '{}' } });
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input, init) => (String(input).includes('/contents/package.json') ? Promise.reject(new TypeError('network')) : base(input, init));
+    const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
+    assert.equal(report.repos[0].lockfiles[0].note, 'package.json not read: fetch failed: TypeError');
+  });
+
+  it('notes a manifest missing from the default branch', async () => {
+    const github = fakeGitHub({ 'acme/nomanifest': { 'yarn.lock': yarnLock } });
+    const report = await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
+    assert.equal(report.repos[0].lockfiles[0].note, 'package.json not read: not found');
+  });
+
+  it('keeps the scanned lockfiles in the partial report when the manifest read hits a rate limit', async () => {
+    const { fetch: base } = fakeGitHub({ 'acme/rl': { 'package-lock.json': lockOf(['left']), 'yarn.lock': yarnLock, 'package.json': '{}' } });
+    /** @type {typeof globalThis.fetch} */
+    const fetch = async (input, init) =>
+      String(input).includes('/contents/package.json')
+        ? new Response('{}', { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1765000000' } })
+        : base(input, init);
+    await assert.rejects(runScan({ token: TOKEN, fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW }), (err) => {
+      assert.ok(err instanceof RateLimitError);
+      assert.deepEqual(err.partialReport?.repos[0]?.lockfiles, [
+        { path: 'package-lock.json', ecosystem: 'npm', status: 'scanned' },
+        { path: 'yarn.lock', ecosystem: 'npm', status: 'skipped', reason: 'rate limit reached before the read' },
+      ]);
       return true;
     });
   });
