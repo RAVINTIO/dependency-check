@@ -237,15 +237,15 @@ function companionReason(reason) {
  * A missing or unusable manifest gives a note and no manifest, so no package reads direct or dev.
  * @param {LockfileItem} item
  * @param {string} name
- * @returns {Promise<{ manifest: import('./manifest.mjs').Manifest | null, note?: string }>}
+ * @returns {Promise<{ manifest: any, note?: string }>}
  */
 async function readCompanion(item, name) {
   const { text, reason, missing } = await item.readSibling(name);
   if (text === null) return { manifest: null, note: `${name} not read: ${missing ? 'not found' : companionReason(reason)}` };
   try {
-    return { manifest: parseManifest(text) };
+    return { manifest: item.adapter.readManifest ? item.adapter.readManifest(name, text) : parseManifest(text) };
   } catch (error) {
-    if (!(error instanceof ManifestError)) throw error;
+    if (!(error instanceof ManifestError) && !(error instanceof LockfileError)) throw error;
     return { manifest: null, note: `${name} not read: ${error.message}` };
   }
 }

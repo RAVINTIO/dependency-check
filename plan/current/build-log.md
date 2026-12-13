@@ -72,3 +72,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-13T23:20:09Z)
 - Done: U1 (code, inline, none, 2026-12-13T23:20:09Z)
 - Tests run: REQ-073: src/scanner/test/toml-subset.test.mjs (2026-12-13T23:20:09Z) (2026-12-13T23:20:09Z)
+- RED: U2 (2026-12-13T23:22:16Z)
+- GREEN: U2 (2026-12-13T23:22:47Z)
+- Done: U2 (code, inline, none, 2026-12-13T23:22:47Z)
+- Tests run: REQ-073: python-lock, ecosystems, lockfile-search, and scan tests (2026-12-13T23:22:47Z)

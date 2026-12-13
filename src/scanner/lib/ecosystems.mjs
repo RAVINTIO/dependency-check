@@ -3,6 +3,7 @@ import { parseLockfile } from './lockfile.mjs';
 import { MANIFEST_NAME } from './manifest.mjs';
 import { parseYarnLock } from './yarn-lock.mjs';
 import { parsePnpmLock } from './pnpm-lock.mjs';
+import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
 /**
  * @typedef {object} ParsedLockfile
@@ -14,7 +15,7 @@ import { parsePnpmLock } from './pnpm-lock.mjs';
 /**
  * @typedef {object} ParseOptions
  * @property {string} [name] The lockfile base name. Defaults to the adapter's first name.
- * @property {import('./manifest.mjs').Manifest | null} [manifest] The companion manifest, or null when none was read.
+ * @property {any} [manifest] The companion manifest that the adapter's `readManifest` gave, or null when none was read.
  */
 
 /**
@@ -25,6 +26,7 @@ import { parsePnpmLock } from './pnpm-lock.mjs';
  * @property {readonly string[]} lockfileNames The file base names this adapter reads.
  * @property {(text: string, options?: ParseOptions) => ParsedLockfile} parse Raises LockfileError on a lockfile it can't read.
  * @property {(name: string, text: string) => string | null} manifestFor Names the companion file that a lockfile needs, or null.
+ * @property {(name: string, text: string) => any} [readManifest] Reads a companion file. Without it, the scan reads `package.json`.
  */
 
 /** The ecosystem id of npm packages. */
@@ -32,6 +34,9 @@ export const NPM = 'npm';
 
 /** The ecosystems list of a check that judges npm packages only. */
 export const NPM_ONLY = Object.freeze([NPM]);
+
+/** The ecosystem id of PyPI packages. */
+export const PYPI = 'pypi';
 
 /** The npm lockfile names that hold the `package-lock.json` format. */
 const NPM_LOCKFILES = ['package-lock.json', 'npm-shrinkwrap.json'];
@@ -72,8 +77,38 @@ const npmAdapter = Object.freeze({
   },
 });
 
+/** @type {Adapter} */
+const pypiAdapter = Object.freeze({
+  id: PYPI,
+  osvEcosystem: 'PyPI',
+  purlType: 'pypi',
+  lockfileNames: Object.freeze(['uv.lock', 'poetry.lock', 'Pipfile.lock', 'requirements.txt']),
+  parse(text, { name = 'uv.lock', manifest = null } = {}) {
+    let parsed;
+    if (name === 'poetry.lock') parsed = parsePoetryLock(text, manifest);
+    else if (name === 'Pipfile.lock') parsed = parsePipfileLock(text, manifest);
+    else if (name === 'requirements.txt') parsed = parseRequirements(text);
+    else parsed = parseUvLock(text);
+    const result = { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: PYPI })), rootDependencies: parsed.rootDependencies };
+    return 'note' in parsed && parsed.note !== undefined ? { ...result, note: parsed.note } : result;
+  },
+  manifestFor(name) {
+    return PYTHON_MANIFESTS.get(name) ?? null;
+  },
+  readManifest: readPythonManifest,
+});
+
 /** Every adapter, in the order the search lists their lockfiles. */
-export const ADAPTERS = Object.freeze([npmAdapter]);
+export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter]);
+
+/**
+ * Finds the adapter of an ecosystem id. A missing id counts as npm (ADR-0026).
+ * @param {string | undefined} id
+ * @returns {Adapter}
+ */
+export function adapterForEcosystem(id) {
+  return ADAPTERS.find((adapter) => adapter.id === (id ?? NPM)) ?? npmAdapter;
+}
 
 /** Every lockfile base name that some adapter reads. */
 export const LOCKFILE_NAMES = Object.freeze(ADAPTERS.flatMap((adapter) => adapter.lockfileNames));
