@@ -1,6 +1,6 @@
 # Check reference
 
-> This doc lists each check that makes network calls, when it fires, and how many points it gives. The [usage guide](usage.md#read-the-report) covers the `integrity-missing` check. The [provenance check reference](provenance-checks.md) covers the provenance checks. The [maintenance check reference](maintenance-checks.md) covers package upkeep. The [release check reference](release-checks.md) covers changes between releases. The [capability check reference](capability-checks.md) covers code powers that a release adds.
+> This doc lists each check that makes network calls, when it fires, and how many points it gives. The [usage guide](usage.md#read-the-report) covers the `integrity-missing` check. The [provenance check reference](provenance-checks.md) covers the provenance checks. The [maintenance check reference](maintenance-checks.md) covers package upkeep. The [release check reference](release-checks.md) covers changes between releases. The [capability check reference](capability-checks.md) covers the capabilities that a release adds to its code.
 
 ## Known vulnerabilities
 

@@ -43,7 +43,7 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 | `--warn-threshold N` | `20` | The score from 1 to 100 at which a package version gets `warn` |
 | `--no-public-lookup` | off | Send no private-host package name to the public registry |
 | `--no-source-diff` | off | Download no tarball and read no source commit tree |
-| `--no-capability-diff` | off | Download no tarball to compare code powers between releases |
+| `--no-capability-diff` | off | Turn off the capability diff check and its tarball downloads |
 
 Each flag with a value takes one value and appears at most once. The scanner checks the `--path` folder and creates the `--out` folder before the scan starts.
 
