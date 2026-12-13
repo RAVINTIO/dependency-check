@@ -1,0 +1,15 @@
+doc: docs/release-checks.md
+type: reference
+scope: The check that compares each package version with its previous release, the cases it covers, its decisions, and its points.
+out_of_scope:
+  - "Checks that weigh vulnerabilities or identity belong in docs/checks.md."
+  - "How to run a scan belongs in docs/usage.md."
+  - "Design reasons belong in docs/adr/."
+sections:
+  - "Release behaviour"
+limits:
+  words: 1200
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/scanner/lib/checks/release-behaviour.mjs"
