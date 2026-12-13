@@ -90,3 +90,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-13T14:21:07Z)
 - Tests run: REQ-064, REQ-067: manifest.test.mjs, ecosystems.test.mjs, lockfile-search.test.mjs (2026-12-13T14:21:07Z)
 - Done: U1 (code, inline, high, 2026-12-13T14:21:07Z)
+- RED: U2 (2026-12-13T14:21:53Z)
+- GREEN: U2 (2026-12-13T14:22:33Z)
+- Tests run: REQ-065: lockfile-v1.test.mjs, lockfile.test.mjs, ecosystems.test.mjs (2026-12-13T14:22:33Z)
+- Done: U2 (code, inline, high, 2026-12-13T14:22:33Z)

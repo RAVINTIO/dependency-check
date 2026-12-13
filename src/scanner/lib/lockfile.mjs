@@ -1,8 +1,10 @@
 // Parses an npm lockfile (version 2 or 3) into one record per package version.
+// Version 1 goes to lockfile-v1.mjs (ADR-0027).
 // The parser never logs the raw lockfile text.
 
 import { HIDDEN_CHARS } from './hidden.mjs';
 import { cleanLicence } from './licence.mjs';
+import { parseLockfileV1 } from './lockfile-v1.mjs';
 
 /** The longest lockfile text the parser accepts, in characters. */
 export const MAX_LOCKFILE_CHARS = 50_000_000;
@@ -10,15 +12,15 @@ export const MAX_LOCKFILE_CHARS = 50_000_000;
 /** The most characters of a lockfile value that an error reason quotes. */
 const MAX_QUOTED_CHARS = 80;
 
-const NODE_MODULES = 'node_modules';
+export const NODE_MODULES = 'node_modules';
 
-const SUPPORTED_VERSIONS = [2, 3];
+const SUPPORTED_VERSIONS = [1, 2, 3];
 
 // npm allows uppercase in old package names, so the match ignores case.
 const PACKAGE_NAME = /^(?:@[a-z0-9._~-]+\/)?[a-z0-9._~-]+$/i;
 
 /** A version as npm writes it: letters, digits, and `.+-_`, at most 256 characters (ADR-0014). */
-const PACKAGE_VERSION = /^[0-9A-Za-z.+_-]{1,256}$/;
+export const PACKAGE_VERSION = /^[0-9A-Za-z.+_-]{1,256}$/;
 
 // Hidden characters (ADR-0014). Each one shows as ? in a reason.
 const CONTROL_CHARS = HIDDEN_CHARS;
@@ -64,15 +66,17 @@ export class LockfileError extends Error {
 /**
  * Parses lockfile text into its package versions.
  * @param {string} text
+ * @param {{ manifest?: import('./manifest.mjs').Manifest | null }} [options] The companion manifest sets direct flags for version 1.
  * @returns {Lockfile}
  * @throws {LockfileError} If the text is too long, isn't JSON, or isn't a supported lockfile.
  */
-export function parseLockfile(text) {
+export function parseLockfile(text, { manifest = null } = {}) {
   const lockfile = readLockfileJson(text);
   if (!isPlainObject(lockfile)) throw new LockfileError('lockfile is not a JSON object');
   const { lockfileVersion, packages: entries } = lockfile;
 
   checkLockfileVersion(lockfileVersion);
+  if (lockfileVersion === 1) return { lockfileVersion, ...parseLockfileV1(lockfile.dependencies, manifest) };
   if (entries === undefined) throw new LockfileError('lockfile has no packages object');
   if (!isPlainObject(entries)) throw new LockfileError('lockfile packages is not an object');
 
@@ -103,7 +107,7 @@ export function parseLockfile(text) {
  * @param {unknown} value
  * @returns {value is Record<string, any>}
  */
-function isPlainObject(value) {
+export function isPlainObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -113,7 +117,7 @@ function isPlainObject(value) {
  * @param {string} value
  * @returns {string}
  */
-function quote(value) {
+export function quote(value) {
   const safe = value.replace(CONTROL_CHARS, '?');
   const chars = Array.from(safe);
   return chars.length > MAX_QUOTED_CHARS ? `${chars.slice(0, MAX_QUOTED_CHARS).join('')}...` : safe;
@@ -124,7 +128,7 @@ function quote(value) {
  * @param {unknown} value
  * @returns {string}
  */
-function describeType(value) {
+export function describeType(value) {
   if (value === null) return 'null';
   if (Array.isArray(value)) return 'an array';
   return typeof value === 'object' ? 'an object' : `a ${typeof value}`;
@@ -262,7 +266,7 @@ function readPackagePath(path) {
  * @param {string[]} nameSegments
  * @returns {boolean}
  */
-function isPackageName(nameSegments) {
+export function isPackageName(nameSegments) {
   const bare = nameSegments.map((segment) => segment.replace(/^@/, ''));
   if (bare.some((segment) => segment === '.' || segment === '..')) return false;
   return PACKAGE_NAME.test(nameSegments.join('/'));
@@ -319,7 +323,7 @@ function toPackageVersion(path, entry, location, directNames) {
  * @param {PackageVersion} copy
  * @returns {PackageVersion}
  */
-function mergeCopies(seen, copy) {
+export function mergeCopies(seen, copy) {
   const base = copy.depth < seen.depth ? copy : seen;
   const other = base === copy ? seen : copy;
   const hashed = !base.integrity && other.integrity ? other : base;
