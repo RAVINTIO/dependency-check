@@ -66,7 +66,7 @@ export const SLSA_PREDICATE_TYPES = ['https://slsa.dev/provenance/v1', 'https://
 /**
  * @typedef {{ dist: { integrity?: string, shasum?: string }, provenance: boolean, repository: string | null,
  *   directory: string | null, deprecated: boolean, installScripts: string | null, publisher: string | null,
- *   unpackedSize: number | null, dependencies: string[] }} SlimVersion
+ *   unpackedSize: number | null, dependencies: string[], standalone: boolean }} SlimVersion
  */
 
 /**
@@ -192,10 +192,24 @@ function slimVersions(versions) {
       publisher: publisherName(/** @type {any} */ (manifest)._npmUser),
       unpackedSize: unpackedSizeOf(dist),
       dependencies: dependencyNames(/** @type {any} */ (manifest).dependencies),
+      standalone: isStandalone(/** @type {any} */ (manifest)),
     };
     Object.defineProperty(slim, version, { value, enumerable: true, writable: true, configurable: true });
   }
   return slim;
+}
+
+/**
+ * Tells whether a version runs on its own: a CLI with a `bin`, or a platform binary with an `os` or `cpu` list.
+ * Such a package seldom has dependents (ADR-0022).
+ * @param {Record<string, unknown>} manifest
+ * @returns {boolean}
+ */
+function isStandalone(manifest) {
+  const { bin, os, cpu } = manifest;
+  const hasBin = (typeof bin === 'string' && bin !== '') || (isPlainObject(bin) && Object.keys(bin).length > 0);
+  const listed = (value) => Array.isArray(value) && value.length > 0;
+  return hasBin || listed(os) || listed(cpu);
 }
 
 /**

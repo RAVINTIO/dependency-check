@@ -17,6 +17,8 @@ export const YOUNG_DAYS = 365;
 /** A package younger than this has a short month, so the spike rule skips it. */
 export const SPIKE_MIN_AGE_DAYS = 30;
 export const SPIKE_MIN_MONTHLY = 1000;
+/** The search takes text of this many characters at most, and 2 at least. */
+export const MAX_SEARCH_NAME = 64;
 /** A spike puts more than this share of the monthly downloads in the last week. */
 export const SPIKE_SHARE = 0.5;
 export const UNUSED_MIN_WEEKLY = 10_000;
@@ -47,11 +49,13 @@ const kindOf = (error) => {
 
 /**
  * Returns the findings for one package's search numbers and age, in rule order.
+ * A standalone version, a CLI or a platform binary, skips the unused popularity rule.
  * @param {SearchStats} stats
  * @param {number} ageDays
+ * @param {boolean} [standalone]
  * @returns {Finding[]}
  */
-export function reputationFindings(stats, ageDays) {
+export function reputationFindings(stats, ageDays, standalone = false) {
   if (!stats.found) return [];
   const { weekly, monthly, dependents } = stats;
   /** @type {Finding[]} */
@@ -65,7 +69,7 @@ export function reputationFindings(stats, ageDays) {
   ) {
     findings.push(finding('warn', SPIKE_POINTS, SPIKE_REASON));
   }
-  if (weekly !== null && weekly >= UNUSED_MIN_WEEKLY && dependents === 0) {
+  if (!standalone && weekly !== null && weekly >= UNUSED_MIN_WEEKLY && dependents === 0) {
     findings.push(finding('warn', UNUSED_POINTS, UNUSED_REASON));
   }
   return findings;
@@ -82,12 +86,12 @@ export function reputationFindings(stats, ageDays) {
  */
 export function createReputationCheck({ registry, search, now = () => new Date(), enabled = true }) {
   /**
-   * Returns the package age in whole days if it is young enough for a call, else null.
+   * Returns the package age in whole days and the version's standalone mark, if the package is young enough for a call.
    * @param {LockPackage} pkg
-   * @returns {Promise<number | null>}
+   * @returns {Promise<{ age: number, standalone: boolean } | null>}
    */
   async function youngAge(pkg) {
-    if (skipReason(pkg) !== null) return null;
+    if (skipReason(pkg) !== null || pkg.name.length < 2 || pkg.name.length > MAX_SEARCH_NAME) return null;
     try {
       const packument = await registry.packument(pkg.name);
       const created = packument?.found ? packument.time?.created : undefined;
@@ -95,7 +99,9 @@ export function createReputationCheck({ registry, search, now = () => new Date()
       const at = Date.parse(created);
       const elapsed = now().getTime() - at;
       if (!Number.isFinite(at) || elapsed < 0 || elapsed > YOUNG_DAYS * DAY_MS) return null;
-      return Math.floor(elapsed / DAY_MS);
+      const manifest = packument.versions?.[pkg.version];
+      const standalone = typeof manifest === 'object' && manifest !== null && manifest.standalone === true;
+      return { age: Math.floor(elapsed / DAY_MS), standalone };
     } catch {
       return null;
     }
@@ -109,7 +115,7 @@ export function createReputationCheck({ registry, search, now = () => new Date()
       if (!enabled) return;
       try {
         const names = new Map();
-        for (const pkg of packages) if (!names.has(pkg.name)) names.set(pkg.name, pkg);
+        for (const pkg of packages) if (skipReason(pkg) === null && !names.has(pkg.name)) names.set(pkg.name, pkg);
         await mapLimit([...names.values()], SEARCH_CONCURRENCY, async (pkg) => {
           if ((await youngAge(pkg)) !== null) await search.stats(pkg.name).catch(() => null);
         });
@@ -124,10 +130,10 @@ export function createReputationCheck({ registry, search, now = () => new Date()
      */
     async run(pkg) {
       if (!enabled) return [];
-      const age = await youngAge(pkg);
-      if (age === null) return [];
+      const young = await youngAge(pkg);
+      if (young === null) return [];
       try {
-        return reputationFindings(await search.stats(pkg.name), age);
+        return reputationFindings(await search.stats(pkg.name), young.age, young.standalone);
       } catch (error) {
         return [finding('info', 0, `${FAILED_REASON} (${kindOf(error)})`)];
       }
