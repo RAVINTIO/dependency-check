@@ -35,3 +35,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- P0 exchange (problem): Q: What must this row add? / A: An allowlist, unused-dependency flags, transitive scoring, and reachability. Source: north-star areas 2 and 7. (2026-12-13T03:58:40Z)
+- P0 exchange (reachability): Q: Can the scan judge function-level reachability? / A: No. OSV npm records carry no function data, so the dev flag and imports stand in. Source: discovery probe. (2026-12-13T03:58:40Z)
+- P0 exchange (weight): Q: How does reachability change a score? / A: An advisory warn on a dev-only package carries half its points. Blocks stay. Source: ADR-0012 and good practice. (2026-12-13T03:58:40Z)
+- P0 exchange (imports): Q: Where does source come from? / A: The --path folder, or the GitHub archive of the default branch. Source: north star and discovery. (2026-12-13T03:58:40Z)
+- P0 exchange (unused): Q: Which packages get the unused rule? / A: Direct runtime dependencies only, at 10 points. Dev and @types packages skip it. Source: ADR-0019. (2026-12-13T03:58:40Z)
+- P0 exchange (allowlist): Q: What does an allowlist entry do? / A: It sets allow with an info finding, unless a finding blocks. Source: good practice. (2026-12-13T03:58:40Z)
+- P0 exchange (depth): Q: Does transitive scoring need work? / A: No. The scan scores every lockfile entry and reports its depth. Source: discovery. (2026-12-13T03:58:40Z)
+- P0 exchange (schema): Q: Does the report change? / A: Repo entries gain importScan, an additive change. Source: hard limit 3. (2026-12-13T03:58:41Z)
+- P0 exchange (version): Q: Which version? / A: 0.13.0, a minor bump from 0.12.0. Source: run-start output. (2026-12-13T03:58:41Z)
+- Scope Lock (happy path): An unimported runtime dependency gets 10 points, and an allowed package decides allow. [source: agent] (2026-12-13T03:58:41Z)
+- Scope Lock (first-run path): No state persists, so each run reads the source afresh. [source: agent] (2026-12-13T03:58:41Z)
+- Scope Lock (error path): An oversized archive records the skip, and no package gets an unused finding. [source: agent] (2026-12-13T03:58:41Z)
+- Scope Lock (cross-session continuity): Each run writes its own report files and never replaces an older one. [source: agent] (2026-12-13T03:58:41Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-13T03:58:41Z)
+- Design confirmed: agent (2026-12-13T03:58:41Z)
