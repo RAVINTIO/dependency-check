@@ -82,7 +82,7 @@ version: "0.12.0"
 - `score` is the sum of finding points, capped at 100.
 - No field holds the GitHub token.
 - `advisory` appears only on a `known-vulnerability` finding from an OSV record.
-- An `allowlist` finding sits only on a package version that decides `allow`. Its score keeps every other finding.
+- An `allowlist` finding sits only on a package version that decides `allow`. Its score still counts every other finding.
 - `advisory.epss` is null or holds `score` and `percentile` from 0 to 1. `advisory.kev` is null when KEV data failed or the scan has no KEV client. Otherwise it is true only when the KEV list holds a CVE of the advisory.
 - Each name and version pair appears once per repo. The scanner merges duplicate lockfile copies into one entry.
 - A merged entry is `direct` if any copy is direct. It is `dev` only if every copy is dev.

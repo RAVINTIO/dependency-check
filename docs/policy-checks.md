@@ -7,7 +7,7 @@
 The scan reads which packages the repo code loads. It keeps the package names only, never the source text.
 
 - A local scan walks the `--path` folder. The walk never follows a link.
-- A GitHub scan downloads the default branch archive with 1 request.
+- A GitHub scan downloads 1 archive of the default branch.
 - The token goes to the GitHub API only. The scanner follows the archive redirect itself, with no token.
 - The reader skips `node_modules`, hidden folders, and files over 1 MB.
 - It reads `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx`, `.vue`, and `.svelte` files.
@@ -22,11 +22,13 @@ The scan skips the read in these cases:
 - The archive passes 64 MB, or 256 MB unpacked.
 - The repo holds more than 20,000 source files.
 - The read finds no source file.
-- The request fails, or `--no-imports` turns the read off.
+- A local walk visits more than 200,000 folder entries.
+- The archive request or the local read fails.
+- `--no-imports` turns the read off.
 
 ## Unused dependencies
 
-The `unused-dependency` check looks for runtime packages that the code never loads.
+The `unused-dependency` check looks for direct runtime packages that the code never loads.
 
 | Case | Decision | Points |
 |------|----------|--------|
@@ -34,7 +36,7 @@ The `unused-dependency` check looks for runtime packages that the code never loa
 
 - Dev, optional, peer, and `@types/` packages never get the finding.
 - A skipped import read gives no finding.
-- A package that the code loads through a computed name gets the finding. Its 10 points alone stay under the warn threshold.
+- A package that the code loads through a computed name gets the finding. Its 10 points alone stay under the default warn threshold of 20.
 - A package that only a file over 1 MB loads, such as a committed bundle, also gets the finding.
 
 ## Dev-only advisories

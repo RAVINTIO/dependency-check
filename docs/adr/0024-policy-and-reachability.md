@@ -14,7 +14,7 @@ version: "0.13.0"
 
 ## Context
 
-North star areas 2 and 7 ask for reachability, an approved list, unused-dependency flags, and transitive scoring. OSV npm records carry no function data, so no source names the vulnerable function. The lockfile marks each dev-only entry. ADR-0012 keeps points in 0 to 100, so no check can subtract another check's points.
+North star areas 2 and 7 ask for reachability, an approved list, unused-dependency flags, and transitive scoring. OSV npm records carry no function data, so no data source names the vulnerable function. The lockfile marks each dev-only entry. ADR-0012 keeps points in 0 to 100, so no check can subtract another check's points.
 
 ## Decision
 
@@ -22,7 +22,7 @@ North star areas 2 and 7 ask for reachability, an approved list, unused-dependen
   - A local scan walks the `--path` folder and never follows a link.
   - A GitHub scan reads the default branch archive. The token goes to the API host only.
 - A direct runtime dependency that no source file or root script imports adds 10 points.
-- The known-vulnerability check gives an advisory warn on a dev-only package half its points.
+- An advisory `warn` on a dev-only package carries half its points.
 - A block stays a block, whatever the dev flag or the allowlist says.
 - `--allow-package NAME` or `NAME@VERSION` makes a matching version decide `allow`, with an info finding.
 - `--no-imports` turns the source read off.
@@ -34,7 +34,7 @@ North star areas 2 and 7 ask for reachability, an approved list, unused-dependen
 | Alternative | Pros | Cons | Why Rejected |
 |-------------|------|------|-------------|
 | Function-level reachability | Cuts the most noise | No npm data source | OSV npm records hold no function names |
-| Halve advisories that no file imports | Cuts more noise | A computed load hides a real risk | The dev flag comes from the lockfile, not a guess |
+| Halve advisories that no file imports | Cuts more noise | A computed import would hide a real risk | The dev flag comes from the lockfile, not a guess |
 | A policy file | Many settings at once | A file format to design | Flags cover each setting, and a script can repeat them |
 | Warn on any package off the allowlist | Strict policy | Warns on every package of a typical repo | The allowlist relaxes, and the checks judge the rest |
 | Read imports through the GitHub contents API | No archive download | One call per file | The archive costs 1 download per repo |
@@ -53,11 +53,11 @@ North star areas 2 and 7 ask for reachability, an approved list, unused-dependen
 
 **Negative:**
 - A GitHub scan downloads 1 archive per repo.
-- A computed load reads as unused.
+- A package that the code loads through a computed name reads as unused.
 
 **Risks:**
-- An allowlist entry may hide a warn (R-078). Blocks stay.
-- A token leak to the archive host (R-077). The client strips it.
+- An allowlist entry can hide a warn (R-078). It never hides a block.
+- The token could leak to the archive host (R-077). The client sends the redirect request without it.
 
 ## Related ADRs
 
