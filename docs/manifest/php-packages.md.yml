@@ -1,0 +1,16 @@
+doc: docs/php-packages.md
+type: reference
+scope: The PHP lockfile the scanner reads, how each package gets its flags and licence, and which checks serve PHP packages.
+out_of_scope:
+  - "How to run a scan belongs in docs/usage.md."
+  - "Other ecosystems belong in their own references."
+  - "Design reasons belong in docs/adr/."
+sections:
+  - "Records"
+  - "Checks"
+limits:
+  words: 400
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/scanner/lib/composer-lock.mjs"

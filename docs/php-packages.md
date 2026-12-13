@@ -1,0 +1,26 @@
+---
+title: "PHP packages"
+summary: "The PHP lockfile the scanner reads, how each package gets its flags and licence, and which checks run."
+---
+# PHP packages
+
+The Packagist adapter reads each `composer.lock` file, with the `composer.json` file beside it. [ADR-0034](adr/0034-php-adapter.md) records the design.
+
+## Records
+
+- Each entry in `packages` gives one runtime record.
+- Each entry in `packages-dev` gives one dev record.
+- Each package that `composer.json` names under `require` or `require-dev` counts as direct. Platform names such as `php` and `ext-ctype` are not packages.
+- If `composer.json` is missing or unreadable, no package counts as direct. The lockfile entry gives a note.
+- The `license` list becomes one licence, such as `MIT OR Apache-2.0`.
+- Invalid JSON, or an entry with no name or version, makes the lockfile unread.
+
+## Checks
+
+These checks and outputs serve PHP packages:
+
+- `known-vulnerability`, with OSV ecosystem `Packagist`. The fix check reads `v7.1.0` as `7.1.0`.
+- `integrity-missing`, which warns on every package with a dist URL. Composer records at most a SHA-1 digest, and the parser keeps no hash. A package with only a git source gets an `info` finding.
+- A `pkg:composer` component in the SBOM, with the vendor as its namespace and its licence.
+
+The registry, licence, maintenance, reputation, and source checks serve npm only.
