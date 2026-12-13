@@ -35,3 +35,16 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- P0 exchange (problem): Q: What must this row add? / A: Compare what each release can do with the release before it. Source: north-star area 4. (2026-12-13T03:00:56Z)
+- P0 exchange (source): Q: Where does the code come from? / A: The registry tarballs, through the existing tarball client. Source: discovery. (2026-12-13T03:00:56Z)
+- P0 exchange (method): Q: How does it find capabilities? / A: Text patterns in JavaScript files, with no parser, per ADR-0002. Source: sampler. (2026-12-13T03:00:56Z)
+- P0 exchange (noise): Q: Which additions may warn alone? / A: Obfuscation, child process, and dynamic code. 0 of 112 sampled pairs added any. Source: sample. (2026-12-13T03:00:56Z)
+- P0 exchange (cost): Q: How does it bound downloads? / A: Releases under 365 days old, 4 at once, a shared cache, and a flag. Source: ADR-0020. (2026-12-13T03:00:56Z)
+- P0 exchange (policy): Q: How does it score? / A: 40 obfuscation, 20 child process or eval, 10 network or big patch, 5 filesystem. Source: ADR-0019. (2026-12-13T03:00:56Z)
+- P0 exchange (version): Q: Which version? / A: 0.10.0, a minor bump from 0.9.0. Source: run-start output. (2026-12-13T03:00:56Z)
+- Scope Lock (happy path): A recent release that adds an obfuscated child process loader warns. [source: agent] (2026-12-13T03:00:56Z)
+- Scope Lock (first-run path): The caches start empty in each run and need no stored state. [source: agent] (2026-12-13T03:00:56Z)
+- Scope Lock (error path): An unreadable tarball gives one info finding, and a run-wide failure stops later downloads. [source: agent] (2026-12-13T03:00:56Z)
+- Scope Lock (cross-session continuity): Summaries live in memory only, so a rerun repeats the downloads. [source: agent] (2026-12-13T03:00:56Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-13T03:00:56Z)
+- Design confirmed: agent (2026-12-13T03:00:56Z)
