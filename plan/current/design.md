@@ -41,7 +41,7 @@
 |-----------|----------|--------|
 | The version carries an npm deprecation string | warn | 30 |
 | The Scorecard `Maintained` reason reads `project is archived` | warn | 30 |
-| `Maintained` scores 0 without the archived reason, and the newest release is over 730 days old | warn | 10 |
+| `Maintained` scores 0 without the archived reason, and the newest release is over 730 days old | warn | 5 |
 | The packument lists exactly 1 maintainer | warn | 5 |
 | The Scorecard overall score is below 3 | warn | 5 |
 | No GitHub repo, a deps.dev 404, no Scorecard, or a Scorecard over 365 days old | no Scorecard finding | - |

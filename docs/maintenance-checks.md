@@ -15,7 +15,7 @@ The `maintenance-health` check weighs signs that a package has lost its upkeep. 
 |------|----------|--------|
 | The publisher deprecated the version on npm | `warn` | 30 |
 | The Scorecard `Maintained` check reads `project is archived` | `warn` | 30 |
-| The `Maintained` score is 0, and the newest release is over 730 days old | `warn` | 10 |
+| The `Maintained` score is 0, and the newest release is over 730 days old | `warn` | 5 |
 | The package has exactly 1 npm maintainer | `warn` | 5 |
 | The Scorecard overall score is below 3 | `warn` | 5 |
 | A deps.dev 429, 5xx, timeout, or network failure | `info` | 0 |
@@ -27,4 +27,4 @@ The `maintenance-health` check weighs signs that a package has lost its upkeep. 
 - After a deps.dev failure, the check sends no more calls in that run.
 - The newest release comes from the packument `time` map. A package with no release date never counts as idle.
 
-A deprecated package with an archived repo scores 60 and warns. A sole maintainer with a low Scorecard scores 10 and passes.
+A deprecated package with an archived repo scores 60 and warns. An idle repo with a sole maintainer and a low Scorecard scores 15 and passes. These weak signs only tip another finding over the threshold.

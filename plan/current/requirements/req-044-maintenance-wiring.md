@@ -31,7 +31,7 @@ As a repo owner, I get each source repo's Scorecard read once per scan, so that 
 - [ ] AC-3: Outage
   - Given deps.dev answers 503
   - When the scan runs
-  - Then each covered version gets 1 info finding, and the scan finishes
+  - Then each covered version with a GitHub repo gets 1 info finding, and the scan finishes
 
 ## Dependencies
 - REQ-041, REQ-042, and REQ-043.

@@ -20,7 +20,7 @@ As a repo owner, I see a warn for a deprecated version or an archived repo, and 
 - It gives one finding per rule that applies:
   - a deprecated version: `warn`, 30 points
   - an archived repo: `warn`, 30 points
-  - a `Maintained` score of 0 without the archived reason, with the newest release over 730 days old: `warn`, 10 points
+  - a `Maintained` score of 0 without the archived reason, with the newest release over 730 days old: `warn`, 5 points
   - exactly 1 maintainer: `warn`, 5 points
   - a Scorecard overall score below 3: `warn`, 5 points
 - The source repo comes from the version's `repository` field through `repoUrl`. Only GitHub repos get a deps.dev call.
@@ -36,7 +36,7 @@ As a repo owner, I see a warn for a deprecated version or an archived repo, and 
 - [ ] AC-2: Weak signals
   - Given 1 maintainer, an overall score of 2.6, and an idle repo whose newest release is 800 days old
   - When the check runs
-  - Then it gives findings worth 5, 5, and 10 points
+  - Then it gives findings worth 5 points each
 - [ ] AC-3: Lag
   - Given an idle repo with a release 30 days ago, and a Scorecard 400 days old
   - When the check runs

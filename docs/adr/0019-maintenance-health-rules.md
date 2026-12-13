@@ -20,10 +20,10 @@ The north star asks whether each dependency is still looked after. It names acti
 
 - deps.dev serves the Scorecard, one call per GitHub repo per run, through the feed fetch with no token.
 - A deprecated version warns with 30 points. So does a repo whose Scorecard reads `project is archived`.
-- An idle repo adds 10 points only when the newest release is over 730 days old.
+- An idle repo adds 5 points only when the newest release is over 730 days old.
 - Exactly 1 npm maintainer adds 5 points. A Scorecard overall score below 3 adds 5 points.
 - A Scorecard over 365 days old, an unknown repo, or a host other than GitHub adds nothing.
-- A deps.dev 429, 5xx, network failure, or timeout gives each covered version a 0-point info finding, and later calls stop.
+- A deps.dev 429, 5xx, network failure, or timeout gives each covered version with a GitHub repo a 0-point info finding, and later calls stop.
 - Reasons never quote the deprecation text, as a publisher writes it.
 
 ## Alternatives Considered
@@ -52,6 +52,11 @@ The north star asks whether each dependency is still looked after. It names acti
 
 **Risks:**
 - A stale Scorecard can miss a repo that went idle (R-054).
+
+**Change during the build:**
+- The idle rule started at 10 points. A live scan of 121 versions put 17 finished micro-packages at exactly 20, so they warned.
+- The agent cut idle to 5 points. The 3 weak signs now sum to 15 and never warn alone, as the design intended.
+- A date after the scan time, or a negative Scorecard, now counts as invalid.
 
 ## Related ADRs
 

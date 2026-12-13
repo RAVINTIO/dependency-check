@@ -119,7 +119,7 @@ A package that nobody looks after gets no fixes. The north star asks whether eac
 
 - [ ] AC-1: A version with an npm deprecation string gives a `warn` worth 30 points.
 - [ ] AC-2: A source repo whose Scorecard reads `project is archived` gives a `warn` worth 30 points.
-- [ ] AC-3: An idle repo whose latest release is over 730 days old adds 10 points. A recent release adds none.
+- [ ] AC-3: An idle repo whose latest release is over 730 days old adds 5 points. A recent release adds none.
 - [ ] AC-4: A package with 1 npm maintainer adds 5 points, and a Scorecard below 3 adds 5 points.
 - [ ] AC-5: A repo unknown to deps.dev, or a Scorecard over 365 days old, adds no finding.
 - [ ] AC-6: Each GitHub repo gets 1 deps.dev call per run, with no `Authorization` header.
