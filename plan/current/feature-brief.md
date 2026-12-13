@@ -1,6 +1,6 @@
 ---
 title: "Feature Brief - rust"
-summary: "Scan Go modules through a Go adapter, with OSV, standard library, hash, and SBOM checks."
+summary: "Scan Cargo lockfiles through a crates.io adapter, with OSV, hash, and SBOM checks."
 status: "approved"
 version: "0.20.0"
 ---
@@ -10,14 +10,14 @@ version: "0.20.0"
 
 ## Business Goal
 
-Today the scan finds no Go file, so a Go repo gets no report. This row adds a Go adapter. Each module then gets the vulnerability, hash, and SBOM checks. The Go toolchain itself gets standard library advisories.
+Today the scan finds no Rust lockfile, so a Rust repo gets no report. This row adds a crates.io adapter. Each crate then gets the vulnerability, hash, and SBOM checks.
 
 ## Features
 
 | Feature | User Stories | Priority | Wave |
 |---------|-------------|----------|------|
-| Go modules | As a repo owner, I see each `rust.mod` module scanned, with direct flags and `rust.sum` hashes | must-have | 1 |
-| Go checks | As a repo owner, I see Go advisories for modules and the standard library, and `pkg:golang` SBOM entries | must-have | 1 |
+| Cargo lockfiles | As a repo owner, I see each `Cargo.lock` crate scanned, with direct flags and checksums | must-have | 1 |
+| Rust checks | As a repo owner, I see crates.io advisories and `pkg:cargo` SBOM entries for Rust crates | must-have | 1 |
 
 ## Waves
 
@@ -31,7 +31,7 @@ Today the scan finds no Go file, so a Go repo gets no report. This row adds a Go
 
 | Component | Type | New or Existing | Responsibility |
 |-----------|------|-----------------|---------------|
-| scanner | component-pack (CLI) | existing | Reads `rust.mod` and `rust.sum` through a Go adapter |
+| scanner | component-pack (CLI) | existing | Reads `Cargo.lock` through a crates.io adapter |
 
 ### Data Ownership
 
@@ -45,7 +45,7 @@ Today the scan finds no Go file, so a Go repo gets no report. This row adds a Go
 | From | To | Method | Contract |
 |------|-----|--------|----------|
 | scanner | GitHub REST API | HTTPS | `GET /repos/{owner}/{repo}/contents/{path}` with the raw media type |
-| scanner | OSV API | HTTPS | `POST /v1/querybatch` with ecosystem `Go` |
+| scanner | OSV API | HTTPS | `POST /v1/querybatch` with ecosystem `crates.io` |
 
 ## Stack
 
@@ -67,23 +67,23 @@ Today the scan finds no Go file, so a Go repo gets no report. This row adds a Go
 ## Scope Boundaries
 
 ### In Scope
-- `rust.mod` files with `require` and `replace` directives, and the `rust.sum` beside each one.
-- A `stdlib` record from the `toolchain` or `rust` directive.
-- OSV, hash, and SBOM results for Go modules.
+- `Cargo.lock` versions 1 to 4, read through the TOML subset reader.
+- Direct flags from the workspace members in the lockfile.
+- OSV, hash, and SBOM results for crates.
 
 ### Out of Scope
-- `rust.work` workspaces and `vendor/modules.txt`. Each module's own `rust.mod` still scans.
-- Reachability through `govulncheck`. It needs the Go toolchain.
+- Dev and build flags. `Cargo.lock` does not record them, so every crate reads runtime.
+- Yanked crate detection. It needs a crates.io client.
 
 ### Deferred
-- Licence and maintenance checks for Go. A backlog entry covers them.
+- Licence and maintenance checks for Rust. A backlog entry covers them.
 
 ## Non-Functional Requirements
 
 | NFR | Target | Measurement |
 |-----|--------|-------------|
-| Stability | Every 0.19.0 npm and Python form keeps its packages and flags | The existing suite passes |
-| Fail closed | A `rust.mod` line the parser cannot read raises a lockfile error with its line | Test reads one |
+| Stability | Every 0.19.0 form keeps its packages and flags | The existing suite passes |
+| Fail closed | An unknown lockfile version raises a lockfile error | Test reads one |
 
 ## Constraints and Assumptions
 
@@ -91,13 +91,13 @@ Today the scan finds no Go file, so a Go repo gets no report. This row adds a Go
 - Zero runtime dependencies (ADR-0002).
 
 ### Assumptions
-- A `rust.mod` from Go 1.17 on lists the whole build graph. Impact if wrong: an older file misses indirect modules.
+- Every Cargo lockfile fits the TOML subset. Impact if wrong: the file reads unread with exit 4.
 
 ## Scenario Paths
 
 **Happy path:**
 
-> The owner scans a Go repo. Each module gets OSV, hash, and SBOM results, and the toolchain gets standard library advisories.
+> The owner scans a Rust repo. Each crate gets OSV, hash, and SBOM results, with direct flags from the members.
 
 **First-run path:**
 
@@ -105,7 +105,7 @@ Today the scan finds no Go file, so a Go repo gets no report. This row adds a Go
 
 **Error / sad path:**
 
-> The `rust.sum` is missing. Every module reads unhashed, and the lockfile entry notes why.
+> A lockfile names a version the parser does not know. The entry reads unread, and the run exits 4.
 
 **Cross-session continuity:**
 
@@ -113,6 +113,6 @@ Today the scan finds no Go file, so a Go repo gets no report. This row adds a Go
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Each `require` line gives one module, direct unless marked `// indirect`, with replacements applied.
-- [ ] AC-2: Each module takes its `h1:` hash from `rust.sum`, and `integrity-missing` accepts it.
-- [ ] AC-3: Modules and the `stdlib` record get OSV advisories under ecosystem `Go`, and `pkg:golang` SBOM URLs.
+- [ ] AC-1: Each registry or git package gives one crate record, and workspace members give none.
+- [ ] AC-2: Crates a member names read direct, and each checksum becomes the crate hash.
+- [ ] AC-3: Crates get OSV advisories under ecosystem `crates.io` and `pkg:cargo` SBOM URLs.
