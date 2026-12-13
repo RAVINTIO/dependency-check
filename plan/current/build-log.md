@@ -97,12 +97,15 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T23:11:53Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-13T23:12:21Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `28` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Docs edit pass: inline, 3 docs, 0 edits, 1 cycle. prose-check exit 0 (2026-12-13T23:12:21Z)
+- Clean clone: 1311 passed, 0 failed. Baseline check: no new failures. Archetype gates: none installed (2026-12-13T23:12:21Z)
+- Complete: P3 (2026-12-13T23:12:21Z)
