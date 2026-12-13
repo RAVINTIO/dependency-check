@@ -52,3 +52,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error path): A missing package.json still scans every package, marks none direct or dev, and notes why. [source: agent] (2026-12-13T14:17:04Z)
 - Scope Lock (cross-session continuity): Each run writes its own report files and never replaces an older one. [source: agent] (2026-12-13T14:17:04Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-13T14:17:04Z)
+- Design confirmed: agent (2026-12-13T14:17:51Z)
