@@ -241,7 +241,8 @@ describe('req-007-advisory-reporting: runScan with the known-vulnerability check
     const json = JSON.parse(await readFile(jsonPath, 'utf8'));
 
     const pkg = json.repos[0].packages.find((/** @type {any} */ entry) => entry.name === 'a');
-    assert.deepEqual(pkg.findings, [
+    // The fixture declares no licence for a, so the licence check adds its own finding.
+    assert.deepEqual(pkg.findings.filter((/** @type {any} */ f) => f.checkId !== 'licence'), [
       {
         checkId: 'known-vulnerability',
         severity: 'warn',
@@ -261,7 +262,8 @@ describe('req-007-advisory-reporting: runScan with the known-vulnerability check
       },
     ]);
     assert.equal(pkg.decision, 'warn');
-    const integrity = json.repos[0].packages.find((/** @type {any} */ entry) => entry.name === 'b').findings;
+    const integrity = json.repos[0].packages.find((/** @type {any} */ entry) => entry.name === 'b').findings
+      .filter((/** @type {any} */ f) => f.checkId !== 'licence');
     assert.deepEqual(integrity.map((/** @type {any} */ finding) => 'advisory' in finding), [false]);
   });
 

@@ -58,6 +58,12 @@ async function run(argv, env, extra = {}) {
   return { code, stdout: stdout.text, stderr: stderr.text };
 }
 
+/**
+ * Tells whether a file name is a JSON report rather than an SBOM.
+ * @param {string} name
+ */
+const isReportJson = (name) => name.endsWith('.json') && !name.endsWith('.cdx.json');
+
 /** @param {string} prefix */
 function tempDir(prefix) {
   return mkdtemp(path.join(os.tmpdir(), prefix));
@@ -78,7 +84,7 @@ describe('req-004-scan-cli: dependency-check scan', () => {
     const result = await run(['scan', '--out', outDir], { GITHUB_TOKEN: FAKE_TOKEN }, { fetch });
 
     assert.equal(result.code, 0);
-    const jsonFile = (await readdir(outDir)).find((name) => name.endsWith('.json'));
+    const jsonFile = (await readdir(outDir)).find(isReportJson);
     const report = JSON.parse(await readFile(path.join(outDir, jsonFile ?? ''), 'utf8'));
     const docs = report.repos.find((repo) => repo.fullName === 'acme/docs');
     assert.equal(docs.status, 'skipped');
@@ -93,9 +99,11 @@ describe('req-004-scan-cli: dependency-check scan', () => {
 
     assert.equal(result.code, 0);
     const files = (await readdir(outDir)).sort();
-    assert.equal(files.length, 2);
-    assert.match(files[0], /^scan-.+\.json$/);
-    assert.match(files[1], /^scan-.+\.md$/);
+    const reports = files.filter((name) => !name.endsWith('.cdx.json'));
+    assert.equal(reports.length, 2);
+    assert.match(reports[0], /^scan-.+\.json$/);
+    assert.match(reports[1], /^scan-.+\.md$/);
+    assert.equal(files.length, 3);
     for (const file of files) assert.ok(result.stdout.includes(path.join(outDir, file)));
     assert.match(result.stdout, /allow 3/);
     assert.match(result.stdout, /warn 1/);
@@ -157,7 +165,7 @@ describe('req-004-scan-cli: dependency-check scan', () => {
     const result = await run(['scan', '--path', LOCAL_DIR, '--out', outDir, '--warn-threshold', '100'], {});
 
     assert.equal(result.code, 0);
-    const jsonFile = (await readdir(outDir)).find((name) => name.endsWith('.json'));
+    const jsonFile = (await readdir(outDir)).find(isReportJson);
     const report = JSON.parse(await readFile(path.join(outDir, jsonFile ?? ''), 'utf8'));
     assert.equal(report.policy.warnThreshold, 100);
     assert.equal(report.summary.warn, 0);
@@ -182,7 +190,7 @@ describe('req-004-scan-cli: dependency-check scan', () => {
     assert.ok(!result.stdout.includes(FAKE_TOKEN));
     assert.ok(!result.stderr.includes(FAKE_TOKEN));
     const files = await readdir(outDir);
-    assert.equal(files.length, 2);
+    assert.equal(files.filter((name) => !name.endsWith('.cdx.json')).length, 2);
     for (const file of files) {
       assert.ok(!(await readFile(path.join(outDir, file), 'utf8')).includes(FAKE_TOKEN), file);
     }
@@ -604,7 +612,7 @@ describe('req-020-cli-exit-rules: regression', () => {
     const result = await run(['scan', `--path=${dir}`, `--out=${out}`], {});
 
     assert.equal(result.code, 0);
-    assert.equal((await readdir(out)).length, 2);
+    assert.equal((await readdir(out)).filter((name) => !name.endsWith('.cdx.json')).length, 2);
   });
 
   it('creates a nested --out folder before the scan', async () => {
@@ -664,7 +672,7 @@ function rateLimitedOn(lockfiles, limited, options) {
  * @param {string} out
  */
 async function readJsonReport(out) {
-  const name = (await readdir(out)).find((file) => file.endsWith('.json'));
+  const name = (await readdir(out)).find(isReportJson);
   assert.ok(name, 'no JSON report written');
   return JSON.parse(await readFile(path.join(out, name), 'utf8'));
 }
@@ -684,7 +692,7 @@ describe('req-021-partial-results: round 5 fixes', () => {
     assert.equal(result.code, 1);
     assert.match(result.stderr, /rate limit/i);
     assert.match(result.stderr, /partial/i);
-    assert.match(result.stdout, /JSON report: .+\nMarkdown report: .+\nDecisions: allow \d+, warn \d+, block 1\n/);
+    assert.match(result.stdout, /JSON report: .+\nMarkdown report: .+\n(?:SBOM: .+\n)*Decisions: allow \d+, warn \d+, block 1\n/);
     const report = await readJsonReport(out);
     assert.deepEqual(report.repos.map((repo) => repo.fullName), ['o/a']);
     assert.ok(!result.stderr.includes(FAKE_TOKEN));

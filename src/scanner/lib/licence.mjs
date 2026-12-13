@@ -62,6 +62,16 @@ const TIERS = /** @type {Tier[]} */ (['approved', 'review', 'other']);
 const ID = /^[A-Za-z0-9][A-Za-z0-9.-]*\+?$/;
 const PRINTABLE = /^[\x20-\x7e]+$/;
 
+/** The longest licence id that `isLicenceId` accepts. */
+export const MAX_LICENCE_ID_CHARS = 64;
+
+/**
+ * Tells whether the text is one licence id, such as `MIT` or `GPL-2.0+`.
+ * @param {string} text
+ * @returns {boolean}
+ */
+export const isLicenceId = (text) => text.length <= MAX_LICENCE_ID_CHARS && ID.test(text);
+
 /**
  * Returns a licence id without its `+`, `-only`, or `-or-later` suffix, in lower case.
  * @param {string} id

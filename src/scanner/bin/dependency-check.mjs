@@ -4,14 +4,17 @@
 
 import { realpathSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { checkLocalFolder, runScan } from '../lib/scan.mjs';
+import { isLicenceId } from '../lib/licence.mjs';
 import { writeReport } from '../lib/report.mjs';
+import { writeSboms } from '../lib/sbom.mjs';
 import { AuthError, GitHubError, RateLimitError } from '../lib/github.mjs';
 
-const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N] [--no-public-lookup] [--no-source-diff] [--no-capability-diff] [--no-reputation]';
+const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N] [--no-public-lookup] [--no-source-diff] [--no-capability-diff] [--no-reputation] [--allow-licence ID] [--no-sbom]';
 const DEFAULT_OUT_DIR = 'reports';
 const MIN_WARN_THRESHOLD = 1;
 const MAX_WARN_THRESHOLD = 100;
@@ -40,7 +43,7 @@ class UsageError extends Error {}
 /**
  * Parses the command line into scan options.
  * @param {string[]} argv The arguments after the script name.
- * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined, publicLookup: boolean, sourceDiff: boolean, capabilityDiff: boolean, reputation: boolean }}
+ * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined, publicLookup: boolean, sourceDiff: boolean, capabilityDiff: boolean, reputation: boolean, allowLicences: string[], sbom: boolean }}
  * @throws {UsageError} If a flag, a value, or the command is wrong.
  */
 function parseCommandLine(argv) {
@@ -58,6 +61,8 @@ function parseCommandLine(argv) {
         'no-source-diff': { type: 'boolean' },
         'no-capability-diff': { type: 'boolean' },
         'no-reputation': { type: 'boolean' },
+        'allow-licence': { type: 'string', multiple: true },
+        'no-sbom': { type: 'boolean' },
       },
     });
   } catch (error) {
@@ -77,7 +82,22 @@ function parseCommandLine(argv) {
     sourceDiff: values['no-source-diff'] !== true,
     capabilityDiff: values['no-capability-diff'] !== true,
     reputation: values['no-reputation'] !== true,
+    allowLicences: parseAllowLicences(values['allow-licence']),
+    sbom: values['no-sbom'] !== true,
   };
+}
+
+/**
+ * Checks each `--allow-licence` value: one licence id of 64 characters at most.
+ * @param {string[] | undefined} values
+ * @returns {string[]}
+ * @throws {UsageError} If a value is not one licence id.
+ */
+function parseAllowLicences(values = []) {
+  for (const value of values) {
+    if (!isLicenceId(value)) throw new UsageError('--allow-licence needs one licence id, such as MIT or GPL-3.0-only.');
+  }
+  return values;
 }
 
 /**
@@ -191,6 +211,7 @@ export async function main(argv, env, io) {
       sourceDiff: options.sourceDiff,
       capabilityDiff: options.capabilityDiff,
       reputation: options.reputation,
+      allowLicences: options.allowLicences,
       checks: io.checks,
       log: (line) => stderr.write(`${line}\n`),
     });
@@ -205,7 +226,7 @@ export async function main(argv, env, io) {
       const partial = /** @type {RateLimitError & { partialReport?: ScanReport }} */ (error).partialReport;
       if (!partial) return EXIT_RATE_LIMIT;
       stderr.write('The report is partial. It holds only the repos scanned before the rate limit.\n');
-      const written = await writeAndPrint(partial, options.out, stdout, stderr, token);
+      const written = await writeAndPrint(partial, options, stdout, stderr, token);
       if (written !== EXIT_OK) return written;
       return partial.summary.block > 0 ? EXIT_BLOCK : EXIT_RATE_LIMIT;
     }
@@ -216,30 +237,34 @@ export async function main(argv, env, io) {
     return scanFailed(stderr, error, token);
   }
 
-  const written = await writeAndPrint(report, options.out, stdout, stderr, token);
+  const written = await writeAndPrint(report, options, stdout, stderr, token);
   if (written !== EXIT_OK) return written;
   return report.summary.block > 0 ? EXIT_BLOCK : EXIT_OK;
 }
 
 /**
- * Writes the report and prints its paths and decision counts.
+ * Writes the report and each SBOM, then prints their paths and the decision counts.
  * @param {ScanReport} report
- * @param {string} out
+ * @param {{ out: string, sbom: boolean }} options
  * @param {{ write(chunk: string): unknown }} stdout
  * @param {{ write(chunk: string): unknown }} stderr
  * @param {string | undefined} token
  * @returns {Promise<number>} EXIT_OK, or the usage code if the write failed.
  */
-async function writeAndPrint(report, out, stdout, stderr, token) {
+async function writeAndPrint(report, { out, sbom }, stdout, stderr, token) {
   let jsonPath;
   let mdPath;
+  /** @type {string[]} */
+  let sbomPaths = [];
   try {
     ({ jsonPath, mdPath } = await writeReport(report, out));
+    if (sbom) sbomPaths = await writeSboms(report, out, path.basename(jsonPath, '.json'));
   } catch (error) {
     return scanFailed(stderr, error, token);
   }
   const { allow, warn, block } = report.summary;
   stdout.write(`JSON report: ${jsonPath}\nMarkdown report: ${mdPath}\n`);
+  for (const sbomPath of sbomPaths) stdout.write(`SBOM: ${sbomPath}\n`);
   stdout.write(`Decisions: allow ${allow}, warn ${warn}, block ${block}\n`);
   return EXIT_OK;
 }

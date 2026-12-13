@@ -33,6 +33,7 @@ import { createDepsDevClient, DEPSDEV_URL } from './depsdev.mjs';
 import { createMaintenanceHealthCheck } from './checks/maintenance-health.mjs';
 import { createReleaseBehaviourCheck } from './checks/release-behaviour.mjs';
 import { createCapabilityDiffCheck } from './checks/capability-diff.mjs';
+import { createLicenceCheck } from './checks/licence.mjs';
 import { createReputationCheck } from './checks/reputation.mjs';
 import { createNpmSearchClient } from './npmsearch.mjs';
 
@@ -68,6 +69,7 @@ const MAX_WARN_THRESHOLD = 100;
  * @property {boolean} [sourceDiff] Compares verified tarballs with their source commit. True by default (ADR-0018).
  * @property {boolean} [capabilityDiff] Compares the code of each recent release with its previous release. True by default (ADR-0021).
  * @property {boolean} [reputation] Weighs the downloads and dependents of each young package. True by default (ADR-0022).
+ * @property {readonly string[]} [allowLicences] Licence ids the licence check treats as approved (ADR-0023).
  * @property {string} [depsDevUrl] The deps.dev API base URL. deps.dev calls go through `osvFetch`.
  * @property {() => Date} [now]
  * @property {(line: string) => void} [log] Receives one progress line per repo.
@@ -267,6 +269,7 @@ function progressLine(entry) {
  * @property {string} depsDevUrl
  * @property {boolean} capabilityDiff Whether the capability-diff check runs.
  * @property {boolean} reputation Whether the reputation check runs.
+ * @property {readonly string[]} allowLicences Licence ids the licence check treats as approved.
  */
 
 /**
@@ -275,7 +278,7 @@ function progressLine(entry) {
  * @param {FeedOptions} feeds
  * @returns {Check[]}
  */
-function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, popularUrl, publicLookup, now, github, sourceDiff, depsDevUrl, capabilityDiff, reputation }) {
+function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, popularUrl, publicLookup, now, github, sourceDiff, depsDevUrl, capabilityDiff, reputation, allowLicences }) {
   const client = createOsvClient({ fetch, apiBase: osvApiBase });
   const epss = createEpssClient({ fetch, apiBase: epssApiBase });
   const kev = createKevClient({ fetch, url: kevUrl });
@@ -303,6 +306,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
     createReleaseBehaviourCheck({ registry, now }),
     createCapabilityDiffCheck({ registry, tarballs, now, enabled: capabilityDiff }),
     createReputationCheck({ registry, search: createNpmSearchClient({ fetch, url: registryUrl }), now, enabled: reputation }),
+    createLicenceCheck({ registry, allowLicences }),
   ];
 }
 
@@ -334,6 +338,7 @@ export async function runScan({
   depsDevUrl = DEPSDEV_URL,
   capabilityDiff = true,
   reputation = true,
+  allowLicences = [],
   now = () => new Date(),
   log = () => {},
 }) {
@@ -359,6 +364,7 @@ export async function runScan({
       depsDevUrl,
       capabilityDiff,
       reputation,
+      allowLicences,
     });
   const sources =
     localPath === undefined
