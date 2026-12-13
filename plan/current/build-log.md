@@ -103,11 +103,29 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T02:54:39Z` |
+| End | `2026-12-13T02:56:44Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `125` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Docs edit pass: 8 docs reviewed, 11 changes in 2 cycles. prose-check and docs-check exit 0. (2026-12-13T02:56:44Z)
+- Accepted: 7 of 7 brief criteria verified, 0 critical or high findings open. (2026-12-13T02:56:44Z)
+- Complete: P3 (2026-12-13T02:56:44Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T02:56:44Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-validate-and-accept |
+| Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
