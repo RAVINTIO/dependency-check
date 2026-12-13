@@ -85,3 +85,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U4 (code, inline, none, 2026-12-13T23:24:12Z)
 - Tests run: REQ-075: pypi-checks and ecosystems tests (2026-12-13T23:24:12Z)
 - RED: U5 (2026-12-13T23:25:37Z)
+- GREEN: U5 (2026-12-13T23:25:52Z)
+- Done: U5 (content, inline, none, 2026-12-13T23:25:52Z)
