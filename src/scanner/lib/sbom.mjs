@@ -10,6 +10,8 @@ import { linkNew, removeQuietly, writeExclusive } from './report.mjs';
 /** @typedef {import('./report.mjs').ScanReport} ScanReport */
 
 /** The longest slug a repo name gives. */
+import { adapterForEcosystem } from './ecosystems.mjs';
+
 export const MAX_SLUG_CHARS = 100;
 
 /** The highest suffix an SBOM name gets when its name exists. */
@@ -41,13 +43,14 @@ export function sbomSlug(fullName) {
 }
 
 /**
- * Builds the package URL of an npm package version.
+ * Builds the package URL of a package version, with the type its adapter names.
  * @param {string} name
  * @param {string} version
+ * @param {string} [ecosystem]
  */
-function purlOf(name, version) {
+function purlOf(name, version, ecosystem) {
   const parts = name.split('/').map(encodeURIComponent).join('/');
-  return `pkg:npm/${parts}@${encodeURIComponent(version)}`;
+  return `pkg:${adapterForEcosystem(ecosystem).purlType}/${parts}@${encodeURIComponent(version)}`;
 }
 
 /**
@@ -96,7 +99,7 @@ export function buildSbom(repo, report) {
   /** @type {Map<string, object>} */
   const components = new Map();
   for (const pkg of repo.packages) {
-    const purl = purlOf(pkg.name, pkg.version);
+    const purl = purlOf(pkg.name, pkg.version, /** @type {any} */ (pkg).ecosystem);
     if (components.has(purl)) continue;
     const hashes = hashesOf(/** @type {any} */ (pkg).integrity);
     const licenses = licencesOf(/** @type {any} */ (pkg).license);

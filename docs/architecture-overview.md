@@ -63,7 +63,7 @@ flowchart LR
 | ADR-0015 | The scanner checks each version's existence, hash, tarball URL, and age in the npm registry. |
 | ADR-0016 | A name one edit from a popular package warns. A private-host name warns if its public namesake differs. |
 | ADR-0017 | The scanner verifies npm provenance against an embedded Sigstore trust root. A failed check blocks. |
-| ADR-0018 | For a version with verified provenance, the scanner compares the tarball with its source commit. A file the commit lacks warns if its folder holds that extension. |
+| ADR-0018 | The scanner compares a verified tarball with its source commit. |
 | ADR-0019 | A deprecated version or an archived repo warns. An idle repo, a sole maintainer, and a low Scorecard add points. deps.dev serves the Scorecard. |
 | ADR-0020 | The scanner compares each version with its previous release. An added install script warns, and 4 weaker signs add points. |
 | ADR-0021 | A release that adds a child process, dynamic code, or obfuscation warns. |
@@ -75,3 +75,4 @@ flowchart LR
 | ADR-0027 | npm 6 and Yarn 1 take flags from `package.json`. |
 | ADR-0028 | A YAML reader reads pnpm and Yarn 2+ lockfiles. |
 | ADR-0029 | pnpm 11 maps onto pnpm 9 rules. |
+| ADR-0030 | A TOML reader and a PyPI adapter read Python lockfiles. |

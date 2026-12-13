@@ -3,11 +3,12 @@
 
 import { BodyError, discardBody, readJson } from './body.mjs';
 
+import { NPM, adapterForEcosystem } from './ecosystems.mjs';
+
 export const OSV_API_BASE = 'https://api.osv.dev';
 export const BATCH_SIZE = 1000;
 export const TIMEOUT_MS = 30000;
 
-const ECOSYSTEM = 'npm';
 const JSON_MEDIA_TYPE = 'application/json';
 const BATCH_PATH = '/v1/querybatch';
 // An id made only of dots would name a parent path in the record URL.
@@ -68,10 +69,11 @@ export class OsvError extends Error {
  */
 
 /**
- * Builds the key that names one package version.
- * @param {PackageVersion} record
+ * Builds the key that names one package version. A record outside npm carries its ecosystem first.
+ * @param {PackageVersion & { ecosystem?: string }} record
  */
-export const keyOf = (record) => `${record.name}@${record.version}`;
+export const keyOf = (record) =>
+  (record.ecosystem === undefined || record.ecosystem === NPM ? '' : `${record.ecosystem}:`) + `${record.name}@${record.version}`;
 
 /**
  * Splits a list into chunks of at most `size` items.
@@ -206,7 +208,7 @@ export function createOsvClient({ fetch = globalThis.fetch, apiBase = OSV_API_BA
     let pending = packages.map((record) => ({
       key: keyOf(record),
       ids: new Set(),
-      query: { package: { name: record.name, ecosystem: ECOSYSTEM }, version: record.version },
+      query: { package: { name: record.name, ecosystem: adapterForEcosystem(/** @type {any} */ (record).ecosystem).osvEcosystem }, version: record.version },
     }));
     const all = pending;
 

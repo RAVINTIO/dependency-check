@@ -20,4 +20,5 @@ A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, t
 - `docs/policy-checks.md`: the source import read, the unused-dependency check, the dev-only weight, and the allowlist.
 - `docs/release-checks.md`: the decisions and points of the release check.
 - `docs/lockfile-forms.md`: the npm lockfile forms the scanner reads, and their direct and dev flags.
+- `docs/python-lockfiles.md`: the Python lockfiles the scanner reads, their flags, and the checks that serve PyPI.
 - `docs/usage.md`: how to run a scan.

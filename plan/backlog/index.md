@@ -1,14 +1,19 @@
 ---
 title: "Backlog index"
-summary: "2 backlog entries across 1 themes."
+summary: "2 backlog entries across 2 themes."
 ---
 # Backlog index
 
 `node ravintio-north-star/scripts/backlog-index.mjs` writes this file, and CI checks it.
 
+## ecosystem-checks
+
+| Id | Entry | Priority | Status | Filed |
+|----|-------|----------|--------|-------|
+| 0000055 | PyPI registry checks | medium | open | 2026-12-13 |
+
 ## lockfile-parsing
 
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
-| 0000054 | pnpm 11 lockfile | high | open | 2026-12-13 |
 | 0000053 | yarn workspace manifests | medium | open | 2026-12-13 |
