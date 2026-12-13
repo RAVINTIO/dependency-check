@@ -26,11 +26,40 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T03:15:24Z` |
+| End | `2026-12-13T03:18:47Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `203` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- P0 exchange (problem): Q: What must this row add? / A: Judge downloads and dependents against package age, and flag spikes. Source: north-star area 5. (2026-12-13T03:18:47Z)
+- P0 exchange (source): Q: Where do downloads come from? / A: The registry search endpoint, as the session refuses api.npmjs.org. Source: discovery probe. (2026-12-13T03:18:47Z)
+- P0 exchange (match): Q: Does search find the exact package? / A: 39 of 40 sampled names ranked first. A miss gives no finding. Source: sample. (2026-12-13T03:18:47Z)
+- P0 exchange (noise): Q: Can either sign warn alone? / A: No. Each gives 10 points, under the threshold of 20. Source: ADR-0019. (2026-12-13T03:18:47Z)
+- P0 exchange (cost): Q: How does it bound calls? / A: Only packages under 365 days old, 4 at once, a run cache, and a flag. Source: ADR-0020. (2026-12-13T03:18:47Z)
+- P0 exchange (privacy): Q: Which names may it send? / A: Only entries that the registry identity check covers. Source: ADR-0016. (2026-12-13T03:18:47Z)
+- P0 exchange (version): Q: Which version? / A: 0.11.0, a minor bump from 0.10.0. Source: run-start output. (2026-12-13T03:18:47Z)
+- Scope Lock (happy path): A 2-month-old package whose last week holds most of its monthly downloads gets 10 points. [source: agent] (2026-12-13T03:18:47Z)
+- Scope Lock (first-run path): The cache starts empty in each run and needs no stored state. [source: agent] (2026-12-13T03:18:47Z)
+- Scope Lock (error path): A failed search gives one info finding, and a run-wide failure stops later calls. [source: agent] (2026-12-13T03:18:47Z)
+- Scope Lock (cross-session continuity): Answers live in memory only, so a rerun repeats the calls. [source: agent] (2026-12-13T03:18:47Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-13T03:18:47Z)
+- Design confirmed: agent (2026-12-13T03:18:47Z)
+- Complete: P0 (2026-12-13T03:18:47Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T03:18:47Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-north-star,ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
