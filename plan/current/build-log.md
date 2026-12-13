@@ -68,3 +68,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-13T23:45:33Z)
+- GREEN: U1 (2026-12-13T23:46:12Z)
+- Done: U1 (code, inline, none, 2026-12-13T23:46:12Z)
+- Tests run: REQ-080: gemfile-lock, ecosystems, and scan tests (2026-12-13T23:46:12Z)

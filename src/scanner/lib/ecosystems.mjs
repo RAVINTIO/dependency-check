@@ -4,6 +4,7 @@ import { MANIFEST_NAME } from './manifest.mjs';
 import { parseYarnLock } from './yarn-lock.mjs';
 import { parsePnpmLock } from './pnpm-lock.mjs';
 import { parseCargoLock } from './cargo-lock.mjs';
+import { parseGemfileLock } from './gemfile-lock.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
@@ -36,6 +37,9 @@ export const NPM = 'npm';
 
 /** The ecosystems list of a check that judges npm packages only. */
 export const NPM_ONLY = Object.freeze([NPM]);
+
+/** The ecosystem id of Ruby gems. */
+export const GEM = 'gem';
 
 /** The ecosystem id of Rust crates. */
 export const CARGO = 'cargo';
@@ -139,8 +143,23 @@ const cargoAdapter = Object.freeze({
   },
 });
 
+/** @type {Adapter} */
+const gemAdapter = Object.freeze({
+  id: GEM,
+  osvEcosystem: 'RubyGems',
+  purlType: 'gem',
+  lockfileNames: Object.freeze(['Gemfile.lock']),
+  parse(text) {
+    const parsed = parseGemfileLock(text);
+    return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: GEM })), rootDependencies: parsed.rootDependencies };
+  },
+  manifestFor() {
+    return null;
+  },
+});
+
 /** Every adapter, in the order the search lists their lockfiles. */
-export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter]);
+export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter]);
 
 /**
  * Finds the adapter of an ecosystem id. A missing id counts as npm (ADR-0026).
