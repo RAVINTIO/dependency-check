@@ -101,3 +101,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-070: src/scanner/test/yarn-berry.test.mjs, src/scanner/test/yarn-lock.test.mjs, src/scanner/test/scan.test.mjs (2026-12-13T23:00:11Z)
 - Real Berry file: 1868 packages from 1926 entries, 16 direct, workspace note, 51 ms (2026-12-13T23:00:11Z)
 - Done: U3 (code, inline, high, 2026-12-13T23:00:11Z)
+- RED: U5 (2026-12-13T23:00:21Z)
+- GREEN: U5 (2026-12-13T23:01:12Z)
+- Done: U5 (content, inline, none, 2026-12-13T23:01:12Z)
