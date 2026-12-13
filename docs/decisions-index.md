@@ -25,6 +25,7 @@
 | [ADR-0017](adr/0017-build-provenance-rules.md) | Build provenance rules | accepted |
 | [ADR-0018](adr/0018-source-diff-rules.md) | Source diff rules | accepted |
 | [ADR-0019](adr/0019-maintenance-health-rules.md) | Maintenance health rules | accepted |
+| [ADR-0020](adr/0020-release-behaviour-rules.md) | Release behaviour rules | proposed |
 
 ## Status key
 
