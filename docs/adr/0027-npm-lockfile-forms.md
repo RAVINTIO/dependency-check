@@ -1,7 +1,7 @@
 ---
 title: "ADR 0027: npm lockfile forms"
 summary: "How the npm adapter reads npm 6 lockfiles, npm-shrinkwrap.json, and classic yarn.lock files, and where their direct and dev flags come from."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.15.0"
 ---
