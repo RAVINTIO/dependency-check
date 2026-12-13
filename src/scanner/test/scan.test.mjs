@@ -1475,3 +1475,54 @@ describe('REQ-044 maintenance wiring: runScan with the maintenance-health check'
     assert.deepEqual(feeds.calls.filter(({ url }) => url.origin === depsDevUrl).length, 1);
   });
 });
+
+describe('REQ-047 release wiring: runScan with the release-behaviour check', () => {
+  const isRegistry = (/** @type {{ url: URL }} */ { url }) => url.hostname === 'registry.npmjs.org';
+  /** A lockfile with w 1.0.1 and w 1.0.0. */
+  const LOCKFILE = JSON.stringify({
+    lockfileVersion: 3,
+    packages: {
+      '': { name: 'app', version: '1.0.0' },
+      'node_modules/w': { version: '1.0.1', resolved: 'https://registry.npmjs.org/w/-/w-1.0.1.tgz' },
+      'node_modules/q': { version: '1.0.0', resolved: 'https://registry.npmjs.org/q/-/q-1.0.0.tgz' },
+      'node_modules/q/node_modules/w': { version: '1.0.0', resolved: 'https://registry.npmjs.org/w/-/w-1.0.0.tgz' },
+    },
+  });
+  const SCRIPT = 'node -e "**[click](http://evil.example)**"';
+  const REGISTRY = {
+    w: {
+      versions: { '1.0.0': {}, '1.0.1': { scripts: { postinstall: SCRIPT } } },
+      time: { created: '2020-01-01T00:00:00.000Z', '1.0.0': '2020-01-01T00:00:00.000Z', '1.0.1': '2020-02-01T00:00:00.000Z' },
+    },
+    q: { versions: { '1.0.0': {} }, time: { created: '2020-01-01T00:00:00.000Z', '1.0.0': '2020-01-01T00:00:00.000Z' } },
+  };
+  const releaseOf = (/** @type {{ findings: Array<{ checkId: string }> }} */ pkg) =>
+    pkg.findings.filter((finding) => finding.checkId === 'release-behaviour');
+
+  async function scan() {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'release-'));
+    await writeFile(path.join(dir, 'package-lock.json'), LOCKFILE);
+    const feeds = fakeOsv({ registry: REGISTRY });
+    const report = await runScan({ path: dir, osvFetch: feeds.fetch, now: NOW });
+    return { dir, feeds, report };
+  }
+
+  it('AC-1 sends 1 packument request per name, with no extra call', async () => {
+    const { feeds } = await scan();
+    const paths = feeds.calls.filter(isRegistry).map(({ url }) => url.pathname).filter((p) => !p.startsWith('/-/'));
+    assert.deepEqual(paths.filter((p) => p === '/w').length, 1);
+  });
+
+  it('AC-2 warns with 40 points on the version that adds a postinstall script', async () => {
+    const { report } = await scan();
+    const w = report.repos[0].packages.filter((pkg) => pkg.name === 'w');
+    const byVersion = Object.fromEntries(w.map((pkg) => [pkg.version, releaseOf(pkg).map((f) => [f.severity, f.points])]));
+    assert.deepEqual(byVersion, { '1.0.0': [], '1.0.1': [['warn', 40]] });
+  });
+
+  it('AC-3 keeps the script text out of both reports', async () => {
+    const { report } = await scan();
+    assert.ok(!JSON.stringify(report).includes('evil.example'));
+    assert.ok(!renderMarkdown(report).includes('evil.example'));
+  });
+});
