@@ -8,7 +8,7 @@ The `licence` check weighs the licence each package version declares.
 
 - The check reads the `license` field of the lockfile entry first.
 - If the entry has none, the check reads the registry manifest of that version.
-- A private entry gets no registry call. It keeps only its lockfile licence.
+- An entry from outside the npm registry gets no registry call. It keeps only its lockfile licence.
 - If the registry call fails, the check uses the lockfile licence alone.
 - The check reads SPDX expressions with `AND`, `OR`, `WITH`, and parentheses.
 
@@ -27,7 +27,7 @@ The `licence` check weighs the licence each package version declares.
 - Strong copyleft licences, such as GPL and AGPL, sit outside both lists.
 - An `OR` expression takes its best choice. An `AND` expression takes its worst part.
 - A `WITH` exception keeps the tier of its licence.
-- The last case adds to the first finding. A missing licence counts as not approved.
+- The previous-release finding adds to any other finding. A missing licence counts as not approved.
 - The reason never quotes the licence text.
 
 To approve a licence for one scan, pass `--allow-licence ID`. Repeat the flag for each id. The approved ids also apply to the previous release.
@@ -43,10 +43,10 @@ Each scan writes 1 CycloneDX 1.5 JSON SBOM per scanned repo, next to the report.
 - The scan prints an `SBOM:` line with each path.
 - If an SBOM write fails, the scan removes the SBOM files it made and exits 2. The report files stay.
 
-Each component holds the package name, version, purl, hashes, and licences.
+Each component holds the package name, version, and purl. It adds hashes and licences when the lockfile has them.
 
 - The hashes come from the lockfile integrity, in hex.
-- A known licence id becomes a `license.id`. Other single ids become a `license.name`.
+- An id on the approved or review list becomes a `license.id`. Other single ids become a `license.name`.
 - A compound expression becomes an `expression`, with its operators in upper case.
 - Text that does not parse becomes a `license.name`.
 - A name and version that the lockfile holds twice gives 1 component.
