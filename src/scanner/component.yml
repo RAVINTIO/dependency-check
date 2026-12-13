@@ -2,7 +2,7 @@
 id: "scanner"
 name: "Dependency Scanner"
 feature: "0000001-scan-skeleton"
-version: "0.18.0"
+version: "0.19.0"
 status: "active"
 type: "component-pack"
 domain: "supply-chain-security"

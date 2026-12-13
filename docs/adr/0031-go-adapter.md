@@ -1,7 +1,7 @@
 ---
 title: "ADR 0031: Go adapter"
 summary: "How the scanner reads go.mod and go.sum, adds a standard library record, and treats h1 hashes."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.19.0"
 ---

@@ -36,7 +36,7 @@
 | [ADR-0028](adr/0028-pnpm-and-yarn-berry.md) | pnpm and Yarn 2+ lockfiles | accepted |
 | [ADR-0029](adr/0029-pnpm-11-lockfile.md) | pnpm 11 lockfiles | accepted |
 | [ADR-0030](adr/0030-python-adapter.md) | Python adapter | accepted |
-| [ADR-0031](adr/0031-go-adapter.md) | Go adapter | proposed |
+| [ADR-0031](adr/0031-go-adapter.md) | Go adapter | accepted |
 
 ## Status key
 
