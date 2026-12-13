@@ -686,3 +686,19 @@ describe('REQ-026 lockfile copies of one version', () => {
     }
   });
 });
+
+describe('REQ-054 licence data: lockfile licence', () => {
+  const parse = (entries) =>
+    parseLockfile(JSON.stringify({ lockfileVersion: 3, packages: { '': { name: 'app', version: '1.0.0' }, ...entries } })).packages;
+
+  it('keeps a printable licence string of 256 characters at most', () => {
+    const packages = parse({
+      'node_modules/a': { version: '1.0.0', license: '(MIT OR Apache-2.0)' },
+      'node_modules/b': { version: '1.0.0', license: 'x'.repeat(257) },
+      'node_modules/c': { version: '1.0.0', license: 'MIT\n' },
+      'node_modules/d': { version: '1.0.0', license: { type: 'ISC' } },
+      'node_modules/e': { version: '1.0.0' },
+    });
+    assert.deepEqual(packages.map((pkg) => pkg.license), ['(MIT OR Apache-2.0)', null, null, 'ISC', null]);
+  });
+});

@@ -1642,3 +1642,24 @@ describe('REQ-053 reputation wiring: runScan with the reputation check', () => {
     assert.deepEqual(reputationOf(old), []);
   });
 });
+
+describe('REQ-054 licence data: report package fields', () => {
+  it('AC-3 adds the lockfile licence and integrity to each package entry', async () => {
+    const lockfile = JSON.stringify({
+      lockfileVersion: 3,
+      packages: {
+        '': { name: 'app', version: '1.0.0', dependencies: { a: '1.0.0', b: '1.0.0' } },
+        'node_modules/a': { version: '1.0.0', integrity: 'sha512-AAAA', license: 'MIT' },
+        'node_modules/b': { version: '1.0.0' },
+      },
+    });
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'licence-'));
+    await writeFile(path.join(dir, 'package-lock.json'), lockfile);
+    const report = await runScan({ path: dir, checks: [], now: NOW });
+    const [a, b] = report.repos[0].packages;
+    assert.equal(a.license, 'MIT');
+    assert.equal(a.integrity, 'sha512-AAAA');
+    assert.equal(b.license, null);
+    assert.equal(b.integrity, null);
+  });
+});

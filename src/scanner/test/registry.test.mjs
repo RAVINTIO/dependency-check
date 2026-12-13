@@ -454,3 +454,21 @@ describe('REQ-052 registry slim cache: standalone packages', () => {
     assert.deepEqual(marks, { '1.0.0': true, '1.0.1': true, '1.0.2': true, '1.0.3': true, '1.0.4': false, '1.0.5': false, '1.0.6': false });
   });
 });
+
+describe('REQ-054 licence data: registry slim licence', () => {
+  async function readVersions(versions) {
+    const fetch = async () => new Response(JSON.stringify({ name: 'a', versions, time: {} }), { status: 200 });
+    const packument = await createRegistryClient({ fetch, url: 'https://registry.example.test' }).packument('a');
+    return packument.found ? packument.versions : {};
+  }
+
+  it('keeps a licence string or a legacy type object, else null', async () => {
+    const versions = await readVersions({
+      '1.0.0': { license: 'MIT' },
+      '1.0.1': { license: { type: 'BSD-3-Clause', url: 'x' } },
+      '1.0.2': { licenses: [{ type: 'MIT' }] },
+      '1.0.3': { license: 7 },
+    });
+    assert.deepEqual(Object.values(versions).map((slim) => slim.license), ['MIT', 'BSD-3-Clause', null, null]);
+  });
+});
