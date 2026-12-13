@@ -20,7 +20,7 @@ flowchart LR
 | From | To | Kind | Contract |
 |------|----|------|----------|
 | scanner | GitHub REST API | external API | `GET /user/repos`, `GET /repos/{owner}/{repo}/git/trees/{ref}?recursive=1`, `GET /repos/{owner}/{repo}/contents/{lockfile path}` and the manifest or `go.sum` beside a lockfile that needs one, `GET /repos/{owner}/{repo}/git/trees/{sha}`, `GET /repos/{owner}/{repo}/contents/{folder}/package.json`, `GET /repos/{owner}/{repo}/tarball` |
-| scanner | OSV API | external API | `POST /v1/querybatch`, `GET /v1/vulns/{id}` |
+| scanner | OSV API | external API | `POST /v1/querybatch` with the ecosystem of each package, `GET /v1/vulns/{id}` |
 | scanner | FIRST EPSS API | external API | `GET /data/v1/epss?cve={list}` |
 | scanner | CISA KEV file on GitHub | external file | `GET /cisagov/kev-data/main/known_exploited_vulnerabilities.json` |
 | scanner | npm registry | external API | `GET /{name}`, `GET /-/npm/v1/attestations/{name}@{version}`, `GET /{name}/-/{unscopedName}-{version}.tgz` |
