@@ -13,6 +13,7 @@
 - Maintenance health: a deprecated version or an archived GitHub repo gets a `warn`. An idle repo, a sole maintainer, and a low OpenSSF Scorecard add points.
 - Release behaviour: a release that adds an install script gets a `warn`. A different install script, a first-time publisher, an added patch dependency, and a size jump add points.
 - Capability diff: a release that adds a child process, dynamic code, or obfuscated code gets a `warn`. Added network or file system use adds points.
+- Reputation: a young package whose downloads spike, or that draws heavy downloads with no dependents, adds points.
 
 ## Quick start
 
@@ -31,6 +32,7 @@ To scan one local folder with no token, run `node src/scanner/bin/dependency-che
 - The [maintenance check reference](docs/maintenance-checks.md) lists the decisions and points of the maintenance health check.
 - The [release check reference](docs/release-checks.md) lists the decisions and points of the release behaviour check.
 - The [capability check reference](docs/capability-checks.md) lists the decisions and points of the capability diff check.
+- The [reputation check reference](docs/reputation-checks.md) lists the decisions and points of the reputation check.
 - The [data contract](src/scanner/docs/data-contract.md) defines the report schema.
 - The [decisions index](docs/decisions-index.md) lists the design decisions.
 

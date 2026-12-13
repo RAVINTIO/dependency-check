@@ -1,0 +1,30 @@
+# Reputation check reference
+
+> This doc lists the check that weighs the downloads and dependents of each young package. The [maintenance check reference](maintenance-checks.md) covers package upkeep.
+
+## Reputation
+
+The `reputation` check looks for fake popularity, such as bot downloads on a package that nothing uses.
+
+- The check covers each package version that the registry identity check covers.
+- Only a package created in the last 365 days gets the check. The packument `time.created` date gives the age.
+- The check sends 1 registry search call per package name: `GET /-/v1/search?text={name}&size=5`.
+- It reads the weekly downloads, the monthly downloads, and the dependents count of the result with the exact name.
+- Dependents counts the packages on npm that depend on this one.
+
+| Case | Decision | Points |
+|------|----------|--------|
+| The package is 30 days old or more, has 1,000 or more monthly downloads, and its weekly count exceeds half the monthly count | `warn` | 10 |
+| The package has 10,000 or more weekly downloads and 0 dependents | `warn` | 10 |
+| The search call fails | `info` | 0 |
+
+- A normal package holds about a quarter of its monthly downloads in its last week.
+- A package under 30 days old has a short month, so the spike case skips it. The registry identity check already warns on it.
+- A CLI with a `bin`, or a platform binary with an `os` or `cpu` list, skips the 0-dependents case. Such packages seldom have dependents.
+- A name the search does not return gives no finding. So does a name over 64 characters, which the search refuses.
+- A 429, a 5xx answer, or a network failure stops later search calls in the run. Cloudflare limits the search rate, so a lockfile with many young packages can hit a 429.
+- The reason never quotes the search answer.
+
+One case alone stays under the default warn threshold of 20. A young package with both cases scores 20 and warns.
+
+To turn the check off, pass `--no-reputation`. The [usage guide](usage.md) lists every flag.
