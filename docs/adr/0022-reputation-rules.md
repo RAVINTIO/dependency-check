@@ -1,7 +1,7 @@
 ---
 title: "ADR 0022: Reputation rules"
 summary: "How the scanner weighs the downloads and dependents of each young package against its age."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.11.0"
 ---
