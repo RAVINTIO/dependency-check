@@ -335,3 +335,41 @@ describe('REQ-040 source diff wiring: slim cache', () => {
     );
   });
 });
+
+describe('REQ-042 registry status: slim cache', () => {
+  it('AC-1 keeps a deprecation mark per version', async () => {
+    const body = {
+      versions: {
+        '1.0.0': { dist: {}, deprecated: 'use x' },
+        '1.1.0': { dist: {}, deprecated: '' },
+        '1.2.0': { dist: {}, deprecated: true },
+        '1.3.0': { dist: {} },
+      },
+    };
+    const { fetch } = fakeFetch(() => json(body));
+    const { versions } = await createRegistryClient({ fetch, url: BASE }).packument('a');
+    assert.deepEqual(
+      Object.fromEntries(Object.entries(versions).map(([v, m]) => [v, m.deprecated])),
+      { '1.0.0': true, '1.1.0': false, '1.2.0': false, '1.3.0': false },
+    );
+  });
+
+  it('AC-2 keeps the maintainer count, or null', async () => {
+    const two = { versions: {}, maintainers: [{ name: 'a' }, { name: 'b' }] };
+    const none = { versions: {}, maintainers: 'a' };
+    let answer = two;
+    const { fetch } = fakeFetch(() => json(answer));
+    const client = createRegistryClient({ fetch, url: BASE });
+    assert.equal((await client.packument('two')).maintainers, 2);
+    answer = none;
+    assert.equal((await client.packument('none')).maintainers, null);
+  });
+
+  it('AC-3 keeps no copy of the deprecation text', async () => {
+    const text = '<script>alert(1)</script> **bold** [x](http://evil)';
+    const { fetch } = fakeFetch(() => json({ versions: { '1.0.0': { dist: {}, deprecated: text } } }));
+    const packument = await createRegistryClient({ fetch, url: BASE }).packument('a');
+    assert.ok(!JSON.stringify(packument).includes('alert'));
+    assert.equal(packument.versions['1.0.0'].deprecated, true);
+  });
+});
