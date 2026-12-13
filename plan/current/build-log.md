@@ -90,3 +90,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U3 (code, 2026-12-13T03:23:15Z)
 - GREEN: U3 (code, 2026-12-13T03:23:39Z)
 - Done: U3 (code, inline, high, 2026-12-13T03:23:39Z)
+- Rework: REQ-052 (U2): the live probe found CLI and platform binary packages trip the 0-dependents rule, and names over 64 characters fail the search (2026-12-13T03:27:06Z)
+- Rework: REQ-052 (U2): the review found prepare skips a name whose first entry comes from a private host (2026-12-13T03:27:06Z)

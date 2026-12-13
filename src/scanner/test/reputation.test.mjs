@@ -29,7 +29,8 @@ function fakeRegistry(ages) {
       if (!Object.hasOwn(ages, name)) return { found: false };
       const age = ages[name];
       const created = typeof age === 'number' ? daysAgo(age) : age;
-      return { found: true, versions: { '1.0.0': {} }, time: created === undefined ? {} : { created, '1.0.0': created } };
+      const standalone = name.startsWith('cli');
+      return { found: true, versions: { '1.0.0': { standalone } }, time: created === undefined ? {} : { created, '1.0.0': created } };
     },
   };
 }
@@ -205,5 +206,27 @@ describe('REQ-052 reputation rules', () => {
 
   it('keeps reasons free of numbers and text from the answer', () => {
     for (const reason of [SPIKE_REASON, UNUSED_REASON, FAILED_REASON]) assert.match(reason, /^[a-z0-9 ,:]+$/);
+  });
+});
+
+describe('REQ-052 reputation rules: review and live fixes', () => {
+  it('skips the unused popularity rule for a standalone version, a CLI or platform binary', async () => {
+    const search = fakeSearch({ 'cli-tool': stats(30_000, 40_000, 0) });
+    const findings = await check(fakeRegistry({ 'cli-tool': 60 }), search).run(entry('cli-tool'), {});
+    assert.deepEqual(findings, [warn(10, SPIKE_REASON)]);
+  });
+
+  it('sends no call for a name the search cannot take, over 64 characters', async () => {
+    const long = `a${'b'.repeat(64)}`;
+    const search = fakeSearch({ [long]: stats(30_000, 40_000, 0) });
+    assert.deepEqual(await check(fakeRegistry({ [long]: 60 }), search).run(entry(long), {}), []);
+    assert.deepEqual(search.calls, []);
+  });
+
+  it('prepares a name whose first entry comes from a private host', async () => {
+    const search = fakeSearch({ widget: stats(1, 4) });
+    const privateEntry = entry('widget', { resolved: 'https://npm.internal.example/widget/-/widget-1.0.0.tgz' });
+    await check(fakeRegistry({ widget: 60 }), search).prepare([privateEntry, entry('widget')]);
+    assert.deepEqual(search.calls, ['widget']);
   });
 });
