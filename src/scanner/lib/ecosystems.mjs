@@ -3,6 +3,7 @@ import { parseLockfile } from './lockfile.mjs';
 import { MANIFEST_NAME } from './manifest.mjs';
 import { parseYarnLock } from './yarn-lock.mjs';
 import { parsePnpmLock } from './pnpm-lock.mjs';
+import { parseCargoLock } from './cargo-lock.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
@@ -35,6 +36,9 @@ export const NPM = 'npm';
 
 /** The ecosystems list of a check that judges npm packages only. */
 export const NPM_ONLY = Object.freeze([NPM]);
+
+/** The ecosystem id of Rust crates. */
+export const CARGO = 'cargo';
 
 /** The ecosystem id of Go modules. */
 export const GO = 'go';
@@ -120,8 +124,23 @@ const goAdapter = Object.freeze({
   },
 });
 
+/** @type {Adapter} */
+const cargoAdapter = Object.freeze({
+  id: CARGO,
+  osvEcosystem: 'crates.io',
+  purlType: 'cargo',
+  lockfileNames: Object.freeze(['Cargo.lock']),
+  parse(text) {
+    const parsed = parseCargoLock(text);
+    return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: CARGO })), rootDependencies: parsed.rootDependencies };
+  },
+  manifestFor() {
+    return null;
+  },
+});
+
 /** Every adapter, in the order the search lists their lockfiles. */
-export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter]);
+export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter]);
 
 /**
  * Finds the adapter of an ecosystem id. A missing id counts as npm (ADR-0026).
