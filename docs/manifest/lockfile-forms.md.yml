@@ -1,0 +1,23 @@
+doc: docs/lockfile-forms.md
+type: reference
+scope: The npm lockfile forms the scanner reads, how each one sets direct and dev flags, and the lockfile notes.
+out_of_scope:
+  - "How to run a scan belongs in docs/usage.md."
+  - "The report shape belongs in src/scanner/docs/data-contract.md."
+  - "Design reasons belong in docs/adr/."
+sections:
+  - "Forms"
+  - "npm 6 lockfiles"
+  - "Yarn 1 lockfiles"
+  - "Flags from package.json"
+  - "Lockfile notes"
+limits:
+  words: 700
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/scanner/lib/ecosystems.mjs"
+  - "src/scanner/lib/lockfile.mjs"
+  - "src/scanner/lib/lockfile-v1.mjs"
+  - "src/scanner/lib/yarn-lock.mjs"
+  - "src/scanner/lib/manifest.mjs"
