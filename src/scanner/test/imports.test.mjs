@@ -154,3 +154,36 @@ describe('REQ-057 source imports: readFolderImports', () => {
     assert.deepEqual(result, { status: 'skipped', reason: 'source read failed' });
   });
 });
+
+describe('REQ-057 source imports: review fixes', () => {
+  it('reads a hostile 1 MB file in linear time', () => {
+    for (const unit of ['import ', 'export x ', 'import(', 'import from ']) {
+      const text = unit.repeat(Math.floor(MAX_SOURCE_FILE_BYTES / unit.length));
+      const start = process.hrtime.bigint();
+      importedPackages(text);
+      const ms = Number(process.hrtime.bigint() - start) / 1e6;
+      assert.ok(ms < 2000, `${JSON.stringify(unit)} took ${ms} ms`);
+    }
+  });
+
+  it('finds an import whose list holds a comment with a quote', () => {
+    assert.deepEqual(sorted(importedPackages("import {\n  a, // don't drop\n  b,\n} from 'a'")), ['a']);
+    assert.deepEqual(sorted(importedPackages("import x /* it's */ from 'b'")), ['b']);
+  });
+
+  it('finds import() and require.resolve() with a second argument', () => {
+    assert.deepEqual(sorted(importedPackages("import('a', { with: { type: 'json' } }); require.resolve('b', { paths })")), ['a', 'b']);
+  });
+
+  it('reads an extensionless script that starts with a node shebang', () => {
+    const collector = createImportCollector();
+    collector.add('bin/cli', Buffer.from("#!/usr/bin/env node\nrequire('binonly')"));
+    collector.add('bin/other', Buffer.from("#!/bin/sh\nrequire('shell')"));
+    collector.add('LICENSE', Buffer.from("require('licence')"));
+    const result = collector.result();
+    assert.equal(result.files, 1);
+    assert.ok(result.names.has('binonly'));
+    assert.ok(!result.names.has('shell'));
+    assert.ok(!result.names.has('licence'));
+  });
+});
