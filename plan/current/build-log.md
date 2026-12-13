@@ -55,11 +55,28 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-13T02:48:45Z` |
+| End | `2026-12-13T02:49:49Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `64` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `1` |
+| MCP calls | `0` |
+| Parallel task batches | `3` |
+| Notes | `none` |
+- Consistency check clean. 3 requirements, 4 NFRs, 4 risks, ADR-0020 proposed. (2026-12-13T02:49:49Z)
+- Complete: P1 (2026-12-13T02:49:49Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-13T02:49:49Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-plan |
+| Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
