@@ -898,3 +898,40 @@ describe('REQ-050 capability wiring: the --no-capability-diff flag', () => {
     assert.equal((await tarballCalls([])).length, 2);
   });
 });
+
+describe('REQ-053 reputation wiring: the --no-reputation flag', () => {
+  const day = (days) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const REGISTRY = {
+    young: { versions: { '1.0.0': { dist: { integrity: 'sha512-AAAA' } } }, time: { created: day(60), '1.0.0': day(60) } },
+  };
+  const LOCKFILE = JSON.stringify({
+    lockfileVersion: 3,
+    packages: {
+      '': { name: 'app', version: '1.0.0' },
+      'node_modules/young': { version: '1.0.0', resolved: 'https://registry.npmjs.org/young/-/young-1.0.0.tgz', integrity: 'sha512-AAAA' },
+    },
+  });
+
+  /** Scans young 1.0.0 with the given extra flags and returns the search calls. */
+  async function searchCalls(/** @type {string[]} */ flags) {
+    const dir = await tempDir('dependency-check-req053-cli-');
+    const outDir = await tempDir('dependency-check-req053-out-');
+    await writeFile(path.join(dir, 'package-lock.json'), LOCKFILE, 'utf8');
+    const feeds = fakeOsv({ registry: REGISTRY });
+    await run(['scan', '--path', dir, '--out', outDir, ...flags], {}, { fetch: feeds.fetch });
+    return feeds.calls.filter(({ url }) => url.pathname === '/-/v1/search');
+  }
+
+  it('AC-2 sends no search call with the flag', async () => {
+    assert.equal((await searchCalls(['--no-reputation'])).length, 0);
+  });
+
+  it('sends 1 search call without the flag', async () => {
+    assert.equal((await searchCalls([])).length, 1);
+  });
+
+  it('lists the flag in the usage text', async () => {
+    const result = await run(['scan', '--bogus'], {}, {});
+    assert.match(result.stderr, /\[--no-reputation\]/);
+  });
+});

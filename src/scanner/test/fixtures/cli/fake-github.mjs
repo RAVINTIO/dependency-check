@@ -55,6 +55,11 @@ function apiRepo(fullName) {
  * @property {string} [popularUrl] The popular list URL that the fake answers.
  * @property {FakeDepsDev} [depsdev] The deps.dev projects the fake knows. None by default, so each lookup answers 404.
  * @property {string} [depsDevUrl] The deps.dev base URL that the fake answers.
+ * @property {FakeSearch} [search] The search numbers by package name. None by default, so each search finds nothing.
+ */
+
+/**
+ * @typedef {Record<string, { weekly: unknown, monthly: unknown, dependents: unknown }>} FakeSearch
  */
 
 /**
@@ -134,14 +139,21 @@ export function registryFor(lockfiles) {
 /**
  * Answers one npm registry request, or returns null when the request goes elsewhere.
  * A known name gets its packument, an unknown name gets 404, and `'down'` gets 503.
+ * A search answers the numbers for its exact name, or no result.
  * @param {URL} url
  * @param {FakeRegistry} registry
  * @param {string} registryUrl
  * @returns {Response | null}
  */
-function answerRegistry(url, registry, registryUrl) {
+function answerRegistry(url, registry, registryUrl, search = {}) {
   if (url.origin !== new URL(registryUrl).origin) return null;
   if (registry === 'down') return Response.json({ error: 'Service Unavailable' }, { status: 503 });
+  if (url.pathname === '/-/v1/search') {
+    const text = url.searchParams.get('text') ?? '';
+    const hit = Object.hasOwn(search, text) ? search[text] : null;
+    const objects = hit ? [{ downloads: { weekly: hit.weekly, monthly: hit.monthly }, dependents: hit.dependents, package: { name: text } }] : [];
+    return Response.json({ objects, total: objects.length });
+  }
   const name = decodeURIComponent(url.pathname.slice(1));
   const doc = Object.hasOwn(registry, name) ? registry[name] : null;
   if (!doc) return Response.json({ error: 'Not found' }, { status: 404 });
@@ -232,6 +244,7 @@ export function fakeGitHub(
     popularUrl = POPULAR_URL,
     depsdev = {},
     depsDevUrl = DEPSDEV_URL,
+    search = {},
   } = {},
 ) {
   /** @type {Array<{ url: URL, init: RequestInit | undefined }>} */
@@ -245,7 +258,7 @@ export function fakeGitHub(
       answerFeed(url, { epss, epssApiBase, kev, kevUrl }) ??
       answerPopular(url, popular, popularUrl) ??
       answerDepsDev(url, depsdev, depsDevUrl) ??
-      answerRegistry(url, registry, registryUrl);
+      answerRegistry(url, registry, registryUrl, search);
     if (feed) return feed;
     if (url.pathname === '/user/repos') {
       return Response.json(Object.keys(lockfiles).map(apiRepo));
@@ -279,6 +292,7 @@ export function fakeOsv({
   popularUrl = POPULAR_URL,
   depsdev = {},
   depsDevUrl = DEPSDEV_URL,
+  search = {},
 } = {}) {
   /** @type {Array<{ url: URL, init: RequestInit | undefined }>} */
   const calls = [];
@@ -290,7 +304,7 @@ export function fakeOsv({
       : (answerFeed(url, { epss, epssApiBase, kev, kevUrl }) ??
         answerPopular(url, popular, popularUrl) ??
         answerDepsDev(url, depsdev, depsDevUrl) ??
-        answerRegistry(url, registry, registryUrl));
+        answerRegistry(url, registry, registryUrl, search));
     if (!response) throw new Error('this test must not call any API but OSV, EPSS, KEV, the popular list, deps.dev, or the npm registry');
     calls.push({ url, init });
     return response;

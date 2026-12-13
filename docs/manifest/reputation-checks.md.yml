@@ -1,0 +1,16 @@
+doc: docs/reputation-checks.md
+type: reference
+scope: The check that weighs the downloads and dependents of each young package, the cases it covers, its decisions, and its points.
+out_of_scope:
+  - "Checks that read release history belong in docs/release-checks.md."
+  - "How to run a scan belongs in docs/usage.md."
+  - "Design reasons belong in docs/adr/."
+sections:
+  - "Reputation"
+limits:
+  words: 1200
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/scanner/lib/checks/reputation.mjs"
+  - "src/scanner/lib/npmsearch.mjs"

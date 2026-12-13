@@ -15,5 +15,6 @@ A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, t
 - `docs/dependency-graph.md`: component and external dependencies.
 - `docs/maintenance-checks.md`: the decisions and points of the maintenance check.
 - `docs/provenance-checks.md`: the decisions and points of the provenance checks.
+- `docs/reputation-checks.md`: the decisions and points of the reputation check.
 - `docs/release-checks.md`: the decisions and points of the release check.
 - `docs/usage.md`: how to run a scan.

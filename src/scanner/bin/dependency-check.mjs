@@ -11,7 +11,7 @@ import { checkLocalFolder, runScan } from '../lib/scan.mjs';
 import { writeReport } from '../lib/report.mjs';
 import { AuthError, GitHubError, RateLimitError } from '../lib/github.mjs';
 
-const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N] [--no-public-lookup] [--no-source-diff] [--no-capability-diff]';
+const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N] [--no-public-lookup] [--no-source-diff] [--no-capability-diff] [--no-reputation]';
 const DEFAULT_OUT_DIR = 'reports';
 const MIN_WARN_THRESHOLD = 1;
 const MAX_WARN_THRESHOLD = 100;
@@ -40,7 +40,7 @@ class UsageError extends Error {}
 /**
  * Parses the command line into scan options.
  * @param {string[]} argv The arguments after the script name.
- * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined, publicLookup: boolean, sourceDiff: boolean, capabilityDiff: boolean }}
+ * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined, publicLookup: boolean, sourceDiff: boolean, capabilityDiff: boolean, reputation: boolean }}
  * @throws {UsageError} If a flag, a value, or the command is wrong.
  */
 function parseCommandLine(argv) {
@@ -57,6 +57,7 @@ function parseCommandLine(argv) {
         'no-public-lookup': { type: 'boolean' },
         'no-source-diff': { type: 'boolean' },
         'no-capability-diff': { type: 'boolean' },
+        'no-reputation': { type: 'boolean' },
       },
     });
   } catch (error) {
@@ -75,6 +76,7 @@ function parseCommandLine(argv) {
     publicLookup: values['no-public-lookup'] !== true,
     sourceDiff: values['no-source-diff'] !== true,
     capabilityDiff: values['no-capability-diff'] !== true,
+    reputation: values['no-reputation'] !== true,
   };
 }
 
@@ -188,6 +190,7 @@ export async function main(argv, env, io) {
       publicLookup: options.publicLookup,
       sourceDiff: options.sourceDiff,
       capabilityDiff: options.capabilityDiff,
+      reputation: options.reputation,
       checks: io.checks,
       log: (line) => stderr.write(`${line}\n`),
     });
