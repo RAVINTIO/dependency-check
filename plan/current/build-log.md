@@ -99,3 +99,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-066: yarn-lock.test.mjs, manifest.test.mjs, ecosystems.test.mjs (2026-12-13T14:24:41Z)
 - Probe: real yarn (1061), React (2042), and npm 6 (834) lockfiles parse. Direct counts match each manifest, less its folder entry (2026-12-13T14:24:41Z)
 - Done: U3 (code, inline, high, 2026-12-13T14:24:41Z)
+- RED: U4 (2026-12-13T14:25:28Z)
+- GREEN: U4 (2026-12-13T14:26:24Z)
+- Tests run: REQ-067: scan.test.mjs, report.test.mjs, cli.test.mjs, github.test.mjs, lockfile tests (2026-12-13T14:26:24Z)
+- Deviation: the test impact scan missed two scan.test.mjs cases. A failed or truncated search now records 3 skip entries, one per npm lockfile name. Both cases now expect 3 (2026-12-13T14:26:24Z)
+- Done: U4 (code, inline, high, 2026-12-13T14:26:24Z)

@@ -16,6 +16,7 @@ import {
 } from './github.mjs';
 import { LockfileError, MAX_LOCKFILE_CHARS } from './lockfile.mjs';
 import { ADAPTERS, adapterForFile } from './ecosystems.mjs';
+import { ManifestError, parseManifest } from './manifest.mjs';
 import { findLockfiles, walkLockfiles } from './lockfile-search.mjs';
 import { scorePackage, prepareChecks, DEFAULT_CHECKS, DEFAULT_WARN_THRESHOLD } from './score.mjs';
 import { buildReport } from './report.mjs';
@@ -128,7 +129,7 @@ async function readLocalLockfile(file, name) {
     handle = await open(file, constants.O_RDONLY | constants.O_NONBLOCK);
   } catch (error) {
     const code = /** @type {NodeJS.ErrnoException} */ (error).code;
-    if (code === 'ENOENT') return { text: null, reason: `${name} could not be opened (ENOENT)` };
+    if (code === 'ENOENT') return { text: null, reason: `${name} could not be opened (ENOENT)`, missing: true };
     if (code === 'EISDIR') return notAFile;
     const reason = openFailureReason(code, name);
     if (reason === null) throw error;
@@ -157,6 +158,7 @@ async function readLocalLockfile(file, name) {
  * @typedef {object} LockfileRead
  * @property {string | null} text The lockfile text, or null when the read failed.
  * @property {string} [reason] Why the read failed.
+ * @property {true} [missing] Set when the file does not exist, so a companion note can say `not found`.
  */
 
 /**
@@ -164,6 +166,7 @@ async function readLocalLockfile(file, name) {
  * @property {string} path The path from the repo root.
  * @property {import('./ecosystems.mjs').Adapter} adapter
  * @property {() => Promise<LockfileRead>} read Reads the text on demand, so the scan holds one lockfile at a time.
+ * @property {(name: string) => Promise<LockfileRead>} readSibling Reads a file in the lockfile's folder, such as its package.json.
  */
 
 /**
@@ -210,6 +213,34 @@ function adapterOf(relative) {
 }
 
 /**
+ * The path of a file in the same folder as a lockfile.
+ * @param {string} lockfilePath
+ * @param {string} name
+ * @returns {string}
+ */
+function siblingPath(lockfilePath, name) {
+  return `${lockfilePath.slice(0, lockfilePath.lastIndexOf('/') + 1)}${name}`;
+}
+
+/**
+ * Reads the companion manifest that a lockfile needs (ADR-0027).
+ * A missing or unusable manifest gives a note and no manifest, so no package reads direct or dev.
+ * @param {LockfileItem} item
+ * @param {string} name
+ * @returns {Promise<{ manifest: import('./manifest.mjs').Manifest | null, note?: string }>}
+ */
+async function readCompanion(item, name) {
+  const { text, reason, missing } = await item.readSibling(name);
+  if (text === null) return { manifest: null, note: `${name} not read: ${missing ? 'not found' : reason}` };
+  try {
+    return { manifest: parseManifest(text) };
+  } catch (error) {
+    if (!(error instanceof ManifestError)) throw error;
+    return { manifest: null, note: `${name} not read: ${error.message}` };
+  }
+}
+
+/**
  * Checks that the --path value names a folder that exists.
  * An empty value counts as missing.
  * @param {string} dir
@@ -241,6 +272,10 @@ async function* localSources(dir) {
     path: relative,
     adapter: adapterOf(relative),
     read: () => readLocalLockfile(path.join(dir, ...relative.split('/')), relative),
+    readSibling: (/** @type {string} */ name) => {
+      const sibling = siblingPath(relative, name);
+      return readLocalLockfile(path.join(dir, ...sibling.split('/')), sibling);
+    },
   }));
   const unread = [...overflowSkips(walk.overflow), ...(walk.complete ? [] : searchSkips(WALK_INCOMPLETE))];
   yield { fullName: `local:${dir}`, archived: false, lockfiles, unread, readImports: () => readFolderImports(dir) };
@@ -272,6 +307,7 @@ async function* githubSources(client) {
       path: relative,
       adapter: adapterOf(relative),
       read: () => fetchRepoLockfile(client, repo, relative),
+      readSibling: (/** @type {string} */ name) => fetchRepoLockfile(client, repo, siblingPath(relative, name)),
     }));
     const unread = [...overflowSkips(found.overflow), ...(tree.truncated ? searchSkips(TREE_TRUNCATED) : [])];
     yield { fullName, archived, lockfiles, unread, readImports };
@@ -288,7 +324,7 @@ async function* githubSources(client) {
 async function fetchRepoLockfile(client, repo, relative) {
   try {
     const text = await fetchLockfile({ ...client, repo, path: relative });
-    return text === null ? { text: null, reason: `${relative} not found on the default branch` } : { text };
+    return text === null ? { text: null, reason: `${relative} not found on the default branch`, missing: true } : { text };
   } catch (error) {
     if (error instanceof AuthError || error instanceof RateLimitError) throw error;
     return { text: null, reason: fetchFailure(error) };
@@ -324,12 +360,11 @@ async function scanRepo({ fullName, archived, lockfiles, unread, readImports }, 
   const skip = (/** @type {LockfileItem} */ item, /** @type {string} */ reason) =>
     entries.push({ path: item.path, ecosystem: item.adapter.id, status: 'skipped', reason });
 
-  for (const [index, item] of lockfiles.entries()) {
-    let read;
+  // A rate limit keeps the lockfiles this repo scanned so far for the partial report (ADR-0014).
+  const withPartial = async (/** @type {number} */ index, /** @type {() => Promise<any>} */ step) => {
     try {
-      read = await item.read();
+      return await step();
     } catch (error) {
-      // A rate limit keeps the lockfiles this repo scanned so far for the partial report (ADR-0014).
       if (error instanceof RateLimitError) {
         for (const rest of lockfiles.slice(index)) skip(rest, RATE_LIMITED);
         const partial = repoEntry(fullName, archived, entries, packages, imports);
@@ -337,19 +372,26 @@ async function scanRepo({ fullName, archived, lockfiles, unread, readImports }, 
       }
       throw error;
     }
-    const { text, reason } = read;
+  };
+
+  for (const [index, item] of lockfiles.entries()) {
+    const { text, reason } = await withPartial(index, () => item.read());
     if (text === null) {
       skip(item, reason ?? NO_LOCKFILE);
       continue;
     }
+    const name = /** @type {string} */ (item.path.split('/').at(-1));
+    const companion = item.adapter.manifestFor(name, text);
+    const { manifest, note: readNote } = companion ? await withPartial(index, () => readCompanion(item, companion)) : { manifest: null, note: undefined };
     let parsed;
     try {
-      parsed = item.adapter.parse(text);
+      parsed = item.adapter.parse(text, { name, manifest });
     } catch (error) {
       if (!(error instanceof LockfileError)) throw error;
       skip(item, `invalid lockfile: ${error.message}`);
       continue;
     }
+    const note = readNote ?? parsed.note;
     imports ??= importsOn && readImports ? await readImports() : { status: 'skipped', reason: IMPORTS_OFF };
     const context = { repo: fullName, lockfile: item.path, imports, rootDependencies: new Set(parsed.rootDependencies) };
     const failed = await prepareChecks(checks, parsed.packages, context);
@@ -365,7 +407,7 @@ async function scanRepo({ fullName, archived, lockfiles, unread, readImports }, 
       const { name, version, ecosystem, direct, dev, depth, license, integrity } = pkg;
       packages.push({ name, version, ecosystem, lockfile: item.path, direct, dev, depth, license, integrity, score, decision, findings });
     }
-    entries.push({ path: item.path, ecosystem: item.adapter.id, status: 'scanned' });
+    entries.push({ path: item.path, ecosystem: item.adapter.id, status: 'scanned', ...(note ? { note } : {}) });
   }
   for (const { path: unreadPath, ecosystem, reason } of unread) {
     entries.push({ path: unreadPath, ecosystem, status: 'skipped', reason });
