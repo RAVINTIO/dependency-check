@@ -48,7 +48,7 @@ The `registry-identity` check compares each package version with the npm registr
 | The package is under 30 days old | `warn` | 20 |
 
 - The check compares hashes only where the lockfile and the registry share an algorithm. The registry must hold every lockfile digest of that algorithm. With no shared algorithm, the package version gets an `info` finding.
-- Git, `file:`, `link:`, and bundled packages get an `info` finding and no registry call. So does a package with no `resolved` URL.
+- Git, `file:`, `link:`, bundled, and Yarn 2+ packages get an `info` finding and no registry call. So does a package with no `resolved` URL, as most pnpm packages have.
 - A scoped package that the registry does not know gets an `info` finding. The registry answers 404 to a private package when the call has no token.
 - A package that resolves to any host but `registry.npmjs.org` or `registry.yarnpkg.com` gets an `info` finding and no call from this check. The name traps check can look up that name on the public registry.
 - After a network failure, a timeout, a 429, or a 5xx answer, the scanner sends no more registry calls in that run. Packages fetched before the failure keep their findings. Each affected package version gets an `info` finding that starts with `npm registry lookup failed`.

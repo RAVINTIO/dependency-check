@@ -1,6 +1,6 @@
 # dependency-check
 
-`dependency-check` reads every npm lockfile in each GitHub repo that your token can read, monorepo folders included. It reads `package-lock.json`, `npm-shrinkwrap.json`, and Yarn 1 `yarn.lock` files. It scores each package version and decides `allow`, `warn`, or `block`. It exits 4 when a found lockfile goes unread, so a CI gate fails instead of passing unread code.
+`dependency-check` reads every npm lockfile in each GitHub repo that your token can read, monorepo folders included. It reads `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, and Yarn `yarn.lock` files. It scores each package version and decides `allow`, `warn`, or `block`. It exits 4 when a found lockfile goes unread, so a CI gate fails instead of passing unread code.
 
 ## What it checks
 

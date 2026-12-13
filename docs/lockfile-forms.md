@@ -1,10 +1,10 @@
 ---
 title: "Lockfile forms"
-summary: "The npm lockfile forms the scanner reads, and where each package's direct and dev flags come from."
+summary: "The npm, pnpm, and Yarn lockfile forms the scanner reads, and where each package's direct and dev flags come from."
 ---
 # Lockfile forms
 
-The scanner reads each npm lockfile form below through one npm adapter. Every npm check runs on its packages. ADR-0026 and ADR-0027 record the design.
+The scanner reads each npm lockfile form below through one npm adapter. Every npm check runs on its packages. ADR-0026, ADR-0027, and ADR-0028 record the design.
 
 ## Forms
 
@@ -13,10 +13,20 @@ The scanner reads each npm lockfile form below through one npm adapter. Every np
 | `package-lock.json` or `npm-shrinkwrap.json` | `lockfileVersion` 2 or 3 | The root and workspace entries | The lockfile |
 | `package-lock.json` or `npm-shrinkwrap.json` | `lockfileVersion` 1, from npm 6 | The `package.json` beside it | The lockfile |
 | `yarn.lock` | Yarn 1, with the `# yarn lockfile v1` header | The `package.json` beside it | Reach from `package.json` |
+| `yarn.lock` | Yarn 2+, with `__metadata` version 4 to 10 | The `package.json` beside it | Reach from `package.json` |
+| `pnpm-lock.yaml` | `lockfileVersion` 5.x, 6.x, or 9.x | Every importer | Reach from every importer |
 
 - If a folder holds both npm lockfiles, the scan reads both, though npm installs from the shrinkwrap alone.
-- A Yarn 2+ `yarn.lock` starts with a `__metadata:` block. The scan reports it unread.
-- The scanner does not read `pnpm-lock.yaml`, and the search does not list it.
+- pnpm 11 writes `lockfileVersion` 13.0. The scan reports it unread.
+
+## YAML lockfiles
+
+An anchor, a tag, a block scalar, or a duplicate key makes a YAML lockfile unread. The reason names the line.
+
+- A pnpm 9 file may open with an env document that pins pnpm itself. Its packages read as dev.
+- A pnpm `link:` or folder entry gives no record.
+- A Yarn 2+ workspace, folder, or patch entry gives no record. A patch entry leads to the package it patches.
+- Yarn 2+ hashes its own zip archive, so the hash and registry checks give an `info` finding.
 
 ## npm 6 lockfiles
 

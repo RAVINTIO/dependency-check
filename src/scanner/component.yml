@@ -76,7 +76,7 @@ data:
   migrationPath: "src/scanner/docs/migrations/"
 scope:
   inScope:
-    - "Repo discovery, a lockfile search in every repo folder, ecosystem adapters, npm lockfile v1 to v3, npm-shrinkwrap.json, and Yarn 1 yarn.lock parsing with workspace and package.json direct dependencies, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, source-diff, maintenance-health, release-behaviour, capability-diff, reputation, licence, and unused-dependency checks with EPSS, KEV, and dev-only weighting, source import reads, an allowlist, scoring, reports, CycloneDX SBOMs, and the CLI"
+    - "Repo discovery, a lockfile search in every repo folder, ecosystem adapters, npm lockfile v1 to v3, npm-shrinkwrap.json, pnpm-lock.yaml 5 to 9, and Yarn 1 and 2+ yarn.lock parsing through a YAML subset reader, with workspace and package.json direct dependencies, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, source-diff, maintenance-health, release-behaviour, capability-diff, reputation, licence, and unused-dependency checks with EPSS, KEV, and dev-only weighting, source import reads, an allowlist, scoring, reports, CycloneDX SBOMs, and the CLI"
   outOfScope:
     - "Ecosystems other than npm, a web UI, and scheduled runs"
   deferred:
@@ -126,6 +126,11 @@ risk:
     - "R-088 two npm lockfiles in one folder double-count"
     - "R-089 manifest read adds a GitHub call"
     - "R-090 crafted path sends the manifest read outside the repo"
+    - "R-091 real lockfile uses YAML outside the subset"
+    - "R-092 crafted YAML exhausts the stack or pollutes a prototype"
+    - "R-093 pnpm and Yarn 2+ packages skip registry identity"
+    - "R-094 unexpected pnpm peer suffix hides an edge"
+    - "R-095 pnpm env document adds pnpm's own packages"
 quality:
   testCoverage:
     unit: 0
