@@ -71,6 +71,7 @@ The scanner limits its downloads and calls:
 
 - The [capability diff check](capability-checks.md) reuses each tarball that this check downloads, so a run downloads a tarball once.
 - The scanner downloads 4 tarballs at once at most. A tarball over 64 MB, or over 256 MB unzipped, gets an `info` finding.
+- The [source import read](policy-checks.md) uses the same tar reader and size limits on repo archives.
 - An npm 429, a 5xx answer, or a network failure stops later tarball downloads in the run. Each version left gets an `info` finding.
 - A GitHub rate limit, a 5xx answer, or a network failure stops later GitHub calls by the check. Each version left gets an `info` finding.
 - Each source commit costs 1 tree call. The folder search for a version can add up to 21 `package.json` reads.

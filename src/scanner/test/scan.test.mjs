@@ -350,9 +350,10 @@ describe('req-007-advisory-reporting: runScan with the known-vulnerability check
       now: NOW,
     });
 
+    // The repo list, the lockfile, and the archive request for the imports.
     assert.deepEqual(
       github.calls.map(({ url }) => url.origin),
-      [API_BASE, API_BASE],
+      [API_BASE, API_BASE, API_BASE],
     );
     // Two OSV calls, one EPSS call, and one KEV download, beside the registry calls.
     assert.equal(osv.calls.length - registryCalls(osv.calls).length - popularCalls(osv.calls).length, 4);
@@ -489,7 +490,7 @@ describe('req-010-exploit-reporting: runScan with the EPSS and KEV feeds', () =>
 
     assert.deepEqual(
       calls.filter((call) => !registryCalls([call]).length && !popularCalls([call]).length).map(({ url }) => url.origin),
-      [API_BASE, API_BASE, OSV_API_BASE],
+      [API_BASE, API_BASE, API_BASE, OSV_API_BASE],
     );
   });
 
@@ -511,7 +512,7 @@ describe('req-010-exploit-reporting: runScan with the EPSS and KEV feeds', () =>
 
     assert.deepEqual(
       github.calls.map(({ url }) => url.origin),
-      [API_BASE, API_BASE],
+      [API_BASE, API_BASE, API_BASE],
     );
     assert.equal(epssCalls(feeds.calls, epssApiBase).length, 1);
     assert.equal(kevCalls(feeds.calls, kevUrl).length, 1);
@@ -1023,7 +1024,7 @@ describe('REQ-028 registry wiring: runScan with the registry-identity check', ()
 
     assert.deepEqual(
       github.calls.map(({ url }) => url.origin),
-      [API_BASE, API_BASE],
+      [API_BASE, API_BASE, API_BASE],
     );
     const calls = registryCalls(feeds.calls);
     assert.deepEqual(calls.map(({ url }) => url.pathname).sort(), ['/@acme%2Fwidgets', '/a', '/b', '/test-runner']);

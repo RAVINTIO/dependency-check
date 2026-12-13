@@ -1,6 +1,6 @@
 # Check reference
 
-> This doc lists each check that makes network calls, when it fires, and how many points it gives. The [usage guide](usage.md#read-the-report) covers the `integrity-missing` check. The [provenance check reference](provenance-checks.md) covers the provenance checks. The [maintenance check reference](maintenance-checks.md) covers package upkeep. The [release check reference](release-checks.md) covers changes between releases. The [capability check reference](capability-checks.md) covers the capabilities that a release adds to its code. The [reputation check reference](reputation-checks.md) covers downloads and dependents. The [licence check reference](licence-checks.md) covers licences.
+> This doc lists each check that makes network calls, when it fires, and how many points it gives. The [usage guide](usage.md#read-the-report) covers the `integrity-missing` check. The [provenance check reference](provenance-checks.md) covers the provenance checks. The [maintenance check reference](maintenance-checks.md) covers package upkeep. The [release check reference](release-checks.md) covers changes between releases. The [capability check reference](capability-checks.md) covers the capabilities that a release adds to its code. The [reputation check reference](reputation-checks.md) covers downloads and dependents. The [licence check reference](licence-checks.md) covers licences. The [policy check reference](policy-checks.md) covers source imports, unused dependencies, dev-only advisories, and the allowlist.
 
 ## Known vulnerabilities
 
@@ -25,6 +25,7 @@ The `known-vulnerability` check also weighs each advisory by how likely an attac
 - If CISA lists a CVE of the advisory in KEV, the finding gets `block` with at least 80 points. Its reason says `Listed in CISA KEV.`.
 - An EPSS score of 0.5 or more adds 30 points. A score of 0.1 or more adds 15. The reason shows the score, such as `EPSS 0.62.`.
 - Malware findings stay at `block` with 100 points.
+- An advisory `warn` on a dev-only package carries half its points. The [policy check reference](policy-checks.md) explains why.
 - If the fix needs a higher major version, or a higher minor version under `0.x`, the reason says `a breaking upgrade`.
 - The JSON `advisory` also holds `cves`, `epss`, `kev`, and `breakingFix`.
 - If EPSS or KEV fails, the other feed still applies. After an EPSS failure, findings keep any EPSS score fetched earlier in the run. Each affected package version gets an `info` finding that starts with `exploit data unavailable`. The scanner never retries a failed feed during a run.

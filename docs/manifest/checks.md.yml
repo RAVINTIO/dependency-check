@@ -10,6 +10,7 @@ out_of_scope:
   - "The capability diff check belongs in docs/capability-checks.md."
   - "The reputation check belongs in docs/reputation-checks.md."
   - "The licence check belongs in docs/licence-checks.md."
+  - "The unused-dependency check and the allowlist belong in docs/policy-checks.md."
 sections:
   - "Known vulnerabilities"
   - "Exploit weight"

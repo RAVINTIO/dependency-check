@@ -1,0 +1,20 @@
+doc: docs/policy-checks.md
+type: reference
+scope: The source import read, the unused-dependency check, the dev-only advisory weight, and the package allowlist.
+out_of_scope:
+  - "How to run a scan belongs in docs/usage.md."
+  - "The report shape belongs in src/scanner/docs/data-contract.md."
+  - "Design reasons belong in docs/adr/."
+sections:
+  - "Source imports"
+  - "Unused dependencies"
+  - "Dev-only advisories"
+  - "Allowlist"
+limits:
+  words: 1200
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/scanner/lib/imports.mjs"
+  - "src/scanner/lib/repo-archive.mjs"
+  - "src/scanner/lib/checks/unused-dependency.mjs"

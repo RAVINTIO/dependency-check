@@ -28,8 +28,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 14 | 0000008-release-behaviour | Release behaviour | Each version is compared with the previous one for install scripts, publisher changes, and size or dependency jumps | shipped | [#14](https://github.com/RAVINTIO/dependency-check/pull/14) |
 | 15 | 0000009-capability-diff | Capability diff | New network, filesystem, child-process, or eval use, new obfuscation, and oversized patch releases are flagged | shipped | [#15](https://github.com/RAVINTIO/dependency-check/pull/15) |
 | 16 | 0000010-reputation | Reputation | Downloads and dependents are judged against package age, and download spikes on new packages are flagged | shipped | [#16](https://github.com/RAVINTIO/dependency-check/pull/16) |
-| 17 | 0000011-licence-sbom | Licence and SBOM | Licences are checked against an approved list and for change since approval, and a CycloneDX SBOM is written per repo | active | - |
-| 18 | 0000012-policy-reachability | Policy and reachability | An allowlist, unused-dependency detection, transitive depth weighting, and vulnerable-function reachability apply | planned | - |
+| 17 | 0000011-licence-sbom | Licence and SBOM | Licences are checked against an approved list and for change since approval, and a CycloneDX SBOM is written per repo | shipped | [#17](https://github.com/RAVINTIO/dependency-check/pull/17) |
+| 18 | 0000012-policy-reachability | Policy and reachability | An allowlist, unused-dependency detection, transitive depth weighting, and vulnerable-function reachability apply | active | - |
 
 ## Change log
 
@@ -72,3 +72,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T03:15:24Z: 0000010-reputation set to active (first planned row).
 - 2026-12-13T03:34:48Z: 0000010-reputation set to shipped (PR 16 squashed into main).
 - 2026-12-13T03:34:55Z: 0000011-licence-sbom set to active (first planned row).
+- 2026-12-13T03:55:22Z: 0000011-licence-sbom set to shipped (PR 17 squashed into main).
+- 2026-12-13T03:55:33Z: 0000012-policy-reachability set to active (first planned row).

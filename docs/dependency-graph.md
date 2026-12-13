@@ -19,7 +19,7 @@ flowchart LR
 
 | From | To | Kind | Contract |
 |------|----|------|----------|
-| scanner | GitHub REST API | external API | `GET /user/repos`, `GET /repos/{owner}/{repo}/contents/package-lock.json`, `GET /repos/{owner}/{repo}/git/trees/{sha}`, `GET /repos/{owner}/{repo}/contents/{folder}/package.json` |
+| scanner | GitHub REST API | external API | `GET /user/repos`, `GET /repos/{owner}/{repo}/contents/package-lock.json`, `GET /repos/{owner}/{repo}/git/trees/{sha}`, `GET /repos/{owner}/{repo}/contents/{folder}/package.json`, `GET /repos/{owner}/{repo}/tarball` |
 | scanner | OSV API | external API | `POST /v1/querybatch`, `GET /v1/vulns/{id}` |
 | scanner | FIRST EPSS API | external API | `GET /data/v1/epss?cve={list}` |
 | scanner | CISA KEV file on GitHub | external file | `GET /cisagov/kev-data/main/known_exploited_vulnerabilities.json` |
@@ -27,6 +27,6 @@ flowchart LR
 | scanner | npm-high-impact file on GitHub | external file | `GET /wooorm/npm-high-impact/main/lib/top.js` |
 | scanner | deps.dev API | external API | `GET /v3/projects/github.com%2F{owner}%2F{repo}` |
 
-The release behaviour check reads the npm registry packument and adds no edge. The capability diff check downloads tarballs from the npm registry and adds no edge. The reputation check calls the registry search and adds no edge. The licence check reads the npm registry packument and adds no edge.
+The release behaviour check reads the npm registry packument and adds no edge. The capability diff check downloads tarballs from the npm registry and adds no edge. The reputation check calls the registry search and adds no edge. The licence check reads the npm registry packument and adds no edge. GitHub redirects the archive request to its archive host. The scanner sends that host no token.
 
 The scanner has no runtime package dependencies.

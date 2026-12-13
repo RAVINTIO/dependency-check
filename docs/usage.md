@@ -47,6 +47,8 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 | `--no-reputation` | off | Turn off the reputation check and its registry search calls |
 | `--allow-licence ID` | none | Treat one licence id as approved. Repeat the flag for each id |
 | `--no-sbom` | off | Write no CycloneDX SBOM files |
+| `--allow-package SPEC` | none | Accept a package or `NAME@VERSION` unless it blocks. Repeat the flag for each entry |
+| `--no-imports` | off | Skip the source import read |
 
 Each flag with a value takes one value and appears at most once. The scanner checks the `--path` folder and creates the `--out` folder before the scan starts.
 

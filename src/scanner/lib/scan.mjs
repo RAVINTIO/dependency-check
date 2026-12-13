@@ -34,6 +34,9 @@ import { createMaintenanceHealthCheck } from './checks/maintenance-health.mjs';
 import { createReleaseBehaviourCheck } from './checks/release-behaviour.mjs';
 import { createCapabilityDiffCheck } from './checks/capability-diff.mjs';
 import { createLicenceCheck } from './checks/licence.mjs';
+import { createUnusedDependencyCheck } from './checks/unused-dependency.mjs';
+import { readFolderImports } from './imports.mjs';
+import { createRepoArchiveClient } from './repo-archive.mjs';
 import { createReputationCheck } from './checks/reputation.mjs';
 import { createNpmSearchClient } from './npmsearch.mjs';
 
@@ -70,6 +73,8 @@ const MAX_WARN_THRESHOLD = 100;
  * @property {boolean} [capabilityDiff] Compares the code of each recent release with its previous release. True by default (ADR-0021).
  * @property {boolean} [reputation] Weighs the downloads and dependents of each young package. True by default (ADR-0022).
  * @property {readonly string[]} [allowLicences] Licence ids the licence check treats as approved (ADR-0023).
+ * @property {readonly string[]} [allowPackages] `NAME` or `NAME@VERSION` entries that decide allow unless a finding blocks (ADR-0024).
+ * @property {boolean} [imports] Reads the source imports of each repo. True by default (ADR-0024).
  * @property {string} [depsDevUrl] The deps.dev API base URL. deps.dev calls go through `osvFetch`.
  * @property {() => Date} [now]
  * @property {(line: string) => void} [log] Receives one progress line per repo.
@@ -142,6 +147,7 @@ async function readLocalLockfile(dir) {
  * @property {boolean} archived
  * @property {string | null} text The lockfile text, or null if the repo has none.
  * @property {string} [reason] Why the lockfile is missing, when the fetch failed.
+ * @property {() => Promise<import('./imports.mjs').ImportResult>} [readImports] Reads the source imports of the repo.
  */
 
 /**
@@ -171,7 +177,7 @@ export async function checkLocalFolder(dir) {
  * @returns {AsyncGenerator<LockfileSource>}
  */
 async function* localSources(dir) {
-  yield { fullName: `local:${dir}`, archived: false, ...(await readLocalLockfile(dir)) };
+  yield { fullName: `local:${dir}`, archived: false, ...(await readLocalLockfile(dir)), readImports: () => readFolderImports(dir) };
 }
 
 /**
@@ -180,10 +186,13 @@ async function* localSources(dir) {
  * @returns {AsyncGenerator<LockfileSource>}
  */
 async function* githubSources(client) {
+  const archives = createRepoArchiveClient(client);
   for (const repo of await listRepos(client)) {
     const { fullName, archived } = repo;
+    const [owner, name] = fullName.split('/');
+    const readImports = () => archives.imports(owner ?? '', name ?? '');
     try {
-      yield { fullName, archived, text: await fetchLockfile({ ...client, repo }) };
+      yield { fullName, archived, text: await fetchLockfile({ ...client, repo }), readImports };
     } catch (error) {
       // One failing repo must not stop the scan. Auth and rate limit errors stop it for every repo.
       if (error instanceof AuthError || error instanceof RateLimitError) throw error;
@@ -218,10 +227,10 @@ function skipped(fullName, archived, reason) {
 /**
  * Parses one lockfile, prepares the checks once, and scores each package version in it.
  * @param {LockfileSource} source
- * @param {{ checks: Check[], warnThreshold: number }} policy
+ * @param {{ checks: Check[], warnThreshold: number, imports: boolean, allow: AllowList }} policy
  * @returns {Promise<RepoEntry>}
  */
-async function scanLockfile({ fullName, archived, text, reason }, { checks, warnThreshold }) {
+async function scanLockfile({ fullName, archived, text, reason, readImports }, { checks, warnThreshold, imports: importsOn, allow }) {
   if (text === null) return skipped(fullName, archived, reason ?? NO_LOCKFILE);
 
   let lockfile;
@@ -232,15 +241,57 @@ async function scanLockfile({ fullName, archived, text, reason }, { checks, warn
     throw error;
   }
 
-  const context = { repo: fullName };
+  const imports = importsOn && readImports ? await readImports() : { status: 'skipped', reason: IMPORTS_OFF };
+  const importScan = imports.status === 'read' ? { status: imports.status, files: imports.files } : imports;
+  const context = { repo: fullName, imports, rootDependencies: new Set(lockfile.rootDependencies) };
   const failed = await prepareChecks(checks, lockfile.packages, context);
   const packages = [];
   for (const pkg of lockfile.packages) {
-    const { score, decision, findings } = await scorePackage(pkg, { checks, warnThreshold, context, failed });
+    const scored = await scorePackage(pkg, { checks, warnThreshold, context, failed });
+    const { score, findings } = scored;
+    let { decision } = scored;
+    // An allowlist entry relaxes a warn, never a block, and leaves the score for the audit (ADR-0024).
+    if (allow.matches(pkg) && decision !== 'block') {
+      decision = 'allow';
+      findings.push({ checkId: ALLOWLIST_ID, severity: 'info', points: 0, reason: ALLOWLIST_REASON });
+    }
     const { name, version, direct, dev, depth, license, integrity } = pkg;
     packages.push({ name, version, direct, dev, depth, license, integrity, score, decision, findings });
   }
-  return { fullName, archived, status: 'scanned', packages };
+  return { fullName, archived, status: 'scanned', importScan, packages };
+}
+
+/** The reason an import scan records when the run turns imports off. */
+export const IMPORTS_OFF = 'imports turned off';
+export const ALLOWLIST_ID = 'allowlist';
+export const ALLOWLIST_REASON = 'on the allowlist';
+
+/** @typedef {{ matches(pkg: { name: string, version: string }): boolean }} AllowList */
+
+/**
+ * Splits an allowlist entry into its name and optional version. A scoped name keeps its first `@`.
+ * @param {string} spec
+ * @returns {{ name: string, version: string | null }}
+ */
+export function splitPackageSpec(spec) {
+  const at = spec.indexOf('@', 1);
+  return at === -1 ? { name: spec, version: null } : { name: spec.slice(0, at), version: spec.slice(at + 1) };
+}
+
+/**
+ * Builds the allowlist of one run.
+ * @param {readonly string[]} specs
+ * @returns {AllowList}
+ */
+function createAllowList(specs) {
+  const names = new Set();
+  const versions = new Set();
+  for (const spec of specs) {
+    const { name, version } = splitPackageSpec(spec);
+    if (version === null) names.add(name);
+    else versions.add(`${name}@${version}`);
+  }
+  return { matches: (pkg) => names.has(pkg.name) || versions.has(`${pkg.name}@${pkg.version}`) };
 }
 
 /**
@@ -307,6 +358,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
     createCapabilityDiffCheck({ registry, tarballs, now, enabled: capabilityDiff }),
     createReputationCheck({ registry, search: createNpmSearchClient({ fetch, url: registryUrl }), now, enabled: reputation }),
     createLicenceCheck({ registry, allowLicences }),
+    createUnusedDependencyCheck(),
   ];
 }
 
@@ -339,6 +391,8 @@ export async function runScan({
   capabilityDiff = true,
   reputation = true,
   allowLicences = [],
+  allowPackages = [],
+  imports = true,
   now = () => new Date(),
   log = () => {},
 }) {
@@ -366,6 +420,7 @@ export async function runScan({
       reputation,
       allowLicences,
     });
+  const allow = createAllowList(allowPackages);
   const sources =
     localPath === undefined
       ? githubSources({ token: /** @type {string} */ (token), fetch, apiBase })
@@ -382,7 +437,7 @@ export async function runScan({
     });
   try {
     for await (const source of sources) {
-      const entry = await scanLockfile(source, { checks: activeChecks, warnThreshold });
+      const entry = await scanLockfile(source, { checks: activeChecks, warnThreshold, imports, allow });
       log(progressLine(entry));
       repos.push(entry);
     }
