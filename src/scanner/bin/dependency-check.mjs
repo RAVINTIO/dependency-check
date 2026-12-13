@@ -15,7 +15,7 @@ import { writeReport } from '../lib/report.mjs';
 import { writeSboms } from '../lib/sbom.mjs';
 import { AuthError, GitHubError, RateLimitError } from '../lib/github.mjs';
 
-const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N] [--no-public-lookup] [--no-source-diff] [--no-capability-diff] [--no-reputation] [--allow-licence ID] [--no-sbom] [--allow-package SPEC] [--no-imports]';
+const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N] [--no-public-lookup] [--no-source-diff] [--no-capability-diff] [--no-reputation] [--allow-licence ID] [--no-sbom] [--allow-package SPEC] [--no-imports] [--allow-skips]';
 const DEFAULT_OUT_DIR = 'reports';
 const MIN_WARN_THRESHOLD = 1;
 const MAX_WARN_THRESHOLD = 100;
@@ -24,6 +24,7 @@ const EXIT_OK = 0;
 const EXIT_BLOCK = 1;
 const EXIT_USAGE = 2;
 const EXIT_RATE_LIMIT = 3;
+const EXIT_UNREAD = 4;
 
 /** Matches any whitespace or control character. A real token holds none. */
 const UNSAFE_TOKEN_CHARS = /[\s\p{Cc}]/u;
@@ -45,7 +46,7 @@ class UsageError extends Error {}
 /**
  * Parses the command line into scan options.
  * @param {string[]} argv The arguments after the script name.
- * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined, publicLookup: boolean, sourceDiff: boolean, capabilityDiff: boolean, reputation: boolean, allowLicences: string[], sbom: boolean, allowPackages: string[], imports: boolean }}
+ * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined, publicLookup: boolean, sourceDiff: boolean, capabilityDiff: boolean, reputation: boolean, allowLicences: string[], sbom: boolean, allowPackages: string[], imports: boolean, allowSkips: boolean }}
  * @throws {UsageError} If a flag, a value, or the command is wrong.
  */
 function parseCommandLine(argv) {
@@ -67,6 +68,7 @@ function parseCommandLine(argv) {
         'no-sbom': { type: 'boolean' },
         'allow-package': { type: 'string', multiple: true },
         'no-imports': { type: 'boolean' },
+        'allow-skips': { type: 'boolean' },
       },
     });
   } catch (error) {
@@ -90,6 +92,7 @@ function parseCommandLine(argv) {
     sbom: values['no-sbom'] !== true,
     allowPackages: parseAllowPackages(values['allow-package']),
     imports: values['no-imports'] !== true,
+    allowSkips: values['allow-skips'] === true,
   };
 }
 
@@ -266,7 +269,30 @@ export async function main(argv, env, io) {
 
   const written = await writeAndPrint(report, { ...options, sbomWriter: io.sbomWriter }, stdout, stderr, token);
   if (written !== EXIT_OK) return written;
-  return report.summary.block > 0 ? EXIT_BLOCK : EXIT_OK;
+  if (report.summary.block > 0) return EXIT_BLOCK;
+  return unreadExit(report, options.allowSkips, stderr);
+}
+
+/**
+ * Fails the gate when a found lockfile went unread or the run scanned none (ADR-0026).
+ * @param {ScanReport} report
+ * @param {boolean} allowSkips Turns the unread code into EXIT_OK.
+ * @param {{ write(chunk: string): unknown }} stderr
+ * @returns {number} EXIT_UNREAD or EXIT_OK.
+ */
+function unreadExit(report, allowSkips, stderr) {
+  const { unreadLockfiles } = report.summary;
+  const scanned = report.repos.some((repo) => (repo.lockfiles ?? []).some((lockfile) => lockfile.status === 'scanned'));
+  if (unreadLockfiles === 0 && scanned) return EXIT_OK;
+  const cause = unreadLockfiles > 0
+    ? `${unreadLockfiles} ${unreadLockfiles === 1 ? 'lockfile' : 'lockfiles'} could not be read. The report names each one.`
+    : 'no lockfile was scanned.';
+  if (allowSkips) {
+    stderr.write(`Note: ${cause}\n`);
+    return EXIT_OK;
+  }
+  stderr.write(`Gate failed: ${cause} Pass --allow-skips to exit 0.\n`);
+  return EXIT_UNREAD;
 }
 
 /**

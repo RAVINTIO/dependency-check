@@ -7,13 +7,16 @@ import path from 'node:path';
 
 import {
   listRepos,
+  listTree,
   fetchLockfile,
   GitHubError,
   AuthError,
   RateLimitError,
   LockfileTooLargeError,
 } from './github.mjs';
-import { parseLockfile, LockfileError, MAX_LOCKFILE_CHARS } from './lockfile.mjs';
+import { LockfileError, MAX_LOCKFILE_CHARS } from './lockfile.mjs';
+import { ADAPTERS, adapterForFile } from './ecosystems.mjs';
+import { findLockfiles, walkLockfiles } from './lockfile-search.mjs';
 import { scorePackage, prepareChecks, DEFAULT_CHECKS, DEFAULT_WARN_THRESHOLD } from './score.mjs';
 import { buildReport } from './report.mjs';
 import { createOsvClient, OSV_API_BASE } from './osv.mjs';
@@ -46,10 +49,16 @@ import { createNpmSearchClient } from './npmsearch.mjs';
 
 const TOOL_NAME = 'dependency-check';
 const LOCKFILE_NAME = 'package-lock.json';
-const NO_LOCKFILE = `no ${LOCKFILE_NAME}`;
-const NOT_A_FILE = `${LOCKFILE_NAME} is not a file`;
 const TOO_LARGE = `lockfile is larger than ${MAX_LOCKFILE_CHARS} bytes`;
-const CHANGED = `${LOCKFILE_NAME} changed during the read`;
+
+/** The reason a repo with no lockfile records. The gate ignores it (ADR-0026). */
+export const NO_LOCKFILE = 'no lockfile';
+/** The reason a truncated GitHub tree records for the lockfiles it may hide. */
+export const TREE_TRUNCATED = 'file list truncated';
+/** The reason an incomplete local walk records for the lockfiles it may hide. */
+export const WALK_INCOMPLETE = 'folder walk incomplete';
+/** The reason each lockfile past the per-repo limit records. */
+export const LIMIT_REACHED = 'lockfile limit reached';
 const PACKAGE_JSON_URL = new URL('../../../package.json', import.meta.url);
 const MIN_WARN_THRESHOLD = 1;
 const MAX_WARN_THRESHOLD = 100;
@@ -59,7 +68,7 @@ const MAX_WARN_THRESHOLD = 100;
  * @property {string} [token] The GitHub token. A local scan needs none.
  * @property {typeof globalThis.fetch} [fetch]
  * @property {string} [apiBase]
- * @property {string} [path] A folder that holds a package-lock.json. It replaces the GitHub scan.
+ * @property {string} [path] A local folder to search for lockfiles. It replaces the GitHub scan.
  * @property {number} [warnThreshold] A whole number from 1 to 100. It defaults to DEFAULT_WARN_THRESHOLD.
  * @property {Check[]} [checks] Replaces the default checks, which include the known-vulnerability, registry-identity, and name-traps checks.
  * @property {string} [osvApiBase]
@@ -98,33 +107,34 @@ const LASTING_OPEN_ERRORS = new Set(['ELOOP', 'EACCES', 'EPERM', 'ENAMETOOLONG',
  * @param {string | undefined} code
  * @returns {string | null}
  */
-export function openFailureReason(code) {
-  return code !== undefined && LASTING_OPEN_ERRORS.has(code) ? `${LOCKFILE_NAME} could not be opened (${code})` : null;
+export function openFailureReason(code, name = LOCKFILE_NAME) {
+  return code !== undefined && LASTING_OPEN_ERRORS.has(code) ? `${name} could not be opened (${code})` : null;
 }
 
 /**
- * Reads the lockfile in a local folder. It opens the file once without blocking,
+ * Reads one lockfile in a local folder. It opens the file once without blocking,
  * then checks the type and size on that handle. A FIFO, a directory, or a huge
  * file never reaches a read, even if the path changes after the check.
- * @param {string} dir
- * @returns {Promise<{ text: string | null, reason?: string }>} The text, or null with the skip reason.
+ * @param {string} file The absolute path.
+ * @param {string} name The path from the folder root, for the reason.
+ * @returns {Promise<LockfileRead>}
  */
-async function readLocalLockfile(dir) {
-  const file = path.join(dir, LOCKFILE_NAME);
+async function readLocalLockfile(file, name) {
+  const notAFile = { text: null, reason: `${name} is not a file` };
   let handle;
   try {
     handle = await open(file, constants.O_RDONLY | constants.O_NONBLOCK);
   } catch (error) {
     const code = /** @type {NodeJS.ErrnoException} */ (error).code;
-    if (code === 'ENOENT') return { text: null };
-    if (code === 'EISDIR') return { text: null, reason: NOT_A_FILE };
-    const reason = openFailureReason(code);
+    if (code === 'ENOENT') return { text: null, reason: `${name} could not be opened (ENOENT)` };
+    if (code === 'EISDIR') return notAFile;
+    const reason = openFailureReason(code, name);
     if (reason === null) throw error;
     return { text: null, reason };
   }
   try {
     const info = await handle.stat();
-    if (!info.isFile()) return { text: null, reason: NOT_A_FILE };
+    if (!info.isFile()) return notAFile;
     if (info.size > MAX_LOCKFILE_CHARS) return { text: null, reason: TOO_LARGE };
     // Read one byte past the stat size. A file that grew after the stat then skips.
     const buffer = Buffer.alloc(info.size + 1);
@@ -133,7 +143,7 @@ async function readLocalLockfile(dir) {
       const { bytesRead } = await handle.read(buffer, length, buffer.length - length, length);
       if (bytesRead === 0) break;
       length += bytesRead;
-      if (length > info.size) return { text: null, reason: CHANGED };
+      if (length > info.size) return { text: null, reason: `${name} changed during the read` };
     }
     return { text: buffer.toString('utf8', 0, length) };
   } finally {
@@ -142,13 +152,60 @@ async function readLocalLockfile(dir) {
 }
 
 /**
+ * @typedef {object} LockfileRead
+ * @property {string | null} text The lockfile text, or null when the read failed.
+ * @property {string} [reason] Why the read failed.
+ */
+
+/**
+ * @typedef {object} LockfileItem
+ * @property {string} path The path from the repo root.
+ * @property {import('./ecosystems.mjs').Adapter} adapter
+ * @property {() => Promise<LockfileRead>} read Reads the text on demand, so the scan holds one lockfile at a time.
+ */
+
+/**
+ * @typedef {object} UnreadLockfile
+ * @property {string} path A path, or a `**` pattern for lockfiles a search could not reach.
+ * @property {string} ecosystem
+ * @property {string} reason
+ */
+
+/**
  * @typedef {object} LockfileSource
  * @property {string} fullName
  * @property {boolean} archived
- * @property {string | null} text The lockfile text, or null if the repo has none.
- * @property {string} [reason] Why the lockfile is missing, when the fetch failed.
+ * @property {LockfileItem[]} lockfiles The lockfiles to read, shallowest first.
+ * @property {UnreadLockfile[]} unread The lockfiles the search found or may hide but the scan won't read.
  * @property {() => Promise<import('./imports.mjs').ImportResult>} [readImports] Reads the source imports of the repo.
  */
+
+/**
+ * The unread entries for every lockfile name that a failed or partial search may hide.
+ * @param {string} reason
+ * @returns {UnreadLockfile[]}
+ */
+function searchSkips(reason) {
+  return ADAPTERS.flatMap((adapter) => adapter.lockfileNames.map((name) => ({ path: `**/${name}`, ecosystem: adapter.id, reason })));
+}
+
+/**
+ * The unread entries for the lockfiles past the per-repo limit.
+ * @param {string[]} overflow
+ * @returns {UnreadLockfile[]}
+ */
+function overflowSkips(overflow) {
+  return overflow.map((path) => ({ path, ecosystem: adapterOf(path).id, reason: LIMIT_REACHED }));
+}
+
+/**
+ * The adapter for a path that the search kept, by its base name.
+ * @param {string} relative
+ * @returns {import('./ecosystems.mjs').Adapter}
+ */
+function adapterOf(relative) {
+  return /** @type {import('./ecosystems.mjs').Adapter} */ (adapterForFile(/** @type {string} */ (relative.split('/').at(-1))));
+}
 
 /**
  * Checks that the --path value names a folder that exists.
@@ -172,16 +229,24 @@ export async function checkLocalFolder(dir) {
 }
 
 /**
- * Yields the lockfile of a local folder as one source.
+ * Yields a local folder as one source, with each lockfile the walk finds.
  * @param {string} dir
  * @returns {AsyncGenerator<LockfileSource>}
  */
 async function* localSources(dir) {
-  yield { fullName: `local:${dir}`, archived: false, ...(await readLocalLockfile(dir)), readImports: () => readFolderImports(dir) };
+  const walk = await walkLockfiles(dir);
+  const lockfiles = walk.lockfiles.map((relative) => ({
+    path: relative,
+    adapter: adapterOf(relative),
+    read: () => readLocalLockfile(path.join(dir, ...relative.split('/')), relative),
+  }));
+  const unread = [...overflowSkips(walk.overflow), ...(walk.complete ? [] : searchSkips(WALK_INCOMPLETE))];
+  yield { fullName: `local:${dir}`, archived: false, lockfiles, unread, readImports: () => readFolderImports(dir) };
 }
 
 /**
- * Yields the lockfile of each repo the token can reach, one fetch at a time.
+ * Yields each repo the token can reach, with the lockfiles its default branch tree lists.
+ * Each lockfile is fetched only when the scan reads it.
  * @param {import('./github.mjs').ClientOptions} client
  * @returns {AsyncGenerator<LockfileSource>}
  */
@@ -191,13 +256,40 @@ async function* githubSources(client) {
     const { fullName, archived } = repo;
     const [owner, name] = fullName.split('/');
     const readImports = () => archives.imports(owner ?? '', name ?? '');
+    let tree;
     try {
-      yield { fullName, archived, text: await fetchLockfile({ ...client, repo }), readImports };
+      tree = await listTree({ ...client, repo });
     } catch (error) {
       // One failing repo must not stop the scan. Auth and rate limit errors stop it for every repo.
       if (error instanceof AuthError || error instanceof RateLimitError) throw error;
-      yield { fullName, archived, text: null, reason: fetchFailure(error) };
+      yield { fullName, archived, lockfiles: [], unread: searchSkips(fetchFailure(error)) };
+      continue;
     }
+    const found = findLockfiles(tree.paths);
+    const lockfiles = found.lockfiles.map((relative) => ({
+      path: relative,
+      adapter: adapterOf(relative),
+      read: () => fetchRepoLockfile(client, repo, relative),
+    }));
+    const unread = [...overflowSkips(found.overflow), ...(tree.truncated ? searchSkips(TREE_TRUNCATED) : [])];
+    yield { fullName, archived, lockfiles, unread, readImports };
+  }
+}
+
+/**
+ * Fetches one lockfile of a repo. A failure other than auth or a rate limit becomes a skip reason.
+ * @param {import('./github.mjs').ClientOptions} client
+ * @param {import('./github.mjs').Repo} repo
+ * @param {string} relative
+ * @returns {Promise<LockfileRead>}
+ */
+async function fetchRepoLockfile(client, repo, relative) {
+  try {
+    const text = await fetchLockfile({ ...client, repo, path: relative });
+    return text === null ? { text: null, reason: `${relative} not found on the default branch` } : { text };
+  } catch (error) {
+    if (error instanceof AuthError || error instanceof RateLimitError) throw error;
+    return { text: null, reason: fetchFailure(error) };
   }
 }
 
@@ -214,51 +306,63 @@ function fetchFailure(error) {
 }
 
 /**
- * Builds a skipped repo entry.
- * @param {string} fullName
- * @param {boolean} archived
- * @param {string} reason
- * @returns {RepoEntry}
- */
-function skipped(fullName, archived, reason) {
-  return { fullName, archived, status: 'skipped', reason, packages: [] };
-}
-
-/**
- * Parses one lockfile, prepares the checks once, and scores each package version in it.
+ * Scans each lockfile of one repo. Each lockfile gets its own check context and direct set.
+ * The import read runs once, when the first lockfile parses (ADR-0026).
  * @param {LockfileSource} source
  * @param {{ checks: Check[], warnThreshold: number, imports: boolean, allow: AllowList }} policy
  * @returns {Promise<RepoEntry>}
  */
-async function scanLockfile({ fullName, archived, text, reason, readImports }, { checks, warnThreshold, imports: importsOn, allow }) {
-  if (text === null) return skipped(fullName, archived, reason ?? NO_LOCKFILE);
-
-  let lockfile;
-  try {
-    lockfile = parseLockfile(text);
-  } catch (error) {
-    if (error instanceof LockfileError) return skipped(fullName, archived, `invalid lockfile: ${error.message}`);
-    throw error;
-  }
-
-  const imports = importsOn && readImports ? await readImports() : { status: 'skipped', reason: IMPORTS_OFF };
-  const importScan = imports.status === 'read' ? { status: imports.status, files: imports.files } : imports;
-  const context = { repo: fullName, imports, rootDependencies: new Set(lockfile.rootDependencies) };
-  const failed = await prepareChecks(checks, lockfile.packages, context);
+async function scanRepo({ fullName, archived, lockfiles, unread, readImports }, { checks, warnThreshold, imports: importsOn, allow }) {
+  /** @type {import('./report.mjs').LockfileEntry[]} */
+  const entries = [];
+  /** @type {import('./report.mjs').PackageEntry[]} */
   const packages = [];
-  for (const pkg of lockfile.packages) {
-    const scored = await scorePackage(pkg, { checks, warnThreshold, context, failed });
-    const { score, findings } = scored;
-    let { decision } = scored;
-    // An allowlist entry relaxes a warn, never a block, and leaves the score for the audit (ADR-0024).
-    if (allow.matches(pkg) && decision !== 'block') {
-      decision = 'allow';
-      findings.push({ checkId: ALLOWLIST_ID, severity: 'info', points: 0, reason: ALLOWLIST_REASON });
+  /** @type {import('./imports.mjs').ImportResult | null} */
+  let imports = null;
+  const skip = (/** @type {LockfileItem} */ item, /** @type {string} */ reason) =>
+    entries.push({ path: item.path, ecosystem: item.adapter.id, status: 'skipped', reason });
+
+  for (const item of lockfiles) {
+    const { text, reason } = await item.read();
+    if (text === null) {
+      skip(item, reason ?? NO_LOCKFILE);
+      continue;
     }
-    const { name, version, direct, dev, depth, license, integrity } = pkg;
-    packages.push({ name, version, direct, dev, depth, license, integrity, score, decision, findings });
+    let parsed;
+    try {
+      parsed = item.adapter.parse(text);
+    } catch (error) {
+      if (!(error instanceof LockfileError)) throw error;
+      skip(item, `invalid lockfile: ${error.message}`);
+      continue;
+    }
+    imports ??= importsOn && readImports ? await readImports() : { status: 'skipped', reason: IMPORTS_OFF };
+    const context = { repo: fullName, lockfile: item.path, imports, rootDependencies: new Set(parsed.rootDependencies) };
+    const failed = await prepareChecks(checks, parsed.packages, context);
+    for (const pkg of parsed.packages) {
+      const scored = await scorePackage(pkg, { checks, warnThreshold, context, failed });
+      const { score, findings } = scored;
+      let { decision } = scored;
+      // An allowlist entry relaxes a warn, never a block, and leaves the score for the audit (ADR-0024).
+      if (allow.matches(pkg) && decision !== 'block') {
+        decision = 'allow';
+        findings.push({ checkId: ALLOWLIST_ID, severity: 'info', points: 0, reason: ALLOWLIST_REASON });
+      }
+      const { name, version, ecosystem, direct, dev, depth, license, integrity } = pkg;
+      packages.push({ name, version, ecosystem, lockfile: item.path, direct, dev, depth, license, integrity, score, decision, findings });
+    }
+    entries.push({ path: item.path, ecosystem: item.adapter.id, status: 'scanned' });
   }
-  return { fullName, archived, status: 'scanned', importScan, packages };
+  for (const { path: unreadPath, ecosystem, reason } of unread) {
+    entries.push({ path: unreadPath, ecosystem, status: 'skipped', reason });
+  }
+
+  if (imports === null) {
+    const first = entries.find((entry) => entry.status === 'skipped');
+    return { fullName, archived, status: 'skipped', reason: first?.reason ?? NO_LOCKFILE, lockfiles: entries, packages: [] };
+  }
+  const importScan = imports.status === 'read' ? { status: imports.status, files: imports.files } : imports;
+  return { fullName, archived, status: 'scanned', importScan, lockfiles: entries, packages };
 }
 
 /** The reason an import scan records when the run turns imports off. */
@@ -437,7 +541,7 @@ export async function runScan({
     });
   try {
     for await (const source of sources) {
-      const entry = await scanLockfile(source, { checks: activeChecks, warnThreshold, imports, allow });
+      const entry = await scanRepo(source, { checks: activeChecks, warnThreshold, imports, allow });
       log(progressLine(entry));
       repos.push(entry);
     }

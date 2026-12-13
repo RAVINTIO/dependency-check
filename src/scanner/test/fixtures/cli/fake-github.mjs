@@ -57,6 +57,7 @@ function apiRepo(fullName) {
  * @property {string} [depsDevUrl] The deps.dev base URL that the fake answers.
  * @property {FakeSearch} [search] The search numbers by package name. None by default, so each search finds nothing.
  * @property {Record<string, Buffer>} [archives] Repo archive bytes by full name. A repo with none answers 404.
+ * @property {Record<string, { paths: string[], truncated: boolean }>} [trees] Tree answers by full name, in place of the lockfile paths.
  */
 
 /**
@@ -226,8 +227,9 @@ function isOsvRequest(url, osvApiBase) {
  * It also answers the OSV API, EPSS, and KEV, with no advisories, no EPSS scores,
  * and an empty KEV catalogue unless the options supply some.
  * Its npm registry holds every package version in the lockfiles unless the options supply a registry.
- * A null lockfile answers 404. Every call lands in `calls`, the OSV, EPSS, and KEV calls too.
- * @param {Record<string, string | null>} lockfiles Lockfile text by repo full name.
+ * A null lockfile lists no lockfile in the tree. Every call lands in `calls`, the OSV, EPSS, and KEV calls too.
+ * A repo value may map lockfile paths to text, for a repo with several lockfiles. A null text then answers 404.
+ * @param {Record<string, string | null | Record<string, string | null>>} lockfiles Lockfile text by repo full name.
  * @param {FakeOsvOptions} [options]
  */
 export function fakeGitHub(
@@ -239,7 +241,8 @@ export function fakeGitHub(
     epssApiBase = EPSS_API_BASE,
     kev = [],
     kevUrl = KEV_URL,
-    registry = registryFor(Object.values(lockfiles).filter((text) => typeof text === 'string')),
+    registry = registryFor(Object.values(lockfiles).flatMap((value) =>
+      (value !== null && typeof value === 'object' ? Object.values(value) : [value]).filter((text) => typeof text === 'string'))),
     registryUrl = REGISTRY_URL,
     popular = POPULAR_NAMES,
     popularUrl = POPULAR_URL,
@@ -247,8 +250,15 @@ export function fakeGitHub(
     depsDevUrl = DEPSDEV_URL,
     search = {},
     archives = {},
+    trees = {},
   } = {},
 ) {
+  /** @param {string} fullName */
+  const filesOf = (fullName) => {
+    const value = lockfiles[fullName];
+    if (value !== null && typeof value === 'object') return value;
+    return typeof value === 'string' ? { 'package-lock.json': value } : {};
+  };
   /** @type {Array<{ url: URL, init: RequestInit | undefined }>} */
   const calls = [];
   /** @type {typeof globalThis.fetch} */
@@ -267,9 +277,16 @@ export function fakeGitHub(
     }
     const archive = url.pathname.match(/^\/repos\/([^/]+)\/([^/]+)\/tarball$/);
     if (archive && archives[`${archive[1]}/${archive[2]}`]) return new Response(archives[`${archive[1]}/${archive[2]}`], { status: 200 });
-    const match = url.pathname.match(/^\/repos\/([^/]+)\/([^/]+)\/contents\/package-lock\.json$/);
+    const tree = url.pathname.match(/^\/repos\/([^/]+)\/([^/]+)\/git\/trees\/[^/]+$/);
+    if (tree) {
+      const fullName = `${decodeURIComponent(tree[1])}/${decodeURIComponent(tree[2])}`;
+      if (!(fullName in lockfiles)) return new Response(JSON.stringify({ message: 'Not Found' }), { status: 404 });
+      const listed = trees[fullName] ?? { paths: Object.keys(filesOf(fullName)), truncated: false };
+      return Response.json({ sha: 'fake', tree: listed.paths.map((path) => ({ path, type: 'blob' })), truncated: listed.truncated });
+    }
+    const match = url.pathname.match(/^\/repos\/([^/]+)\/([^/]+)\/contents\/(.+)$/);
     const fullName = match ? `${decodeURIComponent(match[1])}/${decodeURIComponent(match[2])}` : '';
-    const text = lockfiles[fullName];
+    const text = match ? filesOf(fullName)[match[3].split('/').map(decodeURIComponent).join('/')] : undefined;
     if (typeof text === 'string') return new Response(text, { status: 200 });
     return new Response(JSON.stringify({ message: 'Not Found' }), { status: 404 });
   };

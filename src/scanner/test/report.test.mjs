@@ -38,7 +38,7 @@ function sampleRepos() {
         },
       ],
     },
-    { fullName: 'acme/old', archived: true, status: 'skipped', reason: 'no package-lock.json', packages: [] },
+    { fullName: 'acme/old', archived: true, status: 'skipped', reason: 'no lockfile', lockfiles: [], packages: [] },
   ];
 }
 
@@ -50,13 +50,13 @@ describe('req-003-decision-and-audit: buildReport', () => {
     assert.equal(report.generatedAt, generatedAt);
     assert.deepEqual(report.tool, tool);
     assert.deepEqual(report.policy, { warnThreshold: 20 });
-    assert.deepEqual(report.summary, { repos: 2, scanned: 1, skipped: 1, allow: 1, warn: 1, block: 1 });
+    assert.deepEqual(report.summary, { repos: 2, scanned: 1, skipped: 1, allow: 1, warn: 1, block: 1, unreadLockfiles: 0 });
     assert.deepEqual(Object.keys(report), ['schemaVersion', 'generatedAt', 'tool', 'policy', 'summary', 'repos']);
 
     assert.deepEqual(report.repos.map((r) => r.fullName), ['acme/web', 'acme/old']);
     const [scanned, skipped] = report.repos;
     assert.equal(skipped.status, 'skipped');
-    assert.equal(skipped.reason, 'no package-lock.json');
+    assert.equal(skipped.reason, 'no lockfile');
     assert.equal(Object.hasOwn(scanned, 'reason'), false);
 
     const findings = scanned.packages.flatMap((p) => p.findings);
@@ -88,7 +88,7 @@ describe('req-003-decision-and-audit: renderMarkdown', () => {
     assert.match(markdown, /## acme\/web/);
     assert.match(markdown, /## acme\/old/);
     assert.match(markdown, /skipped/);
-    assert.match(markdown, /no package-lock\.json/);
+    assert.match(markdown, /no lockfile/);
     assert.match(markdown, /\| is-odd \| 3\.0\.1 \| 20 \| warn \|.*integrity-missing.*lockfile entry has no integrity hash/);
     assert.match(markdown, /\| evil-pkg \| 0\.0\.1 \| 0 \| block \|.*known-malicious.*listed as malicious/);
     assert.doesNotMatch(markdown, /left-pad/);
@@ -295,7 +295,7 @@ describe('req-019-report-writer: regression', () => {
 
   it('gives zero counts for an empty scan', () => {
     const report = buildReport({ repos: [], warnThreshold: 20, generatedAt, tool });
-    assert.deepEqual(report.summary, { repos: 0, scanned: 0, skipped: 0, allow: 0, warn: 0, block: 0 });
+    assert.deepEqual(report.summary, { repos: 0, scanned: 0, skipped: 0, allow: 0, warn: 0, block: 0, unreadLockfiles: 0 });
     assert.ok(renderMarkdown(report).length > 0);
   });
 
