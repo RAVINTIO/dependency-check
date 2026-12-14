@@ -1,7 +1,7 @@
 ---
 title: "ADR 0036: Gradle adapter"
 summary: "How the scanner reads gradle.lockfile through a Maven adapter and sets dev flags."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.24.0"
 ---
