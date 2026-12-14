@@ -72,5 +72,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-14T06:29:37Z)
 - Done: U1 (code, inline, none, 2026-12-14T06:29:37Z)
 - U2 RED came from the U1 run: the REQ-103 cases failed with the missing module. (2026-12-14T06:29:37Z)
-- GREEN: U2 (2026-12-14T06:29:38Z)
 - Tests run: REQ-102, REQ-103: hackage-lock.test.mjs, ecosystems.test.mjs, scan.test.mjs, score.test.mjs (2026-12-14T06:29:38Z)
+- RED: U2 (2026-12-14T06:29:43Z)
+- GREEN: U2 (2026-12-14T06:29:44Z)
+- Done: U2 (code, inline, none, 2026-12-14T06:29:44Z)
