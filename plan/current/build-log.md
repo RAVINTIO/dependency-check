@@ -59,9 +59,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-14T00:00:25Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-14T00:01:45Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `80` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -77,3 +77,23 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-14T00:01:14Z)
 - Done: U2 (code, inline, none, 2026-12-14T00:01:14Z)
 - Tests run: REQ-085: nuget-lock tests (2026-12-14T00:01:14Z)
+- RED: U3 (2026-12-14T00:01:33Z)
+- GREEN: U3 (2026-12-14T00:01:36Z)
+- Done: U3 (content, inline, none, 2026-12-14T00:01:36Z)
+- Tests run: full suite: 1362 passed, 0 failed (2026-12-14T00:01:45Z)
+- Complete: P2 (2026-12-14T00:01:45Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-14T00:01:45Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
