@@ -13,7 +13,7 @@ sbt has no lockfile of its own. The `sbt-dependency-lock` plugin writes `build.s
 - Each dependency gives one Maven record, named `org:name`, such as `org.typelevel:cats-core_2.13`.
 - A dependency counts as dev when each of its configurations starts with `test`.
 - A record takes the first `sha1:` artifact hash as its integrity.
-- No package counts as direct, as the file does not mark them. The report notes this on the lockfile entry.
+- No package counts as direct, as the file marks none as direct. The report notes this on the lockfile entry.
 - Text that is not JSON, or a `lockVersion` other than 1, makes the lockfile unread.
 
 ## Checks
