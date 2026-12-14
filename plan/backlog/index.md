@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "7 backlog entries across 2 themes."
+summary: "8 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -16,6 +16,7 @@ summary: "7 backlog entries across 2 themes."
 | 0000058 | Ruby registry checks | medium | open | 2026-12-13 |
 | 0000059 | PHP registry checks | medium | open | 2026-12-13 |
 | 0000060 | .NET registry checks | medium | open | 2026-12-13 |
+| 0000061 | Java registry checks and hashes | medium | open | 2026-12-13 |
 
 ## lockfile-parsing
 
