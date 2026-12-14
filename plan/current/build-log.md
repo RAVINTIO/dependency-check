@@ -69,3 +69,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - RED: U1 (2026-12-14T06:38:45Z)
+- GREEN: U1 (2026-12-14T06:39:30Z)
+- Done: U1 (code, inline, none, 2026-12-14T06:39:30Z)
+- U2 and U3 RED came from the U1 run: the REQ-105 and REQ-106 cases failed with missing modules and exports. (2026-12-14T06:39:30Z)
+- RED: U2 (2026-12-14T06:39:30Z)
+- Tests run: REQ-104: cpp-inventory.test.mjs, ecosystems.test.mjs, scan.test.mjs, known-vulnerability.test.mjs, sbom.test.mjs (2026-12-14T06:39:30Z)

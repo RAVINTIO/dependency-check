@@ -9,12 +9,12 @@ import { parseConanLock, parseConanfileTxt, parseVcpkgJson } from '../lib/cpp-ma
 const CONAN2 = JSON.stringify({
   version: '0.5',
   requires: ['zlib/1.3.1#f52e03ae3d251dec704634230cd806a2%1708593606.497', 'openssl/3.2.1@acme/stable#abc%1'],
-  build_requires: ['cmake/3.28.1#rev%2'],
+  build_requires: ['cmake/3.28.1#ab12%2'],
   python_requires: [],
 });
 
 const CONAN1 = JSON.stringify({
-  graph_lock: { nodes: { 0: { options: '' }, 1: { ref: 'fmt/10.1.1#rev', requires: [] }, 2: { ref: 'spdlog/1.12.0' } } },
+  graph_lock: { nodes: { 0: { options: '' }, 1: { ref: 'fmt/10.1.1#ab12', requires: [] }, 2: { ref: 'spdlog/1.12.0' } } },
   version: '0.4',
 });
 
