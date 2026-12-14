@@ -162,6 +162,8 @@ risk:
     - "R-126 later sbt lock plugin format fails to read"
     - "R-127 R package repo with no committed renv.lock gets no report"
     - "R-128 Bioconductor package gets no record"
+    - "R-129 Stack project gets no record for its snapshot packages"
+    - "R-130 hand-edited freeze file in another form fails to read"
 quality:
   testCoverage:
     unit: 0
