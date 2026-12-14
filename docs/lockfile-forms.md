@@ -4,7 +4,7 @@ summary: "The npm, pnpm, and Yarn lockfile forms the scanner reads, and where ea
 ---
 # Lockfile forms
 
-The npm adapter reads each form below, and every npm check runs on its packages. Other ecosystems have their own references: [Python](python-lockfiles.md), [Go](go-modules.md), [Rust](rust-crates.md), [Ruby](ruby-gems.md), [PHP](php-packages.md), and [.NET](dotnet-packages.md).
+The npm adapter reads each form below, and every npm check runs on its packages. Other ecosystems have their own references: [Python](python-lockfiles.md), [Go](go-modules.md), [Rust](rust-crates.md), [Ruby](ruby-gems.md), [PHP](php-packages.md), [.NET](dotnet-packages.md), and [Gradle](java-gradle.md).
 
 ## Forms
 
