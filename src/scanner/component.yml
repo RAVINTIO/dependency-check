@@ -146,6 +146,8 @@ risk:
     - "R-110 crafted composer.json names a package as direct"
     - "R-111 .NET repo with no lockfile gets no report"
     - "R-112 dev-only NuGet package weighs as runtime"
+    - "R-113 Gradle repo with no lockfile gets no report"
+    - "R-114 every Gradle package warns for a missing hash"
 quality:
   testCoverage:
     unit: 0
