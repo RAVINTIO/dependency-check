@@ -15,7 +15,7 @@ A project writes this file only when it sets `RestorePackagesWithLockFile` to `t
 - A package with type `Direct` under any framework counts as direct.
 - A `Project` entry names code in the repo. It gives no record.
 - Every package counts as a runtime dependency, as the lockfile holds no dev flag.
-- A file that is not NuGet JSON, or a version other than 1 or 2, makes the lockfile unread.
+- Invalid JSON, a missing `dependencies` map, or a version other than 1 or 2 makes the lockfile unread.
 
 ## Checks
 
