@@ -12,6 +12,7 @@ import { parseMavenTree } from './maven-tree.mjs';
 import { parseSwiftResolved } from './swift-resolved.mjs';
 import { parsePubspecLock } from './pubspec-lock.mjs';
 import { parseWorkflowActions } from './workflow-actions.mjs';
+import { parseMixLock } from './mix-lock.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
@@ -63,6 +64,9 @@ export const MAVEN = 'maven';
 /** The ecosystem id of Swift packages, named by repo URL. */
 export const SWIFT = 'swift';
 export const PUB = 'pub';
+
+/** The ecosystem id of Elixir packages from Hex. */
+export const HEX = 'hex';
 
 /** The ecosystem id of GitHub Actions, named `owner/repo`. */
 export const ACTIONS = 'actions';
@@ -267,6 +271,21 @@ const pubAdapter = Object.freeze({
 });
 
 /** @type {Adapter} */
+const hexAdapter = Object.freeze({
+  id: HEX,
+  osvEcosystem: 'Hex',
+  purlType: 'hex',
+  lockfileNames: Object.freeze(['mix.lock']),
+  parse(text) {
+    const parsed = parseMixLock(text);
+    return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: HEX })), rootDependencies: parsed.rootDependencies, note: parsed.note };
+  },
+  manifestFor() {
+    return null;
+  },
+});
+
+/** @type {Adapter} */
 const actionsAdapter = Object.freeze({
   id: ACTIONS,
   osvEcosystem: 'GitHub Actions',
@@ -285,7 +304,7 @@ const actionsAdapter = Object.freeze({
 });
 
 /** Every adapter, in the order the search lists their lockfiles. */
-export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter, swiftAdapter, pubAdapter, actionsAdapter]);
+export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter, swiftAdapter, pubAdapter, hexAdapter, actionsAdapter]);
 
 /**
  * Finds the adapter of an ecosystem id. A missing id counts as npm (ADR-0026).

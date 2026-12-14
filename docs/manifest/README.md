@@ -30,5 +30,6 @@ A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, t
 - `docs/java-maven.md`: how the scanner resolves Maven projects, their flags, and when it skips a `pom.xml`.
 - `docs/swift-packages.md`: the Swift lockfile the scanner reads, how it names packages, and the checks that serve them.
 - `docs/dart-packages.md`: the Dart lockfile the scanner reads, which packages it records, and the checks that serve them.
+- `docs/elixir-packages.md`: the Elixir lockfile the scanner reads, how it names packages, and the checks that serve them.
 - `docs/github-actions.md`: the workflow files the scanner reads, how it names actions, and the checks that serve them.
 - `docs/usage.md`: how to run a scan.
