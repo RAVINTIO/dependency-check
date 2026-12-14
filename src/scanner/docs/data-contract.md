@@ -9,7 +9,7 @@ version: "0.28.0"
 **Component:** scanner
 **Feature:** 0000001-scan-skeleton
 **Owner:** scanner
-**Schema Version:** 1.16.0
+**Schema Version:** 1.17.0
 
 > This is the authoritative schema definition for this component's data. The scanner stores no tables. It writes JSON report files.
 
@@ -43,7 +43,7 @@ version: "0.28.0"
 | Column | Type | Nullable | Default | Constraints |
 |--------|------|----------|---------|------------|
 | path | string | no | none | the path from the repo root, or `**/{name}` for lockfiles a search could not reach |
-| ecosystem | string | no | none | an adapter id: `npm`, `pypi`, `go`, `cargo`, `gem`, `composer`, `nuget`, `maven`, `swift`, `pub`, or `actions` |
+| ecosystem | string | no | none | an adapter id: `npm`, `pypi`, `go`, `cargo`, `gem`, `composer`, `nuget`, `maven`, `swift`, `pub`, `hex`, or `actions` |
 | status | string | no | none | `scanned` or `skipped` |
 | reason | string | yes | none | present when status is `skipped` |
 | note | string | yes | none | present on a scanned lockfile when the scan could not set every direct or dev flag (ADR-0027) |
@@ -54,7 +54,7 @@ version: "0.28.0"
 |--------|------|----------|---------|------------|
 | name | string | no | none | npm package name |
 | version | string | no | none | npm version |
-| ecosystem | string | no | none | the adapter id of the lockfile: `npm`, `pypi`, `go`, `cargo`, `gem`, `composer`, `nuget`, `maven`, `swift`, `pub`, or `actions` |
+| ecosystem | string | no | none | the adapter id of the lockfile: `npm`, `pypi`, `go`, `cargo`, `gem`, `composer`, `nuget`, `maven`, `swift`, `pub`, `hex`, or `actions` |
 | lockfile | string | no | none | the lockfile path from the repo root |
 | direct | boolean | no | false | none |
 | dev | boolean | no | false | none |
@@ -122,3 +122,4 @@ version: "0.28.0"
 | M-015 | 1.14.0 | The `ecosystem` field gains `swift`, and the SBOM gains `pkg:swift` URLs | applied | no |
 | M-016 | 1.15.0 | The `ecosystem` field gains `pub`, and the SBOM gains `pkg:pub` URLs | applied | no |
 | M-017 | 1.16.0 | The `ecosystem` field gains `actions`, and the SBOM gains `pkg:githubactions` URLs | applied | no |
+| M-018 | 1.17.0 | The `ecosystem` field gains `hex`, and the SBOM gains `pkg:hex` URLs | applied | no |

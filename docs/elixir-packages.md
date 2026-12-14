@@ -1,0 +1,35 @@
+---
+title: "Elixir packages"
+summary: "The Elixir lockfile the scanner reads, how each package gets its name, and which checks run."
+---
+# Elixir packages
+
+The Hex adapter reads each `mix.lock` file. [ADR-0041](adr/0041-hex-adapter.md) records the design.
+
+Elixir apps commit this file. Many Elixir libraries do not, and the scanner finds no Elixir packages in a repo without it.
+
+## Records
+
+- Each Hex entry gives one record, named by the Hex package in its tuple, such as `plug`. The map key can differ from that name.
+- A Hex entry takes its outer hash, the SHA-256 of the package tarball, as its integrity. An older entry with no outer hash has none.
+- Each git entry gives one record, named by its key. Its commit serves as the version.
+- No package counts as direct or dev, as `mix.exs` is code. The report notes this on the lockfile entry.
+- A file that is not a Mix map, or an entry of an unknown kind, makes the lockfile unread.
+
+The reader handles the one-line entries that Mix writes. A hand-edited entry over several lines makes the file unread.
+
+## Checks
+
+These checks and outputs serve Elixir packages:
+
+- `known-vulnerability`, with OSV ecosystem `Hex`.
+- `integrity-missing`, which gives each git entry an `info` finding. A git entry holds a commit, not a hash. A Hex entry with no outer hash gets a 20-point `warn` finding.
+- A `pkg:hex` component in the SBOM, such as `pkg:hex/plug@1.3.0`.
+
+These checks serve npm only:
+
+- registry
+- licence
+- maintenance
+- reputation
+- source
