@@ -1,6 +1,6 @@
 {
   "name": "dependency-check",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "private": true,
   "type": "module",
   "description": "Scans the npm lockfiles of your GitHub repos and scores each package version for supply chain risk.",
