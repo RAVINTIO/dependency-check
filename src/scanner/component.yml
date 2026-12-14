@@ -154,6 +154,8 @@ risk:
     - "R-118 mixed-case SwiftURL advisory name goes unmatched"
     - "R-119 Dart library with no committed pubspec.lock gets no report"
     - "R-120 hand-edited pubspec.lock in another YAML form fails to read"
+    - "R-121 major action tag compares as its .0.0 release"
+    - "R-122 commit pin with no tag comment gets no advisory match"
 quality:
   testCoverage:
     unit: 0
