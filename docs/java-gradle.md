@@ -1,0 +1,27 @@
+---
+title: "Java with Gradle"
+summary: "The Gradle lockfile the scanner reads, how each package gets its flags, and which checks run."
+---
+# Java with Gradle
+
+The Maven adapter reads each `gradle.lockfile` file. [ADR-0036](adr/0036-gradle-adapter.md) records the design.
+
+Gradle writes this file only when the build turns on `dependencyLocking`. The scanner finds no Gradle packages in a build without it.
+
+## Records
+
+- Each `group:artifact:version=configurations` line gives one record, named `group:artifact`.
+- A line whose configurations all start with `test` counts as dev. Any other line counts as runtime.
+- No package counts as direct, as the lockfile does not mark them. The lockfile entry says so.
+- Comment lines and the `empty=` line give no record.
+- A line the parser cannot read makes the file unread. The reason names the line.
+
+## Checks
+
+These checks and outputs serve Java packages:
+
+- `known-vulnerability`, with OSV ecosystem `Maven`.
+- `integrity-missing`, which warns on every package, as the lockfile holds no hash.
+- A `pkg:maven/group/artifact` component in the SBOM.
+
+The registry, licence, maintenance, reputation, and source checks serve npm only.
