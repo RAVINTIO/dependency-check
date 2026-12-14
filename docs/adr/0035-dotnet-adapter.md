@@ -1,7 +1,7 @@
 ---
 title: "ADR 0035: .NET adapter"
 summary: "How the scanner reads packages.lock.json across target frameworks and sets direct flags."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.23.0"
 ---
