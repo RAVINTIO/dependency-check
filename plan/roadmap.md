@@ -49,7 +49,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 35 | 0000048-scala | Scala | An sbt adapter lists the resolved Maven Central tree, and runs every check its data allows | shipped | [#36](https://github.com/RAVINTIO/dependency-check/pull/36) |
 | 36 | 0000049-r | R | A CRAN adapter reads `renv.lock`, and runs every check its data allows | shipped | [#37](https://github.com/RAVINTIO/dependency-check/pull/37) |
 | 37 | 0000050-haskell | Haskell | A Hackage adapter reads `cabal.project.freeze` and Stack lockfiles, and runs every check its data allows | shipped | [#38](https://github.com/RAVINTIO/dependency-check/pull/38) |
-| 38 | 0000051-cpp-inventory | C++ inventory | Conan and vcpkg manifests feed the SBOM, licence, and maintenance checks, and each package shows a not-assessed vulnerability mark | active | - |
+| 38 | 0000051-cpp-inventory | C++ inventory | Conan and vcpkg manifests feed the SBOM, licence, and maintenance checks, and each package shows a not-assessed vulnerability mark | shipped | [#39](https://github.com/RAVINTIO/dependency-check/pull/39) |
 
 ## Change log
 
@@ -137,3 +137,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-14T06:26:22Z: 0000050-haskell set to active (first planned row).
 - 2026-12-14T06:34:07Z: 0000050-haskell set to shipped (PR 38 squashed into main).
 - 2026-12-14T06:34:18Z: 0000051-cpp-inventory set to active (first planned row).
+- 2026-12-14T06:44:01Z: 0000051-cpp-inventory set to shipped (PR 39 squashed into main).
