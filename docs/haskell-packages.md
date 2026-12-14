@@ -6,7 +6,7 @@ summary: "The Haskell lockfiles the scanner reads, which packages they record, a
 
 The Hackage adapter reads each `cabal.project.freeze` and `stack.yaml.lock` file. [ADR-0044](adr/0044-hackage-adapter.md) records the design.
 
-Cabal projects write the freeze file with `cabal freeze`. Stack writes its lockfile on each build. The scanner finds no Haskell packages in a repo without one of them.
+Cabal projects write the freeze file with `cabal freeze`. Stack writes its lockfile on each build. The scanner finds no Haskell packages in a repo without either file.
 
 ## Records
 
