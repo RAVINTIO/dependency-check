@@ -11,9 +11,9 @@ Elixir apps commit this file. Many Elixir libraries do not, and the scanner find
 ## Records
 
 - Each Hex entry gives one record, named by the Hex package in its tuple, such as `plug`. The map key can differ from that name.
-- A Hex entry takes its outer hash, the SHA-256 of the package tarball, as its integrity. An older entry with no outer hash has none.
+- A Hex entry takes its outer hash as its integrity. That hash is the SHA-256 of the package tarball. An older entry with no outer hash has none.
 - Each git entry gives one record, named by its key. Its commit serves as the version.
-- No package counts as direct or dev, as `mix.exs` is code. The report notes this on the lockfile entry.
+- No package counts as direct or dev, because the scanner does not run the code in `mix.exs`. The report notes this on the lockfile entry.
 - A file that is not a Mix map, or an entry of an unknown kind, makes the lockfile unread.
 
 The reader handles the one-line entries that Mix writes. A hand-edited entry over several lines makes the file unread.
