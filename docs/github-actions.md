@@ -14,7 +14,7 @@ The GitHub Actions adapter reads each `.yml` or `.yaml` file in the root `.githu
 - A commit pin takes the tag in its comment as the version, as in `@{commit} # v4.1.1`. With no tag comment, the commit is the version.
 - A tag or branch pin takes the ref as the version.
 - Every action counts as direct.
-- A `uses:` line with no `@ref` makes the workflow file unread.
+- If a `uses:` line has no `@ref`, the scanner skips the workflow file.
 
 Composite `action.yml` files in other folders stay unread.
 
@@ -28,4 +28,10 @@ These checks and outputs serve actions:
 
 A major tag such as `v44` compares as `44.0.0`. An advisory fixed in a later `44` release still applies to it. A commit pin with no tag comment matches no advisory.
 
-The registry, licence, maintenance, reputation, and source checks serve npm only.
+These checks serve npm only:
+
+- registry
+- licence
+- maintenance
+- reputation
+- source
