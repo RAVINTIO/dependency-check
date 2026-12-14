@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "15 backlog entries across 2 themes."
+summary: "16 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -11,6 +11,7 @@ summary: "15 backlog entries across 2 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000067 | sbt resolver | high | open | 2026-12-14 |
+| 0000069 | Stackage snapshot read | high | open | 2026-12-14 |
 | 0000055 | PyPI registry checks | medium | open | 2026-12-13 |
 | 0000056 | Go registry checks | medium | open | 2026-12-13 |
 | 0000057 | Rust registry checks | medium | open | 2026-12-13 |
@@ -24,7 +25,6 @@ summary: "15 backlog entries across 2 themes."
 | 0000065 | Action commit lookup | medium | open | 2026-12-14 |
 | 0000066 | Hex registry checks | medium | open | 2026-12-14 |
 | 0000068 | Bioconductor packages | medium | open | 2026-12-14 |
-| 0000069 | Stackage snapshot read | high | open | 2026-12-14 |
 
 ## lockfile-parsing
 
