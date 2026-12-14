@@ -150,6 +150,8 @@ risk:
     - "R-114 every Gradle package warns for a missing hash"
     - "R-115 Maven runs build extensions from the scanned repo"
     - "R-116 nested pom.xml outside the reactor goes unscanned"
+    - "R-117 Swift library with no committed Package.resolved gets no report"
+    - "R-118 mixed-case SwiftURL advisory name goes unmatched"
 quality:
   testCoverage:
     unit: 0
