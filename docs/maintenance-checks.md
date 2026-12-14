@@ -2,7 +2,9 @@
 
 > This doc lists the check that weighs package upkeep. The [check reference](checks.md) covers the other network checks.
 
-The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
+The check in this reference serves npm and C++ packages. It skips packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
+
+A C++ package has no packument. The check reads the GitHub homepage of its ConanCenter recipe or vcpkg port. It gives the archived and low-score findings only ([ADR-0045](adr/0045-cpp-inventory.md)).
 
 ## Maintenance health
 
