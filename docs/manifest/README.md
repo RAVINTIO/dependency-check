@@ -27,4 +27,5 @@ A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, t
 - `docs/php-packages.md`: the PHP lockfile the scanner reads, its flags and licences, and the checks that serve PHP packages.
 - `docs/dotnet-packages.md`: the .NET lockfile the scanner reads, its flags and hashes, and the checks that serve .NET packages.
 - `docs/java-gradle.md`: the Gradle lockfile the scanner reads, its flags, and the checks that serve Java packages.
+- `docs/java-maven.md`: how the scanner resolves Maven projects, their flags, and when it skips a `pom.xml`.
 - `docs/usage.md`: how to run a scan.

@@ -50,6 +50,7 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 | `--allow-package SPEC` | none | Accept a package or `NAME@VERSION` unless it blocks. Repeat the flag for each entry |
 | `--no-imports` | off | Skip the source import read |
 | `--allow-skips` | off | Exit 0, not 4, when a lockfile goes unread |
+| `--maven` | off | Resolve Maven projects, which runs repo code. See [Java with Maven](java-maven.md) |
 
 Each flag with a value takes one value and appears at most once. The scanner checks the `--path` folder and creates the `--out` folder before the scan starts.
 
@@ -63,7 +64,7 @@ Each flag with a value takes one value and appears at most once. The scanner che
 | 3 | The scan stopped at a GitHub rate limit, including a 429 or a secondary limit. The message gives the reset time when GitHub sends one. |
 | 4 | No block, but a found lockfile went unread or the run scanned none. A repo without lockfiles never triggers it alone. |
 
-If a rate limit stops the scan after at least one repo, the scanner writes a partial report of the repos scanned so far. The exit code is then 1 if the report holds a `block`, else 3. Stderr says the report is partial.
+If a rate limit stops the scan after one or more repos, the scanner reports those repos. The exit code is then 1 if the report holds a `block`, else 3. Stderr says the report is partial.
 
 ## Read the report
 
