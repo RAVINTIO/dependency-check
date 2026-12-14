@@ -118,6 +118,10 @@ export const integrityMissing = {
       ];
     }
     if (hasSriHash(pkg.integrity)) return [];
+    // renv records an MD5 of DESCRIPTION, not an archive hash, so the owner can't add one (ADR-0043).
+    if (pkg.ecosystem === 'cran') {
+      return [{ checkId: integrityMissing.id, severity: 'info', points: 0, reason: 'renv records a DESCRIPTION hash, not a package archive hash' }];
+    }
     // A Go module carries a go.sum `h1:` tree hash, and the standard library has none (ADR-0031).
     if (pkg.ecosystem === 'go' && (pkg.name === 'stdlib' || /^h1:[A-Za-z0-9+/]+=*$/.test(pkg.integrity ?? ''))) return [];
     return [

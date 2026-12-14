@@ -69,3 +69,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - RED: U1 (2026-12-14T06:23:37Z)
+- GREEN: U1 (2026-12-14T06:23:59Z)
+- Done: U1 (code, inline, none, 2026-12-14T06:23:59Z)
+- Tests run: REQ-100: renv-lock, ecosystems, and scan tests (2026-12-14T06:23:59Z)
+- U2 RED came from the U1 run: its tests needed the CRAN hash finding. The U2 score change landed in the same change. (2026-12-14T06:23:59Z)
+- RED: U2 (2026-12-14T06:23:59Z)
+- GREEN: U2 (2026-12-14T06:24:00Z)
+- Done: U2 (code, inline, none, 2026-12-14T06:24:00Z)
+- Tests run: REQ-101: renv-lock and score tests (2026-12-14T06:24:00Z)
