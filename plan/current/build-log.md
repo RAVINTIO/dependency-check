@@ -72,3 +72,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-14T00:20:43Z)
 - Done: U1 (code, inline, none, 2026-12-14T00:20:43Z)
 - Tests run: REQ-090: swift-resolved, ecosystems, scan, and nuget-lock tests (2026-12-14T00:20:43Z)
+- U2 RED came from the U1 run: its tests imported the missing parser. The U1 wiring turned it GREEN. (2026-12-14T00:20:44Z)
+- RED: U2 (2026-12-14T00:20:44Z)
+- GREEN: U2 (2026-12-14T00:20:45Z)
+- Done: U2 (code, inline, none, 2026-12-14T00:20:45Z)
+- Tests run: REQ-091: swift-resolved tests (2026-12-14T00:20:45Z)
