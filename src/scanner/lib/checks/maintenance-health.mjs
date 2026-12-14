@@ -3,7 +3,7 @@
 import { mapLimit } from '../limit.mjs';
 import { repoUrl } from './build-provenance.mjs';
 import { skipReason } from './registry-identity.mjs';
-import { NPM_ONLY } from '../ecosystems.mjs';
+import { CPP_ECOSYSTEMS, NPM_AND_CPP } from '../ecosystems.mjs';
 
 /** @typedef {import('../score.mjs').PackageVersion} PackageVersion */
 /** @typedef {import('../score.mjs').Finding} Finding */
@@ -40,6 +40,9 @@ export const SOLE_MAINTAINER_REASON = 'package has 1 npm maintainer';
 export const FAILED_REASON = 'maintenance lookup failed';
 
 const DAY_MS = 86_400_000;
+/** @param {any} pkg */
+const isCpp = (pkg) => CPP_ECOSYSTEMS.includes(pkg.ecosystem);
+
 const GITHUB_REPO = /^https:\/\/github\.com\/([^/]+)\/([^/]+)$/;
 
 /**
@@ -119,7 +122,7 @@ function scorecardFindings(scorecard, released, now) {
  * @param {{ registry: RegistryClient, depsdev: DepsDevClient, now?: () => Date }} options
  * @returns {Check}
  */
-export function createMaintenanceHealthCheck({ registry, depsdev, now = () => new Date() }) {
+export function createMaintenanceHealthCheck({ registry, depsdev, ports = null, now = () => new Date() }) {
   /**
    * Returns the packument and the version entry, or null when the registry lacks it or the lookup fails.
    * The registry identity check reports those cases.
@@ -137,8 +140,28 @@ export function createMaintenanceHealthCheck({ registry, depsdev, now = () => ne
     }
   }
 
+  /**
+   * Reads the Scorecard of a C++ package's GitHub homepage. No release date or maintainer count exists (ADR-0045).
+   * @param {PackageVersion} pkg
+   * @returns {Promise<Finding[]>}
+   */
+  async function cppFindings(pkg) {
+    const info = ports ? await ports.port(pkg) : null;
+    const repo = githubRepo(info?.homepage ?? null);
+    if (!repo) return [];
+    try {
+      const project = await depsdev.project(repo.owner, repo.repo);
+      const scorecard = project?.found ? project.scorecard : null;
+      const at = now().getTime();
+      const findings = scorecard && isFresh(scorecard, at) && scorecard.archived ? [finding('warn', ARCHIVED_POINTS, ARCHIVED_REASON)] : [];
+      return [...findings, ...lowScorecard(scorecard, at)];
+    } catch (error) {
+      return [finding('info', 0, `${FAILED_REASON} (${kindOf(error)})`)];
+    }
+  }
+
   return {
-    ecosystems: NPM_ONLY,
+    ecosystems: NPM_AND_CPP,
     id: CHECK_ID,
 
     /**
@@ -148,7 +171,7 @@ export function createMaintenanceHealthCheck({ registry, depsdev, now = () => ne
      */
     async prepare(packages) {
       try {
-        const covered = packages.filter((pkg) => skipReason(pkg) === null);
+        const covered = packages.filter((pkg) => !isCpp(pkg) && skipReason(pkg) === null);
         const found = await mapLimit(covered, DEPSDEV_CONCURRENCY, lookup);
         /** @type {Map<string, { owner: string, repo: string }>} */
         const repos = new Map();
@@ -170,6 +193,7 @@ export function createMaintenanceHealthCheck({ registry, depsdev, now = () => ne
      * @returns {Promise<Finding[]>}
      */
     async run(pkg) {
+      if (isCpp(pkg)) return cppFindings(pkg);
       if (skipReason(pkg) !== null) return [];
       const entry = await lookup(pkg);
       if (entry === null) return [];

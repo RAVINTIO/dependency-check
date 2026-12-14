@@ -3,7 +3,7 @@
 import { cleanLicence, licenceTier, parseLicence } from '../licence.mjs';
 import { previousRelease } from './release-behaviour.mjs';
 import { skipReason } from './registry-identity.mjs';
-import { NPM_ONLY } from '../ecosystems.mjs';
+import { CPP_ECOSYSTEMS, NPM_AND_CPP } from '../ecosystems.mjs';
 
 /**
  * @typedef {import('../score.mjs').Finding} Finding
@@ -62,7 +62,7 @@ export function judgeLicence(text, allow) {
  * Creates the licence check.
  * @param {{ registry: { packument(name: string): Promise<any> }, allowLicences?: readonly string[] }} options
  */
-export function createLicenceCheck({ registry, allowLicences = [] }) {
+export function createLicenceCheck({ registry, allowLicences = [], ports = null }) {
   const allow = [...allowLicences];
 
   /**
@@ -92,7 +92,7 @@ export function createLicenceCheck({ registry, allowLicences = [] }) {
   };
 
   return {
-    ecosystems: NPM_ONLY,
+    ecosystems: NPM_AND_CPP,
     id: CHECK_ID,
 
     /**
@@ -100,6 +100,12 @@ export function createLicenceCheck({ registry, allowLicences = [] }) {
      * @returns {Promise<Finding[]>}
      */
     async run(pkg) {
+      // A C++ package takes the licence of its ConanCenter recipe or vcpkg port (ADR-0045).
+      if (CPP_ECOSYSTEMS.includes(/** @type {any} */ (pkg).ecosystem)) {
+        const info = ports ? await ports.port(pkg) : null;
+        const finding = judgeLicence(info?.license ? cleanLicence(info.license) : null, allow).finding;
+        return finding ? [finding] : [];
+      }
       const versions = await registryVersions(pkg);
       const own = typeof pkg.license === 'string' ? cleanLicence(pkg.license) : null;
       const text = own ?? (versions ? registryLicence(versions, pkg.version) : null);

@@ -38,6 +38,7 @@ import { createMaintenanceHealthCheck } from './checks/maintenance-health.mjs';
 import { createReleaseBehaviourCheck } from './checks/release-behaviour.mjs';
 import { createCapabilityDiffCheck } from './checks/capability-diff.mjs';
 import { createLicenceCheck } from './checks/licence.mjs';
+import { createCppPortsClient } from './cpp-ports.mjs';
 import { createUnusedDependencyCheck } from './checks/unused-dependency.mjs';
 import { readFolderImports } from './imports.mjs';
 import { createRepoArchiveClient } from './repo-archive.mjs';
@@ -539,6 +540,8 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
   const attestations = createAttestationClient({ fetch, url: registryUrl });
   // Source diff and capability diff share one tarball client, so each tarball downloads once per run.
   const tarballs = createTarballClient({ fetch, url: registryUrl });
+  // The licence and maintenance checks share one port client, so each recipe or port downloads once per run.
+  const ports = createCppPortsClient({ fetch });
   return [
     ...DEFAULT_CHECKS,
     createKnownVulnerabilityCheck({ client, epss, kev }),
@@ -552,11 +555,11 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
       sourceTrees: createSourceTreeClient(github),
       enabled: sourceDiff,
     }),
-    createMaintenanceHealthCheck({ registry, depsdev: createDepsDevClient({ fetch, url: depsDevUrl }), now }),
+    createMaintenanceHealthCheck({ registry, depsdev: createDepsDevClient({ fetch, url: depsDevUrl }), ports, now }),
     createReleaseBehaviourCheck({ registry, now }),
     createCapabilityDiffCheck({ registry, tarballs, now, enabled: capabilityDiff }),
     createReputationCheck({ registry, search: createNpmSearchClient({ fetch, url: registryUrl }), now, enabled: reputation }),
-    createLicenceCheck({ registry, allowLicences }),
+    createLicenceCheck({ registry, allowLicences, ports }),
     createUnusedDependencyCheck(),
   ];
 }

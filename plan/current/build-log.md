@@ -74,3 +74,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - U2 and U3 RED came from the U1 run: the REQ-105 and REQ-106 cases failed with missing modules and exports. (2026-12-14T06:39:30Z)
 - RED: U2 (2026-12-14T06:39:30Z)
 - Tests run: REQ-104: cpp-inventory.test.mjs, ecosystems.test.mjs, scan.test.mjs, known-vulnerability.test.mjs, sbom.test.mjs (2026-12-14T06:39:30Z)
+- GREEN: U2 (2026-12-14T06:40:19Z)
+- Done: U2 (code, inline, none, 2026-12-14T06:40:19Z)
+- Tests run: REQ-105: cpp-inventory.test.mjs, ecosystems.test.mjs, licence-check.test.mjs, maintenance-health.test.mjs (2026-12-14T06:40:19Z)

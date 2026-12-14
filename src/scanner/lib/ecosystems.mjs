@@ -87,6 +87,9 @@ export const VCPKG = 'vcpkg';
 /** The C++ ecosystems, which no advisory feed covers (ADR-0045). */
 export const CPP_ECOSYSTEMS = Object.freeze([CONAN, VCPKG]);
 
+/** The ecosystems that the licence and maintenance checks serve. */
+export const NPM_AND_CPP = Object.freeze([NPM, CONAN, VCPKG]);
+
 /** The ecosystem id of GitHub Actions, named `owner/repo`. */
 export const ACTIONS = 'actions';
 
