@@ -1780,9 +1780,10 @@ describe('req-061-lockfile-search: scan every lockfile in a repo', () => {
       { path: '**/gradle.lockfile', ecosystem: 'maven', status: 'skipped', reason: 'file list truncated' },
       { path: '**/pom.xml', ecosystem: 'maven', status: 'skipped', reason: 'file list truncated' },
       { path: '**/Package.resolved', ecosystem: 'swift', status: 'skipped', reason: 'file list truncated' },
+      { path: '**/pubspec.lock', ecosystem: 'pub', status: 'skipped', reason: 'file list truncated' },
     ]);
     // One skip per lockfile name that the truncated list may hide.
-    assert.equal(report.summary.unreadLockfiles, 16);
+    assert.equal(report.summary.unreadLockfiles, 17);
   });
 
   it('REQ-089 AC-2 skips a root pom.xml in GitHub mode with no fetch, and lists no module pom', async () => {
@@ -1814,7 +1815,7 @@ describe('req-061-lockfile-search: scan every lockfile in a repo', () => {
     const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
     assert.equal(report.repos[0].status, 'skipped');
     assert.equal(report.repos[0].reason, 'GitHub error 500');
-    assert.equal(report.summary.unreadLockfiles, 16);
+    assert.equal(report.summary.unreadLockfiles, 17);
   });
 
   it('lists a repo with no lockfile as skipped with no lockfile entry', async () => {

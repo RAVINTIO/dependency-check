@@ -21,7 +21,7 @@ describe('req-060-ecosystem-seam: AC-1 adapter lookup', () => {
   });
 
   it('lists every lockfile name once and freezes the registry', () => {
-    assert.deepEqual(LOCKFILE_NAMES, ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'uv.lock', 'poetry.lock', 'Pipfile.lock', 'requirements.txt', 'go.mod', 'Cargo.lock', 'Gemfile.lock', 'composer.lock', 'packages.lock.json', 'gradle.lockfile', 'pom.xml', 'Package.resolved']);
+    assert.deepEqual(LOCKFILE_NAMES, ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'uv.lock', 'poetry.lock', 'Pipfile.lock', 'requirements.txt', 'go.mod', 'Cargo.lock', 'Gemfile.lock', 'composer.lock', 'packages.lock.json', 'gradle.lockfile', 'pom.xml', 'Package.resolved', 'pubspec.lock']);
     assert.ok(Object.isFrozen(ADAPTERS) && ADAPTERS.every(Object.isFrozen));
   });
 

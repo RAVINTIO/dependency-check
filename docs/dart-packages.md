@@ -1,0 +1,31 @@
+---
+title: "Dart packages"
+summary: "The Dart lockfile the scanner reads, which packages it records, and which checks run."
+---
+# Dart packages
+
+The Pub adapter reads each `pubspec.lock` file. [ADR-0039](adr/0039-pub-adapter.md) records the design.
+
+Dart and Flutter apps commit this file. Many Dart libraries do not, and the scanner finds no Dart packages in a repo without it.
+
+## Records
+
+- Each hosted or git package gives one record, named by its pub name, such as `http`.
+- `direct main` and `direct overridden` packages count as direct. `direct dev` packages count as direct and dev.
+- `transitive` packages count as neither direct nor dev.
+- SDK and path packages name code in the Flutter SDK or the repo. They give no record.
+- A hosted package takes its `sha256` hash as its integrity.
+- A git package resolves to its repo URL and commit.
+- A file with no `packages` map, or a package with no version or an unknown source, makes the lockfile unread.
+
+The reader handles the YAML form that pub writes. A hand-edited file in another YAML form may go unread.
+
+## Checks
+
+These checks and outputs serve Dart packages:
+
+- `known-vulnerability`, with OSV ecosystem `Pub`.
+- `integrity-missing`, which gives each git package an `info` finding. A git package holds a commit, not a hash.
+- A `pkg:pub` component in the SBOM, such as `pkg:pub/http@0.12.0`.
+
+The registry, licence, maintenance, reputation, and source checks serve npm only.
