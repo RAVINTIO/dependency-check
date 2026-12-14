@@ -126,6 +126,10 @@ export const integrityMissing = {
     if (pkg.ecosystem === 'hackage') {
       return [{ checkId: integrityMissing.id, severity: 'info', points: 0, reason: 'cabal and Stack lockfiles pin no package archive hash' }];
     }
+    // Conan and vcpkg files pin no package archive hash (ADR-0045).
+    if (pkg.ecosystem === 'conan' || pkg.ecosystem === 'vcpkg') {
+      return [{ checkId: integrityMissing.id, severity: 'info', points: 0, reason: 'Conan and vcpkg files pin no package archive hash' }];
+    }
     // A Go module carries a go.sum `h1:` tree hash, and the standard library has none (ADR-0031).
     if (pkg.ecosystem === 'go' && (pkg.name === 'stdlib' || /^h1:[A-Za-z0-9+/]+=*$/.test(pkg.integrity ?? ''))) return [];
     return [
@@ -140,8 +144,24 @@ export const integrityMissing = {
   },
 };
 
+/** The check id of the not-assessed mark. */
+export const NOT_ASSESSED_ID = 'vulnerability-not-assessed';
+
+/**
+ * Marks each C++ package, which no advisory feed covers, as not assessed for vulnerabilities.
+ * The finding holds the decision at `warn` or worse, whatever the threshold (ADR-0045).
+ * @type {Check}
+ */
+export const notAssessed = {
+  id: NOT_ASSESSED_ID,
+  ecosystems: Object.freeze(['conan', 'vcpkg']),
+  run() {
+    return [{ checkId: NOT_ASSESSED_ID, severity: 'warn', points: 0, reason: 'not assessed: no advisory source covers C++ packages' }];
+  },
+};
+
 /** @type {Check[]} */
-export const DEFAULT_CHECKS = [integrityMissing];
+export const DEFAULT_CHECKS = [integrityMissing, notAssessed];
 
 /**
  * Counts a finding's points: a finite number clamped to 0..100 and floored, else 0.
@@ -165,6 +185,8 @@ export function decide(findings, warnThreshold = DEFAULT_WARN_THRESHOLD) {
   const score = Math.min(total, MAX_SCORE);
   if (findings.some((finding) => finding.severity === 'block')) return { score, decision: 'block' };
   if (score >= warnThreshold) return { score, decision: 'warn' };
+  // A package that no advisory feed covers never reads as a clean allow (ADR-0045).
+  if (findings.some((finding) => finding.checkId === NOT_ASSESSED_ID)) return { score, decision: 'warn' };
   return { score, decision: 'allow' };
 }
 

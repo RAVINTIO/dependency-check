@@ -7,6 +7,7 @@ import {
   DEFAULT_WARN_THRESHOLD,
   decide,
   integrityMissing,
+  notAssessed,
   prepareChecks,
   unhashedSource,
   scorePackage,
@@ -18,9 +19,9 @@ function packageVersion(overrides = {}) {
 }
 
 describe('req-003-decision-and-audit: checks and decision rule', () => {
-  it('uses integrity-missing as the only default check and 20 as the warn threshold', () => {
+  it('uses integrity-missing and the not-assessed mark as the default checks and 20 as the warn threshold', () => {
     assert.equal(DEFAULT_WARN_THRESHOLD, 20);
-    assert.deepEqual(DEFAULT_CHECKS, [integrityMissing]);
+    assert.deepEqual(DEFAULT_CHECKS, [integrityMissing, notAssessed]);
     assert.equal(integrityMissing.id, 'integrity-missing');
   });
 
