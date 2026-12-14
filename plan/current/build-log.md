@@ -69,3 +69,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - RED: U1 (2026-12-14T06:12:20Z)
+- GREEN: U1 (2026-12-14T06:13:03Z)
+- Done: U1 (code, inline, none, 2026-12-14T06:13:03Z)
