@@ -45,8 +45,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 31 | 0000044-swift | Swift | A SwiftPM adapter reads `Package.resolved`, and runs every check its data allows | shipped | [#32](https://github.com/RAVINTIO/dependency-check/pull/32) |
 | 32 | 0000045-dart | Dart | A pub.dev adapter reads `pubspec.lock`, and runs every check its data allows | shipped | [#33](https://github.com/RAVINTIO/dependency-check/pull/33) |
 | 33 | 0000046-github-actions | GitHub Actions | Workflow `uses:` lines get the vulnerability and policy checks, and an action pinned to a tag instead of a commit warns | shipped | [#34](https://github.com/RAVINTIO/dependency-check/pull/34) |
-| 34 | 0000047-elixir | Elixir | A Hex adapter reads `mix.lock`, and runs every check its data allows | active | - |
-| 35 | 0000048-scala | Scala | An sbt adapter lists the resolved Maven Central tree, and runs every check its data allows | planned | - |
+| 34 | 0000047-elixir | Elixir | A Hex adapter reads `mix.lock`, and runs every check its data allows | shipped | [#35](https://github.com/RAVINTIO/dependency-check/pull/35) |
+| 35 | 0000048-scala | Scala | An sbt adapter lists the resolved Maven Central tree, and runs every check its data allows | active | - |
 | 36 | 0000049-r | R | A CRAN adapter reads `renv.lock`, and runs every check its data allows | planned | - |
 | 37 | 0000050-haskell | Haskell | A Hackage adapter reads `cabal.project.freeze` and Stack lockfiles, and runs every check its data allows | planned | - |
 | 38 | 0000051-cpp-inventory | C++ inventory | Conan and vcpkg manifests feed the SBOM, licence, and maintenance checks, and each package shows a not-assessed vulnerability mark | planned | - |
@@ -129,3 +129,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-14T06:03:30Z: 0000046-github-actions set to active (first planned row).
 - 2026-12-14T06:10:36Z: 0000046-github-actions set to shipped (PR 34 squashed into main).
 - 2026-12-14T06:10:41Z: 0000047-elixir set to active (first planned row).
+- 2026-12-14T06:15:57Z: 0000047-elixir set to shipped (PR 35 squashed into main).
+- 2026-12-14T06:16:42Z: 0000048-scala set to active (first planned row).

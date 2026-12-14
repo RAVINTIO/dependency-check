@@ -2,7 +2,7 @@
 id: "scanner"
 name: "Dependency Scanner"
 feature: "0000001-scan-skeleton"
-version: "0.29.0"
+version: "0.30.0"
 status: "active"
 type: "component-pack"
 domain: "supply-chain-security"
@@ -158,6 +158,8 @@ risk:
     - "R-122 commit pin with no tag comment gets no advisory match"
     - "R-123 Elixir library with no committed mix.lock gets no report"
     - "R-124 hand-edited mix.lock with a multi-line entry fails to read"
+    - "R-125 sbt repo without the lock plugin gets no report"
+    - "R-126 later sbt lock plugin format fails to read"
 quality:
   testCoverage:
     unit: 0
