@@ -68,3 +68,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-14T00:20:15Z)
+- GREEN: U1 (2026-12-14T00:20:43Z)
+- Done: U1 (code, inline, none, 2026-12-14T00:20:43Z)
+- Tests run: REQ-090: swift-resolved, ecosystems, scan, and nuget-lock tests (2026-12-14T00:20:43Z)

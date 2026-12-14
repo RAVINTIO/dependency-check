@@ -9,6 +9,7 @@ import { parseComposerLock, readComposerJson } from './composer-lock.mjs';
 import { parseNugetLock } from './nuget-lock.mjs';
 import { parseGradleLock } from './gradle-lock.mjs';
 import { parseMavenTree } from './maven-tree.mjs';
+import { parseSwiftResolved } from './swift-resolved.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
@@ -53,6 +54,9 @@ export const NUGET = 'nuget';
 
 /** The ecosystem id of Java packages from Maven Central. */
 export const MAVEN = 'maven';
+
+/** The ecosystem id of Swift packages, named by repo URL. */
+export const SWIFT = 'swift';
 
 /** The ecosystem id of Rust crates. */
 export const CARGO = 'cargo';
@@ -223,8 +227,23 @@ const mavenAdapter = Object.freeze({
   },
 });
 
+/** @type {Adapter} */
+const swiftAdapter = Object.freeze({
+  id: SWIFT,
+  osvEcosystem: 'SwiftURL',
+  purlType: 'swift',
+  lockfileNames: Object.freeze(['Package.resolved']),
+  parse(text) {
+    const parsed = parseSwiftResolved(text);
+    return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: SWIFT })), rootDependencies: parsed.rootDependencies, note: parsed.note };
+  },
+  manifestFor() {
+    return null;
+  },
+});
+
 /** Every adapter, in the order the search lists their lockfiles. */
-export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter]);
+export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter, swiftAdapter]);
 
 /**
  * Finds the adapter of an ecosystem id. A missing id counts as npm (ADR-0026).
