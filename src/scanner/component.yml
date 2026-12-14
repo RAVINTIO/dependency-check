@@ -156,6 +156,8 @@ risk:
     - "R-120 hand-edited pubspec.lock in another YAML form fails to read"
     - "R-121 major action tag compares as its .0.0 release"
     - "R-122 commit pin with no tag comment gets no advisory match"
+    - "R-123 Elixir library with no committed mix.lock gets no report"
+    - "R-124 hand-edited mix.lock with a multi-line entry fails to read"
 quality:
   testCoverage:
     unit: 0
