@@ -14,6 +14,7 @@ import { parsePubspecLock } from './pubspec-lock.mjs';
 import { parseWorkflowActions } from './workflow-actions.mjs';
 import { parseMixLock } from './mix-lock.mjs';
 import { parseSbtLock } from './sbt-lock.mjs';
+import { parseRenvLock } from './renv-lock.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
@@ -68,6 +69,9 @@ export const PUB = 'pub';
 
 /** The ecosystem id of Elixir packages from Hex. */
 export const HEX = 'hex';
+
+/** The ecosystem id of R packages from CRAN. */
+export const CRAN = 'cran';
 
 /** The ecosystem id of GitHub Actions, named `owner/repo`. */
 export const ACTIONS = 'actions';
@@ -292,6 +296,21 @@ const hexAdapter = Object.freeze({
 });
 
 /** @type {Adapter} */
+const cranAdapter = Object.freeze({
+  id: CRAN,
+  osvEcosystem: 'CRAN',
+  purlType: 'cran',
+  lockfileNames: Object.freeze(['renv.lock']),
+  parse(text) {
+    const parsed = parseRenvLock(text);
+    return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: CRAN })), rootDependencies: parsed.rootDependencies, note: parsed.note };
+  },
+  manifestFor() {
+    return null;
+  },
+});
+
+/** @type {Adapter} */
 const actionsAdapter = Object.freeze({
   id: ACTIONS,
   osvEcosystem: 'GitHub Actions',
@@ -310,7 +329,7 @@ const actionsAdapter = Object.freeze({
 });
 
 /** Every adapter, in the order the search lists their lockfiles. */
-export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter, swiftAdapter, pubAdapter, hexAdapter, actionsAdapter]);
+export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter, swiftAdapter, pubAdapter, hexAdapter, cranAdapter, actionsAdapter]);
 
 /**
  * Finds the adapter of an ecosystem id. A missing id counts as npm (ADR-0026).

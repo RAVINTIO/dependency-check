@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "14 backlog entries across 2 themes."
+summary: "15 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -23,6 +23,7 @@ summary: "14 backlog entries across 2 themes."
 | 0000064 | Dart registry checks | medium | open | 2026-12-14 |
 | 0000065 | Action commit lookup | medium | open | 2026-12-14 |
 | 0000066 | Hex registry checks | medium | open | 2026-12-14 |
+| 0000068 | Bioconductor packages | medium | open | 2026-12-14 |
 
 ## lockfile-parsing
 
