@@ -2,7 +2,7 @@
 
 > This doc lists the check that weighs each package licence, and the SBOM file each scan writes. The [usage guide](usage.md) lists the flags.
 
-The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
+The `licence` check serves npm and C++ packages. The other checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
 
 ## Licence
 
@@ -12,6 +12,7 @@ The `licence` check weighs the licence each package version declares.
 - If the entry has none, the check reads the registry manifest of that version.
 - An entry from outside the npm registry gets no registry call. It keeps only its lockfile licence.
 - If the registry call fails, the check uses the lockfile licence alone.
+- A C++ package takes the licence of its ConanCenter recipe or vcpkg port ([ADR-0045](adr/0045-cpp-inventory.md)).
 - The check reads SPDX expressions with `AND`, `OR`, `WITH`, and parentheses.
 
 | Case | Decision | Points |
@@ -45,7 +46,7 @@ Each scan writes 1 CycloneDX 1.5 JSON SBOM per scanned repo, next to the report.
 - The scan prints an `SBOM:` line with each path.
 - If an SBOM write fails, the scan removes the SBOM files it made and exits 2. The report files stay.
 
-Each component holds the package name, version, and purl. Each purl takes its ecosystem's type, such as `pkg:maven` or `pkg:hackage`. The component adds hashes and licences when the lockfile has them.
+Each component holds the package name, version, and purl. Each purl takes its ecosystem's type, such as `pkg:maven` or `pkg:conan`. The component adds hashes and licences when the lockfile has them.
 
 - The hashes come from the lockfile integrity, in hex.
 - An id on the approved or review list becomes a `license.id`. Other single ids become a `license.name`.
