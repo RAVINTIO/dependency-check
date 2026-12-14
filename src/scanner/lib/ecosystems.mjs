@@ -8,6 +8,7 @@ import { parseGemfileLock } from './gemfile-lock.mjs';
 import { parseComposerLock, readComposerJson } from './composer-lock.mjs';
 import { parseNugetLock } from './nuget-lock.mjs';
 import { parseGradleLock } from './gradle-lock.mjs';
+import { parseMavenTree } from './maven-tree.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
@@ -207,8 +208,13 @@ const mavenAdapter = Object.freeze({
   id: MAVEN,
   osvEcosystem: 'Maven',
   purlType: 'maven',
-  lockfileNames: Object.freeze(['gradle.lockfile']),
-  parse(text) {
+  lockfileNames: Object.freeze(['gradle.lockfile', 'pom.xml']),
+  // A `pom.xml` arrives here as the resolver's tree text, never as the pom itself (ADR-0037).
+  parse(text, { name = 'gradle.lockfile' } = {}) {
+    if (name === 'pom.xml') {
+      const tree = parseMavenTree(text);
+      return { packages: tree.packages.map((pkg) => ({ ...pkg, ecosystem: MAVEN })), rootDependencies: tree.rootDependencies };
+    }
     const parsed = parseGradleLock(text);
     return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: MAVEN })), rootDependencies: parsed.rootDependencies, note: parsed.note };
   },

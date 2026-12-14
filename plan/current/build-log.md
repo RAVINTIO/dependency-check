@@ -68,3 +68,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-14T00:13:03Z)
+- Rework: REQ-088 (U1): the test expected direct names in the wrong order. The parser keeps first-seen order. (2026-12-14T00:14:08Z)
+- GREEN: U1 (2026-12-14T00:14:08Z)
+- Done: U1 (code, inline, none, 2026-12-14T00:14:08Z)
+- Tests run: REQ-088: maven-tree, ecosystems, scan, and lockfile-search tests (2026-12-14T00:14:08Z)
