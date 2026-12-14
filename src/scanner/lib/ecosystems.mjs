@@ -16,6 +16,7 @@ import { parseMixLock } from './mix-lock.mjs';
 import { parseSbtLock } from './sbt-lock.mjs';
 import { parseRenvLock } from './renv-lock.mjs';
 import { parseCabalFreeze, parseStackLock } from './hackage-lock.mjs';
+import { parseConanLock, parseConanfileTxt, parseVcpkgJson } from './cpp-manifests.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
@@ -35,7 +36,7 @@ import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements,
 /**
  * @typedef {object} Adapter
  * @property {string} id The ecosystem id that packages and checks carry.
- * @property {string} osvEcosystem The ecosystem name that OSV queries use.
+ * @property {string | null} osvEcosystem The ecosystem name that OSV queries use, or null when no advisory feed covers it.
  * @property {string} purlType The package URL type for the SBOM.
  * @property {readonly string[]} lockfileNames The file base names this adapter reads.
  * @property {RegExp} [pathPattern] A repo-relative path pattern this adapter reads, for files with no fixed name.
@@ -76,6 +77,18 @@ export const CRAN = 'cran';
 
 /** The ecosystem id of Haskell packages from Hackage. */
 export const HACKAGE = 'hackage';
+
+/** The ecosystem id of C++ packages from Conan. */
+export const CONAN = 'conan';
+
+/** The ecosystem id of C++ ports from vcpkg. */
+export const VCPKG = 'vcpkg';
+
+/** The C++ ecosystems, which no advisory feed covers (ADR-0045). */
+export const CPP_ECOSYSTEMS = Object.freeze([CONAN, VCPKG]);
+
+/** The ecosystems that the licence and maintenance checks serve. */
+export const NPM_AND_CPP = Object.freeze([NPM, CONAN, VCPKG]);
 
 /** The ecosystem id of GitHub Actions, named `owner/repo`. */
 export const ACTIONS = 'actions';
@@ -330,6 +343,36 @@ const hackageAdapter = Object.freeze({
 });
 
 /** @type {Adapter} */
+const conanAdapter = Object.freeze({
+  id: CONAN,
+  osvEcosystem: null,
+  purlType: 'conan',
+  lockfileNames: Object.freeze(['conan.lock', 'conanfile.txt']),
+  parse(text, { name = 'conan.lock' } = {}) {
+    const parsed = name === 'conanfile.txt' ? parseConanfileTxt(text) : parseConanLock(text);
+    return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: CONAN })), rootDependencies: parsed.rootDependencies, note: parsed.note };
+  },
+  manifestFor() {
+    return null;
+  },
+});
+
+/** @type {Adapter} */
+const vcpkgAdapter = Object.freeze({
+  id: VCPKG,
+  osvEcosystem: null,
+  purlType: 'generic',
+  lockfileNames: Object.freeze(['vcpkg.json']),
+  parse(text) {
+    const parsed = parseVcpkgJson(text);
+    return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: VCPKG })), rootDependencies: parsed.rootDependencies, note: parsed.note };
+  },
+  manifestFor() {
+    return null;
+  },
+});
+
+/** @type {Adapter} */
 const actionsAdapter = Object.freeze({
   id: ACTIONS,
   osvEcosystem: 'GitHub Actions',
@@ -348,7 +391,7 @@ const actionsAdapter = Object.freeze({
 });
 
 /** Every adapter, in the order the search lists their lockfiles. */
-export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter, swiftAdapter, pubAdapter, hexAdapter, cranAdapter, hackageAdapter, actionsAdapter]);
+export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter, swiftAdapter, pubAdapter, hexAdapter, cranAdapter, hackageAdapter, conanAdapter, vcpkgAdapter, actionsAdapter]);
 
 /**
  * Finds the adapter of an ecosystem id. A missing id counts as npm (ADR-0026).

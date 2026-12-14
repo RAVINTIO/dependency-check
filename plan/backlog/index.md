@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "16 backlog entries across 2 themes."
+summary: "17 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -25,6 +25,7 @@ summary: "16 backlog entries across 2 themes."
 | 0000065 | Action commit lookup | medium | open | 2026-12-14 |
 | 0000066 | Hex registry checks | medium | open | 2026-12-14 |
 | 0000068 | Bioconductor packages | medium | open | 2026-12-14 |
+| 0000070 | vcpkg baseline resolution | medium | open | 2026-12-14 |
 
 ## lockfile-parsing
 

@@ -1786,10 +1786,13 @@ describe('req-061-lockfile-search: scan every lockfile in a repo', () => {
       { path: '**/renv.lock', ecosystem: 'cran', status: 'skipped', reason: 'file list truncated' },
       { path: '**/cabal.project.freeze', ecosystem: 'hackage', status: 'skipped', reason: 'file list truncated' },
       { path: '**/stack.yaml.lock', ecosystem: 'hackage', status: 'skipped', reason: 'file list truncated' },
+      { path: '**/conan.lock', ecosystem: 'conan', status: 'skipped', reason: 'file list truncated' },
+      { path: '**/conanfile.txt', ecosystem: 'conan', status: 'skipped', reason: 'file list truncated' },
+      { path: '**/vcpkg.json', ecosystem: 'vcpkg', status: 'skipped', reason: 'file list truncated' },
       { path: '.github/workflows/*.yml', ecosystem: 'actions', status: 'skipped', reason: 'file list truncated' },
     ]);
     // One skip per lockfile name that the truncated list may hide.
-    assert.equal(report.summary.unreadLockfiles, 23);
+    assert.equal(report.summary.unreadLockfiles, 26);
   });
 
   it('REQ-089 AC-2 skips a root pom.xml in GitHub mode with no fetch, and lists no module pom', async () => {
@@ -1821,7 +1824,7 @@ describe('req-061-lockfile-search: scan every lockfile in a repo', () => {
     const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
     assert.equal(report.repos[0].status, 'skipped');
     assert.equal(report.repos[0].reason, 'GitHub error 500');
-    assert.equal(report.summary.unreadLockfiles, 23);
+    assert.equal(report.summary.unreadLockfiles, 26);
   });
 
   it('lists a repo with no lockfile as skipped with no lockfile entry', async () => {

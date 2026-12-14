@@ -19,7 +19,7 @@
 2. From the repo root, run `node src/scanner/bin/dependency-check.mjs scan`.
 3. Read the report paths and decision counts that the command prints.
 
-The scanner reads every supported lockfile and workflow file outside `node_modules` on each repo's default branch. The [lockfile forms reference](lockfile-forms.md) links each ecosystem's reference.
+The scanner reads every supported lockfile, manifest, and workflow file outside `node_modules` on each repo's default branch. The [lockfile forms reference](lockfile-forms.md) links each ecosystem's reference.
 
 The report marks a lockfile `skipped`, with the reason, in these cases:
 
