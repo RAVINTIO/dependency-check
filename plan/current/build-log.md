@@ -73,3 +73,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-14T00:14:08Z)
 - Done: U1 (code, inline, none, 2026-12-14T00:14:08Z)
 - Tests run: REQ-088: maven-tree, ecosystems, scan, and lockfile-search tests (2026-12-14T00:14:08Z)
+- RED: U2 (2026-12-14T00:14:08Z)
+- GREEN: U2 (2026-12-14T00:14:52Z)
+- Done: U2 (code, inline, none, 2026-12-14T00:14:52Z)
+- Tests run: REQ-089: maven-tree, scan, and cli tests (2026-12-14T00:14:52Z)
