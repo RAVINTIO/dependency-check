@@ -1,7 +1,7 @@
 ---
 title: "ADR 0043: CRAN adapter"
 summary: "How the scanner reads renv.lock and reports each R package."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.31.0"
 ---
