@@ -77,3 +77,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-14T06:18:28Z)
 - Done: U2 (code, inline, none, 2026-12-14T06:18:28Z)
 - Tests run: REQ-099: sbt-lock tests (2026-12-14T06:18:28Z)
+- RED: U3 (2026-12-14T06:18:43Z)

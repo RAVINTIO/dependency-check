@@ -47,6 +47,7 @@
 | [ADR-0039](adr/0039-pub-adapter.md) | Pub adapter | accepted |
 | [ADR-0040](adr/0040-actions-adapter.md) | GitHub Actions adapter | accepted |
 | [ADR-0041](adr/0041-hex-adapter.md) | Hex adapter | accepted |
+| [ADR-0042](adr/0042-sbt-lockfile.md) | sbt lockfile | proposed |
 
 ## Status key
 
