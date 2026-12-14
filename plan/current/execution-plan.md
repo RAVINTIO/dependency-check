@@ -87,7 +87,7 @@ flowchart LR
 | U1 | none | src/scanner/lib/cpp-manifests.mjs, src/scanner/lib/ecosystems.mjs, src/scanner/test/cpp-inventory.test.mjs, src/scanner/test/ecosystems.test.mjs, src/scanner/test/scan.test.mjs | 1 | U2 and U3 read its records | none |
 | U2 | U1 | src/scanner/lib/cpp-ports.mjs, src/scanner/lib/scan.mjs, src/scanner/lib/checks/licence.mjs, src/scanner/lib/checks/maintenance-health.mjs, src/scanner/test/cpp-inventory.test.mjs | 2 | Shares a test file with U1 | none |
 | U3 | U2 | src/scanner/lib/score.mjs, src/scanner/test/score.test.mjs, src/scanner/test/cpp-inventory.test.mjs | 3 | Shares a test file with U2 | none |
-| U4 living docs | U3 | docs/cpp-packages.md, docs/checks.md, docs/architecture-overview.md, docs/decisions-index.md, README.md | 4 | Documents U1 to U3 | none |
+| U4 living docs | U3 | docs/cpp-packages.md, docs/checks.md, docs/licence-checks.md, docs/maintenance-checks.md, docs/usage.md, docs/architecture-overview.md, docs/decisions-index.md, README.md | 4 | Documents U1 to U3 | none |
 
 ## Assumptions
 
