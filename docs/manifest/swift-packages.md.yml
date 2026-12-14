@@ -1,0 +1,16 @@
+doc: docs/swift-packages.md
+type: reference
+scope: The Swift lockfile the scanner reads, how each package gets its name, and which checks serve Swift packages.
+out_of_scope:
+  - "How to run a scan belongs in docs/usage.md."
+  - "Other ecosystems belong in their own references."
+  - "Design reasons belong in docs/adr/."
+sections:
+  - "Records"
+  - "Checks"
+limits:
+  words: 400
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/scanner/lib/swift-resolved.mjs"
