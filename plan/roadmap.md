@@ -40,7 +40,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 26 | 0000039-ruby | Ruby | A RubyGems adapter reads `Gemfile.lock`, and runs every check its data allows | shipped | [#27](https://github.com/RAVINTIO/dependency-check/pull/27) |
 | 27 | 0000040-php | PHP | A Packagist adapter reads `composer.lock`, and runs every check its data allows | shipped | [#28](https://github.com/RAVINTIO/dependency-check/pull/28) |
 | 28 | 0000041-dotnet | .NET | A NuGet adapter reads `packages.lock.json`, and runs every check its data allows | shipped | [#29](https://github.com/RAVINTIO/dependency-check/pull/29) |
-| 29 | 0000042-java-gradle | Java with Gradle | A Maven Central adapter reads `gradle.lockfile`, and runs every check its data allows | planned | - |
+| 29 | 0000042-java-gradle | Java with Gradle | A Maven Central adapter reads `gradle.lockfile`, and runs every check its data allows | active | - |
 | 30 | 0000043-java-maven | Java with Maven | The Maven resolver lists the full tree of a `pom.xml` project, and a scan without the resolver skips the repo with a reason | planned | - |
 | 31 | 0000044-swift | Swift | A SwiftPM adapter reads `Package.resolved`, and runs every check its data allows | planned | - |
 | 32 | 0000045-dart | Dart | A pub.dev adapter reads `pubspec.lock`, and runs every check its data allows | planned | - |
@@ -118,3 +118,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-13T23:58:10Z: 0000040-php set to shipped (PR 28 squashed into main).
 - 2026-12-13T23:58:17Z: 0000041-dotnet set to active (first planned row).
 - 2026-12-14T00:04:08Z: 0000041-dotnet set to shipped (PR 29 squashed into main).
+- 2026-12-14T00:04:16Z: 0000042-java-gradle set to active (first planned row).
