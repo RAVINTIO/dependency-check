@@ -15,6 +15,7 @@ import { parseWorkflowActions } from './workflow-actions.mjs';
 import { parseMixLock } from './mix-lock.mjs';
 import { parseSbtLock } from './sbt-lock.mjs';
 import { parseRenvLock } from './renv-lock.mjs';
+import { parseCabalFreeze, parseStackLock } from './hackage-lock.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
@@ -72,6 +73,9 @@ export const HEX = 'hex';
 
 /** The ecosystem id of R packages from CRAN. */
 export const CRAN = 'cran';
+
+/** The ecosystem id of Haskell packages from Hackage. */
+export const HACKAGE = 'hackage';
 
 /** The ecosystem id of GitHub Actions, named `owner/repo`. */
 export const ACTIONS = 'actions';
@@ -311,6 +315,21 @@ const cranAdapter = Object.freeze({
 });
 
 /** @type {Adapter} */
+const hackageAdapter = Object.freeze({
+  id: HACKAGE,
+  osvEcosystem: 'Hackage',
+  purlType: 'hackage',
+  lockfileNames: Object.freeze(['cabal.project.freeze', 'stack.yaml.lock']),
+  parse(text, { name = 'cabal.project.freeze' } = {}) {
+    const parsed = name === 'stack.yaml.lock' ? parseStackLock(text) : parseCabalFreeze(text);
+    return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: HACKAGE })), rootDependencies: parsed.rootDependencies, note: parsed.note };
+  },
+  manifestFor() {
+    return null;
+  },
+});
+
+/** @type {Adapter} */
 const actionsAdapter = Object.freeze({
   id: ACTIONS,
   osvEcosystem: 'GitHub Actions',
@@ -329,7 +348,7 @@ const actionsAdapter = Object.freeze({
 });
 
 /** Every adapter, in the order the search lists their lockfiles. */
-export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter, swiftAdapter, pubAdapter, hexAdapter, cranAdapter, actionsAdapter]);
+export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter, swiftAdapter, pubAdapter, hexAdapter, cranAdapter, hackageAdapter, actionsAdapter]);
 
 /**
  * Finds the adapter of an ecosystem id. A missing id counts as npm (ADR-0026).

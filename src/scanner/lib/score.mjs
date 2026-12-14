@@ -122,6 +122,10 @@ export const integrityMissing = {
     if (pkg.ecosystem === 'cran') {
       return [{ checkId: integrityMissing.id, severity: 'info', points: 0, reason: 'renv records a DESCRIPTION hash, not a package archive hash' }];
     }
+    // Cabal freeze files and Stack lockfiles pin no package archive hash (ADR-0044).
+    if (pkg.ecosystem === 'hackage') {
+      return [{ checkId: integrityMissing.id, severity: 'info', points: 0, reason: 'cabal and Stack lockfiles pin no package archive hash' }];
+    }
     // A Go module carries a go.sum `h1:` tree hash, and the standard library has none (ADR-0031).
     if (pkg.ecosystem === 'go' && (pkg.name === 'stdlib' || /^h1:[A-Za-z0-9+/]+=*$/.test(pkg.integrity ?? ''))) return [];
     return [
