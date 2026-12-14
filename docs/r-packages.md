@@ -14,7 +14,7 @@ R projects that use renv commit this file. Most R package repos do not, and the 
 - Each package from GitHub, GitLab, or Bitbucket gives one record. It resolves to its repo URL and commit.
 - Bioconductor and local packages give no record. OSV lists Bioconductor in an ecosystem of its own.
 - A record takes its `License` field as its licence, when renv wrote one.
-- No package counts as direct or dev, as the file marks none. The report notes this on the lockfile entry.
+- The file marks no package as direct or dev, so no record counts as either. The report notes this on the lockfile entry.
 - Text that is not JSON, no `Packages` map, or a package with no version makes the lockfile unread.
 
 ## Checks
@@ -23,7 +23,7 @@ These checks and outputs serve R packages:
 
 - `known-vulnerability`, with OSV ecosystem `CRAN`.
 - `integrity-missing`, which gives each record a 0-point `info` finding. The renv `Hash` covers the DESCRIPTION file, not the package archive.
-- A `pkg:cran` component in the SBOM, with the licence, such as `pkg:cran/commonmark@0.2`.
+- A `pkg:cran` component in the SBOM, such as `pkg:cran/commonmark@0.2`, with the licence.
 
 These checks serve npm only:
 
