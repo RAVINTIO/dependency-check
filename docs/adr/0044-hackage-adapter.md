@@ -1,7 +1,7 @@
 ---
 title: "ADR 0044: Hackage adapter"
 summary: "How the scanner reads cabal freeze files and Stack lockfiles."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.32.0"
 ---
