@@ -10,7 +10,7 @@ import { linkNew, removeQuietly, writeExclusive } from './report.mjs';
 /** @typedef {import('./report.mjs').ScanReport} ScanReport */
 
 /** The longest slug a repo name gives. */
-import { adapterForEcosystem } from './ecosystems.mjs';
+import { MAVEN, adapterForEcosystem } from './ecosystems.mjs';
 
 export const MAX_SLUG_CHARS = 100;
 
@@ -49,7 +49,8 @@ export function sbomSlug(fullName) {
  * @param {string} [ecosystem]
  */
 function purlOf(name, version, ecosystem) {
-  const parts = name.split('/').map(encodeURIComponent).join('/');
+  // A Maven name `group:artifact` becomes the purl namespace and name.
+  const parts = name.split(ecosystem === MAVEN ? ':' : '/').map(encodeURIComponent).join('/');
   return `pkg:${adapterForEcosystem(ecosystem).purlType}/${parts}@${encodeURIComponent(version)}`;
 }
 

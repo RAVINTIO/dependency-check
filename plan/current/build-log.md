@@ -68,3 +68,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-14T00:06:52Z)
+- GREEN: U1 (2026-12-14T00:07:15Z)
+- Done: U1 (code, inline, none, 2026-12-14T00:07:15Z)
+- Tests run: REQ-086: gradle-lock, ecosystems, scan, and sbom tests (2026-12-14T00:07:15Z)
