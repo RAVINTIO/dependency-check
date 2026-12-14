@@ -148,6 +148,8 @@ risk:
     - "R-112 dev-only NuGet package weighs as runtime"
     - "R-113 Gradle repo with no lockfile gets no report"
     - "R-114 every Gradle package warns for a missing hash"
+    - "R-115 Maven runs build extensions from the scanned repo"
+    - "R-116 nested pom.xml outside the reactor goes unscanned"
 quality:
   testCoverage:
     unit: 0
