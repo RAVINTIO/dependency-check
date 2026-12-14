@@ -1,7 +1,7 @@
 ---
 title: "ADR 0040: GitHub Actions adapter"
 summary: "How the scanner reads workflow uses lines and judges each action pin."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.28.0"
 ---

@@ -45,7 +45,7 @@
 | [ADR-0037](adr/0037-maven-resolver.md) | Maven resolver | accepted |
 | [ADR-0038](adr/0038-swift-adapter.md) | Swift adapter | accepted |
 | [ADR-0039](adr/0039-pub-adapter.md) | Pub adapter | accepted |
-| [ADR-0040](adr/0040-actions-adapter.md) | GitHub Actions adapter | proposed |
+| [ADR-0040](adr/0040-actions-adapter.md) | GitHub Actions adapter | accepted |
 
 ## Status key
 
