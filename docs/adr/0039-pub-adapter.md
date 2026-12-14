@@ -1,7 +1,7 @@
 ---
 title: "ADR 0039: Pub adapter"
 summary: "How the scanner reads pubspec.lock and flags each Dart package."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.27.0"
 ---
