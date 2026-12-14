@@ -33,5 +33,6 @@ A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, t
 - `docs/elixir-packages.md`: the Elixir lockfile the scanner reads, how it names packages, and the checks that serve them.
 - `docs/scala-packages.md`: the Scala lockfile the scanner reads, which packages it records, and the checks that serve them.
 - `docs/r-packages.md`: the R lockfile the scanner reads, which packages it records, and the checks that serve them.
+- `docs/haskell-packages.md`: the Haskell lockfiles the scanner reads, which packages they record, and the checks that serve them.
 - `docs/github-actions.md`: the workflow files the scanner reads, how it names actions, and the checks that serve them.
 - `docs/usage.md`: how to run a scan.
