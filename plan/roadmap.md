@@ -42,7 +42,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 28 | 0000041-dotnet | .NET | A NuGet adapter reads `packages.lock.json`, and runs every check its data allows | shipped | [#29](https://github.com/RAVINTIO/dependency-check/pull/29) |
 | 29 | 0000042-java-gradle | Java with Gradle | A Maven Central adapter reads `gradle.lockfile`, and runs every check its data allows | shipped | [#30](https://github.com/RAVINTIO/dependency-check/pull/30) |
 | 30 | 0000043-java-maven | Java with Maven | The Maven resolver lists the full tree of a `pom.xml` project, and a scan without the resolver skips the repo with a reason | shipped | [#31](https://github.com/RAVINTIO/dependency-check/pull/31) |
-| 31 | 0000044-swift | Swift | A SwiftPM adapter reads `Package.resolved`, and runs every check its data allows | planned | - |
+| 31 | 0000044-swift | Swift | A SwiftPM adapter reads `Package.resolved`, and runs every check its data allows | active | - |
 | 32 | 0000045-dart | Dart | A pub.dev adapter reads `pubspec.lock`, and runs every check its data allows | planned | - |
 | 33 | 0000046-github-actions | GitHub Actions | Workflow `uses:` lines get the vulnerability and policy checks, and an action pinned to a tag instead of a commit warns | planned | - |
 | 34 | 0000047-elixir | Elixir | A Hex adapter reads `mix.lock`, and runs every check its data allows | planned | - |
@@ -122,3 +122,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-14T00:10:08Z: 0000042-java-gradle set to shipped (PR 30 squashed into main).
 - 2026-12-14T00:10:17Z: 0000043-java-maven set to active (first planned row).
 - 2026-12-14T00:18:14Z: 0000043-java-maven set to shipped (PR 31 squashed into main).
+- 2026-12-14T00:18:22Z: 0000044-swift set to active (first planned row).
