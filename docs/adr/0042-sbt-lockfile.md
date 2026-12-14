@@ -1,7 +1,7 @@
 ---
 title: "ADR 0042: sbt lockfile"
 summary: "How the scanner reads build.sbt.lock through the Maven adapter."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.30.0"
 ---
