@@ -10,6 +10,7 @@ import { parseNugetLock } from './nuget-lock.mjs';
 import { parseGradleLock } from './gradle-lock.mjs';
 import { parseMavenTree } from './maven-tree.mjs';
 import { parseSwiftResolved } from './swift-resolved.mjs';
+import { parsePubspecLock } from './pubspec-lock.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
@@ -57,6 +58,7 @@ export const MAVEN = 'maven';
 
 /** The ecosystem id of Swift packages, named by repo URL. */
 export const SWIFT = 'swift';
+export const PUB = 'pub';
 
 /** The ecosystem id of Rust crates. */
 export const CARGO = 'cargo';
@@ -242,8 +244,23 @@ const swiftAdapter = Object.freeze({
   },
 });
 
+/** @type {Adapter} */
+const pubAdapter = Object.freeze({
+  id: PUB,
+  osvEcosystem: 'Pub',
+  purlType: 'pub',
+  lockfileNames: Object.freeze(['pubspec.lock']),
+  parse(text) {
+    const parsed = parsePubspecLock(text);
+    return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: PUB })), rootDependencies: parsed.rootDependencies };
+  },
+  manifestFor() {
+    return null;
+  },
+});
+
 /** Every adapter, in the order the search lists their lockfiles. */
-export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter, swiftAdapter]);
+export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter, swiftAdapter, pubAdapter]);
 
 /**
  * Finds the adapter of an ecosystem id. A missing id counts as npm (ADR-0026).
