@@ -19,7 +19,7 @@
 2. From the repo root, run `node src/scanner/bin/dependency-check.mjs scan`.
 3. Read the report paths and decision counts that the command prints.
 
-The scanner reads every supported lockfile outside `node_modules` on each repo's default branch. The [lockfile forms reference](lockfile-forms.md) links each ecosystem's reference.
+The scanner reads every supported lockfile and workflow file outside `node_modules` on each repo's default branch. The [lockfile forms reference](lockfile-forms.md) links each ecosystem's reference.
 
 The report marks a lockfile `skipped`, with the reason, in these cases:
 
@@ -27,7 +27,7 @@ The report marks a lockfile `skipped`, with the reason, in these cases:
 - The repo holds more than 100 lockfiles. The scanner reads the 100 shallowest.
 - In a local scan, the lockfile path holds a non-file, or the file grew during the read.
 - The lockfile is a form the scanner can't read, or a field has the wrong type.
-- A lockfile entry has no version, or a name or version that npm would never write. The reason names the entry.
+- A lockfile entry has no version, or a name or version that npm would never write.
 - In a local scan, the lockfile fails to open for a lasting cause, such as a link loop. The reason gives the error code.
 
 ## Scan one folder

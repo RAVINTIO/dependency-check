@@ -1,0 +1,16 @@
+doc: docs/github-actions.md
+type: reference
+scope: The workflow files the scanner reads, how it names each action, and which checks serve actions.
+out_of_scope:
+  - "How to run a scan belongs in docs/usage.md."
+  - "Other ecosystems belong in their own references."
+  - "Design reasons belong in docs/adr/."
+sections:
+  - "Records"
+  - "Checks"
+limits:
+  words: 400
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/scanner/lib/workflow-actions.mjs"

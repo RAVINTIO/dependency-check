@@ -29,4 +29,4 @@ flowchart LR
 
 The release behaviour check reads the npm registry packument and adds no edge. The capability diff check downloads tarballs from the npm registry and adds no edge. The reputation check calls the registry search and adds no edge. The licence check reads the npm registry packument and adds no edge. GitHub redirects the archive request to its archive host. The scanner sends that host no token.
 
-The lockfile parsers for Python, Go, Rust, Ruby, PHP, .NET, Gradle, Swift, and Dart read files only and add no edge. The Maven resolver runs the local `mvn` program, which is not a package dependency. The scanner has no runtime package dependencies.
+The lockfile parsers for Python, Go, Rust, Ruby, PHP, .NET, Gradle, Swift, Dart, and GitHub Actions read files only and add no edge. The Maven resolver runs the local `mvn` program, which is not a package dependency. The scanner has no runtime package dependencies.
