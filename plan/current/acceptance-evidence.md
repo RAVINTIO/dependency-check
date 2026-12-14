@@ -33,4 +33,4 @@ No critical or high finding. R-132 accepts the medium finding S-006. Overall ris
 
 ## Docs edit pass
 
-The changed docs added over 30 lines. A subagent ran the pass. The result follows in the build log.
+The changed docs added over 30 lines. A subagent ran the pass in 1 cycle with 1 edit. `prose-check` exit 0.

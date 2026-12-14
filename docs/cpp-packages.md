@@ -14,7 +14,7 @@ No advisory feed covers C++ packages. The scan lists them for the SBOM, licence,
 - Each node with a `ref` in a Conan 1 `conan.lock` gives one record.
 - Each exact ref in `conanfile.txt` gives one record. `[tool_requires]` refs count as dev. A version range, such as `boost/[>=1.80 <2]`, gives no record, and the note counts it.
 - Each `vcpkg.json` dependency gives one record. A `host` dependency counts as dev.
-- A vcpkg version comes from `overrides`, then `version>=`. Without either, the version reads `baseline-` and the first 12 characters of `builtin-baseline`, or `unpinned`.
+- A vcpkg version comes from `overrides`, then `version>=`. Without either, it comes from `builtin-baseline`: `baseline-` plus its first 12 characters. With no baseline, the version reads `unpinned`.
 - No file marks a package as direct, so no record counts as direct.
 - A ref or dependency in another form makes the file unread. The scanner does not read `conanfile.py`.
 
