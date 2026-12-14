@@ -58,6 +58,13 @@ export const NO_LOCKFILE = 'no lockfile';
 export const TREE_TRUNCATED = 'file list truncated';
 /** The reason an incomplete local walk records for the lockfiles it may hide. */
 export const WALK_INCOMPLETE = 'folder walk incomplete';
+/** The reason a root `pom.xml` records when the scan runs without `--maven` (ADR-0037). */
+export const MAVEN_OFF = 'pom.xml needs the Maven resolver: pass --maven to run it';
+/** The reason a root `pom.xml` records in a GitHub-mode scan, which has no checkout to resolve. */
+export const MAVEN_LOCAL_ONLY = 'pom.xml needs the Maven resolver, which runs on local scans only';
+
+/** @param {string} relative */
+const isPomPath = (relative) => relative === 'pom.xml' || relative.endsWith('/pom.xml');
 /** The reason each lockfile of a repo records when a rate limit stops the scan before its read. */
 export const RATE_LIMITED = 'rate limit reached before the read';
 /** The reason each lockfile past the per-repo limit records. */
@@ -87,6 +94,7 @@ const MAX_WARN_THRESHOLD = 100;
  * @property {readonly string[]} [allowLicences] Licence ids the licence check treats as approved (ADR-0023).
  * @property {readonly string[]} [allowPackages] `NAME` or `NAME@VERSION` entries that decide allow unless a finding blocks (ADR-0024).
  * @property {boolean} [imports] Reads the source imports of each repo. True by default (ADR-0024).
+ * @property {import('./maven-tree.mjs').MavenResolver} [resolveMaven] Resolves a local root `pom.xml` folder. Without it, each root `pom.xml` skips (ADR-0037).
  * @property {string} [depsDevUrl] The deps.dev API base URL. deps.dev calls go through `osvFetch`.
  * @property {() => Date} [now]
  * @property {(line: string) => void} [log] Receives one progress line per repo.
@@ -274,14 +282,20 @@ export async function checkLocalFolder(dir) {
 /**
  * Yields a local folder as one source, with each lockfile the walk finds.
  * @param {string} dir
+ * @param {import('./maven-tree.mjs').MavenResolver | undefined} resolveMaven
  * @returns {AsyncGenerator<LockfileSource>}
  */
-async function* localSources(dir) {
+async function* localSources(dir, resolveMaven) {
   const walk = await walkLockfiles(dir);
   const lockfiles = walk.lockfiles.map((relative) => ({
     path: relative,
     adapter: adapterOf(relative),
-    read: () => readLocalLockfile(path.join(dir, ...relative.split('/')), relative),
+    read: () => {
+      const file = path.join(dir, ...relative.split('/'));
+      if (!isPomPath(relative)) return readLocalLockfile(file, relative);
+      // A root pom gives the resolver's tree, and only when the person asked for it (ADR-0037).
+      return resolveMaven ? resolveMaven(path.dirname(file)) : Promise.resolve({ text: null, reason: MAVEN_OFF });
+    },
     readSibling: (/** @type {string} */ name) => {
       const sibling = siblingPath(relative, name);
       return readLocalLockfile(path.join(dir, ...sibling.split('/')), sibling);
@@ -316,7 +330,7 @@ async function* githubSources(client) {
     const lockfiles = found.lockfiles.map((relative) => ({
       path: relative,
       adapter: adapterOf(relative),
-      read: () => fetchRepoLockfile(client, repo, relative),
+      read: () => (isPomPath(relative) ? Promise.resolve({ text: null, reason: MAVEN_LOCAL_ONLY }) : fetchRepoLockfile(client, repo, relative)),
       readSibling: (/** @type {string} */ name) => fetchRepoLockfile(client, repo, siblingPath(relative, name)),
     }));
     const unread = [...overflowSkips(found.overflow), ...(tree.truncated ? searchSkips(TREE_TRUNCATED) : [])];
@@ -575,6 +589,7 @@ export async function runScan({
   allowLicences = [],
   allowPackages = [],
   imports = true,
+  resolveMaven,
   now = () => new Date(),
   log = () => {},
 }) {
@@ -606,7 +621,7 @@ export async function runScan({
   const sources =
     localPath === undefined
       ? githubSources({ token: /** @type {string} */ (token), fetch, apiBase })
-      : localSources(localPath);
+      : localSources(localPath, resolveMaven);
 
   /** @type {RepoEntry[]} */
   const repos = [];

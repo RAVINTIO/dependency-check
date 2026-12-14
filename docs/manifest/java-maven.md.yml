@@ -1,0 +1,17 @@
+doc: docs/java-maven.md
+type: reference
+scope: How the scanner resolves Maven projects, how each package gets its flags, and when it skips a pom.xml.
+out_of_scope:
+  - "How to run a scan belongs in docs/usage.md."
+  - "Other ecosystems belong in their own references."
+  - "Design reasons belong in docs/adr/."
+sections:
+  - "Resolver"
+  - "Records"
+  - "Checks"
+limits:
+  words: 400
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/scanner/lib/maven-tree.mjs"
