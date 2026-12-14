@@ -1,0 +1,16 @@
+doc: docs/dart-packages.md
+type: reference
+scope: The Dart lockfile the scanner reads, which packages it records, and which checks serve Dart packages.
+out_of_scope:
+  - "How to run a scan belongs in docs/usage.md."
+  - "Other ecosystems belong in their own references."
+  - "Design reasons belong in docs/adr/."
+sections:
+  - "Records"
+  - "Checks"
+limits:
+  words: 400
+  list_items: 10
+owner: ravintio-implement
+update_when:
+  - "src/scanner/lib/pubspec-lock.mjs"
