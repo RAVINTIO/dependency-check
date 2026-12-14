@@ -72,3 +72,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-14T00:01:12Z)
 - Done: U1 (code, inline, none, 2026-12-14T00:01:12Z)
 - Tests run: REQ-084: nuget-lock, ecosystems, scan, and pypi-checks tests (2026-12-14T00:01:12Z)
+- U2 RED came from the U1 run: its tests imported the missing parser. The U1 wiring turned it GREEN with no further code. (2026-12-14T00:01:13Z)
+- RED: U2 (2026-12-14T00:01:13Z)
+- GREEN: U2 (2026-12-14T00:01:14Z)
+- Done: U2 (code, inline, none, 2026-12-14T00:01:14Z)
+- Tests run: REQ-085: nuget-lock tests (2026-12-14T00:01:14Z)
