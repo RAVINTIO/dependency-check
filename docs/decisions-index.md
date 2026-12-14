@@ -40,6 +40,7 @@
 | [ADR-0032](adr/0032-rust-adapter.md) | Rust adapter | accepted |
 | [ADR-0033](adr/0033-ruby-adapter.md) | Ruby adapter | accepted |
 | [ADR-0034](adr/0034-php-adapter.md) | PHP adapter | accepted |
+| [ADR-0035](adr/0035-dotnet-adapter.md) | .NET adapter | proposed |
 
 ## Status key
 
