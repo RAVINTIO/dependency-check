@@ -11,6 +11,7 @@ import { parseGradleLock } from './gradle-lock.mjs';
 import { parseMavenTree } from './maven-tree.mjs';
 import { parseSwiftResolved } from './swift-resolved.mjs';
 import { parsePubspecLock } from './pubspec-lock.mjs';
+import { parseWorkflowActions } from './workflow-actions.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
@@ -33,6 +34,9 @@ import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements,
  * @property {string} osvEcosystem The ecosystem name that OSV queries use.
  * @property {string} purlType The package URL type for the SBOM.
  * @property {readonly string[]} lockfileNames The file base names this adapter reads.
+ * @property {RegExp} [pathPattern] A repo-relative path pattern this adapter reads, for files with no fixed name.
+ * @property {string} [searchGlob] The path a failed search names for the pattern.
+ * @property {boolean} [osvVersionless] True when OSV queries send the name alone and the check matches ranges itself.
  * @property {(text: string, options?: ParseOptions) => ParsedLockfile} parse Raises LockfileError on a lockfile it can't read.
  * @property {(name: string, text: string) => string | null} manifestFor Names the companion file that a lockfile needs, or null.
  * @property {(name: string, text: string) => any} [readManifest] Reads a companion file. Without it, the scan reads `package.json`.
@@ -59,6 +63,9 @@ export const MAVEN = 'maven';
 /** The ecosystem id of Swift packages, named by repo URL. */
 export const SWIFT = 'swift';
 export const PUB = 'pub';
+
+/** The ecosystem id of GitHub Actions, named `owner/repo`. */
+export const ACTIONS = 'actions';
 
 /** The ecosystem id of Rust crates. */
 export const CARGO = 'cargo';
@@ -259,8 +266,26 @@ const pubAdapter = Object.freeze({
   },
 });
 
+/** @type {Adapter} */
+const actionsAdapter = Object.freeze({
+  id: ACTIONS,
+  osvEcosystem: 'GitHub Actions',
+  purlType: 'githubactions',
+  lockfileNames: Object.freeze([]),
+  pathPattern: /^\.github\/workflows\/[^/]+\.ya?ml$/,
+  searchGlob: '.github/workflows/*.yml',
+  osvVersionless: true,
+  parse(text) {
+    const parsed = parseWorkflowActions(text);
+    return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: ACTIONS })), rootDependencies: parsed.rootDependencies };
+  },
+  manifestFor() {
+    return null;
+  },
+});
+
 /** Every adapter, in the order the search lists their lockfiles. */
-export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter, swiftAdapter, pubAdapter]);
+export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter, swiftAdapter, pubAdapter, actionsAdapter]);
 
 /**
  * Finds the adapter of an ecosystem id. A missing id counts as npm (ADR-0026).
@@ -281,4 +306,13 @@ export const LOCKFILE_NAMES = Object.freeze(ADAPTERS.flatMap((adapter) => adapte
  */
 export function adapterForFile(name) {
   return ADAPTERS.find((adapter) => adapter.lockfileNames.includes(name)) ?? null;
+}
+
+/**
+ * Finds the adapter that reads a repo-relative path, by its base name or a path pattern.
+ * @param {string} relative
+ * @returns {Adapter | null}
+ */
+export function adapterForPath(relative) {
+  return adapterForFile(/** @type {string} */ (relative.split('/').at(-1))) ?? ADAPTERS.find((adapter) => adapter.pathPattern?.test(relative)) ?? null;
 }

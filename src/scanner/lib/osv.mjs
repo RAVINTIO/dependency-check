@@ -171,6 +171,16 @@ function advisoryIds(result) {
 }
 
 /**
+ * Builds the OSV query for a package version. A versionless adapter sends the name alone (ADR-0040).
+ * @param {PackageVersion} record
+ */
+function queryOf(record) {
+  const adapter = adapterForEcosystem(/** @type {any} */ (record).ecosystem);
+  const pkg = { name: record.name, ecosystem: adapter.osvEcosystem };
+  return adapter.osvVersionless ? { package: pkg } : { package: pkg, version: record.version };
+}
+
+/**
  * Creates an OSV client with a cache for one run.
  * @param {OsvClientOptions} [options]
  * @returns {OsvClient}
@@ -208,7 +218,7 @@ export function createOsvClient({ fetch = globalThis.fetch, apiBase = OSV_API_BA
     let pending = packages.map((record) => ({
       key: keyOf(record),
       ids: new Set(),
-      query: { package: { name: record.name, ecosystem: adapterForEcosystem(/** @type {any} */ (record).ecosystem).osvEcosystem }, version: record.version },
+      query: queryOf(record),
     }));
     const all = pending;
 

@@ -15,7 +15,7 @@ import {
   LockfileTooLargeError,
 } from './github.mjs';
 import { LockfileError, MAX_LOCKFILE_CHARS } from './lockfile.mjs';
-import { ADAPTERS, adapterForFile } from './ecosystems.mjs';
+import { ADAPTERS, adapterForPath } from './ecosystems.mjs';
 import { ManifestError, parseManifest } from './manifest.mjs';
 import { findLockfiles, walkLockfiles } from './lockfile-search.mjs';
 import { scorePackage, prepareChecks, DEFAULT_CHECKS, DEFAULT_WARN_THRESHOLD } from './score.mjs';
@@ -199,7 +199,10 @@ async function readLocalLockfile(file, name) {
  * @returns {UnreadLockfile[]}
  */
 function searchSkips(reason) {
-  return ADAPTERS.flatMap((adapter) => adapter.lockfileNames.map((name) => ({ path: `**/${name}`, ecosystem: adapter.id, reason })));
+  return ADAPTERS.flatMap((adapter) => [
+    ...adapter.lockfileNames.map((name) => ({ path: `**/${name}`, ecosystem: adapter.id, reason })),
+    ...(adapter.searchGlob ? [{ path: adapter.searchGlob, ecosystem: adapter.id, reason }] : []),
+  ]);
 }
 
 /**
@@ -217,7 +220,7 @@ function overflowSkips(overflow) {
  * @returns {import('./ecosystems.mjs').Adapter}
  */
 function adapterOf(relative) {
-  return /** @type {import('./ecosystems.mjs').Adapter} */ (adapterForFile(/** @type {string} */ (relative.split('/').at(-1))));
+  return /** @type {import('./ecosystems.mjs').Adapter} */ (adapterForPath(relative));
 }
 
 /**

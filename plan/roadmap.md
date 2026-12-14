@@ -43,8 +43,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 29 | 0000042-java-gradle | Java with Gradle | A Maven Central adapter reads `gradle.lockfile`, and runs every check its data allows | shipped | [#30](https://github.com/RAVINTIO/dependency-check/pull/30) |
 | 30 | 0000043-java-maven | Java with Maven | The Maven resolver lists the full tree of a `pom.xml` project, and a scan without the resolver skips the repo with a reason | shipped | [#31](https://github.com/RAVINTIO/dependency-check/pull/31) |
 | 31 | 0000044-swift | Swift | A SwiftPM adapter reads `Package.resolved`, and runs every check its data allows | shipped | [#32](https://github.com/RAVINTIO/dependency-check/pull/32) |
-| 32 | 0000045-dart | Dart | A pub.dev adapter reads `pubspec.lock`, and runs every check its data allows | active | - |
-| 33 | 0000046-github-actions | GitHub Actions | Workflow `uses:` lines get the vulnerability and policy checks, and an action pinned to a tag instead of a commit warns | planned | - |
+| 32 | 0000045-dart | Dart | A pub.dev adapter reads `pubspec.lock`, and runs every check its data allows | shipped | [#33](https://github.com/RAVINTIO/dependency-check/pull/33) |
+| 33 | 0000046-github-actions | GitHub Actions | Workflow `uses:` lines get the vulnerability and policy checks, and an action pinned to a tag instead of a commit warns | active | - |
 | 34 | 0000047-elixir | Elixir | A Hex adapter reads `mix.lock`, and runs every check its data allows | planned | - |
 | 35 | 0000048-scala | Scala | An sbt adapter lists the resolved Maven Central tree, and runs every check its data allows | planned | - |
 | 36 | 0000049-r | R | A CRAN adapter reads `renv.lock`, and runs every check its data allows | planned | - |
@@ -125,3 +125,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-14T00:18:22Z: 0000044-swift set to active (first planned row).
 - 2026-12-14T00:24:46Z: 0000044-swift set to shipped (PR 32 squashed into main).
 - 2026-12-14T00:24:50Z: 0000045-dart set to active (first planned row).
+- 2026-12-14T06:03:24Z: 0000045-dart set to shipped (PR 33 squashed into main).
+- 2026-12-14T06:03:30Z: 0000046-github-actions set to active (first planned row).
