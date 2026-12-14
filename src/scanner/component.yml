@@ -160,6 +160,8 @@ risk:
     - "R-124 hand-edited mix.lock with a multi-line entry fails to read"
     - "R-125 sbt repo without the lock plugin gets no report"
     - "R-126 later sbt lock plugin format fails to read"
+    - "R-127 R package repo with no committed renv.lock gets no report"
+    - "R-128 Bioconductor package gets no record"
 quality:
   testCoverage:
     unit: 0
