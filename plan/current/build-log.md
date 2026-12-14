@@ -78,3 +78,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U2 (code, inline, none, 2026-12-14T06:13:04Z)
 - Tests run: REQ-097: mix-lock tests (2026-12-14T06:13:04Z)
 - RED: U3 (2026-12-14T06:13:19Z)
+- GREEN: U3 (2026-12-14T06:13:33Z)
+- Done: U3 (content, inline, none, 2026-12-14T06:13:33Z)
