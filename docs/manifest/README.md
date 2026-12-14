@@ -25,4 +25,5 @@ A manifest with `mode: starter` reports breaches as warnings. Rewrite the doc, t
 - `docs/rust-crates.md`: the Rust lockfile the scanner reads, its flags and hashes, and the checks that serve crates.
 - `docs/ruby-gems.md`: the Ruby lockfile the scanner reads, its flags and hashes, and the checks that serve gems.
 - `docs/php-packages.md`: the PHP lockfile the scanner reads, its flags and licences, and the checks that serve PHP packages.
+- `docs/dotnet-packages.md`: the .NET lockfile the scanner reads, its flags and hashes, and the checks that serve .NET packages.
 - `docs/usage.md`: how to run a scan.
