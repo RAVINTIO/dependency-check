@@ -1,7 +1,7 @@
 ---
 title: "ADR 0037: Maven resolver"
 summary: "How the scanner resolves pom.xml projects with the Maven resolver, and when it skips them."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.25.0"
 ---

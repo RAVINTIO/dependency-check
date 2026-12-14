@@ -42,7 +42,7 @@
 | [ADR-0034](adr/0034-php-adapter.md) | PHP adapter | accepted |
 | [ADR-0035](adr/0035-dotnet-adapter.md) | .NET adapter | accepted |
 | [ADR-0036](adr/0036-gradle-adapter.md) | Gradle adapter | accepted |
-| [ADR-0037](adr/0037-maven-resolver.md) | Maven resolver | proposed |
+| [ADR-0037](adr/0037-maven-resolver.md) | Maven resolver | accepted |
 
 ## Status key
 
