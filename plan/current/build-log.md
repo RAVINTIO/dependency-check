@@ -77,3 +77,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-14T06:24:00Z)
 - Done: U2 (code, inline, none, 2026-12-14T06:24:00Z)
 - Tests run: REQ-101: renv-lock and score tests (2026-12-14T06:24:00Z)
+- RED: U3 (2026-12-14T06:24:18Z)

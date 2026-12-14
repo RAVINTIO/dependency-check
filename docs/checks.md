@@ -2,7 +2,7 @@
 
 > This doc lists each check that makes network calls, when it fires, and how many points it gives. The [usage guide](usage.md#read-the-report) covers the `integrity-missing` check. The [provenance check reference](provenance-checks.md) covers the provenance checks. The [maintenance check reference](maintenance-checks.md) covers package upkeep. The [release check reference](release-checks.md) covers changes between releases. The [capability check reference](capability-checks.md) covers the capabilities that a release adds to its code. The [reputation check reference](reputation-checks.md) covers downloads and dependents. The [licence check reference](licence-checks.md) covers licences. The [policy check reference](policy-checks.md) covers source imports, unused dependencies, dev-only advisories, and the allowlist.
 
-Each check names the ecosystems it serves and skips packages of other ecosystems. The `known-vulnerability` check serves every ecosystem the scanner reads. Every other check in this reference serves npm only ([ADR-0042](adr/0042-sbt-lockfile.md)).
+Each check names the ecosystems it serves and skips packages of other ecosystems. The `known-vulnerability` check serves every ecosystem the scanner reads. Every other check in this reference serves npm only ([ADR-0043](adr/0043-cran-adapter.md)).
 
 ## Known vulnerabilities
 
