@@ -27,7 +27,7 @@
 
 ## Engineering Layer
 - Stack: Node.js 22 / JavaScript ESM with JSDoc / no database / no ORM / no IaC / no cloud / local CLI / GitHub Actions CI / Build target: local
-- Components: `scanner` gains `lib/cpp-manifests.mjs`, `lib/cpp-ports.mjs`, and `lib/checks/not-assessed.mjs`. It changes `ecosystems.mjs`, `score.mjs`, `scan.mjs`, `checks/licence.mjs`, and `checks/maintenance-health.mjs`.
+- Components: `scanner` gains `lib/cpp-manifests.mjs` and `lib/cpp-ports.mjs`. The not-assessed check joins `DEFAULT_CHECKS` in `score.mjs`, beside the decision rule. It changes `ecosystems.mjs`, `score.mjs`, `scan.mjs`, `checks/licence.mjs`, and `checks/maintenance-health.mjs`.
 - The `conan` adapter has purl type `conan` and no OSV ecosystem. The `vcpkg` adapter has purl type `generic` and no OSV ecosystem.
 - Data ownership: `scanner` owns the scan report and SBOM files.
 - Deployment: unchanged.
