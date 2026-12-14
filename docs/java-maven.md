@@ -8,7 +8,7 @@ The Maven adapter resolves each root `pom.xml` with the Maven resolver. [ADR-003
 
 ## Resolver
 
-A `pom.xml` holds version ranges, parent models, and imported BOMs. Only Maven itself gives the exact tree, so the scan runs it.
+A `pom.xml` can hold version ranges and imported BOMs, so only Maven itself gives the exact tree.
 
 - Pass `--maven` with `--path` to run the resolver. It needs `mvn` and Java on `PATH`.
 - Maven can run build extensions from the scanned repo. Pass `--maven` only for a repo you trust.
@@ -21,6 +21,7 @@ A `pom.xml` holds version ranges, parent models, and imported BOMs. Only Maven i
 - Each package in the tree gives one record, named `group:artifact`. Module coordinates give none.
 - A package at depth 1 counts as direct.
 - A package counts as dev only when every tree line that names it has scope `test`.
+- If Maven cannot find a package's POM, the tree lists that package without its own dependencies.
 
 ## Checks
 
