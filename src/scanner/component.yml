@@ -152,6 +152,8 @@ risk:
     - "R-116 nested pom.xml outside the reactor goes unscanned"
     - "R-117 Swift library with no committed Package.resolved gets no report"
     - "R-118 mixed-case SwiftURL advisory name goes unmatched"
+    - "R-119 Dart library with no committed pubspec.lock gets no report"
+    - "R-120 hand-edited pubspec.lock in another YAML form fails to read"
 quality:
   testCoverage:
     unit: 0
