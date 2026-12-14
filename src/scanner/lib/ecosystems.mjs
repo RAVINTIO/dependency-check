@@ -6,6 +6,7 @@ import { parsePnpmLock } from './pnpm-lock.mjs';
 import { parseCargoLock } from './cargo-lock.mjs';
 import { parseGemfileLock } from './gemfile-lock.mjs';
 import { parseComposerLock, readComposerJson } from './composer-lock.mjs';
+import { parseNugetLock } from './nuget-lock.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
@@ -44,6 +45,9 @@ export const GEM = 'gem';
 
 /** The ecosystem id of PHP packages from Packagist. */
 export const COMPOSER = 'composer';
+
+/** The ecosystem id of .NET packages from NuGet. */
+export const NUGET = 'nuget';
 
 /** The ecosystem id of Rust crates. */
 export const CARGO = 'cargo';
@@ -179,8 +183,23 @@ const composerAdapter = Object.freeze({
   readManifest: readComposerJson,
 });
 
+/** @type {Adapter} */
+const nugetAdapter = Object.freeze({
+  id: NUGET,
+  osvEcosystem: 'NuGet',
+  purlType: 'nuget',
+  lockfileNames: Object.freeze(['packages.lock.json']),
+  parse(text) {
+    const parsed = parseNugetLock(text);
+    return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: NUGET })), rootDependencies: parsed.rootDependencies };
+  },
+  manifestFor() {
+    return null;
+  },
+});
+
 /** Every adapter, in the order the search lists their lockfiles. */
-export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter]);
+export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter]);
 
 /**
  * Finds the adapter of an ecosystem id. A missing id counts as npm (ADR-0026).

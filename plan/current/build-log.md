@@ -68,3 +68,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-14T00:00:46Z)
+- GREEN: U1 (2026-12-14T00:01:12Z)
+- Done: U1 (code, inline, none, 2026-12-14T00:01:12Z)
+- Tests run: REQ-084: nuget-lock, ecosystems, scan, and pypi-checks tests (2026-12-14T00:01:12Z)
