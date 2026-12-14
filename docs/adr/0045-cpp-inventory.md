@@ -1,7 +1,7 @@
 ---
 title: "ADR 0045: C++ inventory"
 summary: "How the scanner reads Conan and vcpkg files, checks C++ licences and upkeep, and marks C++ packages not assessed."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.33.0"
 ---
