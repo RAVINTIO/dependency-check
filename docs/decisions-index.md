@@ -43,7 +43,7 @@
 | [ADR-0035](adr/0035-dotnet-adapter.md) | .NET adapter | accepted |
 | [ADR-0036](adr/0036-gradle-adapter.md) | Gradle adapter | accepted |
 | [ADR-0037](adr/0037-maven-resolver.md) | Maven resolver | accepted |
-| [ADR-0038](adr/0038-swift-adapter.md) | Swift adapter | proposed |
+| [ADR-0038](adr/0038-swift-adapter.md) | Swift adapter | accepted |
 
 ## Status key
 

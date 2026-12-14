@@ -1,7 +1,7 @@
 ---
 title: "ADR 0038: Swift adapter"
 summary: "How the scanner reads Package.resolved and names each Swift package by its repo URL."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.26.0"
 ---
