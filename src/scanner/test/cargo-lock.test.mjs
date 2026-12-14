@@ -108,8 +108,9 @@ describe('REQ-079 Rust checks', async () => {
   const { createKnownVulnerabilityCheck } = await import('../lib/checks/known-vulnerability.mjs');
   const { buildSbom } = await import('../lib/sbom.mjs');
 
-  it('AC-2 serves every adapter id in the vulnerability check', () => {
-    assert.deepEqual([...(createKnownVulnerabilityCheck({ client: /** @type {any} */ ({}) }).ecosystems ?? [])], ADAPTERS.map((a) => a.id));
+  it('AC-2 serves every adapter id with an OSV ecosystem in the vulnerability check', () => {
+    // C++ adapters have no OSV ecosystem (ADR-0045).
+    assert.deepEqual([...(createKnownVulnerabilityCheck({ client: /** @type {any} */ ({}) }).ecosystems ?? [])], ADAPTERS.filter((a) => a.osvEcosystem !== null).map((a) => a.id));
   });
 
   it('AC-1 and AC-3 query crates.io and write pkg:cargo URLs with hashes', async () => {

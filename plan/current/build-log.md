@@ -81,3 +81,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U3 (2026-12-14T06:40:35Z)
 - Done: U3 (code, inline, none, 2026-12-14T06:40:35Z)
 - Tests run: REQ-106: cpp-inventory.test.mjs, score.test.mjs, scan.test.mjs, ecosystems.test.mjs (2026-12-14T06:40:35Z)
+- Rework: REQ-104 (U1): cargo-lock.test.mjs expected every adapter in the vulnerability check (2026-12-14T06:40:48Z)

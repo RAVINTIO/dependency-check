@@ -61,6 +61,7 @@ flowchart LR
 | New lockfile name | `src/scanner/test/ecosystems.test.mjs:24` lists every name | U1 |
 | New lockfile name | `src/scanner/test/scan.test.mjs` counts one search skip per name | U1 |
 | Check serves more ecosystems | `src/scanner/test/ecosystems.test.mjs:65` maps each check file to its list | U2 |
+| Adapter with no OSV ecosystem | `src/scanner/test/cargo-lock.test.mjs:111` expects every adapter in the vulnerability check. Found by the full suite, not the P1 scan | U1 |
 | Default check added | `src/scanner/test/score.test.mjs:23` lists the default checks | U3 |
 | New test file | `cpp-inventory.test.mjs`. The root `npm test` glob picks it up | U1, U2, U3 |
 
