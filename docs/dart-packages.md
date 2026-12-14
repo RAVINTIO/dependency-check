@@ -25,7 +25,7 @@ The reader handles the YAML form that pub writes. A hand-edited file in another 
 These checks and outputs serve Dart packages:
 
 - `known-vulnerability`, with OSV ecosystem `Pub`.
-- `integrity-missing`, which gives each git package an `info` finding, as a git package holds a commit and no hash.
+- `integrity-missing`, which gives each git package an `info` finding. A git package holds a commit, not a hash.
 - A `pkg:pub` component in the SBOM, such as `pkg:pub/http@0.12.0`.
 
 The registry, licence, maintenance, reputation, and source checks serve npm only.
