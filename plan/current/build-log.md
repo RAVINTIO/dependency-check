@@ -69,3 +69,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - RED: U1 (2026-12-14T06:06:26Z)
+- GREEN: U1 (2026-12-14T06:07:36Z)
+- Done: U1 (code, inline, none, 2026-12-14T06:07:36Z)
+- Tests run: REQ-094: workflow-actions, scan, ecosystems, and lockfile-search tests (2026-12-14T06:07:36Z)
+- U2 RED came from the U1 run: its tests needed the versionless query and the pin reason. The U2 code landed in the same change. (2026-12-14T06:07:36Z)
+- RED: U2 (2026-12-14T06:07:37Z)
+- GREEN: U2 (2026-12-14T06:07:38Z)
+- Done: U2 (code, inline, none, 2026-12-14T06:07:38Z)
+- Tests run: REQ-095: workflow-actions, osv, known-vulnerability, and score tests (2026-12-14T06:07:38Z)

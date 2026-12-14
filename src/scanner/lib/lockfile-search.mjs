@@ -2,7 +2,7 @@
 import { opendir } from 'node:fs/promises';
 import path from 'node:path';
 
-import { LOCKFILE_NAMES } from './ecosystems.mjs';
+import { LOCKFILE_NAMES, adapterForPath } from './ecosystems.mjs';
 import { MAX_WALK_ENTRIES } from './imports.mjs';
 import { withoutModulePoms } from './maven-tree.mjs';
 
@@ -26,7 +26,7 @@ const NODE_MODULES = 'node_modules';
 function isLockfilePath(relative) {
   const segments = relative.split('/');
   if (segments.some((segment) => segment === '' || segment === '.' || segment === '..' || segment === NODE_MODULES)) return false;
-  return LOCKFILE_NAMES.includes(/** @type {string} */ (segments.at(-1)));
+  return adapterForPath(relative) !== null;
 }
 
 /**
@@ -83,7 +83,7 @@ export async function walkLockfiles(dir, { maxEntries = MAX_WALK_ENTRIES } = {})
         break walk;
       }
       const child = relative === '' ? entry.name : `${relative}/${entry.name}`;
-      if (LOCKFILE_NAMES.includes(entry.name)) found.push(child);
+      if (LOCKFILE_NAMES.includes(entry.name) || (entry.isFile() && adapterForPath(child) !== null)) found.push(child);
       else if (entry.isDirectory() && entry.name !== NODE_MODULES && entry.name !== '.git') pending.push(child);
     }
   }

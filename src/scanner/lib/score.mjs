@@ -125,7 +125,8 @@ export const integrityMissing = {
         checkId: integrityMissing.id,
         severity: 'warn',
         points: 20,
-        reason: 'lockfile entry has no integrity hash',
+        // An action pinned to a tag or branch can move to new code (ADR-0040).
+        reason: pkg.ecosystem === 'actions' ? `action pinned to ${pkg.version}, a tag or branch, not a commit` : 'lockfile entry has no integrity hash',
       },
     ];
   },
