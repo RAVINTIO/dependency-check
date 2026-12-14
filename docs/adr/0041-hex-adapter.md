@@ -1,7 +1,7 @@
 ---
 title: "ADR 0041: Hex adapter"
 summary: "How the scanner reads mix.lock and names each Elixir package."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.29.0"
 ---
