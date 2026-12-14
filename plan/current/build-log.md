@@ -77,3 +77,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-14T06:00:13Z)
 - Done: U2 (code, inline, none, 2026-12-14T06:00:13Z)
 - Tests run: REQ-093: pubspec-lock tests (2026-12-14T06:00:13Z)
+- RED: U3 (2026-12-14T06:00:40Z)

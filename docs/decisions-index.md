@@ -44,6 +44,7 @@
 | [ADR-0036](adr/0036-gradle-adapter.md) | Gradle adapter | accepted |
 | [ADR-0037](adr/0037-maven-resolver.md) | Maven resolver | accepted |
 | [ADR-0038](adr/0038-swift-adapter.md) | Swift adapter | accepted |
+| [ADR-0039](adr/0039-pub-adapter.md) | Pub adapter | proposed |
 
 ## Status key
 

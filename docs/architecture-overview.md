@@ -75,4 +75,4 @@ flowchart LR
 | ADR-0027 | npm 6 and Yarn 1 take flags from `package.json`. |
 | ADR-0028 | A YAML reader reads pnpm and Yarn 2+ lockfiles. |
 | ADR-0029 | pnpm 11 maps onto pnpm 9 rules. |
-| ADR-0030 to ADR-0038 | One adapter each for PyPI, Go, crates.io, RubyGems, Packagist, NuGet, Maven, and SwiftURL. The Maven resolver runs only with `--maven`. |
+| ADR-0030 to ADR-0039 | One adapter each for PyPI, Go, crates.io, RubyGems, Packagist, NuGet, Maven, SwiftURL, and Pub. The Maven resolver runs only with `--maven`. |
