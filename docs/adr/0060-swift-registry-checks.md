@@ -1,7 +1,7 @@
 ---
 title: "ADR 0060: Swift registry checks"
 summary: "How the licence and maintenance checks serve Swift pins from the deps.dev project record."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.47.0"
 ---
