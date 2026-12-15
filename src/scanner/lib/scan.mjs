@@ -604,11 +604,8 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
   const tarballs = createTarballClient({ fetch, url: registryUrl });
   // The licence and maintenance checks share one port client, so each recipe or port downloads once per run.
   const ports = createCppPortsClient({ fetch });
-  // The same holds for the release-data clients: each version reads once per run (ADR-0053, ADR-0054).
-  const infos = new Map([
-    ['pypi', createPypiInfoClient({ fetch })],
-    ['go', createDepsDevVersionClient({ fetch, url: depsDevUrl, system: 'go' })],
-  ]);
+  // The same holds for the release-data clients: each version reads once per run.
+  const infos = releaseInfoClients({ fetch, depsDevUrl });
   return [
     ...DEFAULT_CHECKS,
     createKnownVulnerabilityCheck({ client, epss, kev }),
@@ -629,6 +626,19 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
     createLicenceCheck({ registry, allowLicences, ports, infos }),
     createUnusedDependencyCheck(),
   ];
+}
+
+/**
+ * Creates the release-data clients of the licence and maintenance checks, by ecosystem (ADR-0053 to ADR-0055).
+ * @param {{ fetch: typeof globalThis.fetch, depsDevUrl?: string }} options
+ * @returns {Map<string, any>}
+ */
+export function releaseInfoClients({ fetch, depsDevUrl }) {
+  return new Map([
+    ['pypi', createPypiInfoClient({ fetch })],
+    ['go', createDepsDevVersionClient({ fetch, url: depsDevUrl, system: 'go' })],
+    ['cargo', createDepsDevVersionClient({ fetch, url: depsDevUrl, system: 'cargo' })],
+  ]);
 }
 
 /**

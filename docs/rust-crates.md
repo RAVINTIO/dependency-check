@@ -22,5 +22,6 @@ Crates get these results:
 - `known-vulnerability`, with OSV ecosystem `crates.io`.
 - `integrity-missing`, which warns when a registry crate has no checksum.
 - A `pkg:cargo` component in the SBOM, with its SHA-256 hash.
+- `licence` and `maintenance-health`, from the deps.dev version data. A yanked crate warns ([ADR-0055](adr/0055-rust-registry-checks.md)).
 
-The registry, licence, maintenance, reputation, and source checks serve npm only.
+The registry, reputation, and source checks serve npm only.
