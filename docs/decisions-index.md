@@ -56,6 +56,7 @@
 | [ADR-0048](adr/0048-yarn-workspace-members.md) | Yarn workspace members | accepted |
 | [ADR-0049](adr/0049-bioconductor-records.md) | Bioconductor records | accepted |
 | [ADR-0050](adr/0050-vcpkg-baseline-versions.md) | vcpkg baseline versions | accepted |
+| [ADR-0051](adr/0051-action-commit-tags.md) | Action commit tags | accepted |
 
 ## Status key
 

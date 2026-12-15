@@ -17,6 +17,7 @@ import { parseSbtLock } from './sbt-lock.mjs';
 import { parseRenvLock } from './renv-lock.mjs';
 import { parseCabalFreeze, parseStackLock, stackSnapshot } from './hackage-lock.mjs';
 import { readHpackDependencies } from './stackage.mjs';
+import { resolveActionPins } from './action-tags.mjs';
 import { parseConanLock, parseConanfileTxt, parseVcpkgJson, vcpkgBaseline } from './cpp-manifests.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
@@ -47,6 +48,7 @@ import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements,
  * @property {(text: string, options?: ParseOptions) => ParsedLockfile} parse Raises LockfileError on a lockfile it can't read.
  * @property {(name: string, text: string) => string | null} manifestFor Names the companion file that a lockfile needs, or null.
  * @property {(name: string, text: string) => any} [readManifest] Reads a companion file. Without it, the scan reads `package.json`.
+ * @property {(packages: any[], readTags: (name: string) => Promise<{ tags: Map<string, string[]> | null, reason?: string }>) => Promise<{ packages: any[], note?: string }>} [resolvePins] Sets commit pin versions from tags (ADR-0051).
  * @property {(name: string, text: string) => import('./stackage.mjs').RemoteSpec | null} [remoteFor] Names a pinned remote file that the scan fetches and passes to `parse` as `remote`.
  */
 
@@ -423,6 +425,10 @@ const actionsAdapter = Object.freeze({
   },
   manifestFor() {
     return null;
+  },
+  // A commit pin takes the highest version tag on its commit (ADR-0051).
+  resolvePins(packages, readTags) {
+    return resolveActionPins(packages, readTags);
   },
 });
 
