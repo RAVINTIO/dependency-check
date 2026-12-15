@@ -59,9 +59,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-15T03:57:52Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-15T04:01:04Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `192` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -75,3 +75,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-15T03:59:44Z)
 - Rework: REQ-120 (U2): scan.test.mjs:1795 and :1827 count unread lockfile names, a cause the Test impact scan missed (2026-12-15T04:00:25Z) (2026-12-15T04:00:25Z)
 - GREEN: U2 (2026-12-15T04:00:25Z)
+- Done: U2 (code, inline, none, 2026-12-15T04:00:25Z)
+- Tests run: REQ-119 REQ-120: pypi-registry, ecosystems, python-lock, scan, licence-check, maintenance-health, pypi-checks (2026-12-15T04:00:25Z)
+- RED: U3 (2026-12-15T04:00:25Z)
+- GREEN: U3 (2026-12-15T04:00:57Z)
+- Done: U3 (content, inline, none, 2026-12-15T04:00:57Z)
+- Tests run: full suite: 1472 passed, 0 failed (2026-12-15T04:01:04Z)
+- Complete: P2 (2026-12-15T04:01:04Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-15T04:01:04Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
