@@ -1,7 +1,7 @@
 ---
 title: "ADR 0055: Rust registry checks"
 summary: "How the licence and maintenance checks serve crates from the deps.dev cargo system."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.42.0"
 ---
