@@ -208,6 +208,9 @@ risk:
     - "R-172 sbt runs build code and plugins from the scanned repo"
     - "R-173 sbt run blocks the scan"
     - "R-174 jar outside the Coursier layout gives no record"
+    - "R-175 a jar hash proves the cached copy, not the registry copy"
+    - "R-176 crafted resolver output points the hasher outside the cache"
+    - "R-177 large tree spends time hashing jars"
 quality:
   testCoverage:
     unit: 0
