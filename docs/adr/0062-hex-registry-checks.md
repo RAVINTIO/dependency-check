@@ -1,7 +1,7 @@
 ---
 title: "ADR 0062: Elixir registry checks"
 summary: "How the licence and maintenance checks serve Hex packages from the hex.pm API."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.49.0"
 ---

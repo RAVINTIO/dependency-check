@@ -67,7 +67,7 @@
 | [ADR-0059](adr/0059-java-registry-checks.md) | Java registry checks and Gradle hashes | accepted |
 | [ADR-0060](adr/0060-swift-registry-checks.md) | Swift registry checks | accepted |
 | [ADR-0061](adr/0061-dart-registry-checks.md) | Dart registry checks | accepted |
-| [ADR-0062](adr/0062-hex-registry-checks.md) | Elixir registry checks | proposed |
+| [ADR-0062](adr/0062-hex-registry-checks.md) | Elixir registry checks | accepted |
 
 ## Status key
 
