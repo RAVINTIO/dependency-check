@@ -39,6 +39,7 @@ import { createDepsDevClient, DEPSDEV_URL } from './depsdev.mjs';
 import { createSwiftInfoClient } from './swift-info.mjs';
 import { createActionsInfoClient } from './actions-info.mjs';
 import { createCranInfoClient } from './cran-info.mjs';
+import { createHackageInfoClient } from './hackage-info.mjs';
 import { SBT_OFF } from './sbt-classpath.mjs';
 import { createPubInfoClient } from './pub-info.mjs';
 import { createHexInfoClient } from './hex-info.mjs';
@@ -673,6 +674,7 @@ export function releaseInfoClients({ fetch, depsDevUrl, depsdev = createDepsDevC
     ['actions', createActionsInfoClient({ depsdev })],
     ['cran', createCranInfoClient({ fetch, owner: 'cran' })],
     ['bioconductor', createCranInfoClient({ fetch, owner: 'bioc' })],
+    ['hackage', createHackageInfoClient({ fetch })],
   ]);
 }
 

@@ -67,3 +67,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-15T23:18:00Z)
+- GREEN: U1 (2026-12-15T23:18:30Z)
+- Tests run: REQ-136: src/scanner/test/hackage-registry.test.mjs, hackage-lock tests, ecosystems.test.mjs (2026-12-15T23:18:30Z)
+- Done: U1 (code, inline, none, 2026-12-15T23:18:30Z)
