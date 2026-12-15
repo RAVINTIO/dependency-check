@@ -60,7 +60,7 @@ flowchart LR
 | File | Commit read | Unit |
 |------|-------------|------|
 | src/scanner/lib/action-tags.mjs | new | U1 |
-| src/scanner/lib/workflow-actions.mjs | 7a91c71 | U1 |
+| src/scanner/lib/workflow-actions.mjs | f440382 | U1 |
 | src/scanner/lib/ecosystems.mjs | b756d6e | U2 |
 | src/scanner/lib/scan.mjs | 7a91c71 | U2 |
 
