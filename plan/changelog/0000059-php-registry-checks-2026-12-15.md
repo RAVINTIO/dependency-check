@@ -2,7 +2,7 @@
 
 **Feature:** PHP registry checks
 **Version:** 0.44.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#51](https://github.com/RAVINTIO/dependency-check/pull/51). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

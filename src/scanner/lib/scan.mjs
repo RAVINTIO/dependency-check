@@ -631,7 +631,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
 }
 
 /**
- * Creates the release-data clients of the licence and maintenance checks, by ecosystem (ADR-0053 to ADR-0057).
+ * Creates the release-data clients of the licence and maintenance checks, by ecosystem (ADR-0053 to ADR-0058).
  * @param {{ fetch: typeof globalThis.fetch, depsDevUrl?: string }} options
  * @returns {Map<string, any>}
  */
@@ -642,6 +642,7 @@ export function releaseInfoClients({ fetch, depsDevUrl }) {
     ['cargo', createDepsDevVersionClient({ fetch, url: depsDevUrl, system: 'cargo' })],
     ['gem', createRubyGemsInfoClient({ fetch })],
     ['composer', createPackagistInfoClient({ fetch })],
+    ['nuget', createDepsDevVersionClient({ fetch, url: depsDevUrl, system: 'nuget' })],
   ]);
 }
 
