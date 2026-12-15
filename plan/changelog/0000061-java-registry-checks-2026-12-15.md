@@ -2,7 +2,7 @@
 
 **Feature:** Java registry checks and Gradle hashes
 **Version:** 0.46.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#53](https://github.com/RAVINTIO/dependency-check/pull/53). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
