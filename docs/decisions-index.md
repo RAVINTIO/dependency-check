@@ -76,6 +76,7 @@
 | [ADR-0068](adr/0068-cran-registry-checks.md) | CRAN and Bioconductor checks | accepted |
 | [ADR-0069](adr/0069-hackage-registry-checks.md) | Hackage checks | accepted |
 | [ADR-0070](adr/0070-crates-gems-reputation.md) | Rust and Ruby reputation | accepted |
+| [ADR-0071](adr/0071-packagist-nuget-reputation.md) | PHP and .NET reputation | accepted |
 | [ADR-0071](adr/0071-packagist-nuget-reputation.md) | PHP and .NET reputation | proposed |
 
 ## Status key

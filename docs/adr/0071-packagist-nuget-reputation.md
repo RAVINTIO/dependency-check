@@ -1,7 +1,7 @@
 ---
 title: "ADR 0071: PHP and .NET reputation"
 summary: "How Composer and NuGet packages take registry identity checks, and Packagist packages take reputation checks."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.57.0"
 ---
