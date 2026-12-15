@@ -95,8 +95,6 @@ export const VCPKG = 'vcpkg';
 /** The C++ ecosystems, which no advisory feed covers (ADR-0045). */
 export const CPP_ECOSYSTEMS = Object.freeze([CONAN, VCPKG]);
 
-/** The ecosystems that the licence and maintenance checks serve. */
-export const NPM_AND_CPP = Object.freeze([NPM, CONAN, VCPKG]);
 
 /** The ecosystem id of GitHub Actions, named `owner/repo`. */
 export const ACTIONS = 'actions';
@@ -109,6 +107,9 @@ export const GO = 'go';
 
 /** The ecosystem id of PyPI packages. */
 export const PYPI = 'pypi';
+
+/** The ecosystems that the licence and maintenance checks serve (ADR-0045, ADR-0053). */
+export const LICENCE_ECOSYSTEMS = Object.freeze([NPM, PYPI, CONAN, VCPKG]);
 
 /** The npm lockfile names that hold the `package-lock.json` format. */
 const NPM_LOCKFILES = ['package-lock.json', 'npm-shrinkwrap.json'];

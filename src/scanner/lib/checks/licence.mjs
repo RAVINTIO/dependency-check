@@ -3,7 +3,7 @@
 import { cleanLicence, licenceTier, parseLicence } from '../licence.mjs';
 import { previousRelease } from './release-behaviour.mjs';
 import { skipReason } from './registry-identity.mjs';
-import { CPP_ECOSYSTEMS, NPM_AND_CPP } from '../ecosystems.mjs';
+import { CPP_ECOSYSTEMS, LICENCE_ECOSYSTEMS, PYPI } from '../ecosystems.mjs';
 
 /**
  * @typedef {import('../score.mjs').Finding} Finding
@@ -60,9 +60,10 @@ export function judgeLicence(text, allow) {
 
 /**
  * Creates the licence check.
- * @param {{ registry: { packument(name: string): Promise<any> }, allowLicences?: readonly string[] }} options
+ * A PyPI package takes the licence of its PyPI release, and a failed read gives no finding (ADR-0053).
+ * @param {{ registry: { packument(name: string): Promise<any> }, allowLicences?: readonly string[], ports?: any, pypi?: any }} options
  */
-export function createLicenceCheck({ registry, allowLicences = [], ports = null }) {
+export function createLicenceCheck({ registry, allowLicences = [], ports = null, pypi = null }) {
   const allow = [...allowLicences];
 
   /**
@@ -92,7 +93,7 @@ export function createLicenceCheck({ registry, allowLicences = [], ports = null 
   };
 
   return {
-    ecosystems: NPM_AND_CPP,
+    ecosystems: LICENCE_ECOSYSTEMS,
     id: CHECK_ID,
 
     /**
@@ -104,6 +105,12 @@ export function createLicenceCheck({ registry, allowLicences = [], ports = null 
       if (CPP_ECOSYSTEMS.includes(/** @type {any} */ (pkg).ecosystem)) {
         const info = ports ? await ports.port(pkg) : null;
         const finding = judgeLicence(info?.license ? cleanLicence(info.license) : null, allow).finding;
+        return finding ? [finding] : [];
+      }
+      if (/** @type {any} */ (pkg).ecosystem === PYPI) {
+        const info = pypi ? await pypi.info(pkg) : null;
+        if (!info?.found) return [];
+        const finding = judgeLicence(info.license, allow).finding;
         return finding ? [finding] : [];
       }
       const versions = await registryVersions(pkg);

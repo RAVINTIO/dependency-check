@@ -41,6 +41,7 @@ import { createReleaseBehaviourCheck } from './checks/release-behaviour.mjs';
 import { createCapabilityDiffCheck } from './checks/capability-diff.mjs';
 import { createLicenceCheck } from './checks/licence.mjs';
 import { createCppPortsClient } from './cpp-ports.mjs';
+import { createPypiInfoClient } from './pypi-info.mjs';
 import { createRemoteReader } from './stackage.mjs';
 import { createActionTagReader } from './action-tags.mjs';
 import { createUnusedDependencyCheck } from './checks/unused-dependency.mjs';
@@ -602,6 +603,8 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
   const tarballs = createTarballClient({ fetch, url: registryUrl });
   // The licence and maintenance checks share one port client, so each recipe or port downloads once per run.
   const ports = createCppPortsClient({ fetch });
+  // The same holds for PyPI: each release reads once per run (ADR-0053).
+  const pypi = createPypiInfoClient({ fetch });
   return [
     ...DEFAULT_CHECKS,
     createKnownVulnerabilityCheck({ client, epss, kev }),
@@ -615,11 +618,11 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
       sourceTrees: createSourceTreeClient(github),
       enabled: sourceDiff,
     }),
-    createMaintenanceHealthCheck({ registry, depsdev: createDepsDevClient({ fetch, url: depsDevUrl }), ports, now }),
+    createMaintenanceHealthCheck({ registry, depsdev: createDepsDevClient({ fetch, url: depsDevUrl }), ports, pypi, now }),
     createReleaseBehaviourCheck({ registry, now }),
     createCapabilityDiffCheck({ registry, tarballs, now, enabled: capabilityDiff }),
     createReputationCheck({ registry, search: createNpmSearchClient({ fetch, url: registryUrl }), now, enabled: reputation }),
-    createLicenceCheck({ registry, allowLicences, ports }),
+    createLicenceCheck({ registry, allowLicences, ports, pypi }),
     createUnusedDependencyCheck(),
   ];
 }

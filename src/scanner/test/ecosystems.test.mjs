@@ -62,7 +62,7 @@ describe('req-060-ecosystem-seam: AC-2 check filter', () => {
     const dir = new URL('../lib/checks/', import.meta.url);
     for (const file of readdirSync(dir)) {
       const text = readFileSync(new URL(file, dir), 'utf8');
-      const list = file === 'known-vulnerability.mjs' ? 'SERVED' : ['licence.mjs', 'maintenance-health.mjs'].includes(file) ? 'NPM_AND_CPP' : 'NPM_ONLY';
+      const list = file === 'known-vulnerability.mjs' ? 'SERVED' : ['licence.mjs', 'maintenance-health.mjs'].includes(file) ? 'LICENCE_ECOSYSTEMS' : 'NPM_ONLY';
       assert.match(text, new RegExp(`^\\s+ecosystems: ${list},$`, 'm'), `${file} names no ecosystems`);
     }
   });
