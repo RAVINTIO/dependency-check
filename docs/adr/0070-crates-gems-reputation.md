@@ -1,7 +1,7 @@
 ---
 title: "ADR 0070: Rust and Ruby reputation"
 summary: "How crates and gems take registry identity checks, and crates take reputation checks."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.56.0"
 ---

@@ -75,7 +75,7 @@
 | [ADR-0067](adr/0067-actions-registry-checks.md) | Actions registry checks | accepted |
 | [ADR-0068](adr/0068-cran-registry-checks.md) | CRAN and Bioconductor checks | accepted |
 | [ADR-0069](adr/0069-hackage-registry-checks.md) | Hackage checks | accepted |
-| [ADR-0070](adr/0070-crates-gems-reputation.md) | Rust and Ruby reputation | proposed |
+| [ADR-0070](adr/0070-crates-gems-reputation.md) | Rust and Ruby reputation | accepted |
 
 ## Status key
 
