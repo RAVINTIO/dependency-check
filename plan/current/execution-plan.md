@@ -73,7 +73,7 @@ flowchart LR
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | src/scanner/lib/stackage.mjs, src/scanner/lib/hackage-lock.mjs, src/scanner/lib/ecosystems.mjs, src/scanner/test/stackage.test.mjs, src/scanner/test/hackage-lock.test.mjs | 1 | U2 feeds its parse | none |
 | U2 | U1 | src/scanner/lib/scan.mjs, src/scanner/test/stackage.test.mjs | 2 | Shares a test file with U1 | none |
-| U3 living docs | U2 | docs/haskell-packages.md, docs/architecture-overview.md, docs/decisions-index.md | 3 | Documents U1 and U2 | none |
+| U3 living docs | U2 | docs/haskell-packages.md, docs/architecture-overview.md, docs/decisions-index.md, docs/usage.md, docs/component-registry.md, docs/dependency-graph.md, docs/lockfile-forms.md | 3 | Documents U1 and U2 | none |
 
 ## Assumptions
 

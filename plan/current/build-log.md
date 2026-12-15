@@ -77,3 +77,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-15T03:22:13Z)
 - Done: U2 (code, inline, none, 2026-12-15T03:22:13Z)
 - Tests run: REQ-108: stackage.test.mjs, scan.test.mjs (2026-12-15T03:22:13Z)
+- RED: U3 (2026-12-15T03:22:24Z)
+- GREEN: U3 (2026-12-15T03:22:45Z)
+- Done: U3 (content, inline, none, 2026-12-15T03:22:45Z)
