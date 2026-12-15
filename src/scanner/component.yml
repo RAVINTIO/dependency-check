@@ -176,6 +176,8 @@ risk:
     - "R-140 crafted git_url puts a foreign host in resolved"
     - "R-141 vcpkg baseline fetch fails under a network allowlist"
     - "R-142 crafted baseline sends the fetch to another path"
+    - "R-143 one ref read per action repo with a commit pin"
+    - "R-144 crafted uses line builds a URL to another host"
 quality:
   testCoverage:
     unit: 0
