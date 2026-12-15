@@ -6,7 +6,20 @@ summary: "The Scala lockfile the scanner reads, which packages it records, and w
 
 The Maven adapter reads each `build.sbt.lock` file. [ADR-0042](adr/0042-sbt-lockfile.md) records the design.
 
-sbt has no lockfile of its own. The `sbt-dependency-lock` plugin writes `build.sbt.lock` when you run `sbt dependencyLockWrite`. The scanner finds no Scala packages in an sbt repo without the plugin.
+sbt has no lockfile of its own. The `sbt-dependency-lock` plugin writes `build.sbt.lock` when you run `sbt dependencyLockWrite`.
+
+## The sbt resolver
+
+With `--sbt`, the scanner runs `sbt -batch "export Runtime/fullClasspath"` in each root `build.sbt` folder ([ADR-0063](adr/0063-sbt-resolver.md)). In GitHub mode it runs sbt on the repo archive, as `--maven` does.
+
+sbt runs build code and plugins from the repo. Pass `--sbt` only for repos you trust.
+
+- Each jar in the Coursier `/maven2/` cache layout gives one Maven record. A jar outside that layout gives none.
+- Records hold runtime modules only, with no hash and no direct flag. A note on the entry says so.
+- A `build.sbt` beside `build.sbt.lock` gives no entry, so the lock wins.
+- A `build.sbt` under a folder with its own `build.sbt` gives no entry, as the root build resolves it.
+- Without `--sbt`, a root `build.sbt` skips with the reason "build.sbt needs the sbt resolver: pass --sbt to run it".
+- A missing `sbt` program, a failed run, or a run past 600 seconds skips the file with the cause.
 
 ## Records
 
@@ -21,7 +34,8 @@ sbt has no lockfile of its own. The `sbt-dependency-lock` plugin writes `build.s
 Scala packages carry the `maven` ecosystem id, so every check that serves Maven packages serves them:
 
 - `known-vulnerability`, with OSV ecosystem `Maven`.
-- `integrity-missing`, which accepts the SHA-1 hash.
+- `integrity-missing`, which accepts the SHA-1 hash. Resolved records hold no hash, so each warns.
+- `licence` and `maintenance-health`, from deps.dev.
 - A `pkg:maven` component in the SBOM, such as `pkg:maven/org.typelevel/cats-core_2.13@2.10.0`.
 
 See [Maven](java-maven.md) for the resolver that reads a `pom.xml` project.

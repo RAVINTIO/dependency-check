@@ -51,6 +51,7 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 | `--no-imports` | off | Skip the source import read |
 | `--allow-skips` | off | Exit 0, not 4, when a lockfile goes unread |
 | `--maven` | off | Resolve Maven projects in either mode, which runs repo code. See [Java with Maven](java-maven.md) |
+| `--sbt` | off | Resolve sbt projects the same way. See [Scala](scala-packages.md) |
 
 Each flag with a value takes one value and appears at most once. The scanner checks the `--path` folder and creates the `--out` folder before the scan starts.
 
@@ -76,6 +77,6 @@ Each run writes `scan-{timestamp}.json` and `scan-{timestamp}.md` in the output 
 - The JSON report lists every repo and every package version with its score, decision, and findings.
 - The Markdown report gives the decision counts and the status of each repo. Its tables list only the package versions that did not get `allow`.
 - The Markdown report shows each value as plain text on one line. It escapes Markdown and HTML marks and shows hidden or control characters as `?`.
-- Each finding names the check that fired and the reason. The [check reference](checks.md) gives the decisions and points of each check that makes network calls. It also links each other check reference.
+- Each finding names the check that fired and the reason. The [check reference](checks.md) leads to the decisions and points of each check.
 - A package with no valid integrity hash gets a `warn` worth 20 points. Git, `file:`, `link:`, and bundled packages get an `info` worth 0 points instead, as npm never hashes them.
 - If a check fails on a package, the package gets a `warn` worth 20 points. The finding names the failed check, and the scan goes on.

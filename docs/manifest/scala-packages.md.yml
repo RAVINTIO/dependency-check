@@ -6,6 +6,7 @@ out_of_scope:
   - "Other ecosystems belong in their own references."
   - "Design reasons belong in docs/adr/."
 sections:
+  - "The sbt resolver"
   - "Records"
   - "Checks"
 limits:

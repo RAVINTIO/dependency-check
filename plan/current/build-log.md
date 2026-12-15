@@ -71,3 +71,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U1 (2026-12-15T04:50:05Z)
 - Rework: REQ-131 (U1): scan.test.mjs:1782, :1796, and :1828 count each lockfile name, and the Test impact scan missed them (2026-12-15T04:51:09Z)
 - GREEN: U1 (2026-12-15T04:51:17Z)
+- Done: U1 (code, inline, none, 2026-12-15T04:51:17Z)
+- Tests run: REQ-131: sbt-resolver, scan, ecosystems (2026-12-15T04:51:17Z)
+- RED: U2 (2026-12-15T04:51:17Z)
+- GREEN: U2 (2026-12-15T04:51:49Z)
