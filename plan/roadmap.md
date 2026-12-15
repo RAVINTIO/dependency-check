@@ -69,8 +69,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 55 | 0000067-sbt-resolver | sbt resolver | Repos with `build.sbt` and no lock plugin get a resolved Maven tree, as `--maven` does for `pom.xml` | shipped | [#57](https://github.com/RAVINTIO/dependency-check/pull/57) |
 | 56 | 0000071-resolved-tree-hashes | Resolved tree hashes | Packages from `--maven` and `--sbt` trees get SHA-1 hashes from Maven Central checksum files | shipped | [#59](https://github.com/RAVINTIO/dependency-check/pull/59) |
 | 57 | 0000072-private-registry-hosts | Private registry hosts | Dart and Elixir packages from a private registry skip the public registry lookups | shipped | [#60](https://github.com/RAVINTIO/dependency-check/pull/60) |
-| 58 | 0000073-actions-registry-checks | Actions registry checks | GitHub Actions get licence and maintenance findings from the repo of each action | active | - |
-| 59 | 0000074-cran-registry-checks | CRAN and Bioconductor checks | R packages get licence and maintenance findings where a public source holds the data | planned | - |
+| 58 | 0000073-actions-registry-checks | Actions registry checks | GitHub Actions get licence and maintenance findings from the repo of each action | shipped | [#61](https://github.com/RAVINTIO/dependency-check/pull/61) |
+| 59 | 0000074-cran-registry-checks | CRAN and Bioconductor checks | R packages get licence and maintenance findings where a public source holds the data | active | - |
 | 60 | 0000075-hackage-registry-checks | Hackage checks | Haskell packages get licence and maintenance findings from Hackage | planned | - |
 | 61 | 0000076-crates-gems-reputation | Rust and Ruby reputation | crates.io and RubyGems packages get download and identity checks | planned | - |
 | 62 | 0000077-packagist-nuget-reputation | PHP and .NET reputation | Packagist and NuGet packages get download and identity checks | planned | - |
@@ -206,3 +206,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-15T22:59:20Z: 0000072-private-registry-hosts set to active (first planned row).
 - 2026-12-15T23:05:16Z: 0000072-private-registry-hosts set to shipped (PR 60 squashed into main).
 - 2026-12-15T23:05:36Z: 0000073-actions-registry-checks set to active (first planned row).
+- 2026-12-15T23:10:02Z: 0000073-actions-registry-checks set to shipped (PR 61 squashed into main).
+- 2026-12-15T23:10:19Z: 0000074-cran-registry-checks set to active (first planned row).

@@ -38,6 +38,7 @@ import { createTarballClient } from './tarball.mjs';
 import { createDepsDevClient, DEPSDEV_URL } from './depsdev.mjs';
 import { createSwiftInfoClient } from './swift-info.mjs';
 import { createActionsInfoClient } from './actions-info.mjs';
+import { createCranInfoClient } from './cran-info.mjs';
 import { SBT_OFF } from './sbt-classpath.mjs';
 import { createPubInfoClient } from './pub-info.mjs';
 import { createHexInfoClient } from './hex-info.mjs';
@@ -670,6 +671,8 @@ export function releaseInfoClients({ fetch, depsDevUrl, depsdev = createDepsDevC
     ['pub', createPubInfoClient({ fetch })],
     ['hex', createHexInfoClient({ fetch })],
     ['actions', createActionsInfoClient({ depsdev })],
+    ['cran', createCranInfoClient({ fetch, owner: 'cran' })],
+    ['bioconductor', createCranInfoClient({ fetch, owner: 'bioc' })],
   ]);
 }
 

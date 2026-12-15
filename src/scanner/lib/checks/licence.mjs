@@ -111,7 +111,9 @@ export function createLicenceCheck({ registry, allowLicences = [], ports = null,
       const client = infos.get(/** @type {any} */ (pkg).ecosystem);
       if (client) {
         // A lockfile licence, such as one from `composer.lock`, needs no request (ADR-0057).
-        const ownText = typeof pkg.license === 'string' ? cleanLicence(pkg.license) : null;
+        // A client with `mapLicence`, such as the R one, maps lockfile text to SPDX first (ADR-0068).
+        const raw = typeof pkg.license === 'string' && client.mapLicence ? client.mapLicence(pkg.license) : pkg.license;
+        const ownText = typeof raw === 'string' ? cleanLicence(raw) : null;
         if (ownText !== null) {
           const own = judgeLicence(ownText, allow).finding;
           return own ? [own] : [];
