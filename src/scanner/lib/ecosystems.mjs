@@ -108,8 +108,8 @@ export const GO = 'go';
 /** The ecosystem id of PyPI packages. */
 export const PYPI = 'pypi';
 
-/** The ecosystems that the licence and maintenance checks serve (ADR-0045, ADR-0053 to ADR-0058). */
-export const LICENCE_ECOSYSTEMS = Object.freeze([NPM, PYPI, GO, CARGO, GEM, COMPOSER, NUGET, CONAN, VCPKG]);
+/** The ecosystems that the licence and maintenance checks serve (ADR-0045, ADR-0053 to ADR-0059). */
+export const LICENCE_ECOSYSTEMS = Object.freeze([NPM, PYPI, GO, CARGO, GEM, COMPOSER, NUGET, MAVEN, CONAN, VCPKG]);
 
 /** The npm lockfile names that hold the `package-lock.json` format. */
 const NPM_LOCKFILES = ['package-lock.json', 'npm-shrinkwrap.json'];
