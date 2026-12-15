@@ -2,7 +2,7 @@
 
 **Feature:** PHP and .NET reputation
 **Version:** 0.57.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#65](https://github.com/RAVINTIO/dependency-check/pull/65). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
