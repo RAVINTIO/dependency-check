@@ -2,7 +2,7 @@
 
 **Feature:** PyPI, Go, Java, and Swift reputation
 **Version:** 0.59.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#67](https://github.com/RAVINTIO/dependency-check/pull/67). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
