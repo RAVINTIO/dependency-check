@@ -74,3 +74,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - U2 RED came from the U1 run: REQ-113 AC-3 and REQ-114 AC-2 failed (2026-12-15T03:40:31Z)
 - RED: U2 (2026-12-15T03:40:31Z)
 - GREEN: U2 (2026-12-15T03:40:48Z)
+- Done: U2 (code, inline, none, 2026-12-15T03:40:49Z)
+- Tests run: REQ-113 REQ-114: vcpkg-baseline, stackage, cpp-inventory, scan tests (2026-12-15T03:40:49Z)
+- RED: U3 (2026-12-15T03:40:49Z)
+- GREEN: U3 (2026-12-15T03:41:16Z)
+- Done: U3 (content, inline, none, 2026-12-15T03:41:16Z)
