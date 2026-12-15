@@ -37,6 +37,7 @@ import { createSourceTreeClient } from './source-tree.mjs';
 import { createTarballClient } from './tarball.mjs';
 import { createDepsDevClient, DEPSDEV_URL } from './depsdev.mjs';
 import { createSwiftInfoClient } from './swift-info.mjs';
+import { SBT_OFF } from './sbt-classpath.mjs';
 import { createPubInfoClient } from './pub-info.mjs';
 import { createHexInfoClient } from './hex-info.mjs';
 import { createMaintenanceHealthCheck } from './checks/maintenance-health.mjs';
@@ -75,6 +76,9 @@ export const MAVEN_OFF = 'pom.xml needs the Maven resolver: pass --maven to run 
 
 /** @param {string} relative */
 const isPomPath = (relative) => relative === 'pom.xml' || relative.endsWith('/pom.xml');
+
+/** @param {string} relative */
+const isSbtPath = (relative) => relative === 'build.sbt' || relative.endsWith('/build.sbt');
 /** The reason each lockfile of a repo records when a rate limit stops the scan before its read. */
 export const RATE_LIMITED = 'rate limit reached before the read';
 /** The reason each lockfile past the per-repo limit records. */
@@ -105,6 +109,7 @@ const MAX_WARN_THRESHOLD = 100;
  * @property {readonly string[]} [allowPackages] `NAME` or `NAME@VERSION` entries that decide allow unless a finding blocks (ADR-0024).
  * @property {boolean} [imports] Reads the source imports of each repo. True by default (ADR-0024).
  * @property {import('./maven-tree.mjs').MavenResolver} [resolveMaven] Resolves a local root `pom.xml` folder. Without it, each root `pom.xml` skips (ADR-0037).
+ * @property {import('./sbt-classpath.mjs').SbtResolver} [resolveSbt] Resolves a local root `build.sbt` folder. Without it, each root `build.sbt` skips (ADR-0063).
  * @property {string} [depsDevUrl] The deps.dev API base URL. deps.dev calls go through `osvFetch`.
  * @property {() => Date} [now]
  * @property {(line: string) => void} [log] Receives one progress line per repo.
@@ -325,15 +330,17 @@ export async function checkLocalFolder(dir) {
  * Yields a local folder as one source, with each lockfile the walk finds.
  * @param {string} dir
  * @param {import('./maven-tree.mjs').MavenResolver | undefined} resolveMaven
+ * @param {import('./sbt-classpath.mjs').SbtResolver | undefined} resolveSbt
  * @returns {AsyncGenerator<LockfileSource>}
  */
-async function* localSources(dir, resolveMaven) {
+async function* localSources(dir, resolveMaven, resolveSbt) {
   const walk = await walkLockfiles(dir);
   const lockfiles = walk.lockfiles.map((relative) => ({
     path: relative,
     adapter: adapterOf(relative),
     read: () => {
       const file = path.join(dir, ...relative.split('/'));
+      if (isSbtPath(relative)) return resolveSbt ? resolveSbt(path.dirname(file)) : Promise.resolve({ text: null, reason: SBT_OFF });
       if (!isPomPath(relative)) return readLocalLockfile(file, relative);
       // A root pom gives the resolver's tree, and only when the person asked for it (ADR-0037).
       return resolveMaven ? resolveMaven(path.dirname(file)) : Promise.resolve({ text: null, reason: MAVEN_OFF });
@@ -353,9 +360,10 @@ async function* localSources(dir, resolveMaven) {
  * Each lockfile is fetched only when the scan reads it.
  * @param {import('./github.mjs').ClientOptions} client
  * @param {import('./maven-tree.mjs').MavenResolver | undefined} resolveMaven
+ * @param {import('./sbt-classpath.mjs').SbtResolver | undefined} resolveSbt
  * @returns {AsyncGenerator<LockfileSource>}
  */
-async function* githubSources(client, resolveMaven) {
+async function* githubSources(client, resolveMaven, resolveSbt) {
   const archives = createRepoArchiveClient(client);
   for (const repo of await listRepos(client)) {
     const { fullName, archived } = repo;
@@ -377,6 +385,13 @@ async function* githubSources(client, resolveMaven) {
       if (reason) return { text: null, reason };
       return resolveMaven(path.join(dir, ...path.posix.dirname(relative).split('/')));
     };
+    /** @param {string} relative */
+    const resolveBuild = async (relative) => {
+      if (!resolveSbt) return { text: null, reason: SBT_OFF };
+      const { dir, reason } = await scratch();
+      if (reason) return { text: null, reason };
+      return resolveSbt(path.join(dir, ...path.posix.dirname(relative).split('/')));
+    };
     const cleanup = async () => {
       if (checkout) await rm((await checkout).dir, { recursive: true, force: true });
     };
@@ -393,7 +408,7 @@ async function* githubSources(client, resolveMaven) {
     const lockfiles = found.lockfiles.map((relative) => ({
       path: relative,
       adapter: adapterOf(relative),
-      read: () => (isPomPath(relative) ? resolvePom(relative) : fetchRepoLockfile(client, repo, relative)),
+      read: () => (isPomPath(relative) ? resolvePom(relative) : isSbtPath(relative) ? resolveBuild(relative) : fetchRepoLockfile(client, repo, relative)),
       readSibling: (/** @type {string} */ name) => fetchRepoLockfile(client, repo, siblingPath(relative, name)),
       listPaths: () => tree.paths.filter((file) => file === 'package.json' || file.endsWith('/package.json')),
     }));
@@ -688,6 +703,7 @@ export async function runScan({
   allowPackages = [],
   imports = true,
   resolveMaven,
+  resolveSbt,
   now = () => new Date(),
   log = () => {},
 }) {
@@ -720,8 +736,8 @@ export async function runScan({
   const readTags = createActionTagReader({ fetch: osvFetch });
   const sources =
     localPath === undefined
-      ? githubSources({ token: /** @type {string} */ (token), fetch, apiBase }, resolveMaven)
-      : localSources(localPath, resolveMaven);
+      ? githubSources({ token: /** @type {string} */ (token), fetch, apiBase }, resolveMaven, resolveSbt)
+      : localSources(localPath, resolveMaven, resolveSbt);
 
   /** @type {RepoEntry[]} */
   const repos = [];

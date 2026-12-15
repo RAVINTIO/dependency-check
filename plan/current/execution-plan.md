@@ -51,7 +51,7 @@ flowchart LR
 | Cause | Test | Unit |
 |-------|------|------|
 | Maven adapter lists `build.sbt` | `src/scanner/test/ecosystems.test.mjs:24` lists every lockfile name | U1 |
-| A scan finds `build.sbt` | `src/scanner/test/scan.test.mjs` holds no `build.sbt` fixture. none found | U1 |
+| A scan finds `build.sbt` | `src/scanner/test/scan.test.mjs:1782`, `:1796`, and `:1828` list or count each unread lockfile name. Rework found them | U1 |
 | CLI usage gains `--sbt` | `src/scanner/test/cli.test.mjs:158`, `:410`, `:520` match the usage prefix only. No edit | U1 |
 | New test file | `sbt-resolver.test.mjs`. The root `npm test` glob picks it up | U1 |
 

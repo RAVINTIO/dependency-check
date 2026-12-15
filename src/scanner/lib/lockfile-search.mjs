@@ -5,6 +5,7 @@ import path from 'node:path';
 import { LOCKFILE_NAMES, adapterForPath } from './ecosystems.mjs';
 import { MAX_WALK_ENTRIES } from './imports.mjs';
 import { withoutModulePoms } from './maven-tree.mjs';
+import { withoutModuleBuilds } from './sbt-classpath.mjs';
 
 /** The most lockfiles the scan reads in one repo. The rest record a skip. */
 export const MAX_LOCKFILES = 100;
@@ -48,7 +49,8 @@ function byDepthThenPath(a, b) {
  */
 export function findLockfiles(paths) {
   // A module `pom.xml` drops out, as its root project resolves it (ADR-0037).
-  const found = withoutModulePoms([...new Set(paths.filter(isLockfilePath))]).sort(byDepthThenPath);
+  // A module `build.sbt`, or one beside `build.sbt.lock`, drops out too (ADR-0063).
+  const found = withoutModuleBuilds(withoutModulePoms([...new Set(paths.filter(isLockfilePath))])).sort(byDepthThenPath);
   return { lockfiles: found.slice(0, MAX_LOCKFILES), overflow: found.slice(MAX_LOCKFILES) };
 }
 
