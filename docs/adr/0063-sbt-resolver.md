@@ -1,7 +1,7 @@
 ---
 title: "ADR 0063: sbt resolver"
 summary: "How an --sbt option resolves build.sbt projects with no lock plugin."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.50.0"
 ---
