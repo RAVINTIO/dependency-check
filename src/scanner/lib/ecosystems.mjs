@@ -20,7 +20,7 @@ import { readHpackDependencies } from './stackage.mjs';
 import { resolveActionPins } from './action-tags.mjs';
 import { parseConanLock, parseConanfileTxt, parseVcpkgJson, vcpkgBaseline } from './cpp-manifests.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
-import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
+import { PYTHON_MANIFESTS, parsePdmLock, parsePipfileLock, parsePoetryLock, parsePylock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
 /**
  * @typedef {object} ParsedLockfile
@@ -155,11 +155,13 @@ const pypiAdapter = Object.freeze({
   id: PYPI,
   osvEcosystem: 'PyPI',
   purlType: 'pypi',
-  lockfileNames: Object.freeze(['uv.lock', 'poetry.lock', 'Pipfile.lock', 'requirements.txt']),
+  lockfileNames: Object.freeze(['uv.lock', 'poetry.lock', 'Pipfile.lock', 'pdm.lock', 'pylock.toml', 'requirements.txt']),
   parse(text, { name = 'uv.lock', manifest = null } = {}) {
     let parsed;
     if (name === 'poetry.lock') parsed = parsePoetryLock(text, manifest);
     else if (name === 'Pipfile.lock') parsed = parsePipfileLock(text, manifest);
+    else if (name === 'pdm.lock') parsed = parsePdmLock(text, manifest);
+    else if (name === 'pylock.toml') parsed = parsePylock(text, manifest);
     else if (name === 'requirements.txt') parsed = parseRequirements(text);
     else parsed = parseUvLock(text);
     const result = { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: PYPI })), rootDependencies: parsed.rootDependencies };

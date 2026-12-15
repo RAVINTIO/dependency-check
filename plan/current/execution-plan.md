@@ -54,6 +54,7 @@ flowchart LR
 | Checks gain PyPI | `src/scanner/test/ecosystems.test.mjs:65` asserts the list each check uses | U1 |
 | New lockfile names | `src/scanner/test/ecosystems.test.mjs:24` lists every name | U2 |
 | New lockfile names | `src/scanner/test/scan.test.mjs:1769` lists the truncated-tree skips | U2 |
+| New lockfile names | `src/scanner/test/scan.test.mjs:1795` and `:1827` count unread lockfiles. The first scan missed them | U2 |
 | New test file | `pypi-registry.test.mjs`. The root `npm test` glob picks it up | U1, U2 |
 
 ## Branch-point reads

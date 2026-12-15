@@ -72,3 +72,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-15T03:59:21Z)
 - Done: U1 (code, inline, none, 2026-12-15T03:59:21Z)
 - U2 RED came from the U1 run: 3 REQ-120 tests fail, as no adapter reads pdm.lock or pylock.toml (2026-12-15T03:59:43Z)
+- RED: U2 (2026-12-15T03:59:44Z)
+- Rework: REQ-120 (U2): scan.test.mjs:1795 and :1827 count unread lockfile names, a cause the Test impact scan missed (2026-12-15T04:00:25Z) (2026-12-15T04:00:25Z)
+- GREEN: U2 (2026-12-15T04:00:25Z)
