@@ -9,6 +9,7 @@ export const MIX_NOTE = 'mix.lock marks no direct dependency, so no package read
 const ENTRY = /^\s*"([^"]+)":\s*\{:([a-z_]+),\s*(.*)\},?\s*$/;
 const HEX = /^:"?([A-Za-z0-9_]+)"?,\s*"([^"]+)",/;
 const OUTER_HASH = /,\s*"[^"]*",\s*"([0-9a-f]{64})"\s*$/i;
+const REPO = /,\s*"([^"]+)"(?:,\s*"[0-9a-f]{64}")?\s*$/i;
 const GIT = /^"([^"]+)",\s*"([0-9a-f]{40})"/i;
 
 /**
@@ -33,7 +34,10 @@ export function parseMixLock(text) {
       const hex = HEX.exec(rest);
       if (!hex) throw new LockfileError('mix.lock holds a Hex entry with no name or version');
       const outer = OUTER_HASH.exec(rest);
-      record = { name: hex[1], version: hex[2], integrity: outer ? `sha256-${Buffer.from(outer[1], 'hex').toString('base64')}` : null, resolved: null };
+      // A repo other than `hexpm` is a private registry, so the record names it (ADR-0066).
+      const repo = REPO.exec(rest)?.[1] ?? 'hexpm';
+      const resolved = repo === 'hexpm' ? null : `hex:${repo}/${hex[1]}@${hex[2]}`;
+      record = { name: hex[1], version: hex[2], integrity: outer ? `sha256-${Buffer.from(outer[1], 'hex').toString('base64')}` : null, resolved };
     } else if (kind === 'git') {
       const git = GIT.exec(rest);
       if (!git) throw new LockfileError('mix.lock holds a git entry with no URL or commit');

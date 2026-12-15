@@ -71,6 +71,7 @@
 | [ADR-0063](adr/0063-sbt-resolver.md) | sbt resolver | accepted |
 | [ADR-0064](adr/0064-gap-goal-roadmap-split.md) | Gap goal roadmap split | accepted |
 | [ADR-0065](adr/0065-resolved-tree-hashes.md) | Resolved tree hashes | accepted |
+| [ADR-0066](adr/0066-private-registry-hosts.md) | Private registry hosts | accepted |
 
 ## Status key
 

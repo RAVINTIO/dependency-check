@@ -33,4 +33,4 @@ These checks serve npm only:
 - reputation
 - source
 
-A git entry gets no licence or maintenance finding. The checks query hex.pm for every Hex entry, even one from a private repo.
+A git entry, or a Hex entry from a repo other than `hexpm`, gets no licence or maintenance finding. Its record names the repo in `resolved` ([ADR-0066](adr/0066-private-registry-hosts.md)). OSV still matches it by name.

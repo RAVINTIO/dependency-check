@@ -29,6 +29,29 @@ function splitLine(line) {
 /** @param {string} hex */
 const sriOf = (hex) => (/^[0-9a-f]{64}$/i.test(hex) ? `sha256-${Buffer.from(hex, 'hex').toString('base64')}` : null);
 
+/** The hosts that serve pub.dev data (ADR-0066). */
+const PUBLIC_PUB_HOSTS = new Set(['pub.dev', 'pub.dartlang.org']);
+
+/**
+ * Gives the archive URL of an entry from a private pub host, or null for pub.dev or no URL.
+ * @param {string | undefined} url
+ * @param {string} name
+ * @param {string} version
+ * @returns {string | null}
+ */
+function privateArchive(url, name, version) {
+  if (!url) return null;
+  let host;
+  try {
+    host = new URL(url);
+  } catch {
+    return null;
+  }
+  if (host.protocol !== 'https:' && host.protocol !== 'http:') return null;
+  if (PUBLIC_PUB_HOSTS.has(host.hostname.replace(/\.$/, ''))) return null;
+  return `${url.replace(/\/+$/, '')}/packages/${name}/versions/${version}.tar.gz`;
+}
+
 /**
  * Parses a `pubspec.lock` file.
  * @param {string} text
@@ -73,8 +96,10 @@ export function parsePubspecLock(text) {
     const dev = kind === 'direct dev';
     let integrity = null;
     let resolved = null;
-    if (source === 'hosted') integrity = sriOf(block.description.get('sha256') ?? '');
-    else {
+    if (source === 'hosted') {
+      integrity = sriOf(block.description.get('sha256') ?? '');
+      resolved = privateArchive(block.description.get('url'), block.name, version);
+    } else {
       const url = block.description.get('url');
       const ref = block.description.get('resolved-ref');
       if (url && ref) resolved = `git+${url}#${ref}`;
