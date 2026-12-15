@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "12 backlog entries across 1 themes."
+summary: "11 backlog entries across 1 themes."
 ---
 # Backlog index
 
@@ -18,7 +18,6 @@ summary: "12 backlog entries across 1 themes."
 | 0000059 | PHP registry checks | medium | open | 2026-12-13 |
 | 0000060 | .NET registry checks | medium | open | 2026-12-13 |
 | 0000061 | Java registry checks and hashes | medium | open | 2026-12-13 |
-| 0000062 | Maven resolution in GitHub mode | medium | open | 2026-12-14 |
 | 0000063 | Swift registry checks | medium | open | 2026-12-14 |
 | 0000064 | Dart registry checks | medium | open | 2026-12-14 |
 | 0000066 | Hex registry checks | medium | open | 2026-12-14 |

@@ -1,9 +1,9 @@
 // Runs one scan: finds each lockfile, prepares the checks, scores each package version, and builds the report.
 // The scan never logs the token and never sends it to OSV, EPSS, or KEV.
 
-import { matchWorkspaces, mergeWorkspaces } from './workspaces.mjs';
 import { constants } from 'node:fs';
-import { open, readFile, stat } from 'node:fs/promises';
+import { mkdtemp, open, readFile, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import {
@@ -18,6 +18,7 @@ import {
 import { LockfileError, MAX_LOCKFILE_CHARS } from './lockfile.mjs';
 import { ADAPTERS, adapterForPath } from './ecosystems.mjs';
 import { ManifestError, parseManifest } from './manifest.mjs';
+import { matchWorkspaces, mergeWorkspaces } from './workspaces.mjs';
 import { findLockfiles, walkLockfiles } from './lockfile-search.mjs';
 import { scorePackage, prepareChecks, DEFAULT_CHECKS, DEFAULT_WARN_THRESHOLD } from './score.mjs';
 import { buildReport } from './report.mjs';
@@ -64,8 +65,6 @@ export const TREE_TRUNCATED = 'file list truncated';
 export const WALK_INCOMPLETE = 'folder walk incomplete';
 /** The reason a root `pom.xml` records when the scan runs without `--maven` (ADR-0037). */
 export const MAVEN_OFF = 'pom.xml needs the Maven resolver: pass --maven to run it';
-/** The reason a root `pom.xml` records in a GitHub-mode scan, which has no checkout to resolve. */
-export const MAVEN_LOCAL_ONLY = 'pom.xml needs the Maven resolver, which runs on local scans only';
 
 /** @param {string} relative */
 const isPomPath = (relative) => relative === 'pom.xml' || relative.endsWith('/pom.xml');
@@ -196,6 +195,7 @@ async function readLocalLockfile(file, name) {
  * @property {LockfileItem[]} lockfiles The lockfiles to read, shallowest first.
  * @property {UnreadLockfile[]} unread The lockfiles the search found or may hide but the scan won't read.
  * @property {() => Promise<import('./imports.mjs').ImportResult>} [readImports] Reads the source imports of the repo.
+ * @property {() => Promise<void>} [cleanup] Removes the repo's scratch folder, if the scan made one (ADR-0052).
  */
 
 /**
@@ -343,14 +343,34 @@ async function* localSources(dir, resolveMaven) {
  * Yields each repo the token can reach, with the lockfiles its default branch tree lists.
  * Each lockfile is fetched only when the scan reads it.
  * @param {import('./github.mjs').ClientOptions} client
+ * @param {import('./maven-tree.mjs').MavenResolver | undefined} resolveMaven
  * @returns {AsyncGenerator<LockfileSource>}
  */
-async function* githubSources(client) {
+async function* githubSources(client, resolveMaven) {
   const archives = createRepoArchiveClient(client);
   for (const repo of await listRepos(client)) {
     const { fullName, archived } = repo;
     const [owner, name] = fullName.split('/');
     const readImports = () => archives.imports(owner ?? '', name ?? '');
+    // With --maven, the first root pom.xml extracts the repo archive into a scratch folder (ADR-0052).
+    /** @type {Promise<{ dir: string, reason?: string }> | null} */
+    let checkout = null;
+    const scratch = () =>
+      (checkout ??= (async () => {
+        const dir = await mkdtemp(path.join(tmpdir(), 'dependency-check-repo-'));
+        const extracted = await archives.extract(owner ?? '', name ?? '', dir);
+        return extracted.ok ? { dir } : { dir, reason: `repo archive not read: ${extracted.reason}` };
+      })());
+    /** @param {string} relative */
+    const resolvePom = async (relative) => {
+      if (!resolveMaven) return { text: null, reason: MAVEN_OFF };
+      const { dir, reason } = await scratch();
+      if (reason) return { text: null, reason };
+      return resolveMaven(path.join(dir, ...path.posix.dirname(relative).split('/')));
+    };
+    const cleanup = async () => {
+      if (checkout) await rm((await checkout).dir, { recursive: true, force: true });
+    };
     let tree;
     try {
       tree = await listTree({ ...client, repo });
@@ -364,12 +384,12 @@ async function* githubSources(client) {
     const lockfiles = found.lockfiles.map((relative) => ({
       path: relative,
       adapter: adapterOf(relative),
-      read: () => (isPomPath(relative) ? Promise.resolve({ text: null, reason: MAVEN_LOCAL_ONLY }) : fetchRepoLockfile(client, repo, relative)),
+      read: () => (isPomPath(relative) ? resolvePom(relative) : fetchRepoLockfile(client, repo, relative)),
       readSibling: (/** @type {string} */ name) => fetchRepoLockfile(client, repo, siblingPath(relative, name)),
       listPaths: () => tree.paths.filter((file) => file === 'package.json' || file.endsWith('/package.json')),
     }));
     const unread = [...overflowSkips(found.overflow), ...(tree.truncated ? searchSkips(TREE_TRUNCATED) : [])];
-    yield { fullName, archived, lockfiles, unread, readImports };
+    yield { fullName, archived, lockfiles, unread, readImports, cleanup };
   }
 }
 
@@ -668,7 +688,7 @@ export async function runScan({
   const readTags = createActionTagReader({ fetch: osvFetch });
   const sources =
     localPath === undefined
-      ? githubSources({ token: /** @type {string} */ (token), fetch, apiBase })
+      ? githubSources({ token: /** @type {string} */ (token), fetch, apiBase }, resolveMaven)
       : localSources(localPath, resolveMaven);
 
   /** @type {RepoEntry[]} */
@@ -682,7 +702,12 @@ export async function runScan({
     });
   try {
     for await (const source of sources) {
-      const entry = await scanRepo(source, { checks: activeChecks, warnThreshold, imports, allow, readRemote, readTags });
+      let entry;
+      try {
+        entry = await scanRepo(source, { checks: activeChecks, warnThreshold, imports, allow, readRemote, readTags });
+      } finally {
+        await source.cleanup?.();
+      }
       log(progressLine(entry));
       repos.push(entry);
     }

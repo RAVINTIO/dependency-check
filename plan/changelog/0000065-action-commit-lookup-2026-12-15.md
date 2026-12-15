@@ -2,7 +2,7 @@
 
 **Feature:** Action commit lookup
 **Version:** 0.38.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#45](https://github.com/RAVINTIO/dependency-check/pull/45). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

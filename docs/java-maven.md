@@ -10,11 +10,13 @@ The Maven adapter resolves each root `pom.xml` with the Maven resolver. [ADR-003
 
 A `pom.xml` can hold version ranges and imported BOMs, so only Maven itself gives the exact tree.
 
-- Pass `--maven` with `--path` to run the resolver. It needs `mvn` and Java on `PATH`.
-- Maven can run build extensions from the scanned repo. Pass `--maven` only for a repo you trust.
+- Pass `--maven` to run the resolver. It needs `mvn` and Java on `PATH`.
+- A GitHub-mode scan extracts the repo archive into a temporary folder and resolves there ([ADR-0052](adr/0052-maven-github-mode.md)). The scan removes the folder after the repo.
+- The extract writes regular files only. An entry path that leaves the folder stops it, and each root `pom.xml` gets a skip.
+- Maven can run build extensions from the scanned repo, on the scan host. Pass `--maven` only for repos you trust, in every mode.
 - The scan runs the dependency plugin `tree` goal in each root folder. It stops a run after 600 seconds.
 - A `pom.xml` with another `pom.xml` in a parent folder is a module. Its root project resolves it, so the root must list every module.
-- A root `pom.xml` the scan does not resolve gets a skip with the reason, and the scan exits 4. That covers a scan without `--maven`, a GitHub-mode scan, and a failed run.
+- A root `pom.xml` the scan does not resolve gets a skip with the reason, and the scan exits 4. That covers a scan without `--maven`, a failed archive read, and a failed run.
 
 ## Records
 

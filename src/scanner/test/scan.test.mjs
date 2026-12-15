@@ -1795,10 +1795,10 @@ describe('req-061-lockfile-search: scan every lockfile in a repo', () => {
     assert.equal(report.summary.unreadLockfiles, 26);
   });
 
-  it('REQ-089 AC-2 skips a root pom.xml in GitHub mode with no fetch, and lists no module pom', async () => {
+  it('REQ-089 AC-2 skips a root pom.xml in GitHub mode with no fetch without --maven, and lists no module pom', async () => {
     const github = fakeGitHub({ 'acme/java': { 'pom.xml': '<project/>', 'core/pom.xml': '<project/>' } });
     const report = await runScan({ token: TOKEN, fetch: github.fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
-    assert.deepEqual(report.repos[0].lockfiles, [{ path: 'pom.xml', ecosystem: 'maven', status: 'skipped', reason: 'pom.xml needs the Maven resolver, which runs on local scans only' }]);
+    assert.deepEqual(report.repos[0].lockfiles, [{ path: 'pom.xml', ecosystem: 'maven', status: 'skipped', reason: 'pom.xml needs the Maven resolver: pass --maven to run it' }]);
     assert.equal(github.calls.filter((c) => c.url.pathname.includes('/contents/')).length, 0);
   });
 

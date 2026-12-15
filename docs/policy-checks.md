@@ -9,7 +9,7 @@ The checks in this reference serve npm packages only. They skip packages of othe
 The scan reads which packages the repo code loads. It keeps the package names only, never the source text.
 
 - A local scan walks the `--path` folder. The walk never follows a link.
-- A GitHub scan downloads 1 archive of the default branch.
+- A GitHub scan downloads 1 archive of the default branch. With `--maven`, the Maven resolver reads the same archive.
 - The token goes to the GitHub API only. The scanner follows the archive redirect itself, with no token.
 - The reader skips `node_modules`, hidden folders, and files over 1 MB.
 - It reads `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx`, `.vue`, and `.svelte` files.

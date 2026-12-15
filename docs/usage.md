@@ -45,12 +45,12 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 | `--no-source-diff` | off | Download no tarball and read no source commit tree |
 | `--no-capability-diff` | off | Turn off the capability diff check and its tarball downloads |
 | `--no-reputation` | off | Turn off the reputation check and its registry search calls |
-| `--allow-licence ID` | none | Treat one licence id as approved. Repeat the flag for each id |
+| `--allow-licence ID` | none | Treat one licence id as approved. Repeat it per id |
 | `--no-sbom` | off | Write no CycloneDX SBOM files |
-| `--allow-package SPEC` | none | Accept a package or `NAME@VERSION` unless it blocks. Repeat the flag for each entry |
+| `--allow-package SPEC` | none | Accept a package or `NAME@VERSION` unless it blocks. Repeat it per entry |
 | `--no-imports` | off | Skip the source import read |
 | `--allow-skips` | off | Exit 0, not 4, when a lockfile goes unread |
-| `--maven` | off | Resolve Maven projects, which runs repo code. See [Java with Maven](java-maven.md) |
+| `--maven` | off | Resolve Maven projects in either mode, which runs repo code. See [Java with Maven](java-maven.md) |
 
 Each flag with a value takes one value and appears at most once. The scanner checks the `--path` folder and creates the `--out` folder before the scan starts.
 
