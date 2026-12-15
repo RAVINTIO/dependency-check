@@ -67,7 +67,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 53 | 0000064-dart-registry-checks | Dart registry checks | pub.dev packages get the registry, release, and reputation checks | shipped | [#55](https://github.com/RAVINTIO/dependency-check/pull/55) |
 | 54 | 0000066-hex-registry-checks | Hex registry checks | Hex packages get the registry, release, and reputation checks | shipped | [#56](https://github.com/RAVINTIO/dependency-check/pull/56) |
 | 55 | 0000067-sbt-resolver | sbt resolver | Repos with `build.sbt` and no lock plugin get a resolved Maven tree, as `--maven` does for `pom.xml` | shipped | [#57](https://github.com/RAVINTIO/dependency-check/pull/57) |
-| 56 | 0000071-resolved-tree-hashes | Resolved tree hashes | Packages from `--maven` and `--sbt` trees get SHA-1 hashes from Maven Central checksum files | active | - |
+| 56 | 0000071-resolved-tree-hashes | Resolved tree hashes | Packages from `--maven` and `--sbt` trees get SHA-1 hashes from Maven Central checksum files | shipped | [#59](https://github.com/RAVINTIO/dependency-check/pull/59) |
 | 57 | 0000072-private-registry-hosts | Private registry hosts | Dart and Elixir packages from a private registry skip the public registry lookups | planned | - |
 | 58 | 0000073-actions-registry-checks | Actions registry checks | GitHub Actions get licence and maintenance findings from the repo of each action | planned | - |
 | 59 | 0000074-cran-registry-checks | CRAN and Bioconductor checks | R packages get licence and maintenance findings where a public source holds the data | planned | - |
@@ -202,3 +202,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-15T04:54:13Z: 0000067-sbt-resolver set to shipped (PR 57 squashed into main).
 - 2026-12-15T22:52:44Z: rows 0000071 to 0000079 added at orders 56 to 64 (the human set the gap-closing goal, ADR-0064).
 - 2026-12-15T22:52:54Z: 0000071-resolved-tree-hashes set to active (first planned row).
+- 2026-12-15T22:58:55Z: 0000071-resolved-tree-hashes set to shipped (PR 59 squashed into main).
