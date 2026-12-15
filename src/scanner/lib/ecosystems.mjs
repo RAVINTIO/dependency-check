@@ -17,7 +17,7 @@ import { parseSbtLock } from './sbt-lock.mjs';
 import { parseRenvLock } from './renv-lock.mjs';
 import { parseCabalFreeze, parseStackLock, stackSnapshot } from './hackage-lock.mjs';
 import { readHpackDependencies } from './stackage.mjs';
-import { parseConanLock, parseConanfileTxt, parseVcpkgJson } from './cpp-manifests.mjs';
+import { parseConanLock, parseConanfileTxt, parseVcpkgJson, vcpkgBaseline } from './cpp-manifests.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
@@ -395,12 +395,16 @@ const vcpkgAdapter = Object.freeze({
   osvEcosystem: null,
   purlType: 'generic',
   lockfileNames: Object.freeze(['vcpkg.json']),
-  parse(text) {
-    const parsed = parseVcpkgJson(text);
+  parse(text, { remote = null } = {}) {
+    const parsed = parseVcpkgJson(text, { remote });
     return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: VCPKG })), rootDependencies: parsed.rootDependencies, note: parsed.note };
   },
   manifestFor() {
     return null;
+  },
+  // A manifest reads its port versions from the baseline file at its builtin-baseline commit (ADR-0050).
+  remoteFor(_name, text) {
+    return vcpkgBaseline(text);
   },
 });
 

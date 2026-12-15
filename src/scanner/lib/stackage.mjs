@@ -105,12 +105,15 @@ export function parseSnapshotVersions(text) {
 /**
  * @typedef {object} RemoteSpec
  * @property {string} url
- * @property {string} sha256 Lowercase hex.
- * @property {number} size In bytes.
+ * @property {string | null} sha256 Lowercase hex, or null for a vcpkg baseline at a commit (ADR-0050).
+ * @property {number | null} size In bytes, or null for a vcpkg baseline at a commit.
  */
 
+/** A vcpkg baseline file at a 40-hex commit. The commit pins its content (ADR-0050). */
+const VCPKG_BASELINE = /^https:\/\/raw\.githubusercontent\.com\/microsoft\/vcpkg\/[0-9a-f]{40}\/versions\/baseline\.json$/;
+
 /**
- * Creates a reader that fetches each pinned snapshot once, with no credentials.
+ * Creates a reader that fetches each pinned snapshot or vcpkg baseline once, with no credentials.
  * @param {{ fetch?: typeof globalThis.fetch }} [options]
  * @returns {(spec: RemoteSpec) => Promise<{ text: string | null, reason?: string }>}
  */
@@ -120,16 +123,19 @@ export function createRemoteReader({ fetch = globalThis.fetch } = {}) {
 
   /** @param {RemoteSpec} spec */
   async function fetchOne(spec) {
-    if (!spec.url.startsWith(SNAPSHOT_PREFIX)) return { text: null, reason: 'snapshot host not allowed' };
-    if (spec.size > MAX_SNAPSHOT_BYTES) return { text: null, reason: 'snapshot too large' };
+    const pinnedByCommit = spec.sha256 === null && spec.size === null;
+    const kind = pinnedByCommit ? 'baseline' : 'snapshot';
+    if (pinnedByCommit ? !VCPKG_BASELINE.test(spec.url) : !spec.url.startsWith(SNAPSHOT_PREFIX)) return { text: null, reason: `${kind} host not allowed` };
+    if (spec.size !== null && spec.size > MAX_SNAPSHOT_BYTES) return { text: null, reason: `${kind} too large` };
     let text;
     try {
       const response = await fetch(spec.url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-      if (!response.ok) return { text: null, reason: `snapshot fetch failed: HTTP ${response.status}` };
+      if (!response.ok) return { text: null, reason: `${kind} fetch failed: HTTP ${response.status}` };
       text = await readText(response, { maxBytes: MAX_SNAPSHOT_BYTES });
     } catch {
-      return { text: null, reason: 'snapshot fetch failed' };
+      return { text: null, reason: `${kind} fetch failed` };
     }
+    if (pinnedByCommit) return { text };
     if (Buffer.byteLength(text) !== spec.size) return { text: null, reason: 'snapshot size differs from the lockfile' };
     if (createHash('sha256').update(text).digest('hex') !== spec.sha256) return { text: null, reason: 'snapshot SHA-256 differs from the lockfile' };
     return { text };

@@ -16,7 +16,7 @@ Cabal projects write the freeze file with `cabal freeze`. Stack writes its lockf
 - Each git entry in the Stack list gives one record. It resolves to its repo URL and commit.
 - For a Stack lockfile, the scan reads `package.yaml` beside it. Each name in a `dependencies` field reads direct. Names under `tests` or `benchmarks` read dev.
 - A direct name takes its extra-dep version, or else its version in the Stackage snapshot that the lockfile pins.
-- The scan fetches that snapshot from the Stackage snapshot repo only. It must match the pinned size and SHA-256, or it gives no record.
+- The scan fetches that snapshot from the Stackage snapshot repo only. It must match the pinned size and SHA-256, or it gives no record. The same reader fetches vcpkg baselines ([ADR-0050](adr/0050-vcpkg-baseline-versions.md)).
 - Names outside both, such as `base`, give no record. Transitive snapshot packages stay unread. The lockfile entry note says so.
 - A freeze file marks no package as direct or dev.
 - A freeze item in another form, or a Stack file with no `packages` list, makes the lockfile unread.
