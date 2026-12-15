@@ -30,4 +30,4 @@ No critical or high finding. Five low findings carry mitigations. Overall risk: 
 
 ## Docs edit pass
 
-The changed docs added under 30 lines. The agent ran the pass inline in 1 cycle with 0 edits. `prose-check` exit 0.
+The changed docs added 60 lines, so a subagent ran the pass. It took 1 cycle with 3 edits, in `maintenance-checks.md`, `dependency-graph.md`, and ADR-0053. `prose-check` exit 0.
