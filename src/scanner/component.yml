@@ -182,6 +182,8 @@ risk:
     - "R-146 crafted archive writes outside the scratch folder"
     - "R-147 one PyPI read per package version"
     - "R-148 crafted package name shapes the PyPI request path"
+    - "R-149 one deps.dev read per Go module version"
+    - "R-150 crafted module path shapes the deps.dev request path"
 quality:
   testCoverage:
     unit: 0
