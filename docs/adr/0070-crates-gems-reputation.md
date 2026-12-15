@@ -35,5 +35,5 @@ The registry identity and reputation checks serve npm only. crates.io and RubyGe
 
 ## Consequences
 
-- A crate or gem with a forged hash blocks.
+- The scanner blocks a crate or gem with a forged hash.
 - Later reputation rows add clients to the same maps.
