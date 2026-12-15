@@ -70,3 +70,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - RED: U1 (2026-12-15T04:39:29Z)
 - GREEN: U1 (2026-12-15T04:40:11Z)
+- Done: U1 (code, inline, none, 2026-12-15T04:40:11Z)
+- Tests run: REQ-129: dart-registry, ecosystems (2026-12-15T04:40:11Z)
+- RED: U2 (2026-12-15T04:40:11Z)
+- GREEN: U2 (2026-12-15T04:40:28Z)
