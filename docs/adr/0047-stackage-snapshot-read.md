@@ -20,7 +20,7 @@ version: "0.34.0"
 
 - The Hackage adapter names `package.yaml` as the Stack lockfile's companion. A line reader takes every `dependencies` name and skips block scalars.
 - An adapter may name a remote file with `remoteFor`. The scan fetches it with no token and passes it to `parse`.
-- The scan reads a snapshot only under the Stackage snapshot repo prefix, and only when its size and SHA-256 match.
+- The scan reads a snapshot only under the Stackage snapshot repo prefix. Its size and SHA-256 must match the lockfile.
 - Each direct name gets its extra-dep version or its snapshot version. Names outside both give no record, and the note counts them.
 
 ## Alternatives Considered

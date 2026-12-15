@@ -30,4 +30,4 @@ No critical or high finding. R-135 accepts the medium finding S-006. Overall ris
 
 ## Docs edit pass
 
-The changed docs added fewer than 30 lines. The agent ran the pass inline in 1 cycle with 0 edits. `prose-check` exit 0.
+The changed docs added over 30 lines. A subagent ran the pass in 1 cycle with 1 edit. `prose-check` exit 0.
