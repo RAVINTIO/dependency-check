@@ -59,9 +59,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-15T04:34:15Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-15T04:35:31Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `76` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -74,3 +74,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-128: swift-registry, depsdev, ecosystems, swift-resolved (2026-12-15T04:35:02Z)
 - RED: U2 (2026-12-15T04:35:02Z)
 - GREEN: U2 (2026-12-15T04:35:18Z)
+- Done: U2 (content, inline, none, 2026-12-15T04:35:22Z)
+- Tests run: full suite: 1500 passed, 0 failed (2026-12-15T04:35:31Z)
+- Complete: P2 (2026-12-15T04:35:31Z)
