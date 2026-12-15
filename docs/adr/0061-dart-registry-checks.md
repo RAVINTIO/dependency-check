@@ -1,7 +1,7 @@
 ---
 title: "ADR 0061: Dart registry checks"
 summary: "How the licence and maintenance checks serve hosted Dart packages from the pub.dev API."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.48.0"
 ---
