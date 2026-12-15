@@ -70,3 +70,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - RED: U1 (2026-12-15T03:45:23Z)
 - GREEN: U1 (2026-12-15T03:46:01Z)
+- Done: U1 (code, inline, none, 2026-12-15T03:46:01Z)
+- U2 RED came from the U1 run: REQ-116 AC-3 scan wiring failed (2026-12-15T03:46:01Z)
+- RED: U2 (2026-12-15T03:46:02Z)
+- GREEN: U2 (2026-12-15T03:46:07Z)
