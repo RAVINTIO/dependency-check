@@ -70,3 +70,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - RED: U1 (2026-12-15T04:43:43Z)
 - GREEN: U1 (2026-12-15T04:44:07Z)
+- Done: U1 (code, inline, none, 2026-12-15T04:44:08Z)
+- Tests run: REQ-130: hex-registry, ecosystems (2026-12-15T04:44:08Z)
+- RED: U2 (2026-12-15T04:44:08Z)
+- GREEN: U2 (2026-12-15T04:44:27Z)
