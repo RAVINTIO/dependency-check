@@ -70,3 +70,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - RED: U1 (2026-12-15T03:50:20Z)
 - GREEN: U1 (2026-12-15T03:50:41Z)
+- Done: U1 (code, inline, none, 2026-12-15T03:50:41Z)
+- U2 RED came from the U1 run: four scan wiring tests failed (2026-12-15T03:50:41Z)
+- RED: U2 (2026-12-15T03:50:42Z)
+- Rework: REQ-117 (U2): scan.test.mjs REQ-089 AC-2 expected the removed GitHub-mode reason (2026-12-15T03:51:26Z)
+- GREEN: U2 (2026-12-15T03:51:29Z)

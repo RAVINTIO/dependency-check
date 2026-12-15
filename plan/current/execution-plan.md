@@ -53,7 +53,7 @@ flowchart LR
 | Cause | Test | Unit |
 |-------|------|------|
 | Archive client gains `extract` | `src/scanner/test/repo-archive.test.mjs` tests `imports` only. No edit | U1 |
-| GitHub-mode pom reason changes | `MAVEN_LOCAL_ONLY` in test files: none found | U2 |
+| GitHub-mode pom reason changes | `src/scanner/test/scan.test.mjs:1801` expects the old reason. The first grep missed it, as a truncated listing hid the line | U2 |
 | New test file | `maven-github.test.mjs`. The root `npm test` glob picks it up | U1, U2 |
 
 ## Branch-point reads
