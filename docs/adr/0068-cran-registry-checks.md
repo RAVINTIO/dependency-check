@@ -1,7 +1,7 @@
 ---
 title: "ADR 0068: CRAN and Bioconductor checks"
 summary: "How CRAN and Bioconductor packages take licence and maintenance data from DESCRIPTION files."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.54.0"
 ---

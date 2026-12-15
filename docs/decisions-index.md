@@ -73,7 +73,7 @@
 | [ADR-0065](adr/0065-resolved-tree-hashes.md) | Resolved tree hashes | accepted |
 | [ADR-0066](adr/0066-private-registry-hosts.md) | Private registry hosts | accepted |
 | [ADR-0067](adr/0067-actions-registry-checks.md) | Actions registry checks | accepted |
-| [ADR-0068](adr/0068-cran-registry-checks.md) | CRAN and Bioconductor checks | proposed |
+| [ADR-0068](adr/0068-cran-registry-checks.md) | CRAN and Bioconductor checks | accepted |
 
 ## Status key
 
