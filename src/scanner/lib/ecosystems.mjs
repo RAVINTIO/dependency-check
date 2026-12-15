@@ -20,7 +20,7 @@ import { readHpackDependencies } from './stackage.mjs';
 import { resolveActionPins } from './action-tags.mjs';
 import { parseConanLock, parseConanfileTxt, parseVcpkgJson, vcpkgBaseline } from './cpp-manifests.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
-import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
+import { PYTHON_MANIFESTS, parsePdmLock, parsePipfileLock, parsePoetryLock, parsePylock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
 
 /**
  * @typedef {object} ParsedLockfile
@@ -95,8 +95,6 @@ export const VCPKG = 'vcpkg';
 /** The C++ ecosystems, which no advisory feed covers (ADR-0045). */
 export const CPP_ECOSYSTEMS = Object.freeze([CONAN, VCPKG]);
 
-/** The ecosystems that the licence and maintenance checks serve. */
-export const NPM_AND_CPP = Object.freeze([NPM, CONAN, VCPKG]);
 
 /** The ecosystem id of GitHub Actions, named `owner/repo`. */
 export const ACTIONS = 'actions';
@@ -109,6 +107,9 @@ export const GO = 'go';
 
 /** The ecosystem id of PyPI packages. */
 export const PYPI = 'pypi';
+
+/** The ecosystems that the licence and maintenance checks serve (ADR-0045, ADR-0053). */
+export const LICENCE_ECOSYSTEMS = Object.freeze([NPM, PYPI, CONAN, VCPKG]);
 
 /** The npm lockfile names that hold the `package-lock.json` format. */
 const NPM_LOCKFILES = ['package-lock.json', 'npm-shrinkwrap.json'];
@@ -154,11 +155,13 @@ const pypiAdapter = Object.freeze({
   id: PYPI,
   osvEcosystem: 'PyPI',
   purlType: 'pypi',
-  lockfileNames: Object.freeze(['uv.lock', 'poetry.lock', 'Pipfile.lock', 'requirements.txt']),
+  lockfileNames: Object.freeze(['uv.lock', 'poetry.lock', 'Pipfile.lock', 'pdm.lock', 'pylock.toml', 'requirements.txt']),
   parse(text, { name = 'uv.lock', manifest = null } = {}) {
     let parsed;
     if (name === 'poetry.lock') parsed = parsePoetryLock(text, manifest);
     else if (name === 'Pipfile.lock') parsed = parsePipfileLock(text, manifest);
+    else if (name === 'pdm.lock') parsed = parsePdmLock(text, manifest);
+    else if (name === 'pylock.toml') parsed = parsePylock(text, manifest);
     else if (name === 'requirements.txt') parsed = parseRequirements(text);
     else parsed = parseUvLock(text);
     const result = { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: PYPI })), rootDependencies: parsed.rootDependencies };

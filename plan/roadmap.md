@@ -55,8 +55,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 41 | 0000068-bioconductor-packages | Bioconductor packages | Bioconductor packages in `renv.lock` get records and OSV results under `Bioconductor` | shipped | [#43](https://github.com/RAVINTIO/dependency-check/pull/43) |
 | 42 | 0000070-vcpkg-baseline-resolution | vcpkg baseline resolution | vcpkg ports without an override get the exact version their baseline pins | shipped | [#44](https://github.com/RAVINTIO/dependency-check/pull/44) |
 | 43 | 0000065-action-commit-lookup | Action commit lookup | Actions pinned to a commit SHA get the tag that names it, for the vulnerability match | shipped | [#45](https://github.com/RAVINTIO/dependency-check/pull/45) |
-| 44 | 0000062-maven-github-mode | Maven resolution in GitHub mode | A GitHub-mode scan resolves `pom.xml` projects with the Maven resolver | active | - |
-| 45 | 0000055-pypi-registry-checks | PyPI registry checks | PyPI packages get the registry, release, and reputation checks | planned | - |
+| 44 | 0000062-maven-github-mode | Maven resolution in GitHub mode | A GitHub-mode scan resolves `pom.xml` projects with the Maven resolver | shipped | [#46](https://github.com/RAVINTIO/dependency-check/pull/46) |
+| 45 | 0000055-pypi-registry-checks | PyPI registry checks | PyPI packages get the registry, release, and reputation checks | active | - |
 | 46 | 0000056-go-registry-checks | Go registry checks | Go modules get the registry, release, and reputation checks | planned | - |
 | 47 | 0000057-rust-registry-checks | Rust registry checks | crates.io packages get the registry, release, and reputation checks | planned | - |
 | 48 | 0000058-ruby-registry-checks | Ruby registry checks | RubyGems packages get the registry, release, and reputation checks | planned | - |
@@ -168,3 +168,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-15T03:43:06Z: 0000065-action-commit-lookup set to active (first planned row).
 - 2026-12-15T03:48:11Z: 0000065-action-commit-lookup set to shipped (PR 45 squashed into main).
 - 2026-12-15T03:48:37Z: 0000062-maven-github-mode set to active (first planned row).
+- 2026-12-15T03:54:07Z: 0000062-maven-github-mode set to shipped (PR 46 squashed into main).
+- 2026-12-15T03:55:23Z: 0000055-pypi-registry-checks set to active (first planned row).

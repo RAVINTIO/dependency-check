@@ -21,7 +21,7 @@ describe('req-060-ecosystem-seam: AC-1 adapter lookup', () => {
   });
 
   it('lists every lockfile name once and freezes the registry', () => {
-    assert.deepEqual(LOCKFILE_NAMES, ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'uv.lock', 'poetry.lock', 'Pipfile.lock', 'requirements.txt', 'go.mod', 'Cargo.lock', 'Gemfile.lock', 'composer.lock', 'packages.lock.json', 'gradle.lockfile', 'pom.xml', 'build.sbt.lock', 'Package.resolved', 'pubspec.lock', 'mix.lock', 'renv.lock', 'cabal.project.freeze', 'stack.yaml.lock', 'conan.lock', 'conanfile.txt', 'vcpkg.json']);
+    assert.deepEqual(LOCKFILE_NAMES, ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'uv.lock', 'poetry.lock', 'Pipfile.lock', 'pdm.lock', 'pylock.toml', 'requirements.txt', 'go.mod', 'Cargo.lock', 'Gemfile.lock', 'composer.lock', 'packages.lock.json', 'gradle.lockfile', 'pom.xml', 'build.sbt.lock', 'Package.resolved', 'pubspec.lock', 'mix.lock', 'renv.lock', 'cabal.project.freeze', 'stack.yaml.lock', 'conan.lock', 'conanfile.txt', 'vcpkg.json']);
     assert.ok(Object.isFrozen(ADAPTERS) && ADAPTERS.every(Object.isFrozen));
   });
 
@@ -62,7 +62,7 @@ describe('req-060-ecosystem-seam: AC-2 check filter', () => {
     const dir = new URL('../lib/checks/', import.meta.url);
     for (const file of readdirSync(dir)) {
       const text = readFileSync(new URL(file, dir), 'utf8');
-      const list = file === 'known-vulnerability.mjs' ? 'SERVED' : ['licence.mjs', 'maintenance-health.mjs'].includes(file) ? 'NPM_AND_CPP' : 'NPM_ONLY';
+      const list = file === 'known-vulnerability.mjs' ? 'SERVED' : ['licence.mjs', 'maintenance-health.mjs'].includes(file) ? 'LICENCE_ECOSYSTEMS' : 'NPM_ONLY';
       assert.match(text, new RegExp(`^\\s+ecosystems: ${list},$`, 'm'), `${file} names no ecosystems`);
     }
   });

@@ -180,6 +180,8 @@ risk:
     - "R-144 crafted uses line builds a URL to another host"
     - "R-145 Maven runs repo build extensions on the scan host"
     - "R-146 crafted archive writes outside the scratch folder"
+    - "R-147 one PyPI read per package version"
+    - "R-148 crafted package name shapes the PyPI request path"
 quality:
   testCoverage:
     unit: 0

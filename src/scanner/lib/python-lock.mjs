@@ -1,5 +1,6 @@
 // Reads Python lockfiles into PyPI package records (ADR-0030).
 // `uv.lock` and `poetry.lock` go through the TOML subset reader. `Pipfile.lock` is JSON.
+// `pdm.lock` and `pylock.toml` (PEP 751) also read through it (ADR-0053).
 // `requirements.txt` gives one record per pinned line. Names take the PEP 503 normal form.
 
 import { LockfileError } from './lockfile.mjs';
@@ -9,6 +10,8 @@ import { readToml } from './toml-subset.mjs';
 export const PYTHON_MANIFESTS = Object.freeze(new Map([
   ['poetry.lock', 'pyproject.toml'],
   ['Pipfile.lock', 'Pipfile'],
+  ['pdm.lock', 'pyproject.toml'],
+  ['pylock.toml', 'pyproject.toml'],
 ]));
 
 /** The uv lockfile versions this parser reads. */
@@ -317,6 +320,76 @@ export function parsePoetryLock(text, manifest) {
     });
   }
   return finishWithManifest(nodes, manifest, false);
+}
+
+/**
+ * Parses a `pdm.lock` file, with direct names from `pyproject.toml`.
+ * A package outside the `default` group reads dev.
+ * @param {string} text
+ * @param {PythonManifest | null} manifest
+ */
+export function parsePdmLock(text, manifest) {
+  const doc = readToml(text);
+  const lockVersion = String(mapOf(doc.metadata).lock_version ?? '4');
+  if (!/^4\./.test(lockVersion) && lockVersion !== '4') throw new LockfileError(`pdm.lock version ${lockVersion} is not supported`);
+  /** @type {Node[]} */
+  const nodes = [];
+  for (const pkg of listOf(doc.package)) {
+    if (!isMap(pkg)) throw new LockfileError('pdm.lock holds a package that is not a table');
+    if (typeof pkg.path === 'string' || pkg.editable === true) continue;
+    checkEntry(pkg.name, pkg.version, 'pdm.lock');
+    const groups = listOf(pkg.groups);
+    let resolved = null;
+    if (typeof pkg.git === 'string') resolved = `git+${pkg.git}${typeof pkg.revision === 'string' ? `#${pkg.revision}` : ''}`;
+    else if (typeof pkg.url === 'string') resolved = pkg.url;
+    nodes.push({
+      name: normalName(pkg.name),
+      version: pkg.version,
+      integrity: sriOf(listOf(pkg.files).map((f) => mapOf(f).hash)),
+      resolved,
+      edges: listOf(pkg.dependencies).map(requirementName).filter((n) => n !== null).map(normalName),
+      devHint: groups.length > 0 && !groups.includes('default'),
+    });
+  }
+  return finishWithManifest(nodes, manifest, false);
+}
+
+/**
+ * Parses a `pylock.toml` file (PEP 751), with direct names from `pyproject.toml`.
+ * The file states no dev flag, so reach from the manifest roots sets it.
+ * @param {string} text
+ * @param {PythonManifest | null} manifest
+ */
+export function parsePylock(text, manifest) {
+  const doc = readToml(text);
+  const lockVersion = String(doc['lock-version'] ?? '');
+  if (!/^1(\.|$)/.test(lockVersion)) throw new LockfileError(`pylock.toml version ${lockVersion || 'missing'} is not supported`);
+  /** @type {Node[]} */
+  const nodes = [];
+  for (const pkg of listOf(doc.packages)) {
+    if (!isMap(pkg)) throw new LockfileError('pylock.toml holds a package that is not a table');
+    if (isMap(pkg.directory)) continue;
+    checkEntry(pkg.name, pkg.version, 'pylock.toml');
+    const sdist = mapOf(pkg.sdist);
+    const wheels = listOf(pkg.wheels).filter(isMap);
+    const vcs = mapOf(pkg.vcs);
+    const archive = mapOf(pkg.archive);
+    /** @param {unknown} hashes */
+    const hashList = (hashes) => Object.entries(mapOf(hashes)).map(([alg, hex]) => `${alg}:${hex}`);
+    let resolved = null;
+    if (typeof vcs.url === 'string') resolved = `git+${vcs.url}${typeof vcs['commit-id'] === 'string' ? `#${vcs['commit-id']}` : ''}`;
+    else if (typeof archive.url === 'string') resolved = archive.url;
+    else if (typeof sdist.url === 'string') resolved = sdist.url;
+    else if (typeof wheels[0]?.url === 'string') resolved = wheels[0].url;
+    nodes.push({
+      name: normalName(pkg.name),
+      version: pkg.version,
+      integrity: sriOf([...hashList(sdist.hashes), ...hashList(archive.hashes), ...wheels.flatMap((w) => hashList(w.hashes))]),
+      resolved,
+      edges: listOf(pkg.dependencies).map((d) => mapOf(d).name).filter((n) => typeof n === 'string').map(normalName),
+    });
+  }
+  return finishWithManifest(nodes, manifest, true);
 }
 
 /**

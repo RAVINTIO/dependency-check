@@ -1766,7 +1766,7 @@ describe('req-061-lockfile-search: scan every lockfile in a repo', () => {
       { path: '**/npm-shrinkwrap.json', ecosystem: 'npm', status: 'skipped', reason: 'file list truncated' },
       { path: '**/yarn.lock', ecosystem: 'npm', status: 'skipped', reason: 'file list truncated' },
       { path: '**/pnpm-lock.yaml', ecosystem: 'npm', status: 'skipped', reason: 'file list truncated' },
-      ...['uv.lock', 'poetry.lock', 'Pipfile.lock', 'requirements.txt'].map((name) => ({
+      ...['uv.lock', 'poetry.lock', 'Pipfile.lock', 'pdm.lock', 'pylock.toml', 'requirements.txt'].map((name) => ({
         path: `**/${name}`,
         ecosystem: 'pypi',
         status: 'skipped',
@@ -1792,7 +1792,7 @@ describe('req-061-lockfile-search: scan every lockfile in a repo', () => {
       { path: '.github/workflows/*.yml', ecosystem: 'actions', status: 'skipped', reason: 'file list truncated' },
     ]);
     // One skip per lockfile name that the truncated list may hide.
-    assert.equal(report.summary.unreadLockfiles, 26);
+    assert.equal(report.summary.unreadLockfiles, 28);
   });
 
   it('REQ-089 AC-2 skips a root pom.xml in GitHub mode with no fetch without --maven, and lists no module pom', async () => {
@@ -1824,7 +1824,7 @@ describe('req-061-lockfile-search: scan every lockfile in a repo', () => {
     const report = await runScan({ token: TOKEN, fetch, apiBase: API_BASE, checks: quiet, imports: false, now: NOW });
     assert.equal(report.repos[0].status, 'skipped');
     assert.equal(report.repos[0].reason, 'GitHub error 500');
-    assert.equal(report.summary.unreadLockfiles, 26);
+    assert.equal(report.summary.unreadLockfiles, 28);
   });
 
   it('lists a repo with no lockfile as skipped with no lockfile entry', async () => {

@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "11 backlog entries across 1 themes."
+summary: "10 backlog entries across 1 themes."
 ---
 # Backlog index
 
@@ -11,7 +11,6 @@ summary: "11 backlog entries across 1 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000067 | sbt resolver | high | open | 2026-12-14 |
-| 0000055 | PyPI registry checks | medium | open | 2026-12-13 |
 | 0000056 | Go registry checks | medium | open | 2026-12-13 |
 | 0000057 | Rust registry checks | medium | open | 2026-12-13 |
 | 0000058 | Ruby registry checks | medium | open | 2026-12-13 |

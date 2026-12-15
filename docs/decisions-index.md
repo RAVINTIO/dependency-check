@@ -58,6 +58,7 @@
 | [ADR-0050](adr/0050-vcpkg-baseline-versions.md) | vcpkg baseline versions | accepted |
 | [ADR-0051](adr/0051-action-commit-tags.md) | Action commit tags | accepted |
 | [ADR-0052](adr/0052-maven-github-mode.md) | Maven in GitHub mode | accepted |
+| [ADR-0053](adr/0053-pypi-registry-checks.md) | PyPI registry checks | accepted |
 
 ## Status key
 
