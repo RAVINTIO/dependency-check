@@ -184,6 +184,8 @@ risk:
     - "R-148 crafted package name shapes the PyPI request path"
     - "R-149 one deps.dev read per Go module version"
     - "R-150 crafted module path shapes the deps.dev request path"
+    - "R-151 one deps.dev read per crate version"
+    - "R-152 crafted crate name shapes the deps.dev request path"
 quality:
   testCoverage:
     unit: 0
