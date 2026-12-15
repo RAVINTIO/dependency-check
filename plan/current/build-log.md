@@ -67,3 +67,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-15T23:28:24Z)
+- GREEN: U1 (2026-12-15T23:29:05Z)
+- Tests run: REQ-138: src/scanner/test/packagist-nuget-registry.test.mjs, crates-gems-registry.test.mjs, composer tests, ecosystems.test.mjs, registry-identity.test.mjs, reputation.test.mjs (2026-12-15T23:29:06Z)
+- Done: U1 (code, inline, none, 2026-12-15T23:29:06Z)

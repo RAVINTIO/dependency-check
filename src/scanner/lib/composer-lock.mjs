@@ -60,6 +60,21 @@ function licenceOf(license) {
 }
 
 /**
+ * Names the host of the entry's `notification-url`, which marks the repo it came from, or null (ADR-0071).
+ * @param {Record<string, any>} entry
+ * @returns {string | null}
+ */
+function registryOf(entry) {
+  const url = entry['notification-url'];
+  if (typeof url !== 'string') return null;
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Names where a package came from: the dist URL, a git source, or null.
  * @param {Record<string, any>} entry
  */
@@ -92,7 +107,7 @@ export function parseComposerLock(text, manifest) {
       const name = entry.name.toLowerCase();
       const key = `${name}@${entry.version}`;
       if (byKey.has(key)) continue;
-      byKey.set(key, { name, version: entry.version, dev, resolved: resolvedOf(entry), license: licenceOf(entry.license), deps: packageNames(entry.require) });
+      byKey.set(key, { name, version: entry.version, dev, resolved: resolvedOf(entry), registry: registryOf(entry), license: licenceOf(entry.license), deps: packageNames(entry.require) });
     }
   }
 
@@ -122,6 +137,7 @@ export function parseComposerLock(text, manifest) {
       integrity: null,
       license: pkg.license,
       resolved: pkg.resolved,
+      ...(pkg.registry ? { registry: pkg.registry } : {}),
       direct: isDirect,
       dev: pkg.dev,
       inBundle: false,
