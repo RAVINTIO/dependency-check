@@ -24,7 +24,7 @@ These checks and outputs serve R packages:
 
 - `known-vulnerability`, with OSV ecosystem `CRAN`, or `Bioconductor` for a Bioconductor record.
 - `integrity-missing`, which gives each record a 0-point `info` finding. The renv `Hash` covers the DESCRIPTION file, not the package archive.
-- `licence` and `maintenance-health`, which read the package `DESCRIPTION` file from the r-hub mirror on GitHub. A CRAN package reads the tag of its version. A Bioconductor package reads the `devel` branch. The checks map R licence text to SPDX, so `GPL (>= 2)` reads as `GPL-2.0-or-later`. A GitHub link in `URL` or `BugReports` gives the Scorecard ([ADR-0068](adr/0068-cran-registry-checks.md)).
+- `licence` and `maintenance-health`, which read the package `DESCRIPTION` file from the r-hub mirror on GitHub. The read uses the version tag for a CRAN package and the `devel` branch for a Bioconductor package. The checks map R licence text to SPDX, so `GPL (>= 2)` reads as `GPL-2.0-or-later`. The first GitHub link in `URL` or `BugReports` feeds the Scorecard read ([ADR-0068](adr/0068-cran-registry-checks.md)).
 - A `pkg:cran` component in the SBOM, such as `pkg:cran/commonmark@0.2`, with the licence. A Bioconductor record gives a `pkg:bioconductor` component.
 
 A record that resolves to a repo URL gets no licence or maintenance finding. These checks serve npm only:

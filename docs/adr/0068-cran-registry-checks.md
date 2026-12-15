@@ -36,4 +36,4 @@ CRAN and Bioconductor records get no licence or maintenance finding. CRAN hosts 
 ## Consequences
 
 - Bioconductor data comes from `devel`, not the pinned release.
-- A package CRAN archived gives no warn.
+- An archived CRAN package raises no warning.
