@@ -170,6 +170,8 @@ risk:
     - "R-134 not-assessed floor turns every C++ package to warn"
     - "R-135 transitive snapshot packages stay unread"
     - "R-136 tampered or off-host snapshot reaches the scan"
+    - "R-137 workspace repo spends one contents call per member"
+    - "R-138 member that a glob misses stays out of the direct set"
 quality:
   testCoverage:
     unit: 0
