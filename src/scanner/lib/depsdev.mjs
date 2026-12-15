@@ -40,7 +40,7 @@ export class DepsDevError extends Error {
  */
 
 /**
- * @typedef {{ found: true, scorecard: Scorecard | null } | { found: false }} Project
+ * @typedef {{ found: true, scorecard: Scorecard | null, license?: string } | { found: false }} Project
  */
 
 /**
@@ -173,7 +173,10 @@ export function createDepsDevClient({ fetch = globalThis.fetch, url = DEPSDEV_UR
       failRun(new DepsDevError('network', `deps.dev ${message}`, status));
     }
     if (!isPlainObject(body)) throw new DepsDevError('format', 'deps.dev body is not a JSON object', status);
-    return { found: true, scorecard: pickScorecard(/** @type {Record<string, unknown>} */ (body)) };
+    const record = /** @type {Record<string, unknown>} */ (body);
+    const project = { found: /** @type {const} */ (true), scorecard: pickScorecard(record) };
+    // ADR-0060: the Swift client judges the project licence.
+    return typeof record.license === 'string' && record.license ? { ...project, license: record.license } : project;
   }
 
   /**
