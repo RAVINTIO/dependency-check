@@ -50,6 +50,23 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 36 | 0000049-r | R | A CRAN adapter reads `renv.lock`, and runs every check its data allows | shipped | [#37](https://github.com/RAVINTIO/dependency-check/pull/37) |
 | 37 | 0000050-haskell | Haskell | A Hackage adapter reads `cabal.project.freeze` and Stack lockfiles, and runs every check its data allows | shipped | [#38](https://github.com/RAVINTIO/dependency-check/pull/38) |
 | 38 | 0000051-cpp-inventory | C++ inventory | Conan and vcpkg manifests feed the SBOM, licence, and maintenance checks, and each package shows a not-assessed vulnerability mark | shipped | [#39](https://github.com/RAVINTIO/dependency-check/pull/39) |
+| 39 | 0000067-sbt-resolver | sbt resolver | Repos with `build.sbt` and no lock plugin get a resolved Maven tree, as `--maven` does for `pom.xml` | planned | - |
+| 40 | 0000069-stackage-snapshot-read | Stackage snapshot read | Stack projects get records for the packages of their resolver snapshot | planned | - |
+| 41 | 0000053-yarn-workspace-manifests | Yarn workspace manifests | Yarn workspace members get direct and dev flags from their own `package.json` | planned | - |
+| 42 | 0000068-bioconductor-packages | Bioconductor packages | Bioconductor packages in `renv.lock` get records and OSV results under `Bioconductor` | planned | - |
+| 43 | 0000070-vcpkg-baseline-resolution | vcpkg baseline resolution | vcpkg ports without an override get the exact version their baseline pins | planned | - |
+| 44 | 0000065-action-commit-lookup | Action commit lookup | Actions pinned to a commit SHA get the tag that names it, for the vulnerability match | planned | - |
+| 45 | 0000062-maven-github-mode | Maven resolution in GitHub mode | A GitHub-mode scan resolves `pom.xml` projects with the Maven resolver | planned | - |
+| 46 | 0000055-pypi-registry-checks | PyPI registry checks | PyPI packages get the registry, release, and reputation checks | planned | - |
+| 47 | 0000056-go-registry-checks | Go registry checks | Go modules get the registry, release, and reputation checks | planned | - |
+| 48 | 0000057-rust-registry-checks | Rust registry checks | crates.io packages get the registry, release, and reputation checks | planned | - |
+| 49 | 0000058-ruby-registry-checks | Ruby registry checks | RubyGems packages get the registry, release, and reputation checks | planned | - |
+| 50 | 0000059-php-registry-checks | PHP registry checks | Packagist packages get the registry, release, and reputation checks | planned | - |
+| 51 | 0000060-dotnet-registry-checks | .NET registry checks | NuGet packages get the registry, release, and reputation checks | planned | - |
+| 52 | 0000061-java-registry-checks | Java registry checks and hashes | Maven Central packages get the registry checks and artifact hashes | planned | - |
+| 53 | 0000063-swift-registry-checks | Swift registry checks | Swift packages get the checks their Git hosts allow | planned | - |
+| 54 | 0000064-dart-registry-checks | Dart registry checks | pub.dev packages get the registry, release, and reputation checks | planned | - |
+| 55 | 0000066-hex-registry-checks | Hex registry checks | Hex packages get the registry, release, and reputation checks | planned | - |
 
 ## Change log
 
@@ -138,3 +155,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-14T06:34:07Z: 0000050-haskell set to shipped (PR 38 squashed into main).
 - 2026-12-14T06:34:18Z: 0000051-cpp-inventory set to active (first planned row).
 - 2026-12-14T06:44:01Z: 0000051-cpp-inventory set to shipped (PR 39 squashed into main).
+- 2026-12-15T03:16:31Z: rows 0000067 to 0000066 added at orders 39 to 55 (the human set the goal to clear the backlog, ADR-0046).
