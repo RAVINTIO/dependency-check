@@ -72,3 +72,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-15T23:24:06Z)
 - Tests run: REQ-137: src/scanner/test/crates-gems-registry.test.mjs, ecosystems.test.mjs, registry-identity.test.mjs, reputation.test.mjs (2026-12-15T23:24:06Z)
 - Done: U1 (code, inline, none, 2026-12-15T23:24:06Z)
+- RED: U2 (2026-12-15T23:24:27Z)
+- GREEN: U2 (2026-12-15T23:24:40Z)
+- Done: U2 (content, inline, none, 2026-12-15T23:24:40Z)
+- Tests run: full suite: 1527 passed, 0 failed (2026-12-15T23:24:40Z)
