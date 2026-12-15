@@ -2,7 +2,7 @@
 
 **Feature:** Ruby registry checks
 **Version:** 0.43.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#50](https://github.com/RAVINTIO/dependency-check/pull/50). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
