@@ -75,7 +75,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 61 | 0000076-crates-gems-reputation | Rust and Ruby reputation | crates.io and RubyGems packages get download and identity checks | shipped | [#64](https://github.com/RAVINTIO/dependency-check/pull/64) |
 | 62 | 0000077-packagist-nuget-reputation | PHP and .NET reputation | Packagist and NuGet packages get download and identity checks | shipped | [#65](https://github.com/RAVINTIO/dependency-check/pull/65) |
 | 63 | 0000078-pub-hex-reputation | Dart and Elixir reputation | pub.dev and hex.pm packages get download and identity checks | shipped | [#66](https://github.com/RAVINTIO/dependency-check/pull/66) |
-| 64 | 0000079-depsdev-reputation | PyPI, Go, Java, and Swift reputation | The remaining ecosystems get dependent counts from deps.dev where no registry gives downloads | planned | - |
+| 64 | 0000079-depsdev-reputation | PyPI, Go, Java, and Swift reputation | The remaining ecosystems get dependent counts from deps.dev where no registry gives downloads | active | - |
 
 ## Change log
 
@@ -217,3 +217,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-15T23:32:08Z: 0000077-packagist-nuget-reputation set to shipped (PR 65 squashed into main).
 - 2026-12-15T23:32:12Z: 0000078-pub-hex-reputation set to active (first planned row).
 - 2026-12-15T23:36:46Z: 0000078-pub-hex-reputation set to shipped (PR 66 squashed into main).
+- 2026-12-15T23:36:46Z: 0000079-depsdev-reputation set to active (first planned row).
