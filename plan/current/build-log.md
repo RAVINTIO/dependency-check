@@ -74,3 +74,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - U2 RED came from the U1 run: AC-3 wires members into a local scan failed (2026-12-15T03:28:38Z) (2026-12-15T03:28:38Z)
 - RED: U2 (2026-12-15T03:28:38Z)
 - GREEN: U2 (2026-12-15T03:29:13Z)
+- Done: U2 (code, inline, none, 2026-12-15T03:29:13Z)
+- Tests run: REQ-109 REQ-110: workspaces, scan, lockfile-search, manifest tests (2026-12-15T03:29:13Z) (2026-12-15T03:29:13Z)
+- RED: U3 (2026-12-15T03:29:16Z)
+- GREEN: U3 (2026-12-15T03:29:43Z)
+- Done: U3 (content, inline, none, 2026-12-15T03:29:43Z)
