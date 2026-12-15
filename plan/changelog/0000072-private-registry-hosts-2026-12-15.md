@@ -2,7 +2,7 @@
 
 **Feature:** Private registry hosts
 **Version:** 0.52.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#60](https://github.com/RAVINTIO/dependency-check/pull/60). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
