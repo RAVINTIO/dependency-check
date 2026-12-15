@@ -53,6 +53,7 @@ describe('req-061-lockfile-search: walkLockfiles', () => {
         complete: true,
         lockfiles: ['package-lock.json', 'outside/package-lock.json', 'packages/package-lock.json', 'packages/api/package-lock.json'],
         overflow: [],
+        manifests: [],
       });
     } finally {
       await rm(dir, { recursive: true, force: true });

@@ -2,7 +2,7 @@
 
 **Feature:** Stackage snapshot read
 **Version:** 0.34.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#41](https://github.com/RAVINTIO/dependency-check/pull/41). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

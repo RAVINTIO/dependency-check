@@ -1,6 +1,7 @@
 // Runs one scan: finds each lockfile, prepares the checks, scores each package version, and builds the report.
 // The scan never logs the token and never sends it to OSV, EPSS, or KEV.
 
+import { matchWorkspaces, mergeWorkspaces } from './workspaces.mjs';
 import { constants } from 'node:fs';
 import { open, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -177,6 +178,7 @@ async function readLocalLockfile(file, name) {
  * @property {import('./ecosystems.mjs').Adapter} adapter
  * @property {() => Promise<LockfileRead>} read Reads the text on demand, so the scan holds one lockfile at a time.
  * @property {(name: string) => Promise<LockfileRead>} readSibling Reads a file in the lockfile's folder, such as its package.json.
+ * @property {() => string[]} [listPaths] Lists the repo's package.json paths, for workspace members (ADR-0048).
  */
 
 /**
@@ -264,6 +266,31 @@ async function readCompanion(item, name) {
 }
 
 /**
+ * Reads the Yarn workspace member manifests and merges them into the root (ADR-0048).
+ * Any unread member keeps the root, so the lockfile keeps its dev-flags-unknown note.
+ * @param {LockfileItem} item
+ * @param {any} root
+ * @returns {Promise<{ manifest: any, note?: string }>}
+ */
+async function expandWorkspaces(item, root) {
+  const base = item.path.slice(0, item.path.lastIndexOf('/') + 1);
+  const { paths, overflow } = matchWorkspaces(root.workspaceGlobs, item.listPaths?.() ?? [], base);
+  if (overflow || paths.length === 0) return { manifest: root };
+  const members = [];
+  for (const member of paths) {
+    const { text } = await item.readSibling(member.slice(base.length));
+    if (text === null) return { manifest: root };
+    try {
+      members.push(parseManifest(text));
+    } catch (error) {
+      if (!(error instanceof ManifestError)) throw error;
+      return { manifest: root };
+    }
+  }
+  return { manifest: mergeWorkspaces(root, members, true), note: `${members.length} workspace manifests read` };
+}
+
+/**
  * Checks that the --path value names a folder that exists.
  * An empty value counts as missing.
  * @param {string} dir
@@ -305,6 +332,7 @@ async function* localSources(dir, resolveMaven) {
       const sibling = siblingPath(relative, name);
       return readLocalLockfile(path.join(dir, ...sibling.split('/')), sibling);
     },
+    listPaths: () => walk.manifests,
   }));
   const unread = [...overflowSkips(walk.overflow), ...(walk.complete ? [] : searchSkips(WALK_INCOMPLETE))];
   yield { fullName: `local:${dir}`, archived: false, lockfiles, unread, readImports: () => readFolderImports(dir) };
@@ -337,6 +365,7 @@ async function* githubSources(client) {
       adapter: adapterOf(relative),
       read: () => (isPomPath(relative) ? Promise.resolve({ text: null, reason: MAVEN_LOCAL_ONLY }) : fetchRepoLockfile(client, repo, relative)),
       readSibling: (/** @type {string} */ name) => fetchRepoLockfile(client, repo, siblingPath(relative, name)),
+      listPaths: () => tree.paths.filter((file) => file === 'package.json' || file.endsWith('/package.json')),
     }));
     const unread = [...overflowSkips(found.overflow), ...(tree.truncated ? searchSkips(TREE_TRUNCATED) : [])];
     yield { fullName, archived, lockfiles, unread, readImports };
@@ -411,7 +440,8 @@ async function scanRepo({ fullName, archived, lockfiles, unread, readImports }, 
     }
     const name = /** @type {string} */ (item.path.split('/').at(-1));
     const companion = item.adapter.manifestFor(name, text);
-    const { manifest, note: readNote } = companion ? await withPartial(index, () => readCompanion(item, companion)) : { manifest: null, note: undefined };
+    let { manifest, note: readNote } = companion ? await withPartial(index, () => readCompanion(item, companion)) : { manifest: null, note: undefined };
+    if (name === 'yarn.lock' && manifest?.workspaces && item.listPaths) ({ manifest, note: readNote } = await withPartial(index, () => expandWorkspaces(item, manifest)));
     // A pinned remote file, such as a Stackage snapshot, comes from the feed fetch with no token (ADR-0047).
     const spec = item.adapter.remoteFor?.(name, text) ?? null;
     const remote = spec ? await readRemote(spec) : null;

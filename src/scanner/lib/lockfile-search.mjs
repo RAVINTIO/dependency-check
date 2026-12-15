@@ -64,6 +64,8 @@ export async function walkLockfiles(dir, { maxEntries = MAX_WALK_ENTRIES } = {})
   /** @type {string[]} */
   const found = [];
   /** @type {string[]} */
+  const manifests = [];
+  /** @type {string[]} */
   const pending = [''];
   let entries = 0;
   let complete = true;
@@ -83,9 +85,10 @@ export async function walkLockfiles(dir, { maxEntries = MAX_WALK_ENTRIES } = {})
         break walk;
       }
       const child = relative === '' ? entry.name : `${relative}/${entry.name}`;
+      if (entry.name === 'package.json' && entry.isFile()) manifests.push(child);
       if (LOCKFILE_NAMES.includes(entry.name) || (entry.isFile() && adapterForPath(child) !== null)) found.push(child);
       else if (entry.isDirectory() && entry.name !== NODE_MODULES && entry.name !== '.git') pending.push(child);
     }
   }
-  return { ...findLockfiles(found), complete };
+  return { ...findLockfiles(found), manifests, complete };
 }
