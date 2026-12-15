@@ -73,8 +73,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 59 | 0000074-cran-registry-checks | CRAN and Bioconductor checks | R packages get licence and maintenance findings where a public source holds the data | shipped | [#62](https://github.com/RAVINTIO/dependency-check/pull/62) |
 | 60 | 0000075-hackage-registry-checks | Hackage checks | Haskell packages get licence and maintenance findings from Hackage | shipped | [#63](https://github.com/RAVINTIO/dependency-check/pull/63) |
 | 61 | 0000076-crates-gems-reputation | Rust and Ruby reputation | crates.io and RubyGems packages get download and identity checks | shipped | [#64](https://github.com/RAVINTIO/dependency-check/pull/64) |
-| 62 | 0000077-packagist-nuget-reputation | PHP and .NET reputation | Packagist and NuGet packages get download and identity checks | active | - |
-| 63 | 0000078-pub-hex-reputation | Dart and Elixir reputation | pub.dev and hex.pm packages get download and identity checks | planned | - |
+| 62 | 0000077-packagist-nuget-reputation | PHP and .NET reputation | Packagist and NuGet packages get download and identity checks | shipped | [#65](https://github.com/RAVINTIO/dependency-check/pull/65) |
+| 63 | 0000078-pub-hex-reputation | Dart and Elixir reputation | pub.dev and hex.pm packages get download and identity checks | active | - |
 | 64 | 0000079-depsdev-reputation | PyPI, Go, Java, and Swift reputation | The remaining ecosystems get dependent counts from deps.dev where no registry gives downloads | planned | - |
 
 ## Change log
@@ -214,3 +214,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-15T23:21:49Z: 0000076-crates-gems-reputation set to active (first planned row).
 - 2026-12-15T23:26:34Z: 0000076-crates-gems-reputation set to shipped (PR 64 squashed into main).
 - 2026-12-15T23:27:22Z: 0000077-packagist-nuget-reputation set to active (first planned row).
+- 2026-12-15T23:32:08Z: 0000077-packagist-nuget-reputation set to shipped (PR 65 squashed into main).
+- 2026-12-15T23:32:12Z: 0000078-pub-hex-reputation set to active (first planned row).

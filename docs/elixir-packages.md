@@ -27,10 +27,11 @@ These checks and outputs serve Elixir packages:
 - `licence` and `maintenance-health` for a Hex entry, which read hex.pm. The licence comes from the package, not the version. A retired version warns ([ADR-0062](adr/0062-hex-registry-checks.md)).
 - A `pkg:hex` component in the SBOM, such as `pkg:hex/plug@1.3.0`.
 
-These checks serve npm only:
+These checks also serve a `hexpm` entry ([ADR-0072](adr/0072-pub-hex-reputation.md)):
 
-- registry
-- reputation
-- source
+- `registry-identity`, which blocks an outer hash that differs from the hex.pm release `checksum`.
+- `reputation`, which warns on a young package with over 10,000 weekly downloads and no dependents. A young package is under 365 days old. hex.pm serves no monthly count, so the spike rule stays off.
+
+The source checks serve npm only.
 
 A git entry, or a Hex entry from a repo other than `hexpm`, gets no licence or maintenance finding. Its record names the repo in `resolved` ([ADR-0066](adr/0066-private-registry-hosts.md)). OSV still matches it by name.
