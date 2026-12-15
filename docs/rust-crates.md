@@ -24,4 +24,7 @@ Crates get these results:
 - A `pkg:cargo` component in the SBOM, with its SHA-256 hash.
 - `licence` and `maintenance-health`, from the deps.dev version data. A yanked crate warns ([ADR-0055](adr/0055-rust-registry-checks.md)).
 
-The registry, reputation, and source checks serve npm only.
+- `registry-identity`, which blocks a crate whose `Cargo.lock` checksum differs from the crates.io index. A crate from another registry gets an `info` finding.
+- `reputation`, which reads the downloads and dependents of a crate that crates.io created in the last 365 days. It applies the npm spike and unused rules ([ADR-0070](adr/0070-crates-gems-reputation.md)).
+
+The source checks serve npm only.

@@ -2,7 +2,7 @@
 
 > This doc lists the check that weighs the downloads and dependents of each young package. The [maintenance check reference](maintenance-checks.md) covers package upkeep.
 
-The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
+The checks in this reference serve npm packages and crates.io crates. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md), [ADR-0070](adr/0070-crates-gems-reputation.md)).
 
 ## Reputation
 
