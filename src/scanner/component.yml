@@ -186,6 +186,9 @@ risk:
     - "R-150 crafted module path shapes the deps.dev request path"
     - "R-151 one deps.dev read per crate version"
     - "R-152 crafted crate name shapes the deps.dev request path"
+    - "R-153 one RubyGems read per gem version"
+    - "R-154 crafted gem name shapes the RubyGems request path"
+    - "R-155 private gem name leaks to rubygems.org"
 quality:
   testCoverage:
     unit: 0

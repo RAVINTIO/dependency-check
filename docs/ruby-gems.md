@@ -22,5 +22,6 @@ These checks and outputs serve gems:
 - `known-vulnerability`, with OSV ecosystem `RubyGems`.
 - `integrity-missing`, which warns when a registry gem has no `CHECKSUMS` entry. Bundler writes that section from version 2.5 on. A git gem gets an `info` finding.
 - A `pkg:gem` component in the SBOM, with its SHA-256 hashes.
+- `licence` and `maintenance-health`, from the RubyGems version data. A yanked gem warns ([ADR-0056](adr/0056-ruby-registry-checks.md)).
 
-The registry, licence, maintenance, reputation, and source checks serve npm only.
+The registry, reputation, and source checks serve npm only.

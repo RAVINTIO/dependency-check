@@ -178,8 +178,9 @@ export function createMaintenanceHealthCheck({ registry, depsdev, ports = null, 
   async function releaseFindings(pkg, client) {
     const info = await client.info(pkg);
     if (info === null) return [finding('info', 0, `${FAILED_REASON} (${client.source})`)];
-    if (!info.found) return [];
+    // A missing version can still read yanked, so the warn comes before the found test (ADR-0056).
     const yanked = info.yanked ? [finding('warn', DEPRECATED_POINTS, client.yankedReason)] : [];
+    if (!info.found) return yanked;
     return [...yanked, ...(await homeFindings(info.homepage))];
   }
 

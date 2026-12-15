@@ -2,7 +2,7 @@
 
 > This doc lists the check that weighs each package licence, and the SBOM file each scan writes. The [usage guide](usage.md) lists the flags.
 
-The `licence` check serves npm, PyPI, Go, Rust, and C++ packages. The other checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
+The `licence` check serves npm, PyPI, Go, Rust, Ruby, and C++ packages. The other checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
 
 ## Licence
 
@@ -15,7 +15,8 @@ The `licence` check weighs the licence each package version declares.
 - A C++ package takes the licence of its ConanCenter recipe or vcpkg port ([ADR-0045](adr/0045-cpp-inventory.md)).
 - A PyPI package takes the licence of its PyPI release. The check reads the licence expression first, then a licence id, then the licence classifiers joined by `OR`, then the raw text ([ADR-0053](adr/0053-pypi-registry-checks.md)).
 - A Go module or crate takes the licences that deps.dev lists for its version, joined by `AND` ([ADR-0054](adr/0054-go-registry-checks.md), [ADR-0055](adr/0055-rust-registry-checks.md)).
-- If the PyPI or deps.dev call fails, the package gets no licence finding.
+- A gem from `rubygems.org` takes the licences that RubyGems lists for its version, joined by `OR` ([ADR-0056](adr/0056-ruby-registry-checks.md)).
+- If the PyPI, deps.dev, or RubyGems call fails, the package gets no licence finding.
 - The check reads SPDX expressions with `AND`, `OR`, `WITH`, and parentheses.
 
 | Case | Decision | Points |
