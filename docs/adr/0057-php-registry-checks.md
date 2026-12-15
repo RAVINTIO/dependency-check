@@ -35,4 +35,4 @@ ADR-0034 reads `composer.lock`, which holds each package licence. The licence an
 ## Consequences
 
 - PHP packages gain licence findings with no request, and maintenance findings with one Packagist read per package.
-- A package with no lockfile licence gets the no-licence warn, as Composer copies the package licence into the lockfile.
+- A package with no lockfile licence gets the no-licence warn, since Composer copies any declared licence into the lockfile.
