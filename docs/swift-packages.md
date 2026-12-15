@@ -23,6 +23,7 @@ These checks and outputs serve Swift packages:
 
 - `known-vulnerability`, with OSV ecosystem `SwiftURL`. It matches advisory names without case.
 - `integrity-missing`, which gives each git pin an `info` finding, as a git pin holds a commit and no hash. A registry pin holds no hash either, so it gets a 20-point `warn` finding.
+- `licence` and `maintenance-health` for a GitHub pin, which read the deps.dev project record of the repo. The licence comes from the repo head, not the pin ([ADR-0060](adr/0060-swift-registry-checks.md)).
 - A `pkg:swift` component in the SBOM, such as `pkg:swift/github.com/apple/swift-nio@2.0.0`.
 
-The registry, licence, maintenance, reputation, and source checks serve npm only.
+The registry, reputation, and source checks serve npm only. A pin on another host gets no licence or maintenance finding.

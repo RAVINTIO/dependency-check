@@ -36,6 +36,7 @@ import { createSourceDiffCheck } from './checks/source-diff.mjs';
 import { createSourceTreeClient } from './source-tree.mjs';
 import { createTarballClient } from './tarball.mjs';
 import { createDepsDevClient, DEPSDEV_URL } from './depsdev.mjs';
+import { createSwiftInfoClient } from './swift-info.mjs';
 import { createMaintenanceHealthCheck } from './checks/maintenance-health.mjs';
 import { createReleaseBehaviourCheck } from './checks/release-behaviour.mjs';
 import { createCapabilityDiffCheck } from './checks/capability-diff.mjs';
@@ -609,7 +610,8 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
   // The licence and maintenance checks share one port client, so each recipe or port downloads once per run.
   const ports = createCppPortsClient({ fetch });
   // The same holds for the release-data clients: each version reads once per run.
-  const infos = releaseInfoClients({ fetch, depsDevUrl });
+  const depsdev = createDepsDevClient({ fetch, url: depsDevUrl });
+  const infos = releaseInfoClients({ fetch, depsDevUrl, depsdev });
   return [
     ...DEFAULT_CHECKS,
     createKnownVulnerabilityCheck({ client, epss, kev }),
@@ -623,7 +625,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
       sourceTrees: createSourceTreeClient(github),
       enabled: sourceDiff,
     }),
-    createMaintenanceHealthCheck({ registry, depsdev: createDepsDevClient({ fetch, url: depsDevUrl }), ports, infos, now }),
+    createMaintenanceHealthCheck({ registry, depsdev, ports, infos, now }),
     createReleaseBehaviourCheck({ registry, now }),
     createCapabilityDiffCheck({ registry, tarballs, now, enabled: capabilityDiff }),
     createReputationCheck({ registry, search: createNpmSearchClient({ fetch, url: registryUrl }), now, enabled: reputation }),
@@ -633,11 +635,11 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
 }
 
 /**
- * Creates the release-data clients of the licence and maintenance checks, by ecosystem (ADR-0053 to ADR-0059).
- * @param {{ fetch: typeof globalThis.fetch, depsDevUrl?: string }} options
+ * Creates the release-data clients of the licence and maintenance checks, by ecosystem (ADR-0053 to ADR-0060).
+ * @param {{ fetch: typeof globalThis.fetch, depsDevUrl?: string, depsdev?: import('./depsdev.mjs').DepsDevClient }} options
  * @returns {Map<string, any>}
  */
-export function releaseInfoClients({ fetch, depsDevUrl }) {
+export function releaseInfoClients({ fetch, depsDevUrl, depsdev = createDepsDevClient({ fetch, url: depsDevUrl }) }) {
   return new Map([
     ['pypi', createPypiInfoClient({ fetch })],
     ['go', createDepsDevVersionClient({ fetch, url: depsDevUrl, system: 'go' })],
@@ -646,6 +648,7 @@ export function releaseInfoClients({ fetch, depsDevUrl }) {
     ['composer', createPackagistInfoClient({ fetch })],
     ['nuget', createDepsDevVersionClient({ fetch, url: depsDevUrl, system: 'nuget' })],
     ['maven', createDepsDevVersionClient({ fetch, url: depsDevUrl, system: 'maven' })],
+    ['swift', createSwiftInfoClient({ depsdev })],
   ]);
 }
 
