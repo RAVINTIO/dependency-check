@@ -2,7 +2,7 @@
 
 **Feature:** vcpkg baseline versions
 **Version:** 0.37.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#44](https://github.com/RAVINTIO/dependency-check/pull/44). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

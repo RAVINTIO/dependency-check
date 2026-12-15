@@ -53,7 +53,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 39 | 0000069-stackage-snapshot-read | Stackage snapshot read | Stack projects get records for the packages of their resolver snapshot | shipped | [#41](https://github.com/RAVINTIO/dependency-check/pull/41) |
 | 40 | 0000053-yarn-workspace-manifests | Yarn workspace manifests | Yarn workspace members get direct and dev flags from their own `package.json` | shipped | [#42](https://github.com/RAVINTIO/dependency-check/pull/42) |
 | 41 | 0000068-bioconductor-packages | Bioconductor packages | Bioconductor packages in `renv.lock` get records and OSV results under `Bioconductor` | shipped | [#43](https://github.com/RAVINTIO/dependency-check/pull/43) |
-| 42 | 0000070-vcpkg-baseline-resolution | vcpkg baseline resolution | vcpkg ports without an override get the exact version their baseline pins | active | - |
+| 42 | 0000070-vcpkg-baseline-resolution | vcpkg baseline resolution | vcpkg ports without an override get the exact version their baseline pins | shipped | [#44](https://github.com/RAVINTIO/dependency-check/pull/44) |
 | 43 | 0000065-action-commit-lookup | Action commit lookup | Actions pinned to a commit SHA get the tag that names it, for the vulnerability match | planned | - |
 | 44 | 0000062-maven-github-mode | Maven resolution in GitHub mode | A GitHub-mode scan resolves `pom.xml` projects with the Maven resolver | planned | - |
 | 45 | 0000055-pypi-registry-checks | PyPI registry checks | PyPI packages get the registry, release, and reputation checks | planned | - |
@@ -164,3 +164,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-15T03:32:27Z: 0000068-bioconductor-packages set to active (first planned row).
 - 2026-12-15T03:38:04Z: 0000068-bioconductor-packages set to shipped (PR 43 squashed into main).
 - 2026-12-15T03:38:07Z: 0000070-vcpkg-baseline-resolution set to active (first planned row).
+- 2026-12-15T03:43:00Z: 0000070-vcpkg-baseline-resolution set to shipped (PR 44 squashed into main).
