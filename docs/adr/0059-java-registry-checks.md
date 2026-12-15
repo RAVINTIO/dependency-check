@@ -1,7 +1,7 @@
 ---
 title: "ADR 0059: Java registry checks and Gradle hashes"
 summary: "How the licence and maintenance checks serve Maven packages, and how Gradle records take verification hashes."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.46.0"
 ---
