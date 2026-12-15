@@ -1,11 +1,11 @@
 ---
-title: "ADR 0073: PyPI, Go, Java, and Swift reputation"
+title: "ADR 0073: PyPI and Maven reputation"
 summary: "How PyPI and Maven packages take a reputation check from deps.dev dependents."
 status: "proposed"
 component: "scanner"
 version: "0.59.0"
 ---
-# ADR-0073 - PyPI, Go, Java, and Swift reputation
+# ADR-0073 - PyPI and Maven reputation
 
 **Feature:** 0000079-depsdev-reputation
 **Component:** scanner
