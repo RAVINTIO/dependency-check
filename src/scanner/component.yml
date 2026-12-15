@@ -197,6 +197,8 @@ risk:
     - "R-161 one deps.dev read per Maven package version"
     - "R-162 crafted Maven name shapes the deps.dev request path"
     - "R-163 crafted verification-metadata.xml exhausts the reader"
+    - "R-164 crafted Swift pin name shapes the deps.dev project path"
+    - "R-165 repo head licence differs from the pinned Swift version"
 quality:
   testCoverage:
     unit: 0
