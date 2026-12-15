@@ -74,6 +74,7 @@
 | [ADR-0066](adr/0066-private-registry-hosts.md) | Private registry hosts | accepted |
 | [ADR-0067](adr/0067-actions-registry-checks.md) | Actions registry checks | accepted |
 | [ADR-0068](adr/0068-cran-registry-checks.md) | CRAN and Bioconductor checks | accepted |
+| [ADR-0069](adr/0069-hackage-registry-checks.md) | Hackage checks | accepted |
 
 ## Status key
 

@@ -2,7 +2,7 @@
 
 **Feature:** CRAN and Bioconductor checks
 **Version:** 0.54.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#62](https://github.com/RAVINTIO/dependency-check/pull/62). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

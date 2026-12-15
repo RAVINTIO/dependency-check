@@ -217,6 +217,8 @@ risk:
     - "R-181 workflow-heavy scan adds deps.dev reads"
     - "R-182 Bioconductor devel licence differs from the pinned release"
     - "R-183 r-hub mirror lags CRAN"
+    - "R-184 Hackage changes the preferred JSON form"
+    - "R-185 large Stack project adds two reads per package"
 quality:
   testCoverage:
     unit: 0
