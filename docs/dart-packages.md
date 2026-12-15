@@ -26,6 +26,7 @@ These checks and outputs serve Dart packages:
 
 - `known-vulnerability`, with OSV ecosystem `Pub`.
 - `integrity-missing`, which gives each git package an `info` finding. A git package holds a commit, not a hash.
+- `licence` and `maintenance-health` for a hosted package, which read pub.dev. The licence comes from the `license:` score tags of the latest version. A discontinued package or a retracted version warns ([ADR-0061](adr/0061-dart-registry-checks.md)).
 - A `pkg:pub` component in the SBOM, such as `pkg:pub/http@0.12.0`.
 
-The registry, licence, maintenance, reputation, and source checks serve npm only.
+The registry, reputation, and source checks serve npm only. A git package gets no licence or maintenance finding. The checks query pub.dev for every hosted package, even one from a private host.
