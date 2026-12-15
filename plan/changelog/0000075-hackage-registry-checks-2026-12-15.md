@@ -2,7 +2,7 @@
 
 **Feature:** Hackage checks
 **Version:** 0.55.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#63](https://github.com/RAVINTIO/dependency-check/pull/63). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

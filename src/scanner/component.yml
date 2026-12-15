@@ -219,6 +219,8 @@ risk:
     - "R-183 r-hub mirror lags CRAN"
     - "R-184 Hackage changes the preferred JSON form"
     - "R-185 large Stack project adds two reads per package"
+    - "R-186 crates.io refuses or rate-limits the scanner"
+    - "R-187 yanked crate version leaves the index"
 quality:
   testCoverage:
     unit: 0

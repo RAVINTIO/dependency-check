@@ -1,7 +1,7 @@
 # product.yml: product-level version manifest.
 id: "dependency-check"
 name: "Dependency Check"
-version: "0.55.0"
+version: "0.56.0"
 feature: "0000012-policy-reachability"
 versionPolicy: "max-component-version"
 releaseSize: "medium"

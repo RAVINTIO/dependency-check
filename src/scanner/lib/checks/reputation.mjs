@@ -2,7 +2,7 @@
 // See ADR-0022 for each rule.
 import { mapLimit } from '../limit.mjs';
 import { skipReason } from './registry-identity.mjs';
-import { NPM_ONLY } from '../ecosystems.mjs';
+import { REPUTATION_ECOSYSTEMS } from '../ecosystems.mjs';
 
 /**
  * @typedef {import('../score.mjs').Finding} Finding
@@ -85,7 +85,28 @@ export function reputationFindings(stats, ageDays, standalone = false) {
  *   enabled?: boolean,
  * }} options
  */
-export function createReputationCheck({ registry, search, now = () => new Date(), enabled = true }) {
+export function createReputationCheck({ registry, search, now = () => new Date(), enabled = true, stats = new Map() }) {
+  /** Gives the ecosystem of a record. A record with none is an npm record. */
+  const ecosystemOf = (pkg) => /** @type {any} */ (pkg).ecosystem ?? 'npm';
+
+  /**
+   * Weighs one non-npm record by its registry stats (ADR-0070).
+   * @param {LockPackage} pkg
+   * @param {any} client
+   * @returns {Promise<Finding[]>}
+   */
+  async function registryFindings(pkg, client) {
+    if (!client.covers(pkg)) return [];
+    const at = now().getTime();
+    try {
+      const result = await client.stats(pkg, { youngSince: at - YOUNG_DAYS * DAY_MS });
+      if (!result.found || result.created === null || result.created > at || at - result.created > YOUNG_DAYS * DAY_MS) return [];
+      return reputationFindings(result, Math.floor((at - result.created) / DAY_MS));
+    } catch (error) {
+      return [finding('info', 0, `${FAILED_REASON} (${kindOf(error)})`)];
+    }
+  }
+
   /**
    * Returns the package age in whole days and the version's standalone mark, if the package is young enough for a call.
    * @param {LockPackage} pkg
@@ -109,7 +130,7 @@ export function createReputationCheck({ registry, search, now = () => new Date()
   }
 
   return {
-    ecosystems: NPM_ONLY,
+    ecosystems: REPUTATION_ECOSYSTEMS,
     id: CHECK_ID,
 
     /** @param {LockPackage[]} packages */
@@ -117,7 +138,7 @@ export function createReputationCheck({ registry, search, now = () => new Date()
       if (!enabled) return;
       try {
         const names = new Map();
-        for (const pkg of packages) if (skipReason(pkg) === null && !names.has(pkg.name)) names.set(pkg.name, pkg);
+        for (const pkg of packages) if (!stats.has(ecosystemOf(pkg)) && skipReason(pkg) === null && !names.has(pkg.name)) names.set(pkg.name, pkg);
         await mapLimit([...names.values()], SEARCH_CONCURRENCY, async (pkg) => {
           if ((await youngAge(pkg)) !== null) await search.stats(pkg.name).catch(() => null);
         });
@@ -132,6 +153,8 @@ export function createReputationCheck({ registry, search, now = () => new Date()
      */
     async run(pkg) {
       if (!enabled) return [];
+      const client = stats.get(ecosystemOf(pkg));
+      if (client) return registryFindings(pkg, client);
       const young = await youngAge(pkg);
       if (young === null) return [];
       try {

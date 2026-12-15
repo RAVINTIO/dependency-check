@@ -5,7 +5,7 @@
 
 import { unhashedSource } from '../score.mjs';
 import { mapLimit } from '../limit.mjs';
-import { NPM_ONLY } from '../ecosystems.mjs';
+import { IDENTITY_ECOSYSTEMS } from '../ecosystems.mjs';
 
 /** @typedef {import('../score.mjs').PackageVersion} PackageVersion */
 /** @typedef {import('../score.mjs').Finding} Finding */
@@ -279,14 +279,40 @@ export function identityFindings(pkg, packument, nowMs) {
   ];
 }
 
+/** Gives the ecosystem of a record. A record with none is an npm record. */
+const ecosystemOf = (pkg) => /** @type {any} */ (pkg).ecosystem ?? 'npm';
+
+/**
+ * Compares a non-npm lockfile hash with the hash its registry publishes (ADR-0070).
+ * @param {PackageVersion} pkg
+ * @param {{ source: string, covers(pkg: any): boolean, hashes(pkg: any): Promise<{ found: boolean, integrity: string | null }> }} data
+ * @returns {Promise<Finding[]>}
+ */
+async function registryHashFindings(pkg, data) {
+  if (!data.covers(pkg)) return [finding('info', 0, `not from ${data.source}: identity not checked`)];
+  if (typeof pkg.integrity !== 'string' || pkg.integrity === '') return [];
+  let result;
+  try {
+    result = await data.hashes(pkg);
+  } catch (error) {
+    const message = String(error?.message ?? error).slice(0, MAX_ERROR_LENGTH);
+    return [finding('info', 0, `${data.source} lookup failed: ${message}`)];
+  }
+  if (!result.found) return [finding('info', 0, `version not found on ${data.source}`)];
+  const { verdict, algorithm } = compareHashes(pkg, { integrity: result.integrity });
+  if (verdict === 'differ') return [finding('block', 100, `lockfile ${algorithm} hash differs from ${data.source}`)];
+  if (verdict === 'none') return [finding('info', 0, `no hash algorithm shared with ${data.source}`)];
+  return [];
+}
+
 /**
  * Creates the check. Its prepare step warms the client cache with one call per name.
  * @param {{ client: RegistryClient, now?: () => Date }} options
  * @returns {Check}
  */
-export function createRegistryIdentityCheck({ client, now = () => new Date() }) {
+export function createRegistryIdentityCheck({ client, now = () => new Date(), hashes = new Map() }) {
   return {
-    ecosystems: NPM_ONLY,
+    ecosystems: IDENTITY_ECOSYSTEMS,
     id: CHECK_ID,
 
     /**
@@ -295,7 +321,7 @@ export function createRegistryIdentityCheck({ client, now = () => new Date() }) 
      * @param {PackageVersion[]} packages
      */
     async prepare(packages) {
-      const names = [...new Set(packages.filter((pkg) => skipReason(pkg) === null).map((pkg) => pkg.name))];
+      const names = [...new Set(packages.filter((pkg) => !hashes.has(ecosystemOf(pkg)) && skipReason(pkg) === null).map((pkg) => pkg.name))];
       try {
         await mapLimit(names, REGISTRY_CONCURRENCY, (name) => client.packument(name).catch(() => null));
       } catch {
@@ -311,6 +337,8 @@ export function createRegistryIdentityCheck({ client, now = () => new Date() }) 
     async run(pkg) {
       // A forged copy blocks whatever its source, as the lockfile alone shows it.
       const copies = pkg.copiesDiffer === true ? [finding('block', 100, COPIES_DIFFER_REASON)] : [];
+      const data = hashes.get(ecosystemOf(pkg));
+      if (data) return [...copies, ...(await registryHashFindings(pkg, data))];
       const skip = skipReason(pkg);
       if (skip) return [...copies, finding('info', 0, skip)];
       /** @type {Packument} */

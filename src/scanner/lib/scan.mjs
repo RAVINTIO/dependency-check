@@ -40,6 +40,7 @@ import { createSwiftInfoClient } from './swift-info.mjs';
 import { createActionsInfoClient } from './actions-info.mjs';
 import { createCranInfoClient } from './cran-info.mjs';
 import { createHackageInfoClient } from './hackage-info.mjs';
+import { registryDataClients } from './registry-data.mjs';
 import { SBT_OFF } from './sbt-classpath.mjs';
 import { createPubInfoClient } from './pub-info.mjs';
 import { createHexInfoClient } from './hex-info.mjs';
@@ -632,10 +633,12 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
   // The same holds for the release-data clients: each version reads once per run.
   const depsdev = createDepsDevClient({ fetch, url: depsDevUrl });
   const infos = releaseInfoClients({ fetch, depsDevUrl, depsdev });
+  // The identity and reputation checks share the registry-data clients, so each registry read happens once per run.
+  const registryData = registryDataClients({ fetch });
   return [
     ...DEFAULT_CHECKS,
     createKnownVulnerabilityCheck({ client, epss, kev }),
-    createRegistryIdentityCheck({ client: registry, now }),
+    createRegistryIdentityCheck({ client: registry, now, hashes: registryData }),
     createNameTrapsCheck({ popular, registry: publicNames, publicLookup }),
     createBuildProvenanceCheck({ registry, attestations }),
     createSourceDiffCheck({
@@ -648,7 +651,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
     createMaintenanceHealthCheck({ registry, depsdev, ports, infos, now }),
     createReleaseBehaviourCheck({ registry, now }),
     createCapabilityDiffCheck({ registry, tarballs, now, enabled: capabilityDiff }),
-    createReputationCheck({ registry, search: createNpmSearchClient({ fetch, url: registryUrl }), now, enabled: reputation }),
+    createReputationCheck({ registry, search: createNpmSearchClient({ fetch, url: registryUrl }), now, enabled: reputation, stats: registryData }),
     createLicenceCheck({ registry, allowLicences, ports, infos }),
     createUnusedDependencyCheck(),
   ];
