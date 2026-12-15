@@ -54,6 +54,7 @@
 | [ADR-0046](adr/0046-backlog-roadmap-split.md) | Backlog roadmap split | accepted |
 | [ADR-0047](adr/0047-stackage-snapshot-read.md) | Stackage snapshot read | accepted |
 | [ADR-0048](adr/0048-yarn-workspace-members.md) | Yarn workspace members | accepted |
+| [ADR-0049](adr/0049-bioconductor-records.md) | Bioconductor records | proposed |
 
 ## Status key
 

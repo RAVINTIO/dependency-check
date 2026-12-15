@@ -6,7 +6,7 @@ Each check names the ecosystems it serves and skips packages of other ecosystems
 
 ## Known vulnerabilities
 
-The `known-vulnerability` check looks up each package version in OSV, under its own ecosystem. Each advisory gives one finding.
+The `known-vulnerability` check looks up each package version in OSV, under its own ecosystem. A Bioconductor record from `renv.lock` uses the `Bioconductor` ecosystem. Each advisory gives one finding.
 
 | Advisory | Decision | Points |
 |----------|----------|--------|
