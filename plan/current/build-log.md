@@ -59,9 +59,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-15T04:26:54Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-15T04:29:32Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `158` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -78,3 +78,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-126 REQ-127: java-registry, gradle-lock, ecosystems, scan (2026-12-15T04:27:54Z)
 - RED: U3 (2026-12-15T04:27:54Z)
 - GREEN: U3 (2026-12-15T04:29:32Z)
+- Done: U3 (content, inline, none, 2026-12-15T04:29:32Z)
+- Tests run: full suite: 1497 passed, 0 failed (2026-12-15T04:29:32Z) (2026-12-15T04:29:32Z)
+- Complete: P2 (2026-12-15T04:29:32Z)
