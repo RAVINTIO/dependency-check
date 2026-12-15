@@ -1,7 +1,7 @@
 ---
 title: "ADR 0072: Dart and Elixir reputation"
 summary: "How pub and Hex packages take registry identity checks, and Hex packages take reputation checks."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.58.0"
 ---

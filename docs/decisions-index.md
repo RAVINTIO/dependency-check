@@ -77,7 +77,7 @@
 | [ADR-0069](adr/0069-hackage-registry-checks.md) | Hackage checks | accepted |
 | [ADR-0070](adr/0070-crates-gems-reputation.md) | Rust and Ruby reputation | accepted |
 | [ADR-0071](adr/0071-packagist-nuget-reputation.md) | PHP and .NET reputation | accepted |
-| [ADR-0072](adr/0072-pub-hex-reputation.md) | Dart and Elixir reputation | proposed |
+| [ADR-0072](adr/0072-pub-hex-reputation.md) | Dart and Elixir reputation | accepted |
 
 ## Status key
 
