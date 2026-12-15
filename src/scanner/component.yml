@@ -213,6 +213,8 @@ risk:
     - "R-177 large tree spends time hashing jars"
     - "R-178 private name meets OSV advisories by name"
     - "R-179 crafted host URL lands in the report"
+    - "R-180 repo licence differs from the pinned version"
+    - "R-181 workflow-heavy scan adds deps.dev reads"
 quality:
   testCoverage:
     unit: 0

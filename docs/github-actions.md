@@ -27,6 +27,7 @@ These checks and outputs serve actions:
 
 - `known-vulnerability`, with OSV ecosystem `GitHub Actions`. OSV answers this ecosystem by name only. The check keeps each advisory whose range holds the version.
 - `integrity-missing`, which warns at 20 points on a tag or branch pin. A tag can move to other code, so the pin trusts the action owner. A commit pin gets an `info` finding.
+- `licence` and `maintenance-health`, which read the deps.dev project record of the action repo. The licence comes from the default branch, not the pinned version. An archived repo or a low Scorecard warns ([ADR-0067](adr/0067-actions-registry-checks.md)).
 - A `pkg:githubactions` component in the SBOM, such as `pkg:githubactions/actions/checkout@v4`.
 
 A major tag such as `v44` compares as `44.0.0`. An advisory fixed in a later `44` release still applies to it. A commit pin with no version tag matches no advisory.
@@ -34,7 +35,5 @@ A major tag such as `v44` compares as `44.0.0`. An advisory fixed in a later `44
 These checks serve npm only:
 
 - registry
-- licence
-- maintenance
 - reputation
 - source
