@@ -59,9 +59,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-15T04:19:08Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-15T04:20:14Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `66` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -71,3 +71,25 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U1 (2026-12-15T04:19:09Z)
 - Deviation: a PHP package with no lockfile licence gets the no-licence warn, not no finding. Design rule and ADR-0057 updated (2026-12-15T04:19:43Z)
 - GREEN: U1 (2026-12-15T04:19:43Z)
+- Done: U1 (code, inline, none, 2026-12-15T04:19:43Z)
+- Tests run: REQ-124: php-registry, ruby-registry, rust-registry, go-registry, pypi-registry, ecosystems (2026-12-15T04:19:43Z)
+- RED: U2 (2026-12-15T04:19:43Z)
+- GREEN: U2 (2026-12-15T04:20:10Z)
+- Done: U2 (content, inline, none, 2026-12-15T04:20:10Z)
+- Tests run: full suite: 1487 passed, 0 failed (2026-12-15T04:20:14Z)
+- Complete: P2 (2026-12-15T04:20:14Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-15T04:20:14Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
