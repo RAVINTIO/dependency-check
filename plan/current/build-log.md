@@ -83,13 +83,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-15T22:55:31Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-15T22:57:31Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `120` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Docs edit pass: 1 cycle, 1 edit, prose-check exit 0 (2026-12-15T22:57:31Z)
+- Complete: P3 (2026-12-15T22:57:31Z)
