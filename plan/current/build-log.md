@@ -59,9 +59,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-15T04:43:26Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-15T04:44:28Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `62` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -74,3 +74,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-130: hex-registry, ecosystems (2026-12-15T04:44:08Z)
 - RED: U2 (2026-12-15T04:44:08Z)
 - GREEN: U2 (2026-12-15T04:44:27Z)
+- Done: U2 (content, inline, none, 2026-12-15T04:44:28Z)
+- Tests run: full suite: 1506 passed, 0 failed (2026-12-15T04:44:28Z)
+- Complete: P2 (2026-12-15T04:44:28Z)
