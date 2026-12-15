@@ -18,6 +18,10 @@ export const NUGET_URL = 'https://api.nuget.org/v3';
 /** NuGet catalog entries sit under this prefix. */
 export const NUGET_CATALOG = 'https://api.nuget.org/v3/catalog0/';
 /** crates.io refuses a request with no user agent, so the client names the tool only. */
+/** The pub.dev host. */
+export const PUB_URL = 'https://pub.dev';
+/** The hex.pm host. */
+export const HEX_URL = 'https://hex.pm';
 export const USER_AGENT = 'dependency-check-scanner';
 /** The time limit of one read, in milliseconds. */
 export const TIMEOUT_MS = 30000;
@@ -31,6 +35,9 @@ const SHA256 = /^[0-9a-f]{64}$/i;
 const COMPOSER_NAME = /^[a-z0-9]([_.-]?[a-z0-9]+)*\/[a-z0-9](([_.]|-{1,2})?[a-z0-9]+)*$/;
 const NUGET_ID = /^[A-Za-z0-9_.-]{1,100}$/;
 const NUGET_VERSION = /^[0-9A-Za-z.+-]{1,64}$/;
+const PUB_NAME = /^[a-z_][a-z0-9_]{0,63}$/;
+const HEX_NAME = /^[a-z][a-z0-9_]{0,63}$/;
+const SEMVER = /^[0-9A-Za-z.+-]{1,64}$/;
 const CRATES_SOURCES = new Set(['registry+https://github.com/rust-lang/crates.io-index', 'sparse+https://index.crates.io/']);
 const RUBYGEMS_HOSTS = new Set(['rubygems.org', 'index.rubygems.org']);
 
@@ -343,15 +350,93 @@ export function createNuGetDataClient({ fetch = globalThis.fetch, url = NUGET_UR
 }
 
 /**
+ * Creates the pub client. It covers only records with no `resolved` value, as ADR-0066 marks private hosts.
+ * pub.dev serves a 30-day download count only, so it gives no `stats` (ADR-0072).
+ * @param {{ fetch?: typeof globalThis.fetch, url?: string }} [options]
+ */
+export function createPubDataClient({ fetch = globalThis.fetch, url = PUB_URL } = {}) {
+  const base = url.replace(/\/$/, '');
+  const read = cached((name) => get(fetch, `${base}/api/packages/${name}`, { json: true }));
+
+  return {
+    source: 'pub.dev',
+    /** @param {{ resolved?: string | null }} pkg */
+    covers: (pkg) => !pkg.resolved,
+
+    /**
+     * Gives the archive hash of one package version.
+     * @param {{ name: string, version: string }} pkg
+     */
+    async hashes(pkg) {
+      if (!PUB_NAME.test(pkg.name)) return { found: false, integrity: null };
+      const body = await read(pkg.name);
+      const entry = Array.isArray(body?.versions) ? body.versions.find((v) => v?.version === pkg.version) : undefined;
+      if (!entry) return { found: false, integrity: null };
+      const hash = entry.archive_sha256;
+      return { found: true, integrity: typeof hash === 'string' && SHA256.test(hash) ? sriOf(hash) : null };
+    },
+  };
+}
+
+/**
+ * Creates the Hex client. It covers only records with no `resolved` value, as ADR-0066 marks private repos.
+ * hex.pm serves weekly downloads but no monthly count, so the spike rule stays off (ADR-0072).
+ * @param {{ fetch?: typeof globalThis.fetch, url?: string }} [options]
+ */
+export function createHexDataClient({ fetch = globalThis.fetch, url = HEX_URL } = {}) {
+  const base = url.replace(/\/$/, '');
+  const read = cached((path) => get(fetch, `${base}/api/${path}`, { json: true }));
+
+  return {
+    source: 'hex.pm',
+    /** @param {{ resolved?: string | null }} pkg */
+    covers: (pkg) => !pkg.resolved,
+
+    /**
+     * Gives the release checksum of one package version.
+     * @param {{ name: string, version: string }} pkg
+     */
+    async hashes(pkg) {
+      if (!HEX_NAME.test(pkg.name) || !SEMVER.test(pkg.version)) return { found: false, integrity: null };
+      const body = await read(`packages/${pkg.name}/releases/${encodeURIComponent(pkg.version)}`);
+      if (body === null) return { found: false, integrity: null };
+      const hash = body.checksum;
+      return { found: true, integrity: typeof hash === 'string' && SHA256.test(hash) ? sriOf(hash) : null };
+    },
+
+    /**
+     * Gives the age, weekly downloads, and dependents of one package. A package older than `youngSince` gets no further reads.
+     * The dependents count reads one search page, as the rule tests only for zero.
+     * @param {{ name: string }} pkg
+     * @param {{ youngSince: number }} options
+     * @returns {Promise<RegistryStats>}
+     */
+    async stats(pkg, { youngSince }) {
+      const none = { found: false, created: null, weekly: null, monthly: null, dependents: null };
+      if (!HEX_NAME.test(pkg.name)) return none;
+      const body = await read(`packages/${pkg.name}`);
+      const created = Date.parse(body?.inserted_at ?? '');
+      if (body === null || !Number.isFinite(created)) return none;
+      if (created < youngSince) return { found: true, created, weekly: null, monthly: null, dependents: null };
+      const week = body.downloads?.week;
+      const users = await read(`packages?search=depends:hexpm:${pkg.name}`);
+      return { found: true, created, weekly: Number.isInteger(week) ? week : null, monthly: null, dependents: Array.isArray(users) ? users.length : null };
+    },
+  };
+}
+
+/**
  * Creates the registry-data clients by ecosystem.
- * @param {{ fetch: typeof globalThis.fetch, cratesIndexUrl?: string, cratesApiUrl?: string, rubyGemsUrl?: string, packagistRepoUrl?: string, packagistUrl?: string, nugetUrl?: string }} options
+ * @param {{ fetch: typeof globalThis.fetch, cratesIndexUrl?: string, cratesApiUrl?: string, rubyGemsUrl?: string, packagistRepoUrl?: string, packagistUrl?: string, nugetUrl?: string, pubUrl?: string, hexUrl?: string }} options
  * @returns {Map<string, any>}
  */
-export function registryDataClients({ fetch, cratesIndexUrl, cratesApiUrl, rubyGemsUrl, packagistRepoUrl, packagistUrl, nugetUrl }) {
+export function registryDataClients({ fetch, cratesIndexUrl, cratesApiUrl, rubyGemsUrl, packagistRepoUrl, packagistUrl, nugetUrl, pubUrl, hexUrl }) {
   return new Map([
     ['cargo', createCratesDataClient({ fetch, indexUrl: cratesIndexUrl, apiUrl: cratesApiUrl })],
     ['gem', createRubyGemsDataClient({ fetch, url: rubyGemsUrl })],
     ['composer', createPackagistDataClient({ fetch, repoUrl: packagistRepoUrl, url: packagistUrl })],
     ['nuget', createNuGetDataClient({ fetch, url: nugetUrl })],
+    ['pub', createPubDataClient({ fetch, url: pubUrl })],
+    ['hex', createHexDataClient({ fetch, url: hexUrl })],
   ]);
 }
