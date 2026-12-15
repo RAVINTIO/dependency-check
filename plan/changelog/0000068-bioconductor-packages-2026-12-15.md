@@ -2,7 +2,7 @@
 
 **Feature:** Bioconductor packages
 **Version:** 0.36.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#43](https://github.com/RAVINTIO/dependency-check/pull/43). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
