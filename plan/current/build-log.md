@@ -70,3 +70,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - RED: U1 (2026-12-15T03:27:14Z)
 - GREEN: U1 (2026-12-15T03:28:38Z)
+- Done: U1 (code, inline, none, 2026-12-15T03:28:38Z)
+- U2 RED came from the U1 run: AC-3 wires members into a local scan failed (2026-12-15T03:28:38Z) (2026-12-15T03:28:38Z)
+- RED: U2 (2026-12-15T03:28:38Z)
+- GREEN: U2 (2026-12-15T03:29:13Z)
