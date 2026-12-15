@@ -10,7 +10,7 @@ The check reads each PyPI release from `pypi.org`. A yanked release warns with 3
 
 A Go module or crate reads its version from deps.dev. A deprecated or yanked version warns with 30 points. A GitHub source repo gets the Scorecard checks. A failed call gives an info finding ([ADR-0054](adr/0054-go-registry-checks.md), [ADR-0055](adr/0055-rust-registry-checks.md)).
 
-A gem from `rubygems.org` reads its version from RubyGems. If RubyGems answers 404 for that version, the owner yanked or removed it, and the check warns with 30 points. A GitHub source repo gets the Scorecard checks ([ADR-0056](adr/0056-ruby-registry-checks.md)).
+A gem from `rubygems.org` reads its version from RubyGems. A 404 for that version means the owner yanked or removed it. The check then warns with 30 points. A GitHub source repo gets the Scorecard checks ([ADR-0056](adr/0056-ruby-registry-checks.md)).
 
 ## Maintenance health
 

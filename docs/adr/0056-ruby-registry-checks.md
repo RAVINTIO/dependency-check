@@ -14,11 +14,11 @@ version: "0.43.0"
 
 ## Context
 
-ADR-0033 reads `Gemfile.lock`, and the licence and maintenance checks skip gems. ADR-0054 set a release-data shape for both checks. deps.dev serves the `rubygems` system, but holds no record for a yanked gem. RubyGems answers 404 for one.
+ADR-0033 reads `Gemfile.lock`, and the licence and maintenance checks skip gems. ADR-0054 set a release-data shape for both checks. deps.dev serves the `rubygems` system, but holds no record for a yanked gem. RubyGems answers 404 for it.
 
 ## Decision
 
-- A RubyGems client reads `https://rubygems.org/api/v2/rubygems/{name}/versions/{version}.json` with no token, caches it per scan, and caps each body at 1 MB.
+- A RubyGems client reads `https://rubygems.org/api/v2/rubygems/{name}/versions/{version}.json` with no token. It caches each body per scan and caps it at 1 MB.
 - The client asks only for a gem whose lockfile source is `rubygems.org` or unknown. Other gems get no request and no finding.
 - Several `licenses` join with `OR`, as a gemspec list offers a choice.
 - A 404 returns `found: false` and `yanked: true`. The maintenance check now warns on `yanked` before it reads `found`, with the reason "version yanked or removed from RubyGems".
