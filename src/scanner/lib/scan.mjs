@@ -37,6 +37,7 @@ import { createSourceTreeClient } from './source-tree.mjs';
 import { createTarballClient } from './tarball.mjs';
 import { createDepsDevClient, DEPSDEV_URL } from './depsdev.mjs';
 import { createSwiftInfoClient } from './swift-info.mjs';
+import { createPubInfoClient } from './pub-info.mjs';
 import { createMaintenanceHealthCheck } from './checks/maintenance-health.mjs';
 import { createReleaseBehaviourCheck } from './checks/release-behaviour.mjs';
 import { createCapabilityDiffCheck } from './checks/capability-diff.mjs';
@@ -635,7 +636,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
 }
 
 /**
- * Creates the release-data clients of the licence and maintenance checks, by ecosystem (ADR-0053 to ADR-0060).
+ * Creates the release-data clients of the licence and maintenance checks, by ecosystem (ADR-0053 to ADR-0061).
  * @param {{ fetch: typeof globalThis.fetch, depsDevUrl?: string, depsdev?: import('./depsdev.mjs').DepsDevClient }} options
  * @returns {Map<string, any>}
  */
@@ -649,6 +650,7 @@ export function releaseInfoClients({ fetch, depsDevUrl, depsdev = createDepsDevC
     ['nuget', createDepsDevVersionClient({ fetch, url: depsDevUrl, system: 'nuget' })],
     ['maven', createDepsDevVersionClient({ fetch, url: depsDevUrl, system: 'maven' })],
     ['swift', createSwiftInfoClient({ depsdev })],
+    ['pub', createPubInfoClient({ fetch })],
   ]);
 }
 
