@@ -16,6 +16,9 @@ export const CPP_NAME = /^[a-z0-9][a-z0-9._+-]*$/;
 const CONAN_REF = /^([a-z0-9][a-z0-9._+-]*)\/([A-Za-z0-9][A-Za-z0-9._+-]*)(?:@[A-Za-z0-9._+-]+(?:\/[A-Za-z0-9._+-]+)?)?(?:#[0-9a-f]+(?:%[0-9.]+)?)?$/;
 const CONAN_RANGE = /^[a-z0-9][a-z0-9._+-]*\/\[[^\]]*\]/;
 const BASELINE = /^[0-9a-f]{40}$/;
+
+/** The vcpkg baseline file at a commit (ADR-0050). */
+export const VCPKG_BASELINE_URL = (/** @type {string} */ commit) => `https://raw.githubusercontent.com/microsoft/vcpkg/${commit}/versions/baseline.json`;
 const VERSION = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/;
 
 /** @param {unknown} value @returns {value is Record<string, any>} */
@@ -112,10 +115,51 @@ export function parseConanfileTxt(text) {
 }
 
 /**
- * Parses a `vcpkg.json` manifest.
+ * Names the baseline file of a manifest with a 40-hex `builtin-baseline`, or null (ADR-0050).
  * @param {string} text
+ * @returns {{ url: string, sha256: null, size: null } | null}
  */
-export function parseVcpkgJson(text) {
+export function vcpkgBaseline(text) {
+  let doc;
+  try {
+    doc = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const commit = isMap(doc) ? doc['builtin-baseline'] : undefined;
+  return typeof commit === 'string' && BASELINE.test(commit) ? { url: VCPKG_BASELINE_URL(commit), sha256: null, size: null } : null;
+}
+
+/**
+ * Reads the port versions of a baseline file, or a reason it gives none.
+ * @param {{ text: string | null, reason?: string }} remote
+ * @returns {{ versions: Map<string, string> | null, reason?: string }}
+ */
+function baselineVersions(remote) {
+  if (remote.text === null) return { versions: null, reason: remote.reason ?? 'not read' };
+  let doc;
+  try {
+    doc = JSON.parse(remote.text);
+  } catch {
+    return { versions: null, reason: 'not valid JSON' };
+  }
+  if (!isMap(doc) || !isMap(doc.default)) return { versions: null, reason: 'no default map' };
+  /** @type {Map<string, string>} */
+  const versions = new Map();
+  for (const [name, entry] of Object.entries(doc.default)) {
+    if (!isMap(entry) || typeof entry.baseline !== 'string' || !VERSION.test(entry.baseline)) continue;
+    const portVersion = Number.isInteger(entry['port-version']) && entry['port-version'] > 0 ? `#${entry['port-version']}` : '';
+    versions.set(name, `${entry.baseline}${portVersion}`);
+  }
+  return { versions };
+}
+
+/**
+ * Parses a `vcpkg.json` manifest. A baseline file, when given, sets each unpinned port's version (ADR-0050).
+ * @param {string} text
+ * @param {{ remote?: { text: string | null, reason?: string } | null }} [options]
+ */
+export function parseVcpkgJson(text, { remote = null } = {}) {
   let doc;
   try {
     doc = JSON.parse(text);
@@ -131,13 +175,25 @@ export function parseVcpkgJson(text) {
   }
   const baseline = typeof doc['builtin-baseline'] === 'string' && BASELINE.test(doc['builtin-baseline']) ? `baseline-${doc['builtin-baseline'].slice(0, 12)}` : 'unpinned';
   if (doc.dependencies !== undefined && !Array.isArray(doc.dependencies)) throw new LockfileError('vcpkg.json holds a dependencies field that is not a list');
+  const fromBaseline = remote ? baselineVersions(remote) : null;
+  let missing = 0;
   const packages = [];
   for (const dep of doc.dependencies ?? []) {
     const name = typeof dep === 'string' ? dep : isMap(dep) ? dep.name : undefined;
     if (typeof name !== 'string' || !CPP_NAME.test(name)) throw new LockfileError('vcpkg.json holds a dependency in an unreadable form');
     const minimum = isMap(dep) && typeof dep['version>='] === 'string' && VERSION.test(dep['version>=']) ? dep['version>='] : null;
-    const version = overrides.get(name) ?? minimum ?? baseline;
-    packages.push(record(name, version, isMap(dep) && dep.host === true));
+    let version = overrides.get(name) ?? minimum ?? null;
+    if (version === null && fromBaseline?.versions) {
+      version = fromBaseline.versions.get(name) ?? null;
+      if (version === null) missing += 1;
+    }
+    packages.push(record(name, version ?? baseline, isMap(dep) && dep.host === true));
   }
-  return { packages: dedupe(packages), rootDependencies: [], note: VCPKG_NOTE };
+  let note = VCPKG_NOTE;
+  if (fromBaseline && !fromBaseline.versions) note = `${VCPKG_NOTE}. Baseline not read: ${fromBaseline.reason}.`;
+  else if (fromBaseline) {
+    note = 'vcpkg.json marks no direct dependency. A port with no override or minimum reads its baseline version.';
+    if (missing > 0) note += ` ${missing} port${missing === 1 ? '' : 's'} missing from the baseline kept ${missing === 1 ? 'its label' : 'their labels'}.`;
+  }
+  return { packages: dedupe(packages), rootDependencies: [], note };
 }
