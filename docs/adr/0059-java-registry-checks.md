@@ -21,7 +21,7 @@ ADR-0036 reads `gradle.lockfile`, which holds no hash, and ADR-0037 resolves `po
 - `releaseInfoClients` gains a deps.dev client for the `maven` system, keyed by `group:artifact`.
 - `LICENCE_ECOSYSTEMS` gains Maven.
 - The Maven adapter names `gradle/verification-metadata.xml` as the companion of `gradle.lockfile`, and marks it optional.
-- An adapter's `optionalManifest(name)` returns true for a companion whose absence gives no note. A file that exists but does not read still gives a note.
+- An adapter's `optionalManifest(name)` returns true for a companion whose absence gives no note. A file that exists but fails to parse still gives a note.
 - The reader takes the `sha256` values of each component's `.jar` and `.aar` artifacts. It caps the file at 10 MB and checks each hash length.
 - The term "optional companion" enters the glossary.
 
@@ -31,9 +31,9 @@ ADR-0036 reads `gradle.lockfile`, which holds no hash, and ADR-0037 resolves `po
 |--------|---------|---------|
 | Read POM files from Maven Central | One POM read per package, and licence names need mapping to SPDX | Rejected |
 | Hash every artifact, POM files included | The SBOM hash names the jar a build links | Rejected |
-| Always note a missing verification file | Replaces the Gradle note on every project without verification | Rejected |
+| Always note a missing verification file | Gives a note on every Gradle project without verification | Rejected |
 
 ## Consequences
 
 - Maven packages gain licence and maintenance findings, with one deps.dev read per version per scan.
-- Gradle projects with dependency verification gain hashes, and lose the `integrity-missing` warns for listed components.
+- Gradle projects with dependency verification gain hashes, and listed components give no `integrity-missing` warn.

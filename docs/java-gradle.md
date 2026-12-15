@@ -22,7 +22,7 @@ These checks and outputs serve Java packages:
 
 - `known-vulnerability`, with OSV ecosystem `Maven`.
 - `integrity-missing`, which warns on a package with no `sha256` in `gradle/verification-metadata.xml`. A missing file gives no note ([ADR-0059](adr/0059-java-registry-checks.md)).
-- `licence` and `maintenance-health`, from the deps.dev record of each version.
+- `licence` and `maintenance-health`, which read the deps.dev record of each version.
 - A `pkg:maven/group/artifact@version` component in the SBOM.
 
 The registry, reputation, and source checks serve npm only.

@@ -30,4 +30,4 @@ No critical or high finding. Four low findings carry mitigations. Overall risk: 
 
 ## Docs edit pass
 
-The changed docs added 54 lines, so a subagent ran the pass.
+The changed docs added 54 lines, so a subagent ran the pass. It took 1 cycle with 4 edits. `prose-check` exit 0.
