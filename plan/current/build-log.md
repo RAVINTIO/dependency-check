@@ -59,9 +59,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-15T04:49:47Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-15T04:51:49Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `122` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -75,3 +75,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-131: sbt-resolver, scan, ecosystems (2026-12-15T04:51:17Z)
 - RED: U2 (2026-12-15T04:51:17Z)
 - GREEN: U2 (2026-12-15T04:51:49Z)
+- Done: U2 (content, inline, none, 2026-12-15T04:51:49Z)
+- Tests run: full suite: 1509 passed, 0 failed (2026-12-15T04:51:49Z)
+- Complete: P2 (2026-12-15T04:51:49Z)
