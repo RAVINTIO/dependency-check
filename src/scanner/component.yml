@@ -189,6 +189,9 @@ risk:
     - "R-153 one RubyGems read per gem version"
     - "R-154 crafted gem name shapes the RubyGems request path"
     - "R-155 private gem name leaks to rubygems.org"
+    - "R-156 one Packagist read per PHP package"
+    - "R-157 crafted package name shapes the Packagist request path"
+    - "R-158 private PHP package name leaks to Packagist"
 quality:
   testCoverage:
     unit: 0
