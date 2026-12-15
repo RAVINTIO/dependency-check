@@ -71,3 +71,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-15T23:18:30Z)
 - Tests run: REQ-136: src/scanner/test/hackage-registry.test.mjs, hackage-lock tests, ecosystems.test.mjs (2026-12-15T23:18:30Z)
 - Done: U1 (code, inline, none, 2026-12-15T23:18:30Z)
+- RED: U2 (2026-12-15T23:18:41Z)
+- GREEN: U2 (2026-12-15T23:18:44Z)
+- Done: U2 (content, inline, none, 2026-12-15T23:18:44Z)
