@@ -22,5 +22,6 @@ These checks and outputs serve PHP packages:
 - `known-vulnerability`, with OSV ecosystem `Packagist`. The fix check reads `v7.1.0` as `7.1.0`.
 - `integrity-missing`, which warns on every package with a dist URL. Composer records at most a SHA-1 digest, and the parser keeps no hash. A package with only a git source gets an `info` finding.
 - A `pkg:composer` component in the SBOM, with the vendor as its namespace and its licence.
+- `licence`, from the lockfile licence, and `maintenance-health`, from the Packagist metadata. An abandoned package warns ([ADR-0057](adr/0057-php-registry-checks.md)).
 
-The registry, licence, maintenance, reputation, and source checks serve npm only.
+The registry, reputation, and source checks serve npm only.

@@ -62,6 +62,7 @@
 | [ADR-0054](adr/0054-go-registry-checks.md) | Go registry checks | accepted |
 | [ADR-0055](adr/0055-rust-registry-checks.md) | Rust registry checks | accepted |
 | [ADR-0056](adr/0056-ruby-registry-checks.md) | Ruby registry checks | accepted |
+| [ADR-0057](adr/0057-php-registry-checks.md) | PHP registry checks | accepted |
 
 ## Status key
 

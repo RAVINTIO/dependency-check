@@ -44,6 +44,7 @@ import { createCppPortsClient } from './cpp-ports.mjs';
 import { createPypiInfoClient } from './pypi-info.mjs';
 import { createDepsDevVersionClient } from './depsdev-versions.mjs';
 import { createRubyGemsInfoClient } from './rubygems-info.mjs';
+import { createPackagistInfoClient } from './packagist-info.mjs';
 import { createRemoteReader } from './stackage.mjs';
 import { createActionTagReader } from './action-tags.mjs';
 import { createUnusedDependencyCheck } from './checks/unused-dependency.mjs';
@@ -630,7 +631,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
 }
 
 /**
- * Creates the release-data clients of the licence and maintenance checks, by ecosystem (ADR-0053 to ADR-0056).
+ * Creates the release-data clients of the licence and maintenance checks, by ecosystem (ADR-0053 to ADR-0057).
  * @param {{ fetch: typeof globalThis.fetch, depsDevUrl?: string }} options
  * @returns {Map<string, any>}
  */
@@ -640,6 +641,7 @@ export function releaseInfoClients({ fetch, depsDevUrl }) {
     ['go', createDepsDevVersionClient({ fetch, url: depsDevUrl, system: 'go' })],
     ['cargo', createDepsDevVersionClient({ fetch, url: depsDevUrl, system: 'cargo' })],
     ['gem', createRubyGemsInfoClient({ fetch })],
+    ['composer', createPackagistInfoClient({ fetch })],
   ]);
 }
 
