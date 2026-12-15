@@ -2,7 +2,7 @@
 
 **Feature:** Dart registry checks
 **Version:** 0.48.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#55](https://github.com/RAVINTIO/dependency-check/pull/55). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
