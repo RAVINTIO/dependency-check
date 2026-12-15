@@ -58,9 +58,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-15T23:28:04Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-15T23:30:28Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `144` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -71,3 +71,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-15T23:29:05Z)
 - Tests run: REQ-138: src/scanner/test/packagist-nuget-registry.test.mjs, crates-gems-registry.test.mjs, composer tests, ecosystems.test.mjs, registry-identity.test.mjs, reputation.test.mjs (2026-12-15T23:29:06Z)
 - Done: U1 (code, inline, none, 2026-12-15T23:29:06Z)
+- RED: U2 (2026-12-15T23:30:21Z)
+- GREEN: U2 (2026-12-15T23:30:25Z)
+- Done: U2 (content, inline, none, 2026-12-15T23:30:25Z)
+- Tests run: full suite: 1530 passed, 0 failed (2026-12-15T23:30:25Z)
+- Complete: P2 (2026-12-15T23:30:28Z)
