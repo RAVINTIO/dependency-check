@@ -69,6 +69,7 @@
 | [ADR-0061](adr/0061-dart-registry-checks.md) | Dart registry checks | accepted |
 | [ADR-0062](adr/0062-hex-registry-checks.md) | Elixir registry checks | accepted |
 | [ADR-0063](adr/0063-sbt-resolver.md) | sbt resolver | accepted |
+| [ADR-0064](adr/0064-gap-goal-roadmap-split.md) | Gap goal roadmap split | accepted |
 
 ## Status key
 
