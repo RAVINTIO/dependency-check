@@ -74,3 +74,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - U2 RED came from the U1 run: REQ-112 AC-2 integrity finding failed (2026-12-15T03:35:16Z)
 - RED: U2 (2026-12-15T03:35:16Z)
 - GREEN: U2 (2026-12-15T03:35:19Z)
+- Done: U2 (code, inline, none, 2026-12-15T03:35:20Z)
+- Tests run: REQ-111 REQ-112: bioconductor, renv-lock, ecosystems, cargo-lock, sbom, score tests (2026-12-15T03:35:20Z)
+- RED: U3 (2026-12-15T03:35:20Z)
+- GREEN: U3 (2026-12-15T03:35:59Z)
+- Done: U3 (content, inline, none, 2026-12-15T03:35:59Z)
