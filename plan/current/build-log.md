@@ -71,3 +71,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-15T23:38:21Z)
 - Done: U1 (code, inline, none, 2026-12-15T23:38:31Z)
 - Tests run: REQ-140: src/scanner/test/depsdev-reputation.test.mjs (2026-12-15T23:38:31Z)
+- Rework: REQ-140 (U1): deps.dev serves no NuGet dependents, so NuGet left the row (2026-12-15T23:38:53Z)

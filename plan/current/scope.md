@@ -11,10 +11,10 @@ version: "0.59.0"
 
 ## In Scope
 - A reputation rule for a new package with no dependents and no download data.
-- deps.dev stats for PyPI, Maven, and NuGet records.
+- deps.dev stats for PyPI and Maven records.
 
 ## Out of Scope
-- Go reputation, as deps.dev serves no Go dependents.
+- Go and NuGet reputation, as deps.dev serves no Go or NuGet dependents.
 - Swift reputation, as deps.dev holds no Swift packages.
 - An availability target for a local CLI.
 

@@ -472,7 +472,7 @@ export function registryDataClients({ fetch, cratesIndexUrl, cratesApiUrl, rubyG
     ['cargo', createCratesDataClient({ fetch, indexUrl: cratesIndexUrl, apiUrl: cratesApiUrl })],
     ['gem', createRubyGemsDataClient({ fetch, url: rubyGemsUrl })],
     ['composer', createPackagistDataClient({ fetch, repoUrl: packagistRepoUrl, url: packagistUrl })],
-    ['nuget', { ...createNuGetDataClient({ fetch, url: nugetUrl }), stats: depsDev('nuget').stats }],
+    ['nuget', createNuGetDataClient({ fetch, url: nugetUrl })],
     ['pypi', depsDev('pypi')],
     ['maven', depsDev('maven')],
     ['pub', createPubDataClient({ fetch, url: pubUrl })],

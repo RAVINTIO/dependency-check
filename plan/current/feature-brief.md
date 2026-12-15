@@ -1,6 +1,6 @@
 ---
 title: "Feature Brief - depsdev-reputation"
-summary: "Weigh young PyPI, Maven, and NuGet packages by their deps.dev dependents."
+summary: "Weigh young PyPI and Maven packages by their deps.dev dependents."
 status: "approved"
 version: "0.59.0"
 ---
@@ -10,13 +10,13 @@ version: "0.59.0"
 
 ## Business Goal
 
-PyPI, Java, and .NET packages get no reputation finding. This row reads deps.dev publish times and dependents, and adds a rule for a new package that nothing uses.
+PyPI and Java packages get no reputation finding. This row reads deps.dev publish times and dependents, and adds a rule for a new package that nothing uses.
 
 ## Features
 
 | Feature | User Stories | Priority | Wave |
 |---------|-------------|----------|------|
-| PyPI, Go, Java, and Swift reputation | As a Python, Java, or .NET project owner, I see a warn on a new package that no other package depends on | must-have | 1 |
+| PyPI, Go, Java, and Swift reputation | As a Python or Java project owner, I see a warn on a new package that no other package depends on | must-have | 1 |
 
 ## Waves
 
@@ -66,10 +66,10 @@ PyPI, Java, and .NET packages get no reputation finding. This row reads deps.dev
 
 ### In Scope
 - A reputation rule for a new package with no dependents and no download data.
-- deps.dev stats for PyPI, Maven, and NuGet records.
+- deps.dev stats for PyPI and Maven records.
 
 ### Out of Scope
-- Go reputation, as deps.dev serves no Go dependents.
+- Go and NuGet reputation, as deps.dev serves no Go or NuGet dependents.
 - Swift reputation, as deps.dev holds no Swift packages.
 
 ### Deferred
@@ -110,6 +110,6 @@ PyPI, Java, and .NET packages get no reputation finding. This row reads deps.dev
 
 ## Acceptance Criteria
 
-- [ ] AC-1: A PyPI, Maven, or NuGet package first published in the last 90 days with no dependents warns.
+- [ ] AC-1: A PyPI or Maven package first published in the last 90 days with no dependents warns.
 - [ ] AC-2: An older package, or one with dependents, gets no finding and no dependents read when old.
 - [ ] AC-3: A failed read gives an `info` finding.

@@ -16,7 +16,7 @@
 
 | File | Requirement |
 |------|------------|
-| [req-140-depsdev-reputation.md](requirements/req-140-depsdev-reputation.md) | PyPI, Maven, and NuGet packages take a reputation check from deps.dev dependents |
+| [req-140-depsdev-reputation.md](requirements/req-140-depsdev-reputation.md) | PyPI and Maven packages take a reputation check from deps.dev dependents |
 
 ## Non-Functional Requirements
 
@@ -36,13 +36,13 @@ The scanner exposes no HTTP API.
 
 ## Data Model Summary
 
-No schema change. PyPI, Maven, and NuGet records gain reputation findings. The data contract stays 1.21.0.
+No schema change. PyPI and Maven records gain reputation findings. The data contract stays 1.21.0.
 
 ## Component Interactions
 
 ```mermaid
 flowchart LR
-    L[PyPI, Maven, and NuGet records] --> R[reputation check]
+    L[PyPI and Maven records] --> R[reputation check]
     R --> D[deps.dev stats client]
     D -->|GET| X[deps.dev]
 ```
@@ -51,7 +51,7 @@ flowchart LR
 
 | Cause | Test | Unit |
 |-------|------|------|
-| The reputation check serves PyPI, Maven, and NuGet | Scan tests with Python, Maven, or NuGet fixtures may gain deps.dev reads | U1 |
+| The reputation check serves PyPI and Maven | Scan tests with Python or Maven fixtures may gain deps.dev reads | U1 |
 | New test file | `depsdev-reputation.test.mjs`. The root `npm test` glob picks it up | U1 |
 
 ## Branch-point reads

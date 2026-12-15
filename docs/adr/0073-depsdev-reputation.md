@@ -1,6 +1,6 @@
 ---
 title: "ADR 0073: PyPI, Go, Java, and Swift reputation"
-summary: "How PyPI, Maven, and NuGet packages take a reputation check from deps.dev dependents."
+summary: "How PyPI and Maven packages take a reputation check from deps.dev dependents."
 status: "proposed"
 component: "scanner"
 version: "0.59.0"
@@ -14,14 +14,14 @@ version: "0.59.0"
 
 ## Context
 
-The spike and unused rules need download counts. No allowed host serves them for PyPI, Maven, or NuGet. deps.dev serves publish times and dependents.
+The spike and unused rules need download counts. No allowed host serves them for PyPI or Maven. deps.dev serves publish times and dependents.
 
 ## Decision
 
 - A deps.dev stats client reads the earliest publish time, then the version dependents of a young package.
 - A new rule warns at 5 points on a package under 91 days old with no dependents and no download data.
-- PyPI, Maven, and NuGet join the reputation check.
-- Go and Swift get no reputation check.
+- PyPI and Maven join the reputation check.
+- Go, NuGet, and Swift get no reputation check.
 - The glossary gains the term "no-dependents rule".
 
 ## Alternatives Considered
@@ -34,5 +34,5 @@ The spike and unused rules need download counts. No allowed host serves them for
 
 ## Consequences
 
-- A new PyPI, Maven, or NuGet package that nothing uses warns.
+- A new PyPI or Maven package that nothing uses warns.
 - Go and Swift stay without a reputation check.

@@ -115,7 +115,7 @@ export const PYPI = 'pypi';
 /** The ecosystems the registry identity check serves (ADR-0070). */
 export const IDENTITY_ECOSYSTEMS = Object.freeze([NPM, CARGO, GEM, COMPOSER, NUGET, PUB, HEX]);
 /** The ecosystems the reputation check serves (ADR-0070). */
-export const REPUTATION_ECOSYSTEMS = Object.freeze([NPM, CARGO, COMPOSER, HEX, PYPI, MAVEN, NUGET]);
+export const REPUTATION_ECOSYSTEMS = Object.freeze([NPM, CARGO, COMPOSER, HEX, PYPI, MAVEN]);
 export const LICENCE_ECOSYSTEMS = Object.freeze([NPM, PYPI, GO, CARGO, GEM, COMPOSER, NUGET, MAVEN, SWIFT, PUB, HEX, ACTIONS, CRAN, BIOCONDUCTOR, HACKAGE, CONAN, VCPKG]);
 
 /** The npm lockfile names that hold the `package-lock.json` format. */

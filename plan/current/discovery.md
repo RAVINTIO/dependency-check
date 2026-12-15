@@ -26,6 +26,6 @@ summary: "Raw discovery-pass findings: what the orchestrator knew before coachin
 ### Registry data sources
 
 - deps.dev serves the publish time of every version at `/v3/systems/{system}/packages/{name}`.
-- deps.dev serves `dependentCount` for a version at `/v3alpha/systems/{system}/packages/{name}/versions/{version}:dependents` for PyPI, Maven, and NuGet.
+- deps.dev serves `dependentCount` for a version at `/v3alpha/systems/{system}/packages/{name}/versions/{version}:dependents` for PyPI and Maven.
 - deps.dev answers `dependents not found` for Go modules, and it holds no Swift packages.
-- No allowed host serves download counts for PyPI, Maven, or NuGet, so the spike and unused rules have no input.
+- No allowed host serves download counts for PyPI or Maven, so the spike and unused rules have no input.

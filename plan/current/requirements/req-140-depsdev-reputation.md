@@ -1,6 +1,6 @@
 ---
 title: "Requirement: REQ-140 - PyPI, Go, Java, and Swift reputation"
-summary: "Weigh young PyPI, Maven, and NuGet packages by their deps.dev dependents."
+summary: "Weigh young PyPI and Maven packages by their deps.dev dependents."
 status: "active"
 version: "0.59.0"
 ---
@@ -12,7 +12,7 @@ version: "0.59.0"
 
 ## User Story
 
-As a Python, Java, or .NET project owner, I see a warn on a new package that no other package depends on.
+As a Python or Java project owner, I see a warn on a new package that no other package depends on.
 
 ## Functional Requirements
 - A deps.dev stats client reads publish times and dependents.

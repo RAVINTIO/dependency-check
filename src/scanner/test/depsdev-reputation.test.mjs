@@ -1,4 +1,4 @@
-// Covers reputation from deps.dev dependents for PyPI, Maven, and NuGet (REQ-140).
+// Covers reputation from deps.dev dependents for PyPI and Maven (REQ-140).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -44,8 +44,8 @@ describe('REQ-140 deps.dev reputation', () => {
   });
 
   it('AC-2 gives an older package no finding and no dependents read', async () => {
-    const { fetch, urls } = fakeFetch({ [pkgUrl('nuget', 'Old.Lib')]: versions('2023-01-01T00:00:00Z', '2026-12-01T00:00:00Z') });
-    assert.deepEqual(await check(fetch).run({ name: 'Old.Lib', version: '1.1.0', ecosystem: 'nuget' }), []);
+    const { fetch, urls } = fakeFetch({ [pkgUrl('maven', 'org.acme:old')]: versions('2023-01-01T00:00:00Z', '2026-12-01T00:00:00Z') });
+    assert.deepEqual(await check(fetch).run({ name: 'org.acme:old', version: '1.1.0', ecosystem: 'maven' }), []);
     assert.ok(!urls.some((u) => u.includes(':dependents')));
   });
 
