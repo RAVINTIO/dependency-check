@@ -14,9 +14,10 @@ import { isLicenceId } from '../lib/licence.mjs';
 import { writeReport } from '../lib/report.mjs';
 import { writeSboms } from '../lib/sbom.mjs';
 import { createMavenResolver } from '../lib/maven-tree.mjs';
+import { createSbtResolver } from '../lib/sbt-classpath.mjs';
 import { AuthError, GitHubError, RateLimitError } from '../lib/github.mjs';
 
-const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N] [--no-public-lookup] [--no-source-diff] [--no-capability-diff] [--no-reputation] [--allow-licence ID] [--no-sbom] [--allow-package SPEC] [--no-imports] [--allow-skips] [--maven]';
+const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N] [--no-public-lookup] [--no-source-diff] [--no-capability-diff] [--no-reputation] [--allow-licence ID] [--no-sbom] [--allow-package SPEC] [--no-imports] [--allow-skips] [--maven] [--sbt]';
 const DEFAULT_OUT_DIR = 'reports';
 const MIN_WARN_THRESHOLD = 1;
 const MAX_WARN_THRESHOLD = 100;
@@ -40,6 +41,7 @@ const UNSAFE_TOKEN_CHARS = /[\s\p{Cc}]/u;
  * @property {import('../lib/score.mjs').Check[]} [checks] Replaces the default checks. Tests use it.
  * @property {typeof import('../lib/sbom.mjs').writeSboms} [sbomWriter] Replaces the SBOM writer. Tests use it.
  * @property {import('../lib/maven-tree.mjs').MavenResolver} [resolveMaven] Replaces the Maven resolver. Tests use it.
+ * @property {import('../lib/sbt-classpath.mjs').SbtResolver} [resolveSbt] Replaces the sbt resolver. Tests use it.
  */
 
 /** Raised when the command line doesn't match the usage. */
@@ -48,7 +50,7 @@ class UsageError extends Error {}
 /**
  * Parses the command line into scan options.
  * @param {string[]} argv The arguments after the script name.
- * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined, publicLookup: boolean, sourceDiff: boolean, capabilityDiff: boolean, reputation: boolean, allowLicences: string[], sbom: boolean, allowPackages: string[], imports: boolean, allowSkips: boolean, maven: boolean }}
+ * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined, publicLookup: boolean, sourceDiff: boolean, capabilityDiff: boolean, reputation: boolean, allowLicences: string[], sbom: boolean, allowPackages: string[], imports: boolean, allowSkips: boolean, maven: boolean, sbt: boolean }}
  * @throws {UsageError} If a flag, a value, or the command is wrong.
  */
 function parseCommandLine(argv) {
@@ -72,6 +74,7 @@ function parseCommandLine(argv) {
         'no-imports': { type: 'boolean' },
         'allow-skips': { type: 'boolean' },
         maven: { type: 'boolean' },
+        sbt: { type: 'boolean' },
       },
     });
   } catch (error) {
@@ -97,6 +100,7 @@ function parseCommandLine(argv) {
     imports: values['no-imports'] !== true,
     allowSkips: values['allow-skips'] === true,
     maven: values.maven === true,
+    sbt: values.sbt === true,
   };
 }
 
@@ -248,6 +252,8 @@ export async function main(argv, env, io) {
       imports: options.imports,
       // `--maven` runs the Maven resolver, which can run build extensions from the scanned repo (ADR-0037).
       resolveMaven: options.maven ? (io.resolveMaven ?? createMavenResolver()) : undefined,
+      // `--sbt` runs sbt, which runs build code and plugins from the scanned repo (ADR-0063).
+      resolveSbt: options.sbt ? (io.resolveSbt ?? createSbtResolver()) : undefined,
       checks: io.checks,
       log: (line) => stderr.write(`${line}\n`),
     });

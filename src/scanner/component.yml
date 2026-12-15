@@ -205,6 +205,9 @@ risk:
     - "R-169 crafted Hex package name shapes the hex.pm request path"
     - "R-170 private Hex repo package shares a hex.pm name"
     - "R-171 Hex package licence differs from the locked version"
+    - "R-172 sbt runs build code and plugins from the scanned repo"
+    - "R-173 sbt run blocks the scan"
+    - "R-174 jar outside the Coursier layout gives no record"
 quality:
   testCoverage:
     unit: 0

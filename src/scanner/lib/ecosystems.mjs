@@ -14,6 +14,7 @@ import { parseSwiftResolved } from './swift-resolved.mjs';
 import { parsePubspecLock } from './pubspec-lock.mjs';
 import { parseWorkflowActions } from './workflow-actions.mjs';
 import { parseMixLock } from './mix-lock.mjs';
+import { parseSbtClasspath } from './sbt-classpath.mjs';
 import { parseSbtLock } from './sbt-lock.mjs';
 import { parseRenvLock } from './renv-lock.mjs';
 import { parseCabalFreeze, parseStackLock, stackSnapshot } from './hackage-lock.mjs';
@@ -260,12 +261,17 @@ const mavenAdapter = Object.freeze({
   id: MAVEN,
   osvEcosystem: 'Maven',
   purlType: 'maven',
-  lockfileNames: Object.freeze(['gradle.lockfile', 'pom.xml', 'build.sbt.lock']),
+  lockfileNames: Object.freeze(['gradle.lockfile', 'pom.xml', 'build.sbt.lock', 'build.sbt']),
   // A `pom.xml` arrives here as the resolver's tree text, never as the pom itself (ADR-0037).
   parse(text, { name = 'gradle.lockfile', manifest = null } = {}) {
     if (name === 'pom.xml') {
       const tree = parseMavenTree(text);
       return { packages: tree.packages.map((pkg) => ({ ...pkg, ecosystem: MAVEN })), rootDependencies: tree.rootDependencies };
+    }
+    // A `build.sbt` arrives here as the sbt resolver's classpath text (ADR-0063).
+    if (name === 'build.sbt') {
+      const sbt = parseSbtClasspath(text);
+      return { packages: sbt.packages.map((pkg) => ({ ...pkg, ecosystem: MAVEN })), rootDependencies: sbt.rootDependencies, note: sbt.note };
     }
     // sbt projects commit `build.sbt.lock` through the sbt-dependency-lock plugin (ADR-0042).
     if (name === 'build.sbt.lock') {
