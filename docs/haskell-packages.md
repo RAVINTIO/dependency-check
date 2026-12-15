@@ -27,12 +27,11 @@ These checks and outputs serve Haskell packages:
 
 - `known-vulnerability`, with OSV ecosystem `Hackage`.
 - `integrity-missing`, which gives each record a 0-point `info` finding. Neither file pins a package archive hash.
+- `licence` and `maintenance-health`, which read the cabal file of the version from Hackage. The checks map Cabal licence names to SPDX, so `BSD3` reads as `BSD-3-Clause`. A version that Hackage lists as deprecated warns. The first GitHub link in `homepage` or `bug-reports` feeds the Scorecard read ([ADR-0069](adr/0069-hackage-registry-checks.md)).
 - A `pkg:hackage` component in the SBOM, such as `pkg:hackage/aeson@2.0.0.0`.
 
-These checks serve npm only:
+A git record gets no licence or maintenance finding. These checks serve npm only:
 
 - registry
-- licence
-- maintenance
 - reputation
 - source
