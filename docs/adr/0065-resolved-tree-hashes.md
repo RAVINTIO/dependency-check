@@ -1,7 +1,7 @@
 ---
 title: "ADR 0065: Resolved tree hashes"
 summary: "How Maven and sbt resolved records take SHA-256 hashes of cached jars."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.51.0"
 ---
