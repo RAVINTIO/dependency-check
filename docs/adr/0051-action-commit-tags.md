@@ -1,7 +1,7 @@
 ---
 title: "ADR 0051: Action commit tags"
 summary: "How the scanner reads the tags of commit-pinned actions to set their versions."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.38.0"
 ---
