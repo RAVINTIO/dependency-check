@@ -70,3 +70,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - RED: U1 (2026-12-15T04:34:32Z)
 - GREEN: U1 (2026-12-15T04:35:02Z)
+- Done: U1 (code, inline, none, 2026-12-15T04:35:02Z)
+- Tests run: REQ-128: swift-registry, depsdev, ecosystems, swift-resolved (2026-12-15T04:35:02Z)
+- RED: U2 (2026-12-15T04:35:02Z)
+- GREEN: U2 (2026-12-15T04:35:18Z)
