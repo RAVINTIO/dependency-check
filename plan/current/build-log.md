@@ -70,3 +70,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - RED: U1 (2026-12-15T22:54:34Z)
 - GREEN: U1 (2026-12-15T22:55:18Z)
+- Done: U1 (code, inline, none, 2026-12-15T22:55:18Z)
+- Tests run: REQ-132: resolved-hashes, maven-tree, sbt-resolver (2026-12-15T22:55:18Z)
+- RED: U2 (2026-12-15T22:55:18Z)
+- GREEN: U2 (2026-12-15T22:55:30Z)
