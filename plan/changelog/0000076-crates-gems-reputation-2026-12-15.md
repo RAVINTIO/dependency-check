@@ -2,7 +2,7 @@
 
 **Feature:** Rust and Ruby reputation
 **Version:** 0.56.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#64](https://github.com/RAVINTIO/dependency-check/pull/64). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
