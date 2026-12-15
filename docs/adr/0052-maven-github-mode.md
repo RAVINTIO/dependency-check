@@ -1,7 +1,7 @@
 ---
 title: "ADR 0052: Maven in GitHub mode"
 summary: "How a GitHub-mode scan resolves root pom.xml files from the repo archive behind --maven."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.39.0"
 ---

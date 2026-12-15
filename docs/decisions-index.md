@@ -57,7 +57,7 @@
 | [ADR-0049](adr/0049-bioconductor-records.md) | Bioconductor records | accepted |
 | [ADR-0050](adr/0050-vcpkg-baseline-versions.md) | vcpkg baseline versions | accepted |
 | [ADR-0051](adr/0051-action-commit-tags.md) | Action commit tags | accepted |
-| [ADR-0052](adr/0052-maven-github-mode.md) | Maven in GitHub mode | proposed |
+| [ADR-0052](adr/0052-maven-github-mode.md) | Maven in GitHub mode | accepted |
 
 ## Status key
 
