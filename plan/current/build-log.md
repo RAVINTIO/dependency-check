@@ -74,3 +74,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - U2 RED came from the U1 run: the REQ-127 tests import gradle-verification.mjs, which does not exist (2026-12-15T04:27:19Z)
 - RED: U2 (2026-12-15T04:27:20Z)
 - GREEN: U2 (2026-12-15T04:27:54Z)
+- Done: U2 (code, inline, none, 2026-12-15T04:27:54Z)
+- Tests run: REQ-126 REQ-127: java-registry, gradle-lock, ecosystems, scan (2026-12-15T04:27:54Z)
+- RED: U3 (2026-12-15T04:27:54Z)
+- GREEN: U3 (2026-12-15T04:29:32Z)

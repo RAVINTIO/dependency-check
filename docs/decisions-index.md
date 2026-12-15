@@ -64,6 +64,7 @@
 | [ADR-0056](adr/0056-ruby-registry-checks.md) | Ruby registry checks | accepted |
 | [ADR-0057](adr/0057-php-registry-checks.md) | PHP registry checks | accepted |
 | [ADR-0058](adr/0058-dotnet-registry-checks.md) | .NET registry checks | accepted |
+| [ADR-0059](adr/0059-java-registry-checks.md) | Java registry checks and Gradle hashes | proposed |
 
 ## Status key
 
