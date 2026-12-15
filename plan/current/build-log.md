@@ -69,3 +69,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - RED: U1 (2026-12-15T03:21:01Z)
+- GREEN: U1 (2026-12-15T03:22:01Z)
+- Done: U1 (code, inline, none, 2026-12-15T03:22:01Z)
+- U2 RED came from the U1 run: the scan wiring case found no snapshot records. (2026-12-15T03:22:01Z)
+- RED: U2 (2026-12-15T03:22:01Z)
+- Tests run: REQ-107: stackage.test.mjs, hackage-lock.test.mjs, ecosystems.test.mjs (2026-12-15T03:22:01Z)

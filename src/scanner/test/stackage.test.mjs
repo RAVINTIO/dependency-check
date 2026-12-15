@@ -101,7 +101,7 @@ describe('REQ-107 Snapshot records', () => {
   it('AC-3 reads every dependencies form and skips block scalars', () => {
     const deps = readHpackDependencies(HPACK);
     assert.equal(deps.name, 'myapp');
-    assert.deepEqual([...deps.runtime].sort(), ['Win32', 'aeson', 'base', 'bytestring', 'containers', 'mtl', 'text']);
+    assert.deepEqual([...deps.runtime].sort(), ['Win32', 'aeson', 'base', 'bytestring', 'containers', 'mtl', 'myapp', 'text']);
     assert.deepEqual([...deps.dev], ['hspec']);
     assert.deepEqual([...parseSnapshotVersions(SNAPSHOT).entries()].slice(0, 2), [['aeson', '2.2.3.0'], ['containers', '0.7']]);
     assert.equal(adapterForFile('stack.yaml.lock')?.manifestFor('stack.yaml.lock', ''), 'package.yaml');

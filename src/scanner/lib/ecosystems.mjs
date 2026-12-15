@@ -15,7 +15,8 @@ import { parseWorkflowActions } from './workflow-actions.mjs';
 import { parseMixLock } from './mix-lock.mjs';
 import { parseSbtLock } from './sbt-lock.mjs';
 import { parseRenvLock } from './renv-lock.mjs';
-import { parseCabalFreeze, parseStackLock } from './hackage-lock.mjs';
+import { parseCabalFreeze, parseStackLock, stackSnapshot } from './hackage-lock.mjs';
+import { readHpackDependencies } from './stackage.mjs';
 import { parseConanLock, parseConanfileTxt, parseVcpkgJson } from './cpp-manifests.mjs';
 import { parseGoMod, readGoSum } from './go-mod.mjs';
 import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements, parseUvLock, readPythonManifest } from './python-lock.mjs';
@@ -31,6 +32,7 @@ import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements,
  * @typedef {object} ParseOptions
  * @property {string} [name] The lockfile base name. Defaults to the adapter's first name.
  * @property {any} [manifest] The companion manifest that the adapter's `readManifest` gave, or null when none was read.
+ * @property {{ text: string | null, reason?: string } | null} [remote] The remote file that `remoteFor` named, or null.
  */
 
 /**
@@ -45,6 +47,7 @@ import { PYTHON_MANIFESTS, parsePipfileLock, parsePoetryLock, parseRequirements,
  * @property {(text: string, options?: ParseOptions) => ParsedLockfile} parse Raises LockfileError on a lockfile it can't read.
  * @property {(name: string, text: string) => string | null} manifestFor Names the companion file that a lockfile needs, or null.
  * @property {(name: string, text: string) => any} [readManifest] Reads a companion file. Without it, the scan reads `package.json`.
+ * @property {(name: string, text: string) => import('./stackage.mjs').RemoteSpec | null} [remoteFor] Names a pinned remote file that the scan fetches and passes to `parse` as `remote`.
  */
 
 /** The ecosystem id of npm packages. */
@@ -333,12 +336,19 @@ const hackageAdapter = Object.freeze({
   osvEcosystem: 'Hackage',
   purlType: 'hackage',
   lockfileNames: Object.freeze(['cabal.project.freeze', 'stack.yaml.lock']),
-  parse(text, { name = 'cabal.project.freeze' } = {}) {
-    const parsed = name === 'stack.yaml.lock' ? parseStackLock(text) : parseCabalFreeze(text);
+  parse(text, { name = 'cabal.project.freeze', manifest = null, remote = null } = {}) {
+    const parsed = name === 'stack.yaml.lock' ? parseStackLock(text, { manifest, remote }) : parseCabalFreeze(text);
     return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: HACKAGE })), rootDependencies: parsed.rootDependencies, note: parsed.note };
   },
-  manifestFor() {
-    return null;
+  // A Stack lockfile reads its package.yaml and its pinned snapshot (ADR-0047).
+  manifestFor(name) {
+    return name === 'stack.yaml.lock' ? 'package.yaml' : null;
+  },
+  readManifest(_name, text) {
+    return readHpackDependencies(text);
+  },
+  remoteFor(name, text) {
+    return name === 'stack.yaml.lock' ? stackSnapshot(text) : null;
   },
 });
 

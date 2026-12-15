@@ -3,6 +3,7 @@
 // Errors never quote the input text.
 
 import { LockfileError } from './lockfile.mjs';
+import { parseSnapshotVersions } from './stackage.mjs';
 
 /** The note a cabal freeze file carries. */
 export const FREEZE_NOTE = 'cabal.project.freeze marks no direct dependency, so no package reads direct';
@@ -70,10 +71,36 @@ export function parseCabalFreeze(text) {
 }
 
 /**
- * Parses a `stack.yaml.lock` file.
+ * Names the snapshot a `stack.yaml.lock` pins, with its size and SHA-256, or null (ADR-0047).
  * @param {string} text
+ * @returns {import('./stackage.mjs').RemoteSpec | null}
  */
-export function parseStackLock(text) {
+export function stackSnapshot(text) {
+  let inSnapshots = false;
+  /** @type {Record<string, string>} */
+  const fields = {};
+  for (const line of String(text).split(/\r?\n/)) {
+    if (/^\S/.test(line) && !line.startsWith('-')) {
+      if (inSnapshots && fields.url) break;
+      inSnapshots = /^snapshots:/.test(line);
+      continue;
+    }
+    if (!inSnapshots) continue;
+    if (line.startsWith('- ') && fields.url) break;
+    const match = /^    (url|sha256|size):\s*(\S+)\s*$/.exec(line);
+    if (match) fields[match[1]] = match[2];
+  }
+  if (!fields.url || !/^[0-9a-f]{64}$/.test(fields.sha256 ?? '') || !/^[0-9]+$/.test(fields.size ?? '')) return null;
+  return { url: fields.url, sha256: fields.sha256, size: Number(fields.size) };
+}
+
+/**
+ * Parses a `stack.yaml.lock` file. With a `package.yaml` read, each direct name gets its
+ * extra-dep version or its snapshot version (ADR-0047).
+ * @param {string} text
+ * @param {{ manifest?: { name: string | null, runtime: Set<string>, dev: Set<string> } | null, remote?: { text: string | null, reason?: string } | null }} [options]
+ */
+export function parseStackLock(text, { manifest = null, remote = null } = {}) {
   const lines = String(text).split(/\r?\n/);
   const top = lines.filter((l) => /^[A-Za-z]/.test(l));
   if (!top.some((l) => /^packages:/.test(l))) throw new LockfileError('stack.yaml.lock holds no packages list');
@@ -116,5 +143,30 @@ export function parseStackLock(text) {
       packages.push(record(item.name, item.version, resolved));
     }
   }
-  return { packages: dedupe(packages), rootDependencies: [], note: STACK_NOTE };
+  const extras = dedupe(packages);
+  if (!manifest) return { packages: extras, rootDependencies: [], note: STACK_NOTE };
+  const snapshot = remote?.text ? parseSnapshotVersions(remote.text) : new Map();
+  /** @type {Map<string, any>} */
+  const byName = new Map(extras.map((pkg) => [pkg.name, pkg]));
+  const roots = [];
+  let unmatched = 0;
+  for (const name of [...manifest.runtime, ...manifest.dev]) {
+    if (name === manifest.name) continue;
+    const isDev = !manifest.runtime.has(name);
+    let pkg = byName.get(name);
+    if (!pkg && snapshot.has(name)) {
+      pkg = record(name, /** @type {string} */ (snapshot.get(name)), null);
+      byName.set(name, pkg);
+    }
+    if (!pkg) {
+      unmatched += 1;
+      continue;
+    }
+    Object.assign(pkg, { direct: true, dev: isDev, depth: 1 });
+    if (!isDev) roots.push(name);
+  }
+  const parts = ['Direct names come from package.yaml. Transitive snapshot packages stay unread.'];
+  if (remote && remote.text === null) parts.push(`Snapshot not read: ${remote.reason ?? 'unknown cause'}.`);
+  else if (unmatched > 0) parts.push(`${unmatched} direct name${unmatched === 1 ? '' : 's'} outside the snapshot gave no record.`);
+  return { packages: [...byName.values()], rootDependencies: roots, note: parts.join(' ') };
 }
