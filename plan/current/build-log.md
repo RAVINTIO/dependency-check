@@ -68,3 +68,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-15T04:19:09Z)
+- Deviation: a PHP package with no lockfile licence gets the no-licence warn, not no finding. Design rule and ADR-0057 updated (2026-12-15T04:19:43Z)
+- GREEN: U1 (2026-12-15T04:19:43Z)

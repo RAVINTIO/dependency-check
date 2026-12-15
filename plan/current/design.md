@@ -38,7 +38,7 @@
 | Condition | Outcome |
 |-----------|---------|
 | The lockfile record holds a licence | The licence check judges it, with no request |
-| The lockfile record holds none | The licence check asks Packagist, which gives no licence, so no finding |
+| The lockfile record holds none | The licence check asks Packagist, which gives no licence, so the no-licence warn applies. Composer copies the package licence into the lockfile |
 | `abandoned` is `true` or a package name | A maintenance warn at the deprecated weight, with the reason "package abandoned on Packagist" |
 | A 404 | No maintenance finding |
 | A failed read | A maintenance info finding |

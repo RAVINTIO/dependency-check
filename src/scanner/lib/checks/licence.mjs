@@ -110,6 +110,12 @@ export function createLicenceCheck({ registry, allowLicences = [], ports = null,
       }
       const client = infos.get(/** @type {any} */ (pkg).ecosystem);
       if (client) {
+        // A lockfile licence, such as one from `composer.lock`, needs no request (ADR-0057).
+        const ownText = typeof pkg.license === 'string' ? cleanLicence(pkg.license) : null;
+        if (ownText !== null) {
+          const own = judgeLicence(ownText, allow).finding;
+          return own ? [own] : [];
+        }
         const info = await client.info(pkg);
         if (!info?.found) return [];
         const finding = judgeLicence(info.license, allow).finding;
