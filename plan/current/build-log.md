@@ -75,3 +75,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-15T03:50:42Z)
 - Rework: REQ-117 (U2): scan.test.mjs REQ-089 AC-2 expected the removed GitHub-mode reason (2026-12-15T03:51:26Z)
 - GREEN: U2 (2026-12-15T03:51:29Z)
+- Done: U2 (code, inline, none, 2026-12-15T03:51:29Z)
+- Tests run: REQ-117 REQ-118: maven-github, maven-tree, scan, repo-archive tests (2026-12-15T03:51:29Z)
+- RED: U3 (2026-12-15T03:51:29Z)
+- GREEN: U3 (2026-12-15T03:52:07Z)
+- Done: U3 (content, inline, none, 2026-12-15T03:52:07Z)
