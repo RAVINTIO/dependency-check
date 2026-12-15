@@ -3,7 +3,7 @@
 import { cleanLicence, licenceTier, parseLicence } from '../licence.mjs';
 import { previousRelease } from './release-behaviour.mjs';
 import { skipReason } from './registry-identity.mjs';
-import { CPP_ECOSYSTEMS, LICENCE_ECOSYSTEMS, PYPI } from '../ecosystems.mjs';
+import { CPP_ECOSYSTEMS, LICENCE_ECOSYSTEMS } from '../ecosystems.mjs';
 
 /**
  * @typedef {import('../score.mjs').Finding} Finding
@@ -60,10 +60,11 @@ export function judgeLicence(text, allow) {
 
 /**
  * Creates the licence check.
- * A PyPI package takes the licence of its PyPI release, and a failed read gives no finding (ADR-0053).
- * @param {{ registry: { packument(name: string): Promise<any> }, allowLicences?: readonly string[], ports?: any, pypi?: any }} options
+ * A package whose ecosystem has a release-data client in `infos` takes that client's licence.
+ * A failed read gives no finding (ADR-0053, ADR-0054).
+ * @param {{ registry: { packument(name: string): Promise<any> }, allowLicences?: readonly string[], ports?: any, infos?: Map<string, any> }} options
  */
-export function createLicenceCheck({ registry, allowLicences = [], ports = null, pypi = null }) {
+export function createLicenceCheck({ registry, allowLicences = [], ports = null, infos = new Map() }) {
   const allow = [...allowLicences];
 
   /**
@@ -107,8 +108,9 @@ export function createLicenceCheck({ registry, allowLicences = [], ports = null,
         const finding = judgeLicence(info?.license ? cleanLicence(info.license) : null, allow).finding;
         return finding ? [finding] : [];
       }
-      if (/** @type {any} */ (pkg).ecosystem === PYPI) {
-        const info = pypi ? await pypi.info(pkg) : null;
+      const client = infos.get(/** @type {any} */ (pkg).ecosystem);
+      if (client) {
+        const info = await client.info(pkg);
         if (!info?.found) return [];
         const finding = judgeLicence(info.license, allow).finding;
         return finding ? [finding] : [];

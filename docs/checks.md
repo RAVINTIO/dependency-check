@@ -2,7 +2,7 @@
 
 > This doc lists each check that makes network calls, when it fires, and how many points it gives. The [usage guide](usage.md#read-the-report) covers the `integrity-missing` check. The [provenance check reference](provenance-checks.md) covers the provenance checks. The [maintenance check reference](maintenance-checks.md) covers package upkeep. The [release check reference](release-checks.md) covers changes between releases. The [capability check reference](capability-checks.md) covers the capabilities that a release adds to its code. The [reputation check reference](reputation-checks.md) covers downloads and dependents. The [licence check reference](licence-checks.md) covers licences. The [policy check reference](policy-checks.md) covers source imports, unused dependencies, dev-only advisories, and the allowlist.
 
-Each check names the ecosystems it serves and skips packages of other ecosystems. The `known-vulnerability` check serves every ecosystem the scanner reads apart from C++. The licence and maintenance checks also serve PyPI and C++ packages. Every other check in this reference serves npm only ([ADR-0045](adr/0045-cpp-inventory.md)).
+Each check names the ecosystems it serves and skips packages of other ecosystems. The `known-vulnerability` check serves every ecosystem the scanner reads apart from C++. The licence and maintenance checks also serve PyPI, Go, and C++ packages. Every other check in this reference serves npm only ([ADR-0045](adr/0045-cpp-inventory.md), [ADR-0054](adr/0054-go-registry-checks.md)).
 
 ## Known vulnerabilities
 

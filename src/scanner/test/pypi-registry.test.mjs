@@ -2,11 +2,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createPypiInfoClient, pypiLicence } from '../lib/pypi-info.mjs';
+import { createPypiInfoClient, pypiLicence, YANKED_REASON } from '../lib/pypi-info.mjs';
 import { adapterForFile } from '../lib/ecosystems.mjs';
 import { readPythonManifest } from '../lib/python-lock.mjs';
 import { createLicenceCheck } from '../lib/checks/licence.mjs';
-import { createMaintenanceHealthCheck, YANKED_REASON, FAILED_REASON } from '../lib/checks/maintenance-health.mjs';
+import { createMaintenanceHealthCheck, FAILED_REASON } from '../lib/checks/maintenance-health.mjs';
 
 /** @param {Record<string, any>} bodies */
 function fakeFetch(bodies) {
@@ -47,7 +47,7 @@ describe('REQ-119 PyPI checks', () => {
       [url('copyleft', '2.0.0')]: { info: { classifiers: ['License :: OSI Approved :: GNU General Public License v3 (GPLv3)'] }, urls: [] },
     });
     const pypi = createPypiInfoClient({ fetch });
-    const check = createLicenceCheck({ registry: noRegistry, pypi });
+    const check = createLicenceCheck({ registry: noRegistry, infos: new Map([['pypi', pypi]]) });
     assert.ok(check.ecosystems.includes('pypi'));
     assert.deepEqual(await check.run(pkg('good')), []);
     assert.deepEqual(await check.run(pkg('good')), []);
@@ -69,7 +69,7 @@ describe('REQ-119 PyPI checks', () => {
         return { found: true, scorecard: { date: '2026-12-01', overall: 5, maintainedScore: 5, archived: true } };
       },
     };
-    const check = createMaintenanceHealthCheck({ registry: noRegistry, depsdev, pypi: createPypiInfoClient({ fetch }), now: NOW });
+    const check = createMaintenanceHealthCheck({ registry: noRegistry, depsdev, infos: new Map([['pypi', createPypiInfoClient({ fetch })]]), now: NOW });
     assert.ok(check.ecosystems.includes('pypi'));
     const found = await check.run(pkg('old'));
     assert.deepEqual(found.map((f) => [f.severity, f.reason]), [['warn', YANKED_REASON], ['warn', 'source repo archived on GitHub']]);
@@ -79,10 +79,10 @@ describe('REQ-119 PyPI checks', () => {
   it('AC-3 gives no licence finding and a maintenance info finding when the read fails', async () => {
     const { fetch } = fakeFetch({ [url('down', '1.0.0')]: 'fail' });
     const pypi = createPypiInfoClient({ fetch });
-    const licence = createLicenceCheck({ registry: noRegistry, pypi });
+    const licence = createLicenceCheck({ registry: noRegistry, infos: new Map([['pypi', pypi]]) });
     assert.deepEqual(await licence.run(pkg('down')), []);
     const depsdev = { project: async () => ({ found: false }) };
-    const health = createMaintenanceHealthCheck({ registry: noRegistry, depsdev, pypi, now: NOW });
+    const health = createMaintenanceHealthCheck({ registry: noRegistry, depsdev, infos: new Map([['pypi', pypi]]), now: NOW });
     const found = await health.run(pkg('down'));
     assert.equal(found.length, 1);
     assert.equal(found[0].severity, 'info');

@@ -26,5 +26,6 @@ Go modules get these results:
 - `known-vulnerability`, with OSV ecosystem `Go`. The `stdlib` record gets the standard library advisories.
 - `integrity-missing`, which warns when a module has no `h1:` hash. The `stdlib` record needs none.
 - A `pkg:golang` component in the SBOM.
+- `licence` and `maintenance-health`, from the deps.dev version data ([ADR-0054](adr/0054-go-registry-checks.md)).
 
-The registry, licence, maintenance, reputation, and source checks serve npm only.
+The registry, reputation, and source checks serve npm only.

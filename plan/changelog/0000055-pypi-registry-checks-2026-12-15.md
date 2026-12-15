@@ -2,7 +2,7 @@
 
 **Feature:** PyPI registry checks
 **Version:** 0.40.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#47](https://github.com/RAVINTIO/dependency-check/pull/47). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
