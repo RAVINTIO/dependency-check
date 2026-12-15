@@ -21,7 +21,7 @@ ADR-0038 reads `Package.resolved` and names each pin by its repo URL. The licenc
 - A Swift client reads the deps.dev project of each `github.com/owner/repo` pin. It gives the project licence and the GitHub repo as the homepage.
 - The client shares the deps.dev project client of the maintenance check, so one read serves both checks.
 - The project client keeps the `license` string of a record when deps.dev lists one.
-- A pin on another host gives no finding. A 404 gives no finding.
+- A pin on another host or a 404 response gives no finding.
 - `LICENCE_ECOSYSTEMS` gains Swift.
 - The term "project record" enters the glossary.
 
