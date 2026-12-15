@@ -1,7 +1,7 @@
 ---
 title: "ADR 0067: Actions registry checks"
 summary: "How GitHub Actions take licence and maintenance data from deps.dev."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.53.0"
 ---
