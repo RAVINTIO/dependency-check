@@ -26,8 +26,8 @@
 
 ## Engineering Layer
 - Stack: Node.js 22 / JavaScript ESM with JSDoc / no database / no ORM / no IaC / no cloud / local CLI / GitHub Actions CI / Build target: local
-- Components: `scanner` gains `lib/action-tags.mjs`. It changes `workflow-actions.mjs`, `ecosystems.mjs`, and `scan.mjs`.
-- Each commit-pin record keeps its commit and its comment tag. The actions adapter gains `resolvePins`, which the scan calls with a tag reader.
+- Components: `scanner` gains `lib/action-tags.mjs`. It changes `ecosystems.mjs` and `scan.mjs`.
+- Pin resolution reads the commit from a record's `resolved` URL. The actions adapter gains `resolvePins`, which the scan calls with a tag reader.
 - Data ownership: `scanner` owns the scan report and SBOM files.
 - Deployment: unchanged.
 - API versioning: no schema change. A workflow entry may carry a note, which the contract allows already. The data contract stays 1.21.0.

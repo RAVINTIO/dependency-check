@@ -51,7 +51,7 @@ flowchart LR
 
 | Cause | Test | Unit |
 |-------|------|------|
-| Records gain commit and comment fields | `src/scanner/test/workflow-actions.test.mjs:38` maps name and version only. No edit | U1 |
+| Pin versions change after the parse | `src/scanner/test/workflow-actions.test.mjs:38` tests the parser alone. No edit | U1 |
 | Scan reads refs for commit pins | `src/scanner/test/scan.test.mjs` holds no commit pin. none found | U2 |
 | New test file | `action-tags.test.mjs`. The root `npm test` glob picks it up | U1, U2 |
 
@@ -60,7 +60,6 @@ flowchart LR
 | File | Commit read | Unit |
 |------|-------------|------|
 | src/scanner/lib/action-tags.mjs | new | U1 |
-| src/scanner/lib/workflow-actions.mjs | f440382 | U1 |
 | src/scanner/lib/ecosystems.mjs | b756d6e | U2 |
 | src/scanner/lib/scan.mjs | 7a91c71 | U2 |
 
@@ -68,7 +67,7 @@ flowchart LR
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
-| U1 | none | src/scanner/lib/action-tags.mjs, src/scanner/lib/workflow-actions.mjs, src/scanner/test/action-tags.test.mjs | 1 | U2 calls its functions | none |
+| U1 | none | src/scanner/lib/action-tags.mjs, src/scanner/test/action-tags.test.mjs | 1 | U2 calls its functions | none |
 | U2 | U1 | src/scanner/lib/ecosystems.mjs, src/scanner/lib/scan.mjs, src/scanner/test/action-tags.test.mjs | 2 | Shares a test file with U1 | none |
 | U3 living docs | U2 | docs/github-actions.md, docs/architecture-overview.md, docs/decisions-index.md | 3 | Documents U1 and U2 | none |
 
