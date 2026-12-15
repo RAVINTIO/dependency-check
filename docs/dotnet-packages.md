@@ -26,4 +26,6 @@ These checks and outputs serve .NET packages:
 - A `pkg:nuget` component in the SBOM, with its SHA-512 hash.
 - `licence` and `maintenance-health`, from the deps.dev version data. A deprecated package warns ([ADR-0058](adr/0058-dotnet-registry-checks.md)).
 
-The registry, reputation, and source checks serve npm only.
+- `registry-identity`, which blocks a package whose `contentHash` differs from the NuGet catalog hash ([ADR-0071](adr/0071-packagist-nuget-reputation.md)).
+
+NuGet serves no download time series, so the reputation check skips NuGet packages. The source checks serve npm only.

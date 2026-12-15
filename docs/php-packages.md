@@ -24,4 +24,7 @@ These checks and outputs serve PHP packages:
 - A `pkg:composer` component in the SBOM, with the vendor as its namespace and its licence.
 - `licence`, from the lockfile licence, and `maintenance-health`, from the Packagist metadata. An abandoned package warns ([ADR-0057](adr/0057-php-registry-checks.md)).
 
-The registry, reputation, and source checks serve npm only.
+- `registry-identity`, which blocks a Packagist entry whose dist URL differs from Packagist. Only an entry whose `notification-url` names packagist.org counts. Others get an `info` finding.
+- `reputation`, which reads the daily downloads and dependents of a package that Packagist created in the last 365 days ([ADR-0071](adr/0071-packagist-nuget-reputation.md)).
+
+The source checks serve npm only.
