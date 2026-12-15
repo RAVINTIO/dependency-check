@@ -77,7 +77,7 @@ describe('REQ-102 Haskell lockfiles', () => {
     for (const [name, text] of [['cabal.project.freeze', FREEZE], ['stack.yaml.lock', STACK]]) {
       const adapter = /** @type {any} */ (adapterForFile(name));
       assert.equal(adapter.id, 'hackage');
-      assert.equal(adapter.manifestFor(name, ''), null);
+      assert.equal(adapter.manifestFor(name, ''), name === 'stack.yaml.lock' ? 'package.yaml' : null);
       const result = adapter.parse(text, { name });
       assert.ok(result.packages.length > 0 && result.packages.every((/** @type {any} */ p) => p.ecosystem === 'hackage'));
     }

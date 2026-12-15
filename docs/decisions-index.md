@@ -51,6 +51,8 @@
 | [ADR-0043](adr/0043-cran-adapter.md) | CRAN adapter | accepted |
 | [ADR-0044](adr/0044-hackage-adapter.md) | Hackage adapter | accepted |
 | [ADR-0045](adr/0045-cpp-inventory.md) | C++ inventory | accepted |
+| [ADR-0046](adr/0046-backlog-roadmap-split.md) | Backlog roadmap split | accepted |
+| [ADR-0047](adr/0047-stackage-snapshot-read.md) | Stackage snapshot read | accepted |
 
 ## Status key
 

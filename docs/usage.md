@@ -8,7 +8,7 @@
 - To scan GitHub, create a token that can read your repos and the repos of your organisations.
 - If an organisation enforces SAML SSO, authorise the token for that organisation.
 - Copy the token with no spaces or line breaks. The scanner refuses any whitespace or control character before it calls GitHub.
-- Allow HTTPS calls to `api.osv.dev`, `api.first.org`, `raw.githubusercontent.com`, and `registry.npmjs.org`. The scanner reads advisories, EPSS scores, the CISA KEV list, the popular package list, package metadata, provenance bundles, and tarballs there. It sends them no token.
+- Allow HTTPS calls to `api.osv.dev`, `api.first.org`, `raw.githubusercontent.com`, and `registry.npmjs.org`. The scanner reads advisories, EPSS scores, the CISA KEV list, the popular package list, package metadata, provenance bundles, tarballs, and Stackage snapshots there. It sends them no token.
 - Allow HTTPS calls to `api.deps.dev`. The maintenance health check reads OpenSSF Scorecard results there, with no token.
 - Allow HTTPS calls to `api.github.com`, even for a local scan, unless you pass `--no-source-diff`. The source diff check reads commit trees and `package.json` files there. Without a token, GitHub allows 60 calls an hour.
 - If your network sends HTTPS through a proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`. Node.js `fetch` ignores the proxy otherwise, and every advisory and registry lookup fails.

@@ -168,6 +168,8 @@ risk:
     - "R-132 package from another Conan remote gets the ConanCenter recipe"
     - "R-133 crafted package name reaches a port URL"
     - "R-134 not-assessed floor turns every C++ package to warn"
+    - "R-135 transitive snapshot packages stay unread"
+    - "R-136 tampered or off-host snapshot reaches the scan"
 quality:
   testCoverage:
     unit: 0

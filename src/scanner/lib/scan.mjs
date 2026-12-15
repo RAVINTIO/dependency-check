@@ -39,6 +39,7 @@ import { createReleaseBehaviourCheck } from './checks/release-behaviour.mjs';
 import { createCapabilityDiffCheck } from './checks/capability-diff.mjs';
 import { createLicenceCheck } from './checks/licence.mjs';
 import { createCppPortsClient } from './cpp-ports.mjs';
+import { createRemoteReader } from './stackage.mjs';
 import { createUnusedDependencyCheck } from './checks/unused-dependency.mjs';
 import { readFolderImports } from './imports.mjs';
 import { createRepoArchiveClient } from './repo-archive.mjs';
@@ -375,10 +376,10 @@ function fetchFailure(error) {
  * Scans each lockfile of one repo. Each lockfile gets its own check context and direct set.
  * The import read runs once, when the first lockfile parses (ADR-0026).
  * @param {LockfileSource} source
- * @param {{ checks: Check[], warnThreshold: number, imports: boolean, allow: AllowList }} policy
+ * @param {{ checks: Check[], warnThreshold: number, imports: boolean, allow: AllowList, readRemote: ReturnType<typeof createRemoteReader> }} policy
  * @returns {Promise<RepoEntry>}
  */
-async function scanRepo({ fullName, archived, lockfiles, unread, readImports }, { checks, warnThreshold, imports: importsOn, allow }) {
+async function scanRepo({ fullName, archived, lockfiles, unread, readImports }, { checks, warnThreshold, imports: importsOn, allow, readRemote }) {
   /** @type {import('./report.mjs').LockfileEntry[]} */
   const entries = [];
   /** @type {import('./report.mjs').PackageEntry[]} */
@@ -411,9 +412,12 @@ async function scanRepo({ fullName, archived, lockfiles, unread, readImports }, 
     const name = /** @type {string} */ (item.path.split('/').at(-1));
     const companion = item.adapter.manifestFor(name, text);
     const { manifest, note: readNote } = companion ? await withPartial(index, () => readCompanion(item, companion)) : { manifest: null, note: undefined };
+    // A pinned remote file, such as a Stackage snapshot, comes from the feed fetch with no token (ADR-0047).
+    const spec = item.adapter.remoteFor?.(name, text) ?? null;
+    const remote = spec ? await readRemote(spec) : null;
     let parsed;
     try {
-      parsed = item.adapter.parse(text, { name, manifest });
+      parsed = item.adapter.parse(text, { name, manifest, remote });
     } catch (error) {
       if (!(error instanceof LockfileError)) throw error;
       skip(item, `invalid lockfile: ${error.message}`);
@@ -624,6 +628,7 @@ export async function runScan({
       allowLicences,
     });
   const allow = createAllowList(allowPackages);
+  const readRemote = createRemoteReader({ fetch: osvFetch });
   const sources =
     localPath === undefined
       ? githubSources({ token: /** @type {string} */ (token), fetch, apiBase })
@@ -640,7 +645,7 @@ export async function runScan({
     });
   try {
     for await (const source of sources) {
-      const entry = await scanRepo(source, { checks: activeChecks, warnThreshold, imports, allow });
+      const entry = await scanRepo(source, { checks: activeChecks, warnThreshold, imports, allow, readRemote });
       log(progressLine(entry));
       repos.push(entry);
     }

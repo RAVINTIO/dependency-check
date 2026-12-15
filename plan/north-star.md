@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -8,6 +8,12 @@ speed: "standard"
 > The human writes this file. A few loose lines are enough. The agent plans, builds, and merges features towards it without a human gate. The agent stops only for a real risk or a north-star conflict.
 
 ## Current priority
+
+> The human set this priority on 2026-12-15, after the ecosystem goal closed. The human's words: "Clear backlog".
+
+Clear the backlog. Each open entry in `plan/backlog/index.md` ships as a feature or closes with a recorded reason. The goal closes when no entry stays open.
+
+## Earlier priority (ecosystems)
 
 > The human set this priority on 2026-12-13, after feature 0000012 shipped and the first goal closed.
 
