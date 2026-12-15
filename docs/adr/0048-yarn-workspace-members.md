@@ -1,7 +1,7 @@
 ---
 title: "ADR 0048: Yarn workspace members"
 summary: "How the scanner reads classic Yarn workspace members to set direct and dev flags."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.35.0"
 ---

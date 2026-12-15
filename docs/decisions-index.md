@@ -53,7 +53,7 @@
 | [ADR-0045](adr/0045-cpp-inventory.md) | C++ inventory | accepted |
 | [ADR-0046](adr/0046-backlog-roadmap-split.md) | Backlog roadmap split | accepted |
 | [ADR-0047](adr/0047-stackage-snapshot-read.md) | Stackage snapshot read | accepted |
-| [ADR-0048](adr/0048-yarn-workspace-members.md) | Yarn workspace members | proposed |
+| [ADR-0048](adr/0048-yarn-workspace-members.md) | Yarn workspace members | accepted |
 
 ## Status key
 
