@@ -1,7 +1,7 @@
 ---
 title: "ADR 0058: .NET registry checks"
 summary: "How the licence and maintenance checks serve NuGet packages from the deps.dev nuget system."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.45.0"
 ---

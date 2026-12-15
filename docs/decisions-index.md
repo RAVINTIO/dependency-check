@@ -63,7 +63,7 @@
 | [ADR-0055](adr/0055-rust-registry-checks.md) | Rust registry checks | accepted |
 | [ADR-0056](adr/0056-ruby-registry-checks.md) | Ruby registry checks | accepted |
 | [ADR-0057](adr/0057-php-registry-checks.md) | PHP registry checks | accepted |
-| [ADR-0058](adr/0058-dotnet-registry-checks.md) | .NET registry checks | proposed |
+| [ADR-0058](adr/0058-dotnet-registry-checks.md) | .NET registry checks | accepted |
 
 ## Status key
 
