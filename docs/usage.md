@@ -9,7 +9,7 @@
 - If an organisation enforces SAML SSO, authorise the token for that organisation.
 - Copy the token with no spaces or line breaks. The scanner refuses any whitespace or control character before it calls GitHub.
 - Allow HTTPS calls to `api.osv.dev`, `api.first.org`, `raw.githubusercontent.com`, `github.com`, `registry.npmjs.org`, `pypi.org`, `rubygems.org`, and `repo.packagist.org`. The scanner reads advisories, EPSS, CISA KEV, popular names, release data, provenance, tarballs, Stackage snapshots, vcpkg baselines, and action tags. It sends no token.
-- Allow HTTPS calls to `api.deps.dev`. The licence and maintenance checks read Scorecard and release data there, tokenless.
+- Allow HTTPS calls to `api.deps.dev`. The licence and maintenance checks read Scorecard and version data there, tokenless.
 - Allow HTTPS calls to `api.github.com`, even for a local scan, unless you pass `--no-source-diff`. Source diffs and Yarn workspaces read trees and `package.json` files there. Without a token, GitHub allows 60 calls an hour.
 - If your network sends HTTPS through a proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`. Node.js `fetch` ignores the proxy otherwise, and every advisory and registry lookup fails.
 

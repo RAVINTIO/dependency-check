@@ -24,5 +24,6 @@ These checks and outputs serve .NET packages:
 - `known-vulnerability`, with OSV ecosystem `NuGet`. It matches advisory names without case.
 - `integrity-missing`, which reads `contentHash` as a SHA-512 hash.
 - A `pkg:nuget` component in the SBOM, with its SHA-512 hash.
+- `licence` and `maintenance-health`, from the deps.dev version data. A deprecated package warns ([ADR-0058](adr/0058-dotnet-registry-checks.md)).
 
-The registry, licence, maintenance, reputation, and source checks serve npm only.
+The registry, reputation, and source checks serve npm only.
