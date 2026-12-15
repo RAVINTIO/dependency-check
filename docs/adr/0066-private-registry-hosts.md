@@ -14,7 +14,7 @@ version: "0.52.0"
 
 ## Context
 
-ADR-0061 and ADR-0062 read release data from pub.dev and hex.pm by name. A package from a private registry can share a name with a public one. It then takes the public licence and maintenance data.
+ADR-0061 and ADR-0062 read release data from pub.dev and hex.pm by name. A package from a private registry can share a name with a public one. The scanner then gives it the public package's licence and maintenance data.
 
 ## Decision
 
