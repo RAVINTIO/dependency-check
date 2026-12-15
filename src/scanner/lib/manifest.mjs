@@ -53,6 +53,16 @@ function hasWorkspaces(workspaces) {
   return Array.isArray(list) && list.length > 0;
 }
 
+/**
+ * The string globs of a `workspaces` field, as a list or as `{ packages: [...] }` (ADR-0048).
+ * @param {unknown} workspaces
+ * @returns {string[]}
+ */
+function workspaceGlobsOf(workspaces) {
+  const list = isPlainObject(workspaces) ? workspaces.packages : workspaces;
+  return Array.isArray(list) ? list.filter((glob) => typeof glob === 'string').slice(0, 100) : [];
+}
+
 /** The dependency fields, in the order that sets each name's range. */
 const RANGE_FIELDS = ['dependencies', 'optionalDependencies', 'devDependencies', 'peerDependencies'];
 
@@ -99,5 +109,7 @@ export function parseManifest(text) {
     peer: namesOf(value.peerDependencies),
     ranges: rangesOf(value),
     workspaces: hasWorkspaces(value.workspaces),
+    name: typeof value.name === 'string' ? value.name : null,
+    workspaceGlobs: workspaceGlobsOf(value.workspaces),
   };
 }
