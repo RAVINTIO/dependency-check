@@ -71,7 +71,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 57 | 0000072-private-registry-hosts | Private registry hosts | Dart and Elixir packages from a private registry skip the public registry lookups | shipped | [#60](https://github.com/RAVINTIO/dependency-check/pull/60) |
 | 58 | 0000073-actions-registry-checks | Actions registry checks | GitHub Actions get licence and maintenance findings from the repo of each action | shipped | [#61](https://github.com/RAVINTIO/dependency-check/pull/61) |
 | 59 | 0000074-cran-registry-checks | CRAN and Bioconductor checks | R packages get licence and maintenance findings where a public source holds the data | shipped | [#62](https://github.com/RAVINTIO/dependency-check/pull/62) |
-| 60 | 0000075-hackage-registry-checks | Hackage checks | Haskell packages get licence and maintenance findings from Hackage | planned | - |
+| 60 | 0000075-hackage-registry-checks | Hackage checks | Haskell packages get licence and maintenance findings from Hackage | active | - |
 | 61 | 0000076-crates-gems-reputation | Rust and Ruby reputation | crates.io and RubyGems packages get download and identity checks | planned | - |
 | 62 | 0000077-packagist-nuget-reputation | PHP and .NET reputation | Packagist and NuGet packages get download and identity checks | planned | - |
 | 63 | 0000078-pub-hex-reputation | Dart and Elixir reputation | pub.dev and hex.pm packages get download and identity checks | planned | - |
@@ -209,3 +209,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-15T23:10:02Z: 0000073-actions-registry-checks set to shipped (PR 61 squashed into main).
 - 2026-12-15T23:10:19Z: 0000074-cran-registry-checks set to active (first planned row).
 - 2026-12-15T23:16:25Z: 0000074-cran-registry-checks set to shipped (PR 62 squashed into main).
+- 2026-12-15T23:16:42Z: 0000075-hackage-registry-checks set to active (first planned row).
