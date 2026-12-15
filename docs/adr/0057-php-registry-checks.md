@@ -1,7 +1,7 @@
 ---
 title: "ADR 0057: PHP registry checks"
 summary: "How the licence check judges composer.lock licences and the maintenance check reads Packagist."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.44.0"
 ---
