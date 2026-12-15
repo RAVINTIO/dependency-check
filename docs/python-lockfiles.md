@@ -43,4 +43,4 @@ PyPI packages get these checks:
 - A `pkg:pypi` component in the SBOM.
 - `licence` and `maintenance-health`, from the PyPI release data ([ADR-0053](adr/0053-pypi-registry-checks.md)).
 
-The registry, reputation, and source checks serve npm only.
+`reputation` reads deps.dev publish times and dependents. A package 90 days old or less that nothing depends on warns ([ADR-0073](adr/0073-depsdev-reputation.md)). The registry and source checks serve npm only.

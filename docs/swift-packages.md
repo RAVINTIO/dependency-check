@@ -26,4 +26,4 @@ These checks and outputs serve Swift packages:
 - `licence` and `maintenance-health` for a GitHub pin, which read the deps.dev project record of the repo. The licence comes from the repo head, not the pin ([ADR-0060](adr/0060-swift-registry-checks.md)).
 - A `pkg:swift` component in the SBOM, such as `pkg:swift/github.com/apple/swift-nio@2.0.0`.
 
-The registry, reputation, and source checks serve npm only. A pin on another host gets no licence or maintenance finding.
+The registry, reputation, and source checks serve npm only. deps.dev holds no Swift packages ([ADR-0073](adr/0073-depsdev-reputation.md)). A pin on another host gets no licence or maintenance finding.
