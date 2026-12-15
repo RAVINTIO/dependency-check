@@ -63,7 +63,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 49 | 0000059-php-registry-checks | PHP registry checks | Packagist packages get the registry, release, and reputation checks | shipped | [#51](https://github.com/RAVINTIO/dependency-check/pull/51) |
 | 50 | 0000060-dotnet-registry-checks | .NET registry checks | NuGet packages get the registry, release, and reputation checks | shipped | [#52](https://github.com/RAVINTIO/dependency-check/pull/52) |
 | 51 | 0000061-java-registry-checks | Java registry checks and hashes | Maven Central packages get the registry checks and artifact hashes | shipped | [#53](https://github.com/RAVINTIO/dependency-check/pull/53) |
-| 52 | 0000063-swift-registry-checks | Swift registry checks | Swift packages get the checks their Git hosts allow | active | - |
+| 52 | 0000063-swift-registry-checks | Swift registry checks | Swift packages get the checks their Git hosts allow | shipped | [#54](https://github.com/RAVINTIO/dependency-check/pull/54) |
 | 53 | 0000064-dart-registry-checks | Dart registry checks | pub.dev packages get the registry, release, and reputation checks | planned | - |
 | 54 | 0000066-hex-registry-checks | Hex registry checks | Hex packages get the registry, release, and reputation checks | planned | - |
 | 55 | 0000067-sbt-resolver | sbt resolver | Repos with `build.sbt` and no lock plugin get a resolved Maven tree, as `--maven` does for `pom.xml` | planned | - |
@@ -184,3 +184,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-15T04:25:39Z: 0000061-java-registry-checks set to active (first planned row).
 - 2026-12-15T04:32:12Z: 0000061-java-registry-checks set to shipped (PR 53 squashed into main).
 - 2026-12-15T04:32:26Z: 0000063-swift-registry-checks set to active (first planned row).
+- 2026-12-15T04:37:48Z: 0000063-swift-registry-checks set to shipped (PR 54 squashed into main).

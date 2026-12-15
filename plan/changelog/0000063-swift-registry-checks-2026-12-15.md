@@ -2,7 +2,7 @@
 
 **Feature:** Swift registry checks
 **Version:** 0.47.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#54](https://github.com/RAVINTIO/dependency-check/pull/54). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
