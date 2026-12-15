@@ -1,7 +1,7 @@
 ---
 title: "ADR 0069: Hackage checks"
 summary: "How Hackage packages take licence and maintenance data from Hackage."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.55.0"
 ---
