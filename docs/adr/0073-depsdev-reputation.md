@@ -1,7 +1,7 @@
 ---
 title: "ADR 0073: PyPI and Maven reputation"
 summary: "How PyPI and Maven packages take a reputation check from deps.dev dependents."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.59.0"
 ---

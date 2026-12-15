@@ -78,7 +78,7 @@
 | [ADR-0070](adr/0070-crates-gems-reputation.md) | Rust and Ruby reputation | accepted |
 | [ADR-0071](adr/0071-packagist-nuget-reputation.md) | PHP and .NET reputation | accepted |
 | [ADR-0072](adr/0072-pub-hex-reputation.md) | Dart and Elixir reputation | accepted |
-| [ADR-0073](adr/0073-depsdev-reputation.md) | PyPI and Maven reputation | proposed |
+| [ADR-0073](adr/0073-depsdev-reputation.md) | PyPI and Maven reputation | accepted |
 
 ## Status key
 
