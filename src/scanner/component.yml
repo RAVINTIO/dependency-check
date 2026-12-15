@@ -174,6 +174,8 @@ risk:
     - "R-138 member that a glob misses stays out of the direct set"
     - "R-139 few Bioconductor advisories in OSV"
     - "R-140 crafted git_url puts a foreign host in resolved"
+    - "R-141 vcpkg baseline fetch fails under a network allowlist"
+    - "R-142 crafted baseline sends the fetch to another path"
 quality:
   testCoverage:
     unit: 0
