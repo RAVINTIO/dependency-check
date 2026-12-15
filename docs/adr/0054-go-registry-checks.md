@@ -20,7 +20,7 @@ ADR-0031 reads `go.mod` and `go.sum`, and the licence and maintenance checks ski
 
 - A deps.dev version client reads `/v3/systems/{system}/packages/{name}/versions/{version}` with no token, caches it per scan, and caps each body at 2 MB.
 - The client returns the same shape as the PyPI client: `found`, `license`, `homepage`, and `yanked`.
-- Both checks take an `infos` map of these clients by ecosystem, in place of the `pypi` option. Each client names its withdrawn reason.
+- Both checks take an `infos` map of these clients by ecosystem, in place of the `pypi` option. Each client names the reason for a withdrawn version.
 - Several deps.dev licences join with `AND`. A GitHub `SOURCE_REPO` link gives the homepage.
 - A deprecated version warns with the reason "version deprecated on its registry".
 - The term "release-data client" enters the glossary for a client of this shape.
