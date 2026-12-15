@@ -67,3 +67,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-15T23:38:03Z)
+- GREEN: U1 (2026-12-15T23:38:21Z)
+- Done: U1 (code, inline, none, 2026-12-15T23:38:31Z)
+- Tests run: REQ-140: src/scanner/test/depsdev-reputation.test.mjs (2026-12-15T23:38:31Z)

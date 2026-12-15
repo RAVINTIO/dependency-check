@@ -25,9 +25,13 @@ export const SPIKE_SHARE = 0.5;
 export const UNUSED_MIN_WEEKLY = 10_000;
 export const SPIKE_POINTS = 10;
 export const UNUSED_POINTS = 10;
+/** A package with no download data and no dependents warns up to this age (ADR-0073). */
+export const NO_DEPENDENTS_MAX_AGE_DAYS = 90;
+export const NO_DEPENDENTS_POINTS = 5;
 
 export const SPIKE_REASON = 'download spike: the last 7 days hold over half of the last 30';
 export const UNUSED_REASON = 'over 10,000 weekly downloads, but no package depends on it';
+export const NO_DEPENDENTS_REASON = 'new package with no dependents';
 export const FAILED_REASON = 'reputation lookup failed';
 
 const DAY_MS = 86_400_000;
@@ -72,6 +76,10 @@ export function reputationFindings(stats, ageDays, standalone = false) {
   }
   if (!standalone && weekly !== null && weekly >= UNUSED_MIN_WEEKLY && dependents === 0) {
     findings.push(finding('warn', UNUSED_POINTS, UNUSED_REASON));
+  }
+  // A registry with no download data still names its dependents (ADR-0073).
+  if (!standalone && weekly === null && monthly === null && dependents === 0 && ageDays <= NO_DEPENDENTS_MAX_AGE_DAYS) {
+    findings.push(finding('warn', NO_DEPENDENTS_POINTS, NO_DEPENDENTS_REASON));
   }
   return findings;
 }
