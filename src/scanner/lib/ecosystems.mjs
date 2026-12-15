@@ -112,6 +112,10 @@ export const GO = 'go';
 export const PYPI = 'pypi';
 
 /** The ecosystems that the licence and maintenance checks serve (ADR-0045, ADR-0053 to ADR-0059). */
+/** The ecosystems the registry identity check serves (ADR-0070). */
+export const IDENTITY_ECOSYSTEMS = Object.freeze([NPM, CARGO, GEM]);
+/** The ecosystems the reputation check serves (ADR-0070). */
+export const REPUTATION_ECOSYSTEMS = Object.freeze([NPM, CARGO]);
 export const LICENCE_ECOSYSTEMS = Object.freeze([NPM, PYPI, GO, CARGO, GEM, COMPOSER, NUGET, MAVEN, SWIFT, PUB, HEX, ACTIONS, CRAN, BIOCONDUCTOR, HACKAGE, CONAN, VCPKG]);
 
 /** The npm lockfile names that hold the `package-lock.json` format. */

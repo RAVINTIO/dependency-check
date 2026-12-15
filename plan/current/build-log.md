@@ -67,3 +67,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-15T23:23:03Z)
+- Rework: REQ-137 (U1): the new ecosystem lists sat above the CARGO and GEM constants and failed at load (2026-12-15T23:24:06Z)
+- GREEN: U1 (2026-12-15T23:24:06Z)
+- Tests run: REQ-137: src/scanner/test/crates-gems-registry.test.mjs, ecosystems.test.mjs, registry-identity.test.mjs, reputation.test.mjs (2026-12-15T23:24:06Z)
+- Done: U1 (code, inline, none, 2026-12-15T23:24:06Z)
