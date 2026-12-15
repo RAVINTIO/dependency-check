@@ -34,4 +34,4 @@ Hackage records get no licence or maintenance finding. Hackage serves each cabal
 ## Consequences
 
 - A deprecated version warns.
-- A package that Hackage deprecates as a whole gives no warn.
+- A package that Hackage deprecates as a whole gives no warning.
