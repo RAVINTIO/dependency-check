@@ -62,6 +62,7 @@ The lockfile entry carries a `note` when the scan could not set every flag. The 
 |------|-------|--------|
 | `package.json not read: not found` | No `package.json` beside the lockfile | No package reads direct. No Yarn package reads dev |
 | `package.json not read: {reason}` | The fetch fails, or the file is too large or not a JSON object | No package reads direct. No Yarn package reads dev |
-| `workspace manifests not read: dev flags unknown` | The `package.json` beside a `yarn.lock` declares `workspaces` | No package reads dev |
+| `{n} workspace manifests read` | The scan reads every member `package.json` that the `workspaces` globs match | Member names and dev flags count. Member packages give no record |
+| `workspace manifests not read: dev flags unknown` | A member manifest fails to read, no glob matches, or over 500 match | No package reads dev |
 
 A note never makes a lockfile unread. A package with no dev flag gets the full weight of each advisory.
