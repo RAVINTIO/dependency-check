@@ -22,6 +22,8 @@ export const NUGET_CATALOG = 'https://api.nuget.org/v3/catalog0/';
 export const PUB_URL = 'https://pub.dev';
 /** The hex.pm host. */
 export const HEX_URL = 'https://hex.pm';
+/** The deps.dev host. */
+export const DEPSDEV_URL = 'https://api.deps.dev';
 export const USER_AGENT = 'dependency-check-scanner';
 /** The time limit of one read, in milliseconds. */
 export const TIMEOUT_MS = 30000;
@@ -426,16 +428,53 @@ export function createHexDataClient({ fetch = globalThis.fetch, url = HEX_URL } 
 }
 
 /**
+ * Creates a deps.dev stats client for one system. deps.dev serves no downloads, so `weekly` and `monthly` stay null (ADR-0073).
+ * @param {{ fetch?: typeof globalThis.fetch, url?: string, system: string }} options
+ */
+export function createDepsDevStatsClient({ fetch = globalThis.fetch, url = DEPSDEV_URL, system }) {
+  const base = url.replace(/\/$/, '');
+  const read = cached((target) => get(fetch, target, { json: true }));
+  const pkgPath = (name) => `systems/${encodeURIComponent(system)}/packages/${encodeURIComponent(name)}`;
+
+  return {
+    source: 'deps.dev',
+    covers: () => true,
+
+    /**
+     * Gives the first publish time and, for a young package, the dependents of one version.
+     * @param {{ name: string, version: string }} pkg
+     * @param {{ youngSince: number }} options
+     * @returns {Promise<RegistryStats>}
+     */
+    async stats(pkg, { youngSince }) {
+      const none = { found: false, created: null, weekly: null, monthly: null, dependents: null };
+      if (!pkg.name || pkg.name.length > 256 || !pkg.version || pkg.version.length > 128) return none;
+      const body = await read(`${base}/v3/${pkgPath(pkg.name)}`);
+      const times = (Array.isArray(body?.versions) ? body.versions : []).map((v) => Date.parse(v?.publishedAt ?? '')).filter(Number.isFinite);
+      if (times.length === 0) return none;
+      const created = Math.min(...times);
+      if (created < youngSince) return { found: true, created, weekly: null, monthly: null, dependents: null };
+      const users = await read(`${base}/v3alpha/${pkgPath(pkg.name)}/versions/${encodeURIComponent(pkg.version)}:dependents`);
+      const count = users?.dependentCount;
+      return { found: true, created, weekly: null, monthly: null, dependents: Number.isInteger(count) ? count : null };
+    },
+  };
+}
+
+/**
  * Creates the registry-data clients by ecosystem.
- * @param {{ fetch: typeof globalThis.fetch, cratesIndexUrl?: string, cratesApiUrl?: string, rubyGemsUrl?: string, packagistRepoUrl?: string, packagistUrl?: string, nugetUrl?: string, pubUrl?: string, hexUrl?: string }} options
+ * @param {{ fetch: typeof globalThis.fetch, cratesIndexUrl?: string, cratesApiUrl?: string, rubyGemsUrl?: string, packagistRepoUrl?: string, packagistUrl?: string, nugetUrl?: string, pubUrl?: string, hexUrl?: string, depsDevUrl?: string }} options
  * @returns {Map<string, any>}
  */
-export function registryDataClients({ fetch, cratesIndexUrl, cratesApiUrl, rubyGemsUrl, packagistRepoUrl, packagistUrl, nugetUrl, pubUrl, hexUrl }) {
+export function registryDataClients({ fetch, cratesIndexUrl, cratesApiUrl, rubyGemsUrl, packagistRepoUrl, packagistUrl, nugetUrl, pubUrl, hexUrl, depsDevUrl }) {
+  const depsDev = (system) => createDepsDevStatsClient({ fetch, url: depsDevUrl, system });
   return new Map([
     ['cargo', createCratesDataClient({ fetch, indexUrl: cratesIndexUrl, apiUrl: cratesApiUrl })],
     ['gem', createRubyGemsDataClient({ fetch, url: rubyGemsUrl })],
     ['composer', createPackagistDataClient({ fetch, repoUrl: packagistRepoUrl, url: packagistUrl })],
     ['nuget', createNuGetDataClient({ fetch, url: nugetUrl })],
+    ['pypi', depsDev('pypi')],
+    ['maven', depsDev('maven')],
     ['pub', createPubDataClient({ fetch, url: pubUrl })],
     ['hex', createHexDataClient({ fetch, url: hexUrl })],
   ]);

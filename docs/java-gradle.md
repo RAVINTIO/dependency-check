@@ -25,4 +25,4 @@ These checks and outputs serve Java packages:
 - `licence` and `maintenance-health`, which read the deps.dev record of each version.
 - A `pkg:maven/group/artifact@version` component in the SBOM.
 
-The registry, reputation, and source checks serve npm only.
+`reputation` reads deps.dev publish times and dependents. A package 90 days old or less that nothing depends on warns ([ADR-0073](adr/0073-depsdev-reputation.md)). The registry and source checks serve npm only.

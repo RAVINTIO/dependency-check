@@ -2,7 +2,7 @@
 
 **Feature:** Dart and Elixir reputation
 **Version:** 0.58.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#66](https://github.com/RAVINTIO/dependency-check/pull/66). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

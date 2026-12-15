@@ -28,4 +28,4 @@ Go modules get these results:
 - A `pkg:golang` component in the SBOM.
 - `licence` and `maintenance-health`, from the deps.dev version data ([ADR-0054](adr/0054-go-registry-checks.md)).
 
-The registry, reputation, and source checks serve npm only.
+The registry, reputation, and source checks serve npm only. deps.dev serves no Go dependents ([ADR-0073](adr/0073-depsdev-reputation.md)).
