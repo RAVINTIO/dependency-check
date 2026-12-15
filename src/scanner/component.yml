@@ -178,6 +178,8 @@ risk:
     - "R-142 crafted baseline sends the fetch to another path"
     - "R-143 one ref read per action repo with a commit pin"
     - "R-144 crafted uses line builds a URL to another host"
+    - "R-145 Maven runs repo build extensions on the scan host"
+    - "R-146 crafted archive writes outside the scratch folder"
 quality:
   testCoverage:
     unit: 0
