@@ -1,7 +1,7 @@
 ---
 title: "ADR 0049: Bioconductor records"
 summary: "How the scanner gives Bioconductor packages in renv.lock their own ecosystem id."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.36.0"
 ---
