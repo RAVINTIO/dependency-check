@@ -199,6 +199,9 @@ risk:
     - "R-163 crafted verification-metadata.xml exhausts the reader"
     - "R-164 crafted Swift pin name shapes the deps.dev project path"
     - "R-165 repo head licence differs from the pinned Swift version"
+    - "R-166 crafted Dart package name shapes the pub.dev request path"
+    - "R-167 private-host Dart package shares a pub.dev name"
+    - "R-168 latest Dart licence differs from the locked version"
 quality:
   testCoverage:
     unit: 0
