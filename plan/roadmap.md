@@ -58,7 +58,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 44 | 0000062-maven-github-mode | Maven resolution in GitHub mode | A GitHub-mode scan resolves `pom.xml` projects with the Maven resolver | shipped | [#46](https://github.com/RAVINTIO/dependency-check/pull/46) |
 | 45 | 0000055-pypi-registry-checks | PyPI registry checks | PyPI packages get the registry, release, and reputation checks | shipped | [#47](https://github.com/RAVINTIO/dependency-check/pull/47) |
 | 46 | 0000056-go-registry-checks | Go registry checks | Go modules get the registry, release, and reputation checks | shipped | [#48](https://github.com/RAVINTIO/dependency-check/pull/48) |
-| 47 | 0000057-rust-registry-checks | Rust registry checks | crates.io packages get the registry, release, and reputation checks | active | - |
+| 47 | 0000057-rust-registry-checks | Rust registry checks | crates.io packages get the registry, release, and reputation checks | shipped | [#49](https://github.com/RAVINTIO/dependency-check/pull/49) |
 | 48 | 0000058-ruby-registry-checks | Ruby registry checks | RubyGems packages get the registry, release, and reputation checks | planned | - |
 | 49 | 0000059-php-registry-checks | PHP registry checks | Packagist packages get the registry, release, and reputation checks | planned | - |
 | 50 | 0000060-dotnet-registry-checks | .NET registry checks | NuGet packages get the registry, release, and reputation checks | planned | - |
@@ -174,3 +174,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-15T04:03:56Z: 0000056-go-registry-checks set to active (first planned row).
 - 2026-12-15T04:08:45Z: 0000056-go-registry-checks set to shipped (PR 48 squashed into main).
 - 2026-12-15T04:08:46Z: 0000057-rust-registry-checks set to active (first planned row).
+- 2026-12-15T04:12:38Z: 0000057-rust-registry-checks set to shipped (PR 49 squashed into main).

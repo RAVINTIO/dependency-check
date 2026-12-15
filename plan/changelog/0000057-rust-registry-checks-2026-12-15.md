@@ -2,7 +2,7 @@
 
 **Feature:** Rust registry checks
 **Version:** 0.42.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#49](https://github.com/RAVINTIO/dependency-check/pull/49). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
