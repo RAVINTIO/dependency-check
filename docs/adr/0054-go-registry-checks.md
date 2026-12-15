@@ -1,7 +1,7 @@
 ---
 title: "ADR 0054: Go registry checks"
 summary: "How the licence and maintenance checks serve Go modules from deps.dev, through one release-data interface."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.41.0"
 ---

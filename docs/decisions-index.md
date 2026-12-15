@@ -59,7 +59,7 @@
 | [ADR-0051](adr/0051-action-commit-tags.md) | Action commit tags | accepted |
 | [ADR-0052](adr/0052-maven-github-mode.md) | Maven in GitHub mode | accepted |
 | [ADR-0053](adr/0053-pypi-registry-checks.md) | PyPI registry checks | accepted |
-| [ADR-0054](adr/0054-go-registry-checks.md) | Go registry checks | proposed |
+| [ADR-0054](adr/0054-go-registry-checks.md) | Go registry checks | accepted |
 
 ## Status key
 
