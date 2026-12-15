@@ -14,7 +14,7 @@ version: "0.49.0"
 
 ## Context
 
-ADR-0041 reads `mix.lock`. The licence and maintenance checks skip Hex packages. deps.dev holds no Hex system. hex.pm serves package data with no token.
+ADR-0041 reads `mix.lock`. The licence and maintenance checks skip Hex packages. deps.dev holds no Hex data. hex.pm serves package data with no token.
 
 ## Decision
 
@@ -23,7 +23,7 @@ ADR-0041 reads `mix.lock`. The licence and maintenance checks skip Hex packages.
 - The licence comes from `meta.licenses`, joined by `AND`.
 - A `retirements` entry for the locked version counts as yanked.
 - A GitHub URL in `meta.links` feeds the Scorecard checks.
-- A git package or a 404 gives no finding.
+- A git package or a 404 response gives no finding.
 - `LICENCE_ECOSYSTEMS` gains Hex. The term "retirement" enters the glossary.
 
 ## Alternatives Considered
@@ -36,4 +36,4 @@ ADR-0041 reads `mix.lock`. The licence and maintenance checks skip Hex packages.
 ## Consequences
 
 - Hex packages gain licence and maintenance findings, with one hex.pm read per name per scan.
-- The licence comes from the package, so it can differ from the locked version.
+- The licence comes from the package, so it can differ from the licence of the locked version.
