@@ -1,7 +1,7 @@
 ---
 title: "ADR 0053: PyPI registry checks"
 summary: "How the licence and maintenance checks serve PyPI, and how pdm.lock and pylock.toml read."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.40.0"
 ---
