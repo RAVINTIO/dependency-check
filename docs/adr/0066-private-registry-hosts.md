@@ -1,7 +1,7 @@
 ---
 title: "ADR 0066: Private registry hosts"
 summary: "How Dart and Elixir entries from a private registry skip the public lookups."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.52.0"
 ---
