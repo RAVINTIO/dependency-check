@@ -1,7 +1,7 @@
 ---
 title: "ADR 0056: Ruby registry checks"
 summary: "How the licence and maintenance checks serve gems from the RubyGems version API."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.43.0"
 ---
