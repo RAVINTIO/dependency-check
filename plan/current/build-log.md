@@ -67,3 +67,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-15T23:12:42Z)
+- Rework: REQ-135 (U1): the test fixture named a mixed-case repo, and the project client lowercases it (2026-12-15T23:13:24Z)
+- GREEN: U1 (2026-12-15T23:13:24Z)
+- Tests run: REQ-135: src/scanner/test/r-registry.test.mjs, renv-lock.test.mjs, bioconductor.test.mjs, ecosystems.test.mjs (2026-12-15T23:13:24Z)
+- Done: U1 (code, inline, none, 2026-12-15T23:13:24Z)
