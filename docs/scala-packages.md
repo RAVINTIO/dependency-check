@@ -15,7 +15,8 @@ With `--sbt`, the scanner runs `sbt -batch "export Runtime/fullClasspath"` in ea
 sbt runs build code and plugins from the repo. Pass `--sbt` only for repos you trust.
 
 - Each jar in the Coursier `/maven2/` cache layout gives one Maven record. A jar outside that layout gives none.
-- Records hold runtime modules only, with no hash and no direct flag. A note on the entry says so.
+- Records hold runtime modules only, with no direct flag. A note on the entry says so.
+- Each record takes the SHA-256 of its cached jar, which proves the local copy only ([ADR-0065](adr/0065-resolved-tree-hashes.md)).
 - A `build.sbt` beside `build.sbt.lock` gives no entry, so the lock wins.
 - A `build.sbt` under a folder with its own `build.sbt` gives no entry, as the root build resolves it.
 - Without `--sbt`, a root `build.sbt` skips with the reason "build.sbt needs the sbt resolver: pass --sbt to run it".
@@ -34,7 +35,7 @@ sbt runs build code and plugins from the repo. Pass `--sbt` only for repos you t
 Scala packages carry the `maven` ecosystem id, so every check that serves Maven packages serves them:
 
 - `known-vulnerability`, with OSV ecosystem `Maven`.
-- `integrity-missing`, which accepts the SHA-1 hash. Resolved records hold no hash, so each warns.
+- `integrity-missing`, which accepts the SHA-1 and SHA-256 hashes.
 - `licence` and `maintenance-health`, from deps.dev.
 - A `pkg:maven` component in the SBOM, such as `pkg:maven/org.typelevel/cats-core_2.13@2.10.0`.
 

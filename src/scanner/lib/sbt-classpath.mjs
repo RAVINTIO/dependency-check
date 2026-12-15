@@ -3,6 +3,9 @@
 
 import { execFile } from 'node:child_process';
 
+import { hashSbtJars, readHashLines } from './jar-hashes.mjs';
+import { LockfileError } from './lockfile.mjs';
+
 /** The reason a root `build.sbt` records when the scan runs without `--sbt`. */
 export const SBT_OFF = 'build.sbt needs the sbt resolver: pass --sbt to run it';
 
@@ -55,13 +58,19 @@ export function withoutModuleBuilds(paths) {
 export function parseSbtClasspath(text) {
   /** @type {Map<string, any>} */
   const byKey = new Map();
+  let hashes;
+  try {
+    ({ hashes } = readHashLines(text));
+  } catch {
+    throw new LockfileError('sbt output holds a hash line that is not valid');
+  }
   for (const match of text.matchAll(JAR)) {
     const group = match[1].replace(/[\\/]$/, '').split(/[\\/]/).join('.');
     const name = `${group}:${match[2]}`;
     const version = match[3];
     const key = `${name}@${version}`;
     if (byKey.has(key)) continue;
-    byKey.set(key, { name, version, path: key, integrity: null, license: null, resolved: null, direct: false, dev: false, inBundle: false, depth: 1 });
+    byKey.set(key, { name, version, path: key, integrity: hashes.get(key) ?? null, license: null, resolved: null, direct: false, dev: false, inBundle: false, depth: 1 });
   }
   return { packages: [...byKey.values()], rootDependencies: [], note: SBT_RESOLVED_NOTE };
 }
@@ -83,7 +92,8 @@ export function createSbtResolver({ command = 'sbt', timeoutMs = SBT_TIMEOUT_MS 
         ['-batch', '-Dsbt.server.forcestart=false', '-Dsbt.log.noformat=true', CLASSPATH_TASK],
         { cwd: folder, timeout: timeoutMs, maxBuffer: MAX_SBT_OUTPUT, windowsHide: true },
         (error, stdout) => {
-          if (!error) return resolve({ text: String(stdout) });
+          // ADR-0065: each cached jar adds a hash line.
+          if (!error) return void hashSbtJars(String(stdout)).then((lines) => resolve({ text: `${stdout}\n${lines}` }));
           const { code, killed } = /** @type {NodeJS.ErrnoException & { killed?: boolean }} */ (error);
           if (code === 'ENOENT') return resolve({ text: null, reason: `sbt resolver not found: ${command} is not on PATH` });
           if (killed) return resolve({ text: null, reason: `sbt resolver passed its ${timeoutMs / 1000}-second limit` });

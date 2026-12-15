@@ -7,6 +7,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { hashMavenJars, MAVEN_REPO, readHashLines } from './jar-hashes.mjs';
 import { LockfileError } from './lockfile.mjs';
 
 /** The dependency plugin goal, pinned so a scan never takes a newer plugin unasked. */
@@ -72,9 +73,17 @@ function coordinatesOf(text, withScope) {
 
 /**
  * Parses the text the dependency plugin `tree` goal writes, one tree per module.
- * @param {string} text
+ * @param {string} input The tree text, with any hash lines (ADR-0065).
  */
-export function parseMavenTree(text) {
+export function parseMavenTree(input) {
+  let text;
+  /** @type {Map<string, string>} */
+  let hashes;
+  try {
+    ({ text, hashes } = readHashLines(input));
+  } catch {
+    throw new LockfileError('Maven tree holds a hash line that is not valid');
+  }
   /** @type {{ name: string, version: string, depth: number, dev: boolean }[]} */
   const lines = [];
   /** @type {Set<string>} */
@@ -112,7 +121,7 @@ export function parseMavenTree(text) {
     name: pkg.name,
     version: pkg.version,
     path: `${pkg.name}@${pkg.version}`,
-    integrity: null,
+    integrity: hashes.get(`${pkg.name}@${pkg.version}`) ?? null,
     license: null,
     resolved: null,
     direct: pkg.depth === 1,
@@ -129,10 +138,10 @@ export function parseMavenTree(text) {
 
 /**
  * Creates a resolver that runs the `tree` goal in a project folder through `execFile`, with no shell.
- * @param {{ command?: string, timeoutMs?: number }} [options]
+ * @param {{ command?: string, timeoutMs?: number, repo?: string }} [options] `repo` names the Maven local repo whose jars the resolver hashes.
  * @returns {MavenResolver}
  */
-export function createMavenResolver({ command = 'mvn', timeoutMs = RESOLVER_TIMEOUT_MS } = {}) {
+export function createMavenResolver({ command = 'mvn', timeoutMs = RESOLVER_TIMEOUT_MS, repo = MAVEN_REPO } = {}) {
   return async (folder) => {
     const scratch = await mkdtemp(path.join(tmpdir(), 'dependency-check-maven-'));
     const output = path.join(scratch, 'tree.txt');
@@ -152,7 +161,15 @@ export function createMavenResolver({ command = 'mvn', timeoutMs = RESOLVER_TIME
         return { text: null, reason: `Maven resolver failed: exit ${typeof code === 'number' ? code : 'unknown'}` };
       }
       try {
-        return { text: await readFile(output, 'utf8') };
+        const text = await readFile(output, 'utf8');
+        // ADR-0065: each jar in the local repo adds a hash line. A tree that does not parse gets none.
+        let packages = [];
+        try {
+          packages = parseMavenTree(text).packages;
+        } catch {
+          packages = [];
+        }
+        return { text: `${text}${text.endsWith('\n') ? '' : '\n'}${await hashMavenJars(packages, { repo })}` };
       } catch {
         return { text: null, reason: 'Maven resolver wrote no tree' };
       }

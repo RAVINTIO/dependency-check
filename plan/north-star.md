@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -8,6 +8,17 @@ speed: "standard"
 > The human writes this file. A few loose lines are enough. The agent plans, builds, and merges features towards it without a human gate. The agent stops only for a real risk or a north-star conflict.
 
 ## Current priority
+
+> The human set this priority on 2026-12-15, after the backlog goal closed. The human's words: "Set all of those as the north star", for the four goals the agent offered.
+
+Close the gaps the backlog goal left out of scope. The goal closes when each item below ships or closes with a recorded reason.
+
+1. Reputation and registry identity checks reach every ecosystem whose registry exposes download, dependent, or publisher data.
+2. Projects resolved with `--maven` or `--sbt` get package hashes from Maven Central checksum files.
+3. Dart and Elixir packages from a private registry never take public registry data of the same name.
+4. CRAN, Bioconductor, Hackage, and GitHub Actions packages get licence and maintenance checks where a public source holds the data.
+
+## Earlier priority (backlog)
 
 > The human set this priority on 2026-12-15, after the ecosystem goal closed. The human's words: "Clear backlog".
 
