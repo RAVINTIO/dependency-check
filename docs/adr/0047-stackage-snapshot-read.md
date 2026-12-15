@@ -1,7 +1,7 @@
 ---
 title: "ADR 0047: Stackage snapshot read"
 summary: "How the scanner records the direct dependencies of a Stack project from its verified snapshot."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.34.0"
 ---
