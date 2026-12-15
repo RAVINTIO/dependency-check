@@ -74,3 +74,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - U2 RED came from the U1 run: REQ-116 AC-3 scan wiring failed (2026-12-15T03:46:01Z)
 - RED: U2 (2026-12-15T03:46:02Z)
 - GREEN: U2 (2026-12-15T03:46:07Z)
+- Done: U2 (code, inline, none, 2026-12-15T03:46:07Z)
+- Tests run: REQ-115 REQ-116: action-tags, workflow-actions, scan, ecosystems tests (2026-12-15T03:46:07Z)
+- RED: U3 (2026-12-15T03:46:07Z)
+- GREEN: U3 (2026-12-15T03:46:22Z)
+- Done: U3 (content, inline, none, 2026-12-15T03:46:22Z)
