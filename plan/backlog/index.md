@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "2 backlog entries across 1 themes."
+summary: "1 backlog entries across 1 themes."
 ---
 # Backlog index
 
@@ -11,4 +11,3 @@ summary: "2 backlog entries across 1 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000067 | sbt resolver | high | open | 2026-12-14 |
-| 0000066 | Hex registry checks | medium | open | 2026-12-14 |

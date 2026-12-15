@@ -24,12 +24,13 @@ These checks and outputs serve Elixir packages:
 
 - `known-vulnerability`, with OSV ecosystem `Hex`.
 - `integrity-missing`, which gives each git entry an `info` finding. A git entry holds a commit, not a hash. A Hex entry with no outer hash gets a 20-point `warn` finding.
+- `licence` and `maintenance-health` for a Hex entry, which read hex.pm. The licence comes from the package, not the version. A retired version warns ([ADR-0062](adr/0062-hex-registry-checks.md)).
 - A `pkg:hex` component in the SBOM, such as `pkg:hex/plug@1.3.0`.
 
 These checks serve npm only:
 
 - registry
-- licence
-- maintenance
 - reputation
 - source
+
+A git entry gets no licence or maintenance finding. The checks query hex.pm for every Hex entry, even one from a private repo.

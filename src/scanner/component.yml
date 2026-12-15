@@ -202,6 +202,9 @@ risk:
     - "R-166 crafted Dart package name shapes the pub.dev request path"
     - "R-167 private-host Dart package shares a pub.dev name"
     - "R-168 latest Dart licence differs from the locked version"
+    - "R-169 crafted Hex package name shapes the hex.pm request path"
+    - "R-170 private Hex repo package shares a hex.pm name"
+    - "R-171 Hex package licence differs from the locked version"
 quality:
   testCoverage:
     unit: 0
