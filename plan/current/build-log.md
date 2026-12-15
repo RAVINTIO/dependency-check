@@ -70,3 +70,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U1 (2026-12-15T23:33:35Z)
 - GREEN: U1 (2026-12-15T23:33:55Z)
 - Done: U1 (code, inline, none, 2026-12-15T23:34:06Z)
+- Tests run: REQ-139: src/scanner/test/pub-hex-registry.test.mjs (2026-12-15T23:34:06Z)
+- RED: U2 (2026-12-15T23:34:36Z)
+- GREEN: U2 (2026-12-15T23:34:47Z)
+- Done: U2 (content, inline, none, 2026-12-15T23:34:47Z)
