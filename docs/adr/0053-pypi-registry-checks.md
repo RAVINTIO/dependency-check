@@ -23,7 +23,7 @@ ADR-0030 reads Python lockfiles, and the known-vulnerability check serves PyPI. 
 - A failed read gives no licence finding and a maintenance info finding.
 - A yanked version gives a maintenance warn at the deprecated weight. A GitHub project URL takes the Scorecard path that C++ ports use.
 - `pdm.lock` and `pylock.toml` parse through the TOML subset reader, with direct names from `pyproject.toml`.
-- A PDM package outside the `default` group reads dev.
+- A PDM package outside the `default` group counts as dev.
 - The term "yanked version" enters the glossary for a withdrawn PyPI release.
 
 ## Alternatives Considered
