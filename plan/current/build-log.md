@@ -70,3 +70,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - RED: U1 (2026-12-15T03:58:20Z)
 - GREEN: U1 (2026-12-15T03:59:21Z)
+- Done: U1 (code, inline, none, 2026-12-15T03:59:21Z)
+- U2 RED came from the U1 run: 3 REQ-120 tests fail, as no adapter reads pdm.lock or pylock.toml (2026-12-15T03:59:43Z)

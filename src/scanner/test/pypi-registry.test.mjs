@@ -3,6 +3,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createPypiInfoClient, pypiLicence } from '../lib/pypi-info.mjs';
+import { adapterForFile } from '../lib/ecosystems.mjs';
+import { readPythonManifest } from '../lib/python-lock.mjs';
 import { createLicenceCheck } from '../lib/checks/licence.mjs';
 import { createMaintenanceHealthCheck, YANKED_REASON, FAILED_REASON } from '../lib/checks/maintenance-health.mjs';
 
@@ -93,5 +95,96 @@ describe('REQ-119 PyPI checks', () => {
     assert.equal(await pypi.info(pkg('../x')), null);
     assert.equal(await pypi.info(pkg('ok', '1.0/../2')), null);
     assert.deepEqual(urls, []);
+  });
+});
+
+const H1 = 'a'.repeat(64);
+const H2 = 'b'.repeat(64);
+const sri = (hex) => `sha256-${Buffer.from(hex, 'hex').toString('base64')}`;
+const PYPROJECT = readPythonManifest('pyproject.toml', '[project]\ndependencies = ["requests>=2"]\n[dependency-groups]\ndev = ["pytest"]\n');
+
+const PDM = `[metadata]
+groups = ["default", "dev"]
+lock_version = "4.5.0"
+
+[[package]]
+name = "requests"
+version = "2.32.3"
+groups = ["default"]
+dependencies = ["urllib3<3,>=1.21.1"]
+files = [{file = "requests-2.32.3.tar.gz", hash = "sha256:${H1}"}]
+
+[[package]]
+name = "urllib3"
+version = "2.2.3"
+groups = ["default", "dev"]
+files = [{file = "urllib3-2.2.3.whl", hash = "sha256:${H2}"}]
+
+[[package]]
+name = "pytest"
+version = "8.3.3"
+groups = ["dev"]
+files = []
+`;
+
+const PYLOCK = `lock-version = "1.0"
+created-by = "uv"
+
+[[packages]]
+name = "Requests"
+version = "2.32.3"
+dependencies = [{name = "urllib3"}]
+
+[packages.sdist]
+name = "requests-2.32.3.tar.gz"
+hashes = {sha256 = "${H1}"}
+
+[[packages.wheels]]
+name = "requests-2.32.3-py3-none-any.whl"
+hashes = {sha256 = "${H2}"}
+
+[[packages]]
+name = "urllib3"
+version = "2.2.3"
+
+[[packages.wheels]]
+name = "urllib3-2.2.3-py3-none-any.whl"
+hashes = {sha256 = "${H2}"}
+`;
+
+/** @param {string} name @param {string} text */
+function parse(name, text, manifest = PYPROJECT) {
+  const adapter = adapterForFile(name);
+  assert.equal(adapter?.id, 'pypi');
+  assert.equal(adapter.manifestFor(name), 'pyproject.toml');
+  const byName = Object.fromEntries(adapter.parse(text, { name, manifest }).packages.map((p) => [p.name, p]));
+  return byName;
+}
+
+describe('REQ-120 PDM and pylock lockfiles', () => {
+  it('AC-1 reads pdm.lock records with integrity and dev flags', () => {
+    const byName = parse('pdm.lock', PDM);
+    assert.deepEqual(Object.keys(byName).sort(), ['pytest', 'requests', 'urllib3']);
+    assert.equal(byName.requests.version, '2.32.3');
+    assert.equal(byName.requests.integrity, sri(H1));
+    assert.equal(byName.requests.ecosystem, 'pypi');
+    assert.equal(byName.requests.dev, false);
+    assert.equal(byName.urllib3.dev, false);
+    assert.equal(byName.pytest.dev, true);
+  });
+
+  it('AC-2 reads pylock.toml records with wheel and sdist hashes', () => {
+    const byName = parse('pylock.toml', PYLOCK);
+    assert.deepEqual(Object.keys(byName).sort(), ['requests', 'urllib3']);
+    assert.equal(byName.requests.integrity, `${sri(H1)} ${sri(H2)}`);
+    assert.equal(byName.urllib3.integrity, sri(H2));
+  });
+
+  it('AC-3 marks the manifest names direct in both lockfiles', () => {
+    for (const [name, text] of [['pdm.lock', PDM], ['pylock.toml', PYLOCK]]) {
+      const byName = parse(name, text);
+      assert.equal(byName.requests.direct, true, name);
+      assert.equal(byName.urllib3.direct, false, name);
+    }
   });
 });
