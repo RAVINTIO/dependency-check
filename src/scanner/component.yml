@@ -221,6 +221,8 @@ risk:
     - "R-185 large Stack project adds two reads per package"
     - "R-186 crates.io refuses or rate-limits the scanner"
     - "R-187 yanked crate version leaves the index"
+    - "R-188 Packagist changes the minified p2 format"
+    - "R-189 private NuGet package name reaches nuget.org"
 quality:
   testCoverage:
     unit: 0
