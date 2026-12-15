@@ -55,6 +55,7 @@
 | [ADR-0047](adr/0047-stackage-snapshot-read.md) | Stackage snapshot read | accepted |
 | [ADR-0048](adr/0048-yarn-workspace-members.md) | Yarn workspace members | accepted |
 | [ADR-0049](adr/0049-bioconductor-records.md) | Bioconductor records | accepted |
+| [ADR-0050](adr/0050-vcpkg-baseline-versions.md) | vcpkg baseline versions | proposed |
 
 ## Status key
 
