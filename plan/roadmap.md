@@ -51,8 +51,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 37 | 0000050-haskell | Haskell | A Hackage adapter reads `cabal.project.freeze` and Stack lockfiles, and runs every check its data allows | shipped | [#38](https://github.com/RAVINTIO/dependency-check/pull/38) |
 | 38 | 0000051-cpp-inventory | C++ inventory | Conan and vcpkg manifests feed the SBOM, licence, and maintenance checks, and each package shows a not-assessed vulnerability mark | shipped | [#39](https://github.com/RAVINTIO/dependency-check/pull/39) |
 | 39 | 0000069-stackage-snapshot-read | Stackage snapshot read | Stack projects get records for the packages of their resolver snapshot | shipped | [#41](https://github.com/RAVINTIO/dependency-check/pull/41) |
-| 40 | 0000053-yarn-workspace-manifests | Yarn workspace manifests | Yarn workspace members get direct and dev flags from their own `package.json` | active | - |
-| 41 | 0000068-bioconductor-packages | Bioconductor packages | Bioconductor packages in `renv.lock` get records and OSV results under `Bioconductor` | planned | - |
+| 40 | 0000053-yarn-workspace-manifests | Yarn workspace manifests | Yarn workspace members get direct and dev flags from their own `package.json` | shipped | [#42](https://github.com/RAVINTIO/dependency-check/pull/42) |
+| 41 | 0000068-bioconductor-packages | Bioconductor packages | Bioconductor packages in `renv.lock` get records and OSV results under `Bioconductor` | active | - |
 | 42 | 0000070-vcpkg-baseline-resolution | vcpkg baseline resolution | vcpkg ports without an override get the exact version their baseline pins | planned | - |
 | 43 | 0000065-action-commit-lookup | Action commit lookup | Actions pinned to a commit SHA get the tag that names it, for the vulnerability match | planned | - |
 | 44 | 0000062-maven-github-mode | Maven resolution in GitHub mode | A GitHub-mode scan resolves `pom.xml` projects with the Maven resolver | planned | - |
@@ -160,3 +160,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-15T03:18:16Z: 0000069-stackage-snapshot-read set to active (first planned row).
 - 2026-12-15T03:25:04Z: 0000069-stackage-snapshot-read set to shipped (PR 41 squashed into main).
 - 2026-12-15T03:25:35Z: 0000053-yarn-workspace-manifests set to active (first planned row).
+- 2026-12-15T03:31:54Z: 0000053-yarn-workspace-manifests set to shipped (PR 42 squashed into main).
+- 2026-12-15T03:32:27Z: 0000068-bioconductor-packages set to active (first planned row).

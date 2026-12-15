@@ -22,8 +22,8 @@ describe('REQ-100 renv lockfiles', () => {
   const parsed = parseRenvLock(LOCK);
   const by = (/** @type {string} */ name) => /** @type {any} */ (parsed.packages.find((p) => p.name === name));
 
-  it('AC-1 gives one record per repository or GitHub package with its licence, and none for others', () => {
-    assert.deepEqual(parsed.packages.map((p) => `${p.name}@${p.version}`), ['commonmark@0.2', 'mime@0.12.1']);
+  it('AC-1 gives one record per repository, GitHub, or Bioconductor package with its licence, and none for others', () => {
+    assert.deepEqual(parsed.packages.map((p) => `${p.name}@${p.version}`), ['commonmark@0.2', 'mime@0.12.1', 'Biobase@2.62.0']);
     assert.equal(by('commonmark').license, 'BSD_2_clause + file LICENSE');
     assert.equal(by('mime').license, null);
   });
@@ -50,7 +50,7 @@ describe('REQ-100 renv lockfiles', () => {
     assert.equal(adapter.id, 'cran');
     assert.equal(adapter.manifestFor('renv.lock', ''), null);
     const result = adapter.parse(LOCK, { name: 'renv.lock' });
-    assert.ok(result.packages.every((/** @type {any} */ p) => p.ecosystem === 'cran'));
+    assert.deepEqual(result.packages.map((/** @type {any} */ p) => p.ecosystem), ['cran', 'cran', 'bioconductor']);
     assert.match(String(result.note), /no direct/);
   });
 });

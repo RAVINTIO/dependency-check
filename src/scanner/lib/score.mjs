@@ -118,8 +118,8 @@ export const integrityMissing = {
       ];
     }
     if (hasSriHash(pkg.integrity)) return [];
-    // renv records an MD5 of DESCRIPTION, not an archive hash, so the owner can't add one (ADR-0043).
-    if (pkg.ecosystem === 'cran') {
+    // renv records an MD5 of DESCRIPTION, not an archive hash, so the owner can't add one (ADR-0043, ADR-0049).
+    if (pkg.ecosystem === 'cran' || pkg.ecosystem === 'bioconductor') {
       return [{ checkId: integrityMissing.id, severity: 'info', points: 0, reason: 'renv records a DESCRIPTION hash, not a package archive hash' }];
     }
     // Cabal freeze files and Stack lockfiles pin no package archive hash (ADR-0044).

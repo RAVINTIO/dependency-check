@@ -1,5 +1,6 @@
 // Reads `renv.lock` into R package records (ADR-0043).
-// Repository and Git-host packages give records. Bioconductor and local packages give none.
+// Repository, Git-host, and Bioconductor packages give records. Local packages give none.
+// A Bioconductor record carries `bioconductor: true`, so the CRAN adapter can tag it (ADR-0049).
 // Errors never quote the input text.
 
 import { LockfileError } from './lockfile.mjs';
@@ -15,6 +16,7 @@ const GIT_HOSTS = new Map([
 ]);
 
 const SAFE_PART = /^[A-Za-z0-9._-]+$/;
+const BIOC_GIT = /^https:\/\/git\.bioconductor\.org\/packages\/([A-Za-z0-9._-]+)$/;
 const COMMIT = /^[0-9a-f]{7,40}$/i;
 
 /** @param {unknown} value @returns {value is Record<string, any>} */
@@ -43,9 +45,13 @@ export function parseRenvLock(text) {
     const name = isText(record.Package) ? record.Package : key;
     if (!isText(record.Version)) throw new LockfileError('renv.lock holds a package with no version');
     const host = GIT_HOSTS.get(record.Source);
-    if (record.Source !== 'Repository' && !host) continue;
+    const bioconductor = record.Source === 'Bioconductor' || (record.Source === 'Repository' && typeof record.Repository === 'string' && record.Repository.startsWith('BioC'));
+    if (record.Source !== 'Repository' && !host && !bioconductor) continue;
     let resolved = null;
-    if (host && SAFE_PART.test(record.RemoteUsername ?? '') && SAFE_PART.test(record.RemoteRepo ?? '') && COMMIT.test(record.RemoteSha ?? '')) {
+    const biocGit = bioconductor && typeof record.git_url === 'string' ? BIOC_GIT.exec(record.git_url) : null;
+    if (biocGit && COMMIT.test(record.git_last_commit ?? '')) {
+      resolved = `git+https://git.bioconductor.org/packages/${biocGit[1]}#${record.git_last_commit.toLowerCase()}`;
+    } else if (host && SAFE_PART.test(record.RemoteUsername ?? '') && SAFE_PART.test(record.RemoteRepo ?? '') && COMMIT.test(record.RemoteSha ?? '')) {
       resolved = `git+https://${host}/${record.RemoteUsername}/${record.RemoteRepo}#${record.RemoteSha.toLowerCase()}`;
     }
     const id = `${name}@${record.Version}`;
@@ -61,6 +67,7 @@ export function parseRenvLock(text) {
         dev: false,
         inBundle: false,
         depth: 2,
+        bioconductor,
       });
     }
   }

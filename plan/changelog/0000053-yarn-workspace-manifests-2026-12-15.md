@@ -2,7 +2,7 @@
 
 **Feature:** Yarn workspace member manifests
 **Version:** 0.35.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#42](https://github.com/RAVINTIO/dependency-check/pull/42). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

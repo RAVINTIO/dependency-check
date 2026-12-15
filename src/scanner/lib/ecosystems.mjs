@@ -81,6 +81,9 @@ export const CRAN = 'cran';
 /** The ecosystem id of Haskell packages from Hackage. */
 export const HACKAGE = 'hackage';
 
+/** The ecosystem id of R packages from Bioconductor (ADR-0049). */
+export const BIOCONDUCTOR = 'bioconductor';
+
 /** The ecosystem id of C++ packages from Conan. */
 export const CONAN = 'conan';
 
@@ -323,7 +326,26 @@ const cranAdapter = Object.freeze({
   lockfileNames: Object.freeze(['renv.lock']),
   parse(text) {
     const parsed = parseRenvLock(text);
-    return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: CRAN })), rootDependencies: parsed.rootDependencies, note: parsed.note };
+    // A Bioconductor record takes its own id, so OSV and the SBOM read it under Bioconductor (ADR-0049).
+    const packages = parsed.packages.map(({ bioconductor, ...pkg }) => ({ ...pkg, ecosystem: bioconductor ? BIOCONDUCTOR : CRAN }));
+    return { packages, rootDependencies: parsed.rootDependencies, note: parsed.note };
+  },
+  manifestFor() {
+    return null;
+  },
+});
+
+/**
+ * Serves Bioconductor records that the CRAN adapter reads from `renv.lock`. It reads no lockfile name.
+ * @type {Adapter}
+ */
+const bioconductorAdapter = Object.freeze({
+  id: BIOCONDUCTOR,
+  osvEcosystem: 'Bioconductor',
+  purlType: 'bioconductor',
+  lockfileNames: Object.freeze([]),
+  parse() {
+    return { packages: [], rootDependencies: [] };
   },
   manifestFor() {
     return null;
@@ -401,7 +423,7 @@ const actionsAdapter = Object.freeze({
 });
 
 /** Every adapter, in the order the search lists their lockfiles. */
-export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter, swiftAdapter, pubAdapter, hexAdapter, cranAdapter, hackageAdapter, conanAdapter, vcpkgAdapter, actionsAdapter]);
+export const ADAPTERS = Object.freeze([npmAdapter, pypiAdapter, goAdapter, cargoAdapter, gemAdapter, composerAdapter, nugetAdapter, mavenAdapter, swiftAdapter, pubAdapter, hexAdapter, cranAdapter, bioconductorAdapter, hackageAdapter, conanAdapter, vcpkgAdapter, actionsAdapter]);
 
 /**
  * Finds the adapter of an ecosystem id. A missing id counts as npm (ADR-0026).
