@@ -68,6 +68,7 @@
 | [ADR-0060](adr/0060-swift-registry-checks.md) | Swift registry checks | accepted |
 | [ADR-0061](adr/0061-dart-registry-checks.md) | Dart registry checks | accepted |
 | [ADR-0062](adr/0062-hex-registry-checks.md) | Elixir registry checks | accepted |
+| [ADR-0063](adr/0063-sbt-resolver.md) | sbt resolver | proposed |
 
 ## Status key
 
