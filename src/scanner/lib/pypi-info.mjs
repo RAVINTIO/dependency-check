@@ -9,6 +9,9 @@ export const TIMEOUT_MS = 30000;
 /** The largest release body the client reads, in bytes. */
 export const MAX_INFO_BYTES = 5_000_000;
 
+/** The reason the maintenance check gives for a yanked release. */
+export const YANKED_REASON = 'version yanked on PyPI';
+
 const NAME = /^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$/;
 const VERSION = /^[A-Za-z0-9.!+_-]+$/;
 const GITHUB = /^https:\/\/github\.com\/[^/\s]+\/[^/\s#?]+/i;
@@ -107,6 +110,9 @@ export function createPypiInfoClient({ fetch = globalThis.fetch, url = PYPI_URL 
   }
 
   return {
+    source: 'pypi',
+    yankedReason: YANKED_REASON,
+
     /**
      * @param {{ name: string, version: string }} pkg
      * @returns {Promise<PypiInfo | null>}

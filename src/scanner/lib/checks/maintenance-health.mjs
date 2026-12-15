@@ -3,7 +3,7 @@
 import { mapLimit } from '../limit.mjs';
 import { repoUrl } from './build-provenance.mjs';
 import { skipReason } from './registry-identity.mjs';
-import { CPP_ECOSYSTEMS, LICENCE_ECOSYSTEMS, PYPI } from '../ecosystems.mjs';
+import { CPP_ECOSYSTEMS, LICENCE_ECOSYSTEMS } from '../ecosystems.mjs';
 
 /** @typedef {import('../score.mjs').PackageVersion} PackageVersion */
 /** @typedef {import('../score.mjs').Finding} Finding */
@@ -38,7 +38,6 @@ export const ARCHIVED_REASON = 'source repo archived on GitHub';
 export const IDLE_REASON = `source repo idle for 90 days, with no release in ${IDLE_RELEASE_DAYS} days`;
 export const SOLE_MAINTAINER_REASON = 'package has 1 npm maintainer';
 export const FAILED_REASON = 'maintenance lookup failed';
-export const YANKED_REASON = 'version yanked on PyPI';
 
 const DAY_MS = 86_400_000;
 /** @param {any} pkg */
@@ -123,7 +122,7 @@ function scorecardFindings(scorecard, released, now) {
  * @param {{ registry: RegistryClient, depsdev: DepsDevClient, now?: () => Date }} options
  * @returns {Check}
  */
-export function createMaintenanceHealthCheck({ registry, depsdev, ports = null, pypi = null, now = () => new Date() }) {
+export function createMaintenanceHealthCheck({ registry, depsdev, ports = null, infos = new Map(), now = () => new Date() }) {
   /**
    * Returns the packument and the version entry, or null when the registry lacks it or the lookup fails.
    * The registry identity check reports those cases.
@@ -171,15 +170,16 @@ export function createMaintenanceHealthCheck({ registry, depsdev, ports = null, 
   }
 
   /**
-   * Warns on a yanked PyPI release and reads the Scorecard of its GitHub project (ADR-0053).
+   * Warns on a withdrawn release and reads the Scorecard of its GitHub project (ADR-0053, ADR-0054).
    * @param {PackageVersion} pkg
+   * @param {any} client A release-data client.
    * @returns {Promise<Finding[]>}
    */
-  async function pypiFindings(pkg) {
-    const info = pypi ? await pypi.info(pkg) : null;
-    if (info === null) return [finding('info', 0, `${FAILED_REASON} (pypi)`)];
+  async function releaseFindings(pkg, client) {
+    const info = await client.info(pkg);
+    if (info === null) return [finding('info', 0, `${FAILED_REASON} (${client.source})`)];
     if (!info.found) return [];
-    const yanked = info.yanked ? [finding('warn', DEPRECATED_POINTS, YANKED_REASON)] : [];
+    const yanked = info.yanked ? [finding('warn', DEPRECATED_POINTS, client.yankedReason)] : [];
     return [...yanked, ...(await homeFindings(info.homepage))];
   }
 
@@ -194,7 +194,7 @@ export function createMaintenanceHealthCheck({ registry, depsdev, ports = null, 
      */
     async prepare(packages) {
       try {
-        const covered = packages.filter((pkg) => !isCpp(pkg) && /** @type {any} */ (pkg).ecosystem !== PYPI && skipReason(pkg) === null);
+        const covered = packages.filter((pkg) => !isCpp(pkg) && !infos.has(/** @type {any} */ (pkg).ecosystem) && skipReason(pkg) === null);
         const found = await mapLimit(covered, DEPSDEV_CONCURRENCY, lookup);
         /** @type {Map<string, { owner: string, repo: string }>} */
         const repos = new Map();
@@ -217,7 +217,8 @@ export function createMaintenanceHealthCheck({ registry, depsdev, ports = null, 
      */
     async run(pkg) {
       if (isCpp(pkg)) return cppFindings(pkg);
-      if (/** @type {any} */ (pkg).ecosystem === PYPI) return pypiFindings(pkg);
+      const client = infos.get(/** @type {any} */ (pkg).ecosystem);
+      if (client) return releaseFindings(pkg, client);
       if (skipReason(pkg) !== null) return [];
       const entry = await lookup(pkg);
       if (entry === null) return [];

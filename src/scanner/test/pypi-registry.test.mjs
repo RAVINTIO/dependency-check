@@ -2,11 +2,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createPypiInfoClient, pypiLicence } from '../lib/pypi-info.mjs';
+import { createPypiInfoClient, pypiLicence, YANKED_REASON } from '../lib/pypi-info.mjs';
 import { adapterForFile } from '../lib/ecosystems.mjs';
 import { readPythonManifest } from '../lib/python-lock.mjs';
 import { createLicenceCheck } from '../lib/checks/licence.mjs';
-import { createMaintenanceHealthCheck, YANKED_REASON, FAILED_REASON } from '../lib/checks/maintenance-health.mjs';
+import { createMaintenanceHealthCheck, FAILED_REASON } from '../lib/checks/maintenance-health.mjs';
 
 /** @param {Record<string, any>} bodies */
 function fakeFetch(bodies) {
