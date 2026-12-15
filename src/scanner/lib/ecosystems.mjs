@@ -1,4 +1,5 @@
 // The ecosystem adapters (ADR-0026). Each adapter names an ecosystem's lockfiles and parses them.
+import { VERIFICATION_FILE, readVerificationMetadata } from './gradle-verification.mjs';
 import { parseLockfile } from './lockfile.mjs';
 import { MANIFEST_NAME } from './manifest.mjs';
 import { parseYarnLock } from './yarn-lock.mjs';
@@ -48,6 +49,7 @@ import { PYTHON_MANIFESTS, parsePdmLock, parsePipfileLock, parsePoetryLock, pars
  * @property {(text: string, options?: ParseOptions) => ParsedLockfile} parse Raises LockfileError on a lockfile it can't read.
  * @property {(name: string, text: string) => string | null} manifestFor Names the companion file that a lockfile needs, or null.
  * @property {(name: string, text: string) => any} [readManifest] Reads a companion file. Without it, the scan reads `package.json`.
+ * @property {(name: string) => boolean} [optionalManifest] True for a companion whose absence gives no note (ADR-0059).
  * @property {(packages: any[], readTags: (name: string) => Promise<{ tags: Map<string, string[]> | null, reason?: string }>) => Promise<{ packages: any[], note?: string }>} [resolvePins] Sets commit pin versions from tags (ADR-0051).
  * @property {(name: string, text: string) => import('./stackage.mjs').RemoteSpec | null} [remoteFor] Names a pinned remote file that the scan fetches and passes to `parse` as `remote`.
  */
@@ -108,8 +110,8 @@ export const GO = 'go';
 /** The ecosystem id of PyPI packages. */
 export const PYPI = 'pypi';
 
-/** The ecosystems that the licence and maintenance checks serve (ADR-0045, ADR-0053 to ADR-0058). */
-export const LICENCE_ECOSYSTEMS = Object.freeze([NPM, PYPI, GO, CARGO, GEM, COMPOSER, NUGET, CONAN, VCPKG]);
+/** The ecosystems that the licence and maintenance checks serve (ADR-0045, ADR-0053 to ADR-0059). */
+export const LICENCE_ECOSYSTEMS = Object.freeze([NPM, PYPI, GO, CARGO, GEM, COMPOSER, NUGET, MAVEN, CONAN, VCPKG]);
 
 /** The npm lockfile names that hold the `package-lock.json` format. */
 const NPM_LOCKFILES = ['package-lock.json', 'npm-shrinkwrap.json'];
@@ -260,7 +262,7 @@ const mavenAdapter = Object.freeze({
   purlType: 'maven',
   lockfileNames: Object.freeze(['gradle.lockfile', 'pom.xml', 'build.sbt.lock']),
   // A `pom.xml` arrives here as the resolver's tree text, never as the pom itself (ADR-0037).
-  parse(text, { name = 'gradle.lockfile' } = {}) {
+  parse(text, { name = 'gradle.lockfile', manifest = null } = {}) {
     if (name === 'pom.xml') {
       const tree = parseMavenTree(text);
       return { packages: tree.packages.map((pkg) => ({ ...pkg, ecosystem: MAVEN })), rootDependencies: tree.rootDependencies };
@@ -271,10 +273,20 @@ const mavenAdapter = Object.freeze({
       return { packages: sbt.packages.map((pkg) => ({ ...pkg, ecosystem: MAVEN })), rootDependencies: sbt.rootDependencies, note: sbt.note };
     }
     const parsed = parseGradleLock(text);
-    return { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: MAVEN })), rootDependencies: parsed.rootDependencies, note: parsed.note };
+    // `gradle/verification-metadata.xml` gives SHA-256 hashes when the build verifies dependencies (ADR-0059).
+    /** @type {Map<string, string> | null} */
+    const hashes = manifest instanceof Map ? manifest : null;
+    const packages = parsed.packages.map((pkg) => ({ ...pkg, integrity: hashes?.get(`${pkg.name}@${pkg.version}`) ?? pkg.integrity, ecosystem: MAVEN }));
+    return { packages, rootDependencies: parsed.rootDependencies, note: parsed.note };
   },
-  manifestFor() {
-    return null;
+  manifestFor(name) {
+    return name === 'gradle.lockfile' ? VERIFICATION_FILE : null;
+  },
+  optionalManifest(name) {
+    return name === VERIFICATION_FILE;
+  },
+  readManifest(_name, text) {
+    return readVerificationMetadata(text);
   },
 });
 

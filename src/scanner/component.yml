@@ -194,6 +194,9 @@ risk:
     - "R-158 private PHP package name leaks to Packagist"
     - "R-159 one deps.dev read per NuGet package version"
     - "R-160 crafted NuGet name shapes the deps.dev request path"
+    - "R-161 one deps.dev read per Maven package version"
+    - "R-162 crafted Maven name shapes the deps.dev request path"
+    - "R-163 crafted verification-metadata.xml exhausts the reader"
 quality:
   testCoverage:
     unit: 0

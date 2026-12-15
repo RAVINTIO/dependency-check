@@ -44,7 +44,7 @@ describe('REQ-086 Gradle lockfiles', () => {
   it('routes gradle.lockfile to the maven adapter', () => {
     const adapter = /** @type {any} */ (adapterForFile('gradle.lockfile'));
     assert.equal(adapter.id, 'maven');
-    assert.equal(adapter.manifestFor('gradle.lockfile', ''), null);
+    assert.equal(adapter.manifestFor('gradle.lockfile', ''), 'gradle/verification-metadata.xml');
     const result = adapter.parse(LOCK, { name: 'gradle.lockfile' });
     assert.ok(result.packages.every((/** @type {any} */ p) => p.ecosystem === 'maven'));
     assert.match(String(result.note), /no direct/);
