@@ -10,7 +10,7 @@ version: "0.45.0"
 **Version:** 0.45.0
 
 ## In Scope
-- Rust licence and maintenance checks.
+- .NET licence and maintenance checks.
 
 ## Out of Scope
 - .NET reputation and registry identity checks.
