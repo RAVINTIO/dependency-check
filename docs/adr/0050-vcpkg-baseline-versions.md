@@ -1,7 +1,7 @@
 ---
 title: "ADR 0050: vcpkg baseline versions"
 summary: "How the scanner reads vcpkg port versions from the baseline file at the builtin-baseline commit."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.37.0"
 ---
