@@ -285,12 +285,13 @@ const ecosystemOf = (pkg) => /** @type {any} */ (pkg).ecosystem ?? 'npm';
 /**
  * Compares a non-npm lockfile hash with the hash its registry publishes (ADR-0070).
  * @param {PackageVersion} pkg
- * @param {{ source: string, covers(pkg: any): boolean, hashes(pkg: any): Promise<{ found: boolean, integrity: string | null }> }} data
+ * @param {{ source: string, comparesUrl?: boolean, covers(pkg: any): boolean, hashes(pkg: any): Promise<{ found: boolean, integrity: string | null, url?: string }> }} data
  * @returns {Promise<Finding[]>}
  */
 async function registryHashFindings(pkg, data) {
   if (!data.covers(pkg)) return [finding('info', 0, `not from ${data.source}: identity not checked`)];
-  if (typeof pkg.integrity !== 'string' || pkg.integrity === '') return [];
+  const hashed = typeof pkg.integrity === 'string' && pkg.integrity !== '';
+  if (!hashed && !data.comparesUrl) return [];
   let result;
   try {
     result = await data.hashes(pkg);
@@ -299,6 +300,8 @@ async function registryHashFindings(pkg, data) {
     return [finding('info', 0, `${data.source} lookup failed: ${message}`)];
   }
   if (!result.found) return [finding('info', 0, `version not found on ${data.source}`)];
+  if (result.url && pkg.resolved !== result.url) return [finding('block', 80, `resolved URL differs from ${data.source}`)];
+  if (!hashed || !result.integrity) return [];
   const { verdict, algorithm } = compareHashes(pkg, { integrity: result.integrity });
   if (verdict === 'differ') return [finding('block', 100, `lockfile ${algorithm} hash differs from ${data.source}`)];
   if (verdict === 'none') return [finding('info', 0, `no hash algorithm shared with ${data.source}`)];
