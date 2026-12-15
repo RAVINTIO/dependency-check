@@ -60,7 +60,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 46 | 0000056-go-registry-checks | Go registry checks | Go modules get the registry, release, and reputation checks | shipped | [#48](https://github.com/RAVINTIO/dependency-check/pull/48) |
 | 47 | 0000057-rust-registry-checks | Rust registry checks | crates.io packages get the registry, release, and reputation checks | shipped | [#49](https://github.com/RAVINTIO/dependency-check/pull/49) |
 | 48 | 0000058-ruby-registry-checks | Ruby registry checks | RubyGems packages get the registry, release, and reputation checks | shipped | [#50](https://github.com/RAVINTIO/dependency-check/pull/50) |
-| 49 | 0000059-php-registry-checks | PHP registry checks | Packagist packages get the registry, release, and reputation checks | planned | - |
+| 49 | 0000059-php-registry-checks | PHP registry checks | Packagist packages get the registry, release, and reputation checks | active | - |
 | 50 | 0000060-dotnet-registry-checks | .NET registry checks | NuGet packages get the registry, release, and reputation checks | planned | - |
 | 51 | 0000061-java-registry-checks | Java registry checks and hashes | Maven Central packages get the registry checks and artifact hashes | planned | - |
 | 52 | 0000063-swift-registry-checks | Swift registry checks | Swift packages get the checks their Git hosts allow | planned | - |
@@ -177,3 +177,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-15T04:12:38Z: 0000057-rust-registry-checks set to shipped (PR 49 squashed into main).
 - 2026-12-15T04:12:40Z: 0000058-ruby-registry-checks set to active (first planned row).
 - 2026-12-15T04:17:30Z: 0000058-ruby-registry-checks set to shipped (PR 50 squashed into main).
+- 2026-12-15T04:17:32Z: 0000059-php-registry-checks set to active (first planned row).
