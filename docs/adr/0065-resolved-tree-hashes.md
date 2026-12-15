@@ -22,7 +22,8 @@ ADR-0037 and ADR-0063 resolve Maven and sbt trees. Their records carry no hash, 
 - sbt jars come from the Coursier paths on the classpath. Maven jars come from `~/.m2/repository`.
 - The resolver appends one `dependency-check-sha256 {name}@{version} {hex}` line per jar. The parsers take each line as the record integrity.
 - The hasher reads only `.jar` paths inside a `/maven2/` cache folder or `~/.m2/repository`, at most 5,000 per run.
-- A missing jar keeps no hash. The term "hash line" enters the glossary.
+- A missing jar keeps no hash.
+- The glossary gains the term "hash line".
 
 ## Alternatives Considered
 
