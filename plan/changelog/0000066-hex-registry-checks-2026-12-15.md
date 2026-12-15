@@ -2,7 +2,7 @@
 
 **Feature:** Elixir registry checks
 **Version:** 0.49.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#56](https://github.com/RAVINTIO/dependency-check/pull/56). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
