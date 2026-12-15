@@ -60,6 +60,7 @@
 | [ADR-0052](adr/0052-maven-github-mode.md) | Maven in GitHub mode | accepted |
 | [ADR-0053](adr/0053-pypi-registry-checks.md) | PyPI registry checks | accepted |
 | [ADR-0054](adr/0054-go-registry-checks.md) | Go registry checks | accepted |
+| [ADR-0055](adr/0055-rust-registry-checks.md) | Rust registry checks | proposed |
 
 ## Status key
 

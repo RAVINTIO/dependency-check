@@ -2,13 +2,13 @@
 
 > This doc lists the check that weighs package upkeep. The [check reference](checks.md) covers the other network checks.
 
-The check in this reference serves npm, PyPI, Go, and C++ packages. It skips packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
+The check in this reference serves npm, PyPI, Go, Rust, and C++ packages. It skips packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
 
 A C++ package has no packument. The check reads the GitHub homepage of its ConanCenter recipe or vcpkg port. It gives the archived and low-score findings only ([ADR-0045](adr/0045-cpp-inventory.md)).
 
 The check reads each PyPI release from `pypi.org`. A yanked release warns with 30 points. The check reads the Scorecard of a GitHub project URL, as for C++. A failed PyPI call gives an info finding ([ADR-0053](adr/0053-pypi-registry-checks.md)).
 
-A Go module reads its version from deps.dev. A deprecated version warns with 30 points, and a GitHub source repo gets the Scorecard checks. A failed call gives an info finding ([ADR-0054](adr/0054-go-registry-checks.md)).
+A Go module or crate reads its version from deps.dev. A deprecated or yanked version warns with 30 points, and a GitHub source repo gets the Scorecard checks. A failed call gives an info finding ([ADR-0054](adr/0054-go-registry-checks.md), [ADR-0055](adr/0055-rust-registry-checks.md)).
 
 ## Maintenance health
 
