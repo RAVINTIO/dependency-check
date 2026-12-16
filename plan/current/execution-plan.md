@@ -71,7 +71,7 @@ flowchart LR
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | src/scanner/lib/registry-data.mjs, src/scanner/lib/ecosystems.mjs, src/scanner/lib/scan.mjs, src/scanner/lib/checks/reputation.mjs, src/scanner/test/go-swift-reputation.test.mjs | 1 | The only code unit | none |
-| U2 living docs | U1 | docs/go-modules.md, docs/swift-packages.md, docs/reputation-checks.md, docs/checks.md, docs/decisions-index.md, docs/usage.md | 2 | Documents U1 | none |
+| U2 living docs | U1 | docs/go-modules.md, docs/swift-packages.md, docs/reputation-checks.md, docs/checks.md, docs/decisions-index.md, docs/usage.md, docs/architecture-overview.md, docs/lockfile-forms.md | 2 | Documents U1 | none |
 
 ## Assumptions
 
