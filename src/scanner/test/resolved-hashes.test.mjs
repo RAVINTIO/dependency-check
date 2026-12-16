@@ -1,4 +1,4 @@
-// Covers SHA-256 hashes for Maven and sbt resolved records (REQ-132).
+// Covers SHA-256 and SHA-1 hashes (REQ-141) and SHA-256 hashes for Maven and sbt resolved records (REQ-132).
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -10,7 +10,7 @@ import { HASH_PREFIX, hashMavenJars, hashSbtJars } from '../lib/jar-hashes.mjs';
 import { createSbtResolver, parseSbtClasspath } from '../lib/sbt-classpath.mjs';
 import { createMavenResolver, parseMavenTree } from '../lib/maven-tree.mjs';
 
-const sri = (/** @type {string} */ text) => `sha256-${createHash('sha256').update(text).digest('base64')}`;
+const sri = (/** @type {string} */ text) => `sha256-${createHash('sha256').update(text).digest('base64')} sha1-${createHash('sha1').update(text).digest('base64')}`;
 const TREE = 'com.acme:app:jar:1.0.0\n+- com.acme:lib:jar:1.0.0:compile\n\\- com.acme:gone:jar:2.0.0:compile\n';
 
 describe('REQ-132 resolved hashes', () => {
@@ -38,7 +38,7 @@ describe('REQ-132 resolved hashes', () => {
     const jar = path.join(cache, 'com', 'acme', 'lib', '1.0.0', 'lib-1.0.0.jar');
     const text = `${jar}:${path.join(root, 'outside.jar')}`;
     const lines = await hashSbtJars(text);
-    assert.equal(lines, `${HASH_PREFIX} com.acme:lib@1.0.0 ${createHash('sha256').update('lib jar').digest('hex')}\n`);
+    assert.equal(lines, `${HASH_PREFIX} com.acme:lib@1.0.0 ${createHash('sha256').update('lib jar').digest('hex')} ${createHash('sha1').update('lib jar').digest('hex')}\n`);
     const [pkg] = parseSbtClasspath(`${text}\n${lines}`).packages;
     assert.equal(pkg.integrity, sri('lib jar'));
 
@@ -60,6 +60,12 @@ describe('REQ-132 resolved hashes', () => {
     await chmod(bin, 0o755);
     const resolved = await createMavenResolver({ command: bin, repo: m2 })(root);
     assert.equal(parseMavenTree(resolved.text ?? '').packages.find((p) => p.name === 'com.acme:lib')?.integrity, sri('lib jar'));
+  });
+
+  it('REQ-141 AC-2 reads a hash line with no SHA-1 field', () => {
+    const hex = createHash('sha256').update('old').digest('hex');
+    const [pkg] = parseMavenTree(`${TREE}${HASH_PREFIX} com.acme:lib@1.0.0 ${hex}\n`).packages.filter((p) => p.name === 'com.acme:lib');
+    assert.equal(pkg.integrity, `sha256-${Buffer.from(hex, 'hex').toString('base64')}`);
   });
 
   it('AC-3 keeps no hash for a missing jar and reads text with no hash lines', async () => {

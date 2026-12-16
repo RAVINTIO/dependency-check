@@ -84,3 +84,7 @@ Scope Lock complete. All four scenario paths captured.
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-16T21:11:10Z)
+- GREEN: U1 (2026-12-16T21:11:22Z)
+- Done: U1 (code, inline, none, 2026-12-16T21:11:22Z)
+- Tests run: REQ-141: src/scanner/test/resolved-hashes.test.mjs, maven-tree.test.mjs, sbt tests (2026-12-16T21:11:22Z)
