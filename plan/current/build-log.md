@@ -35,3 +35,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+
+Baseline: clean-clone `npm test`, 1536 passed, 0 failed. Output: scratchpad `baseline.txt`.
+
+Backlog pickup: no open entries.
+
+Scope Lock (happy path): a `--maven` jar whose SHA-1 differs from Maven Central blocks at 100 points [source: agent]
+
+Scope Lock (first-run path): no state persists, and an unhashed record gets no read [source: agent]
+
+Scope Lock (error path): a failed checksum read gives an `info` finding [source: agent]
+
+Scope Lock (cross-session continuity): each run writes its own report files [source: agent]
+
+Scope Lock complete. All four scenario paths captured.
+
