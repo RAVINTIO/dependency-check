@@ -35,3 +35,10 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Scope Lock (happy path): a Go module 20 days old whose repo has no stars and no forks warns at 5 points [source: agent] (2026-12-16T21:18:09Z)
+- Scope Lock (first-run path): no state persists between runs [source: agent] (2026-12-16T21:18:09Z)
+- Scope Lock (error path): a failed deps.dev or GitHub read gives an info finding [source: agent] (2026-12-16T21:18:10Z)
+- Scope Lock (cross-session continuity): each run writes its own report files [source: agent] (2026-12-16T21:18:10Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-16T21:18:10Z)
+- Baseline: clean-clone npm test, 1540 passed, 0 failed. (2026-12-16T21:18:10Z)
+- Backlog pickup: no open entries. (2026-12-16T21:18:10Z)
