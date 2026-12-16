@@ -1,7 +1,7 @@
 ---
 title: "ADR 0076: Go and Swift reputation"
 summary: "How Go and Swift packages take a reputation check from repo stars and forks."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.61.0"
 ---
