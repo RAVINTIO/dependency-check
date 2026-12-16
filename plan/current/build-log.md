@@ -57,9 +57,9 @@ Scope Lock complete. All four scenario paths captured.
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-16T21:09:31Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-16T21:10:53Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `82` |
 | Model tier | primary |
 | Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
@@ -67,3 +67,20 @@ Scope Lock complete. All four scenario paths captured.
 | Parallel task batches | `0` |
 | Notes | `none` |
 - ADR counter read 0000060 while docs/adr/ held 0074. The agent set it to 0000076 and took ADR-0075. (2026-12-16T21:09:48Z)
+- Design gained US-138 from the story map gap for SHA-1 jar hashes. (2026-12-16T21:10:53Z)
+- Complete: P1 (2026-12-16T21:10:53Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-16T21:10:53Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
