@@ -1,7 +1,7 @@
 ---
 title: "ADR 0075: Maven Central checksums"
 summary: "How Maven records compare a SHA-1 jar hash with the Maven Central checksum file."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.60.0"
 ---

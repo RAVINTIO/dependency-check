@@ -80,7 +80,7 @@
 | [ADR-0072](adr/0072-pub-hex-reputation.md) | Dart and Elixir reputation | accepted |
 | [ADR-0073](adr/0073-depsdev-reputation.md) | PyPI and Maven reputation | accepted |
 | [ADR-0074](adr/0074-reason-gap-roadmap-split.md) | Reason-gap roadmap split | accepted |
-| [ADR-0075](adr/0075-maven-central-checksums.md) | Maven Central checksums | proposed |
+| [ADR-0075](adr/0075-maven-central-checksums.md) | Maven Central checksums | accepted |
 
 ## Status key
 
