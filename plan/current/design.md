@@ -9,6 +9,7 @@
 ## Product Layer
 - User stories:
   - US-137: As a Java or Scala project owner, I see a block when a resolved jar differs from Maven Central.
+  - US-138: As a Java or Scala project owner, I see each resolved jar carry a SHA-1 hash that Maven Central can confirm.
 - Acceptance criteria confirmed: 4 (AC-1 to AC-4 in `feature-brief.md`)
 - Constraints: zero runtime dependencies.
 - Integrations: Maven Central checksum files on `repo1.maven.org`.
