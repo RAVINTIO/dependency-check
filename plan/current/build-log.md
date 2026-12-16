@@ -88,3 +88,8 @@ Scope Lock complete. All four scenario paths captured.
 - GREEN: U1 (2026-12-16T21:11:22Z)
 - Done: U1 (code, inline, none, 2026-12-16T21:11:22Z)
 - Tests run: REQ-141: src/scanner/test/resolved-hashes.test.mjs, maven-tree.test.mjs, sbt tests (2026-12-16T21:11:22Z)
+- RED: U2 (2026-12-16T21:11:41Z)
+- GREEN: U2 (2026-12-16T21:11:58Z)
+- Done: U2 (code, inline, none, 2026-12-16T21:11:58Z)
+- Tests run: REQ-142: src/scanner/test/maven-central-checksums.test.mjs, ecosystems.test.mjs, registry-identity.test.mjs, pub-hex-registry.test.mjs (2026-12-16T21:11:58Z)
+- Code units U1 and U2 ran inline in the agent context, as in runs 0000077 to 0000079, with no TDD subagents. (2026-12-16T21:11:58Z)

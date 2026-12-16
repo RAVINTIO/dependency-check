@@ -40,7 +40,7 @@ import { createSwiftInfoClient } from './swift-info.mjs';
 import { createActionsInfoClient } from './actions-info.mjs';
 import { createCranInfoClient } from './cran-info.mjs';
 import { createHackageInfoClient } from './hackage-info.mjs';
-import { registryDataClients } from './registry-data.mjs';
+import { identityDataClients, registryDataClients } from './registry-data.mjs';
 import { SBT_OFF } from './sbt-classpath.mjs';
 import { createPubInfoClient } from './pub-info.mjs';
 import { createHexInfoClient } from './hex-info.mjs';
@@ -638,7 +638,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
   return [
     ...DEFAULT_CHECKS,
     createKnownVulnerabilityCheck({ client, epss, kev }),
-    createRegistryIdentityCheck({ client: registry, now, hashes: registryData }),
+    createRegistryIdentityCheck({ client: registry, now, hashes: identityDataClients({ fetch, data: registryData }) }),
     createNameTrapsCheck({ popular, registry: publicNames, publicLookup }),
     createBuildProvenanceCheck({ registry, attestations }),
     createSourceDiffCheck({

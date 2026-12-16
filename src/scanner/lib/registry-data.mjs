@@ -24,6 +24,8 @@ export const PUB_URL = 'https://pub.dev';
 export const HEX_URL = 'https://hex.pm';
 /** The deps.dev host. */
 export const DEPSDEV_URL = 'https://api.deps.dev';
+/** The Maven Central repository base (ADR-0075). */
+export const MAVEN_CENTRAL_URL = 'https://repo1.maven.org/maven2';
 export const USER_AGENT = 'dependency-check-scanner';
 /** The time limit of one read, in milliseconds. */
 export const TIMEOUT_MS = 30000;
@@ -41,6 +43,9 @@ const PUB_NAME = /^[a-z_][a-z0-9_]{0,63}$/;
 const HEX_NAME = /^[a-z][a-z0-9_]{0,63}$/;
 const SEMVER = /^[0-9A-Za-z.+-]{1,64}$/;
 const CRATES_SOURCES = new Set(['registry+https://github.com/rust-lang/crates.io-index', 'sparse+https://index.crates.io/']);
+/** A Maven coordinate part. */
+const MAVEN_PART = /^[A-Za-z0-9_.+-]{1,128}$/;
+const SHA1_TOKEN = /^([0-9a-f]{40})(?:\s|$)/i;
 const RUBYGEMS_HOSTS = new Set(['rubygems.org', 'index.rubygems.org']);
 
 /**
@@ -478,4 +483,45 @@ export function registryDataClients({ fetch, cratesIndexUrl, cratesApiUrl, rubyG
     ['pub', createPubDataClient({ fetch, url: pubUrl })],
     ['hex', createHexDataClient({ fetch, url: hexUrl })],
   ]);
+}
+
+/**
+ * Creates the Maven Central client for the registry-identity check (ADR-0075).
+ * It reads the `.jar.sha1` checksum file of one version and gives it as an SRI `sha1-` token.
+ * @param {{ fetch?: typeof globalThis.fetch, url?: string }} [options]
+ */
+export function createMavenCentralDataClient({ fetch = globalThis.fetch, url = MAVEN_CENTRAL_URL } = {}) {
+  const base = url.replace(/\/$/, '');
+  const read = cached((path) => get(fetch, `${base}/${path}`, { json: false }));
+
+  return {
+    source: 'Maven Central',
+    /** @param {{ resolved?: string | null }} pkg */
+    covers: (pkg) => !pkg.resolved,
+
+    /**
+     * Gives the SHA-1 of one version's jar from its Maven Central checksum file.
+     * @param {{ name: string, version: string }} pkg
+     */
+    async hashes(pkg) {
+      const [group, artifact, ...rest] = pkg.name.split(':');
+      const parts = [...(group ?? '').split('.'), artifact ?? '', pkg.version];
+      if (rest.length > 0 || !parts.every((part) => MAVEN_PART.test(part) && part !== '..' && part !== '.')) return { found: false, integrity: null };
+      const body = await read(`${group.split('.').join('/')}/${artifact}/${pkg.version}/${artifact}-${pkg.version}.jar.sha1`);
+      if (body === null) return { found: false, integrity: null };
+      const match = SHA1_TOKEN.exec(String(body).trim());
+      return { found: true, integrity: match ? `sha1-${Buffer.from(match[1], 'hex').toString('base64')}` : null };
+    },
+  };
+}
+
+/**
+ * Creates the registry-identity clients by ecosystem. Maven reads Maven Central, and the rest share the registry-data clients.
+ * @param {Parameters<typeof registryDataClients>[0] & { mavenCentralUrl?: string, data?: Map<string, any> }} options
+ * @returns {Map<string, any>}
+ */
+export function identityDataClients({ data, mavenCentralUrl, ...options }) {
+  const clients = new Map(data ?? registryDataClients(options));
+  clients.set('maven', createMavenCentralDataClient({ fetch: options.fetch, url: mavenCentralUrl }));
+  return clients;
 }
