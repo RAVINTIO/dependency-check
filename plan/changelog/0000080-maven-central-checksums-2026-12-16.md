@@ -2,7 +2,7 @@
 
 **Feature:** Maven Central checksums
 **Version:** 0.60.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#69](https://github.com/RAVINTIO/dependency-check/pull/69). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

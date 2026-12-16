@@ -123,9 +123,9 @@ Scope Lock complete. All four scenario paths captured.
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-16T21:15:20Z` |
-| End | `2026-12-16T21:15:33Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `13` |
+| End | `2026-12-16T21:16:41Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `81` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -136,6 +136,7 @@ Scope Lock complete. All four scenario paths captured.
 - Complete: P4 (2026-12-16T21:15:33Z)
 - Version: product-version.mjs gave 0.31.0, below 0.59.0 on main, so the agent set the next minor, 0.60.0, from design.md (2026-12-16T21:15:36Z)
 
+- P4 closed: 2026-12-16T21:16:41Z
 ---
 
 ## Summary
@@ -143,8 +144,8 @@ Scope Lock complete. All four scenario paths captured.
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `9` |
-| Total wall clock (s) | `555` |
+| Total wall clock | `10` |
+| Total wall clock (s) | `623` |
 | Total agents spawned | `1` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `0` |
@@ -152,3 +153,5 @@ Scope Lock complete. All four scenario paths captured.
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `1` |
 | Phases skipped | `none` |
+- CI duration: 26s (run 49906824309, 2026-12-16T21:16:53Z)
+- Merged: PR #69 (2026-12-16T21:16:41Z)

@@ -28,10 +28,14 @@ export const UNUSED_POINTS = 10;
 /** A package with no download data and no dependents warns up to this age (ADR-0073). */
 export const NO_DEPENDENTS_MAX_AGE_DAYS = 90;
 export const NO_DEPENDENTS_POINTS = 5;
+/** A package whose repo has no stars and no forks warns up to this age (ADR-0076). */
+export const NO_STARS_MAX_AGE_DAYS = 90;
+export const NO_STARS_POINTS = 5;
 
 export const SPIKE_REASON = 'download spike: the last 7 days hold over half of the last 30';
 export const UNUSED_REASON = 'over 10,000 weekly downloads, but no package depends on it';
 export const NO_DEPENDENTS_REASON = 'new package with no dependents';
+export const NO_STARS_REASON = 'new package whose repo has no stars and no forks';
 export const FAILED_REASON = 'reputation lookup failed';
 
 const DAY_MS = 86_400_000;
@@ -63,6 +67,8 @@ const kindOf = (error) => {
 export function reputationFindings(stats, ageDays, standalone = false) {
   if (!stats.found) return [];
   const { weekly, monthly, dependents } = stats;
+  const stars = stats.stars ?? null;
+  const forks = stats.forks ?? null;
   /** @type {Finding[]} */
   const findings = [];
   if (
@@ -80,6 +86,10 @@ export function reputationFindings(stats, ageDays, standalone = false) {
   // A registry with no download data still names its dependents (ADR-0073).
   if (!standalone && weekly === null && monthly === null && dependents === 0 && ageDays <= NO_DEPENDENTS_MAX_AGE_DAYS) {
     findings.push(finding('warn', NO_DEPENDENTS_POINTS, NO_DEPENDENTS_REASON));
+  }
+  // A registry with no download or dependents data still has a repo that people star or fork (ADR-0076).
+  if (!standalone && weekly === null && monthly === null && dependents === null && stars === 0 && forks === 0 && ageDays <= NO_STARS_MAX_AGE_DAYS) {
+    findings.push(finding('warn', NO_STARS_POINTS, NO_STARS_REASON));
   }
   return findings;
 }
