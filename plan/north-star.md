@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -8,6 +8,17 @@ speed: "standard"
 > The human writes this file. A few loose lines are enough. The agent plans, builds, and merges features towards it without a human gate. The agent stops only for a real risk or a north-star conflict.
 
 ## Current priority
+
+> The human set this priority on 2026-12-16, after the gap-closing goal closed. The human's words: "Yes all these as north star", for the four goals the agent offered.
+
+Close the gaps the gap-closing goal recorded with a reason. The goal closes when each item below ships or closes with a recorded reason.
+
+1. Maven and sbt packages confirm their local jar hashes against Maven Central checksum files.
+2. Go and Swift packages get a reputation check from a source that serves their data.
+3. PyPI, NuGet, RubyGems, and pub packages get weekly download data where an allowed host serves it.
+4. CRAN packages read DESCRIPTION files from CRAN itself, with the r-hub mirrors as a fallback.
+
+## Earlier priority (gap closing)
 
 > The human set this priority on 2026-12-15, after the backlog goal closed. The human's words: "Set all of those as the north star", for the four goals the agent offered.
 

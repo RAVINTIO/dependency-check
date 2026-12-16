@@ -79,6 +79,7 @@
 | [ADR-0071](adr/0071-packagist-nuget-reputation.md) | PHP and .NET reputation | accepted |
 | [ADR-0072](adr/0072-pub-hex-reputation.md) | Dart and Elixir reputation | accepted |
 | [ADR-0073](adr/0073-depsdev-reputation.md) | PyPI and Maven reputation | accepted |
+| [ADR-0074](adr/0074-reason-gap-roadmap-split.md) | Reason-gap roadmap split | accepted |
 
 ## Status key
 
