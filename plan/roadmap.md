@@ -76,7 +76,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 62 | 0000077-packagist-nuget-reputation | PHP and .NET reputation | Packagist and NuGet packages get download and identity checks | shipped | [#65](https://github.com/RAVINTIO/dependency-check/pull/65) |
 | 63 | 0000078-pub-hex-reputation | Dart and Elixir reputation | pub.dev and hex.pm packages get download and identity checks | shipped | [#66](https://github.com/RAVINTIO/dependency-check/pull/66) |
 | 64 | 0000079-depsdev-reputation | PyPI, Go, Java, and Swift reputation | The remaining ecosystems get dependent counts from deps.dev where no registry gives downloads | shipped | [#67](https://github.com/RAVINTIO/dependency-check/pull/67) |
-| 65 | 0000080-maven-central-checksums | Maven Central checksums | Packages from `--maven` and `--sbt` trees confirm their jar hash against the Maven Central `.sha1` file | active | - |
+| 65 | 0000080-maven-central-checksums | Maven Central checksums | Packages from `--maven` and `--sbt` trees confirm their jar hash against the Maven Central `.sha1` file | shipped | [#69](https://github.com/RAVINTIO/dependency-check/pull/69) |
 | 66 | 0000081-go-swift-reputation | Go and Swift reputation | Go modules and Swift packages get a reputation check from the Go module proxy and GitHub | planned | - |
 | 67 | 0000082-weekly-download-sources | Weekly download sources | PyPI and NuGet packages get weekly downloads from pypistats.org and the NuGet search service. RubyGems and pub close with a reason if no source serves the data | planned | - |
 | 68 | 0000083-cran-direct | CRAN direct | CRAN packages read DESCRIPTION files from cran.r-project.org, with the r-hub mirrors as a fallback | planned | - |
@@ -225,3 +225,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-15T23:41:15Z: 0000079-depsdev-reputation set to shipped (PR 67 squashed into main).
 - 2026-12-16T21:06:06Z: rows 0000080 to 0000083 added at orders 65 to 68 (the human set the reason-gap goal, ADR-0074).
 - 2026-12-16T21:06:18Z: 0000080-maven-central-checksums set to active (first planned row).
+- 2026-12-16T21:16:53Z: 0000080-maven-central-checksums set to shipped (PR 69 squashed into main).
