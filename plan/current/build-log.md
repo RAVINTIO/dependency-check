@@ -75,9 +75,9 @@ Scope Lock complete. All four scenario paths captured.
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-16T21:10:53Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-16T21:13:23Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `150` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
 | Agents spawned | `0` |
@@ -95,3 +95,22 @@ Scope Lock complete. All four scenario paths captured.
 - Code units U1 and U2 ran inline in the agent context, as in runs 0000077 to 0000079, with no TDD subagents. (2026-12-16T21:11:58Z)
 - RED: U3 (2026-12-16T21:12:12Z)
 - Rework: REQ-142 (U2): a Gradle record with only SHA-256 cost a Central read for an info finding (2026-12-16T21:12:32Z)
+- GREEN: U3 (2026-12-16T21:13:14Z)
+- Done: U3 (content, inline, none, 2026-12-16T21:13:14Z)
+- Tests run: full suite: 1540 passed, 0 failed (2026-12-16T21:13:23Z)
+- Complete: P2 (2026-12-16T21:13:23Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-16T21:13:23Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
