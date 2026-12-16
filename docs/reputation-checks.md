@@ -2,7 +2,7 @@
 
 > This doc lists the check that weighs the downloads and dependents of each young package. The [maintenance check reference](maintenance-checks.md) covers package upkeep.
 
-The checks in this reference serve npm, crates.io, Packagist, hex.pm, PyPI, and Maven packages. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md), [ADR-0070](adr/0070-crates-gems-reputation.md), [ADR-0071](adr/0071-packagist-nuget-reputation.md), [ADR-0072](adr/0072-pub-hex-reputation.md), [ADR-0073](adr/0073-depsdev-reputation.md)).
+The checks in this reference serve npm, crates.io, Packagist, hex.pm, PyPI, Maven, Go, and Swift packages. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md), [ADR-0070](adr/0070-crates-gems-reputation.md), [ADR-0071](adr/0071-packagist-nuget-reputation.md), [ADR-0072](adr/0072-pub-hex-reputation.md), [ADR-0073](adr/0073-depsdev-reputation.md), [ADR-0076](adr/0076-go-swift-reputation.md)).
 
 ## Reputation
 
@@ -19,6 +19,7 @@ The `reputation` check looks for fake popularity, such as heavy downloads on a p
 | The package is 30 days old or more, has 1,000 or more monthly downloads, and its weekly count exceeds half the monthly count | `warn` | 10 |
 | The package has 10,000 or more weekly downloads and 0 dependents | `warn` | 10 |
 | The registry serves no downloads, and the package is 90 days old or less with 0 dependents | `warn` | 5 |
+| The source serves no downloads or dependents, and the package is 90 days old or less with 0 repo stars and 0 forks | `warn` | 5 |
 | The search call fails | `info` | 0 |
 
 - A normal package holds about a quarter of its monthly downloads in its last week.

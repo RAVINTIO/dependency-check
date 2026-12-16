@@ -81,6 +81,7 @@
 | [ADR-0073](adr/0073-depsdev-reputation.md) | PyPI and Maven reputation | accepted |
 | [ADR-0074](adr/0074-reason-gap-roadmap-split.md) | Reason-gap roadmap split | accepted |
 | [ADR-0075](adr/0075-maven-central-checksums.md) | Maven Central checksums | accepted |
+| [ADR-0076](adr/0076-go-swift-reputation.md) | Go and Swift reputation | proposed |
 
 ## Status key
 

@@ -28,4 +28,4 @@ Go modules get these results:
 - A `pkg:golang` component in the SBOM.
 - `licence` and `maintenance-health`, from the deps.dev version data ([ADR-0054](adr/0054-go-registry-checks.md)).
 
-The registry, reputation, and source checks serve npm only. deps.dev serves no Go dependents ([ADR-0073](adr/0073-depsdev-reputation.md)).
+The registry and source checks serve npm only. The reputation check reads the first publish time of each module from deps.dev. A module on `github.com` first published in the last 365 days also reads the stars and forks of its repo from deps.dev. A module 90 days old or less whose repo has 0 stars and 0 forks warns at 5 points ([ADR-0076](adr/0076-go-swift-reputation.md)).
