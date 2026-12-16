@@ -49,4 +49,4 @@ Scope Lock (error path): a failed checksum read gives an `info` finding [source:
 Scope Lock (cross-session continuity): each run writes its own report files [source: agent]
 
 Scope Lock complete. All four scenario paths captured.
-
+- Design confirmed: agent (2026-12-16T21:09:24Z)
