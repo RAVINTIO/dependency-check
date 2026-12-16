@@ -123,12 +123,32 @@ Scope Lock complete. All four scenario paths captured.
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-16T21:15:20Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-16T21:15:33Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `13` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Self-corrections: 1 (2026-12-16T21:15:33Z)
+- Complete: P4 (2026-12-16T21:15:33Z)
+- Version: product-version.mjs gave 0.31.0, below 0.59.0 on main, so the agent set the next minor, 0.60.0, from design.md (2026-12-16T21:15:36Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `9` |
+| Total wall clock (s) | `555` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |
