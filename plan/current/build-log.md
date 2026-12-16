@@ -66,3 +66,4 @@ Scope Lock complete. All four scenario paths captured.
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- ADR counter read 0000060 while docs/adr/ held 0074. The agent set it to 0000076 and took ADR-0075. (2026-12-16T21:09:48Z)
