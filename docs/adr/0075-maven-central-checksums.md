@@ -14,7 +14,7 @@ version: "0.60.0"
 
 ## Context
 
-ADR-0065 hashes cached Maven and sbt jars with SHA-256 and rejected Maven Central `.sha1` reads over rate limits. Maven Central publishes only SHA-1 and MD5 files for every jar. The registry-identity check already reads one URL per package for six other ecosystems (ADR-0070). Goal item 1 of the north star asks for the Maven Central comparison.
+ADR-0065 hashes cached Maven and sbt jars with SHA-256 and rejected Maven Central `.sha1` reads because of rate limits. Maven Central publishes only SHA-1 and MD5 files for every jar. The registry-identity check already reads one URL per package for six other ecosystems (ADR-0070). Goal item 1 of the north star asks for the Maven Central comparison.
 
 ## Decision
 
