@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-16T21:17:02Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-16T21:18:25Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `83` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -43,3 +43,19 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Baseline: clean-clone npm test, 1540 passed, 0 failed. (2026-12-16T21:18:10Z)
 - Backlog pickup: no open entries. (2026-12-16T21:18:10Z)
 - Design confirmed: agent (2026-12-16T21:18:24Z)
+- Complete: P0 (2026-12-16T21:18:25Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-16T21:18:25Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
