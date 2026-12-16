@@ -105,13 +105,30 @@ Scope Lock complete. All four scenario paths captured.
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-16T21:13:23Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-16T21:15:20Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `117` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Checks: library audit none installed, no lint or typecheck declared, clean-clone suite 1540 passed 0 failed, no new baseline failure, archetype gates none installed (2026-12-16T21:14:58Z)
+- Docs edit pass: 1 cycle, 2 edits, prose-check exit 0 (2026-12-16T21:15:20Z)
+- Complete: P3 (2026-12-16T21:15:20Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-16T21:15:20Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
