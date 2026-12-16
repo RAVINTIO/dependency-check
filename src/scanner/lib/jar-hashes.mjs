@@ -1,4 +1,5 @@
 // Hashes the jars that the Maven and sbt resolvers leave in their local caches (ADR-0065).
+// Each jar gets SHA-256 and SHA-1, so Maven Central checksum files can confirm it (ADR-0075).
 // It reads only `.jar` files inside a `/maven2/` cache folder or the Maven local repo, and makes no network call.
 
 import { createHash } from 'node:crypto';
@@ -15,8 +16,8 @@ export const MAX_JARS = 5000;
 /** The default Maven local repo. */
 export const MAVEN_REPO = path.join(homedir(), '.m2', 'repository');
 
-/** One hash line: prefix, `{name}@{version}`, and 64 hex characters. */
-const LINE = /^dependency-check-sha256 ([A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+)@([A-Za-z0-9_.+-]+) ([0-9a-f]{64})$/;
+/** One hash line: prefix, `{name}@{version}`, 64 hex characters, and an optional 40-hex SHA-1. */
+const LINE = /^dependency-check-sha256 ([A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+)@([A-Za-z0-9_.+-]+) ([0-9a-f]{64})(?: ([0-9a-f]{40}))?$/;
 
 /** One jar path in the Coursier layout, with its group path, artifact, and version. */
 const JAR = /(?<=^|[:;\s])([^:;\s]*[\\/]maven2[\\/]((?:[A-Za-z0-9_.-]+[\\/])+?)([A-Za-z0-9_.-]+)[\\/]([A-Za-z0-9_.+-]+)[\\/]\3-\4\.jar)(?=$|[:;\s])/gm;
@@ -25,17 +26,21 @@ const JAR = /(?<=^|[:;\s])([^:;\s]*[\\/]maven2[\\/]((?:[A-Za-z0-9_.-]+[\\/])+?)(
 const PART = /^[A-Za-z0-9_.+-]+$/;
 
 /**
- * Hashes one file with SHA-256, or gives null when it can't be read.
+ * Hashes one file with SHA-256 and SHA-1 in one read, or gives null when it can't be read.
  * @param {string} file
- * @returns {Promise<string | null>}
+ * @returns {Promise<string | null>} The two hex digests, split by a space.
  */
-function sha256(file) {
+function digests(file) {
   return new Promise((resolve) => {
-    const hash = createHash('sha256');
+    const sha256 = createHash('sha256');
+    const sha1 = createHash('sha1');
     createReadStream(file)
-      .on('data', (chunk) => hash.update(chunk))
+      .on('data', (chunk) => {
+        sha256.update(chunk);
+        sha1.update(chunk);
+      })
       .on('error', () => resolve(null))
-      .on('end', () => resolve(hash.digest('hex')));
+      .on('end', () => resolve(`${sha256.digest('hex')} ${sha1.digest('hex')}`));
   });
 }
 
@@ -46,7 +51,7 @@ function sha256(file) {
 async function linesFor(entries) {
   const lines = [];
   for (const { key, file } of entries.slice(0, MAX_JARS)) {
-    const hex = await sha256(file);
+    const hex = await digests(file);
     if (hex) lines.push(`${HASH_PREFIX} ${key} ${hex}\n`);
   }
   return lines.join('');
@@ -101,7 +106,9 @@ export function readHashLines(text) {
     }
     const match = LINE.exec(line);
     if (!match) throw new Error('hash line is not valid');
-    hashes.set(`${match[1]}@${match[2]}`, `sha256-${Buffer.from(match[3], 'hex').toString('base64')}`);
+    const sri = [`sha256-${Buffer.from(match[3], 'hex').toString('base64')}`];
+    if (match[4]) sri.push(`sha1-${Buffer.from(match[4], 'hex').toString('base64')}`);
+    hashes.set(`${match[1]}@${match[2]}`, sri.join(' '));
   }
   return { text: kept.join('\n'), hashes };
 }

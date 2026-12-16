@@ -37,3 +37,7 @@ ADR-0037 and ADR-0063 resolve Maven and sbt trees. Their records carry no hash, 
 
 - sbt records always gain hashes, as sbt fetches every jar.
 - Maven records gain hashes only for jars an earlier build fetched.
+
+## Revision
+
+Superseded by ADR-0075, which reads the Maven Central `.sha1` files.
