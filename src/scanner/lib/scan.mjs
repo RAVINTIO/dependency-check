@@ -634,7 +634,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
   const depsdev = createDepsDevClient({ fetch, url: depsDevUrl });
   const infos = releaseInfoClients({ fetch, depsDevUrl, depsdev });
   // The identity and reputation checks share the registry-data clients, so each registry read happens once per run.
-  const registryData = registryDataClients({ fetch });
+  const registryData = registryDataClients({ fetch, github });
   return [
     ...DEFAULT_CHECKS,
     createKnownVulnerabilityCheck({ client, epss, kev }),

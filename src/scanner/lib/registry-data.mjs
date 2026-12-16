@@ -46,6 +46,10 @@ const CRATES_SOURCES = new Set(['registry+https://github.com/rust-lang/crates.io
 /** A Maven coordinate part. */
 const MAVEN_PART = /^[A-Za-z0-9_.+-]{1,128}$/;
 const SHA1_TOKEN = /^([0-9a-f]{40})(?:\s|$)/i;
+/** A GitHub owner or repo name. */
+const GITHUB_PART = /^[A-Za-z0-9_.-]{1,100}$/;
+/** The GitHub API base. */
+export const GITHUB_API_URL = 'https://api.github.com';
 const RUBYGEMS_HOSTS = new Set(['rubygems.org', 'index.rubygems.org']);
 
 /**
@@ -55,6 +59,8 @@ const RUBYGEMS_HOSTS = new Set(['rubygems.org', 'index.rubygems.org']);
  * @property {number | null} weekly
  * @property {number | null} monthly
  * @property {number | null} dependents
+ * @property {number | null} [stars] The stars of the source repo (ADR-0076).
+ * @property {number | null} [forks] The forks of the source repo.
  */
 
 /** @param {string} hex */
@@ -467,11 +473,91 @@ export function createDepsDevStatsClient({ fetch = globalThis.fetch, url = DEPSD
 }
 
 /**
+ * Gives the GitHub owner and repo of a `github.com/{owner}/{repo}[/...]` name, or null.
+ * @param {string} name
+ * @returns {[string, string] | null}
+ */
+function githubRepo(name) {
+  const [host, owner, repo] = String(name).split('/');
+  if (host !== 'github.com' || !GITHUB_PART.test(owner ?? '') || !GITHUB_PART.test(repo ?? '') || [owner, repo].some((part) => /^\.+$/.test(part))) return null;
+  return [owner, repo.replace(/\.git$/, '')];
+}
+
+/** @param {unknown} value */
+const countOrNull = (value) => (Number.isInteger(value) && /** @type {number} */ (value) >= 0 ? /** @type {number} */ (value) : null);
+
+/**
+ * Creates the Go stats client: deps.dev publish times, then deps.dev repo stars and forks for a young module (ADR-0076).
+ * @param {{ fetch?: typeof globalThis.fetch, url?: string }} [options]
+ */
+export function createGoStatsClient({ fetch = globalThis.fetch, url = DEPSDEV_URL } = {}) {
+  const base = url.replace(/\/$/, '');
+  const read = cached((target) => get(fetch, target, { json: true }));
+
+  return {
+    source: 'deps.dev',
+    covers: () => true,
+
+    /**
+     * Gives the first publish time and, for a young module on GitHub, its repo stars and forks.
+     * @param {{ name: string }} pkg
+     * @param {{ youngSince: number }} options
+     * @returns {Promise<RegistryStats>}
+     */
+    async stats(pkg, { youngSince }) {
+      const none = { found: false, created: null, weekly: null, monthly: null, dependents: null, stars: null, forks: null };
+      if (!pkg.name || pkg.name.length > 256) return none;
+      const body = await read(`${base}/v3/systems/go/packages/${encodeURIComponent(pkg.name)}`);
+      const times = (Array.isArray(body?.versions) ? body.versions : []).map((v) => Date.parse(v?.publishedAt ?? '')).filter(Number.isFinite);
+      if (times.length === 0) return none;
+      const created = Math.min(...times);
+      const repo = githubRepo(pkg.name);
+      if (created < youngSince || !repo) return { ...none, found: true, created };
+      const project = await read(`${base}/v3/projects/${encodeURIComponent(`github.com/${repo.join('/')}`)}`);
+      return { ...none, found: true, created, stars: countOrNull(project?.starsCount), forks: countOrNull(project?.forksCount) };
+    },
+  };
+}
+
+/**
+ * Creates the Swift stats client: the creation time, stars, and forks of each GitHub repo (ADR-0076).
+ * The token goes only to the GitHub API base.
+ * @param {{ fetch?: typeof globalThis.fetch, apiBase?: string, token?: string }} [options]
+ */
+export function createSwiftStatsClient({ fetch = globalThis.fetch, apiBase = GITHUB_API_URL, token } = {}) {
+  const base = apiBase.replace(/\/$/, '');
+  /** @type {Record<string, string>} */
+  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': USER_AGENT };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const read = cached((path) => get(fetch, `${base}/repos/${path}`, { json: true, headers }));
+
+  return {
+    source: 'GitHub',
+    covers: () => true,
+
+    /**
+     * Gives the creation time, stars, and forks of the package's GitHub repo.
+     * @param {{ name: string }} pkg
+     * @returns {Promise<RegistryStats>}
+     */
+    async stats(pkg) {
+      const none = { found: false, created: null, weekly: null, monthly: null, dependents: null, stars: null, forks: null };
+      const repo = githubRepo(pkg.name);
+      if (!repo) return none;
+      const body = await read(repo.map(encodeURIComponent).join('/'));
+      const created = Date.parse(body?.created_at ?? '');
+      if (body === null || !Number.isFinite(created)) return none;
+      return { ...none, found: true, created, stars: countOrNull(body.stargazers_count), forks: countOrNull(body.forks_count) };
+    },
+  };
+}
+
+/**
  * Creates the registry-data clients by ecosystem.
- * @param {{ fetch: typeof globalThis.fetch, cratesIndexUrl?: string, cratesApiUrl?: string, rubyGemsUrl?: string, packagistRepoUrl?: string, packagistUrl?: string, nugetUrl?: string, pubUrl?: string, hexUrl?: string, depsDevUrl?: string }} options
+ * @param {{ fetch: typeof globalThis.fetch, github?: { fetch?: typeof globalThis.fetch, apiBase?: string, token?: string }, cratesIndexUrl?: string, cratesApiUrl?: string, rubyGemsUrl?: string, packagistRepoUrl?: string, packagistUrl?: string, nugetUrl?: string, pubUrl?: string, hexUrl?: string, depsDevUrl?: string }} options
  * @returns {Map<string, any>}
  */
-export function registryDataClients({ fetch, cratesIndexUrl, cratesApiUrl, rubyGemsUrl, packagistRepoUrl, packagistUrl, nugetUrl, pubUrl, hexUrl, depsDevUrl }) {
+export function registryDataClients({ fetch, github, cratesIndexUrl, cratesApiUrl, rubyGemsUrl, packagistRepoUrl, packagistUrl, nugetUrl, pubUrl, hexUrl, depsDevUrl }) {
   const depsDev = (system) => createDepsDevStatsClient({ fetch, url: depsDevUrl, system });
   return new Map([
     ['cargo', createCratesDataClient({ fetch, indexUrl: cratesIndexUrl, apiUrl: cratesApiUrl })],
@@ -482,6 +568,8 @@ export function registryDataClients({ fetch, cratesIndexUrl, cratesApiUrl, rubyG
     ['maven', depsDev('maven')],
     ['pub', createPubDataClient({ fetch, url: pubUrl })],
     ['hex', createHexDataClient({ fetch, url: hexUrl })],
+    ['go', createGoStatsClient({ fetch, url: depsDevUrl })],
+    ['swift', createSwiftStatsClient({ fetch: github?.fetch ?? fetch, apiBase: github?.apiBase, token: github?.token })],
   ]);
 }
 
