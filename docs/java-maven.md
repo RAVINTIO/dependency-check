@@ -27,4 +27,6 @@ A `pom.xml` can hold version ranges and imported BOMs, so only Maven itself give
 
 ## Checks
 
-The checks and outputs of [Java with Gradle](java-gradle.md) serve these packages too. A package whose jar sits in `~/.m2/repository` takes the SHA-256 of that jar. `integrity-missing` warns on every other package. The hash proves the local copy only ([ADR-0065](adr/0065-resolved-tree-hashes.md)).
+The checks and outputs of [Java with Gradle](java-gradle.md) serve these packages too. A package whose jar sits in `~/.m2/repository` takes the SHA-256 and SHA-1 of that jar. `integrity-missing` warns on every other package ([ADR-0065](adr/0065-resolved-tree-hashes.md)).
+
+The `registry-identity` check reads the Maven Central checksum file, `{artifact}-{version}.jar.sha1`, of each hashed package. A SHA-1 that differs blocks at 100 points. A missing file or a failed read gives an `info` finding. A package with no hash gets no read ([ADR-0075](adr/0075-maven-central-checksums.md)).

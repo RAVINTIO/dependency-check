@@ -72,8 +72,8 @@ flowchart LR
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | src/scanner/lib/jar-hashes.mjs, src/scanner/test/resolved-hashes.test.mjs | 1 | REQ-142 compares the SHA-1 that U1 adds | none |
-| U2 | U1 | src/scanner/lib/registry-data.mjs, src/scanner/lib/ecosystems.mjs, src/scanner/lib/scan.mjs, src/scanner/test/maven-central-checksums.test.mjs | 2 | Needs the U1 SHA-1 tokens | none |
-| U3 living docs | U2 | docs/java-maven.md, docs/scala-packages.md, docs/checks.md, docs/decisions-index.md, docs/domain-glossary.md | 3 | Documents U1 and U2 | none |
+| U2 | U1 | src/scanner/lib/registry-data.mjs, src/scanner/lib/ecosystems.mjs, src/scanner/lib/scan.mjs, src/scanner/lib/checks/registry-identity.mjs, src/scanner/test/maven-central-checksums.test.mjs | 2 | Needs the U1 SHA-1 tokens | none |
+| U3 living docs | U2 | docs/java-maven.md, docs/scala-packages.md, docs/java-gradle.md, docs/checks.md, docs/decisions-index.md, docs/usage.md, docs/architecture-overview.md, docs/lockfile-forms.md | 3 | Documents U1 and U2 | none |
 
 ## Assumptions
 

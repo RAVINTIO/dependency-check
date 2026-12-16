@@ -49,6 +49,7 @@ describe('REQ-142 Maven Central checksums', () => {
     assert.deepEqual(await check.run(pkg(`${sri('sha256', S)} ${sri('sha1', A)}`)), []);
     assert.equal(urls.length, 1);
     assert.deepEqual(await check.run({ ...pkg(null), name: 'com.acme:other' }), []);
+    assert.deepEqual(await check.run({ ...pkg(sri('sha256', S)), name: 'com.acme:gradle' }), []);
     assert.equal(urls.length, 1);
   });
 

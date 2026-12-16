@@ -93,3 +93,5 @@ Scope Lock complete. All four scenario paths captured.
 - Done: U2 (code, inline, none, 2026-12-16T21:11:58Z)
 - Tests run: REQ-142: src/scanner/test/maven-central-checksums.test.mjs, ecosystems.test.mjs, registry-identity.test.mjs, pub-hex-registry.test.mjs (2026-12-16T21:11:58Z)
 - Code units U1 and U2 ran inline in the agent context, as in runs 0000077 to 0000079, with no TDD subagents. (2026-12-16T21:11:58Z)
+- RED: U3 (2026-12-16T21:12:12Z)
+- Rework: REQ-142 (U2): a Gradle record with only SHA-256 cost a Central read for an info finding (2026-12-16T21:12:32Z)

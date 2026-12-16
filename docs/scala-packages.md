@@ -16,7 +16,8 @@ sbt runs build code and plugins from the repo. Pass `--sbt` only for repos you t
 
 - Each jar in the Coursier `/maven2/` cache layout gives one Maven record. A jar outside that layout gives none.
 - Records hold runtime modules only, with no direct flag. A note on the entry says so.
-- Each record takes the SHA-256 of its cached jar, which proves the local copy only ([ADR-0065](adr/0065-resolved-tree-hashes.md)).
+- Each record takes the SHA-256 and SHA-1 of its cached jar ([ADR-0065](adr/0065-resolved-tree-hashes.md)).
+- The `registry-identity` check compares each SHA-1 with the Maven Central checksum file and blocks on a difference ([ADR-0075](adr/0075-maven-central-checksums.md)).
 - A `build.sbt` beside `build.sbt.lock` gives no entry, so the lock wins.
 - A `build.sbt` under a folder with its own `build.sbt` gives no entry, as the root build resolves it.
 - Without `--sbt`, a root `build.sbt` skips with the reason "build.sbt needs the sbt resolver: pass --sbt to run it".

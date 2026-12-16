@@ -67,7 +67,7 @@ Maven and sbt records carry a hash of the local jar, but no check compares it wi
 ### In Scope
 - A SHA-1 hash of each cached jar beside its SHA-256 hash.
 - A Maven Central client for the registry-identity check.
-- The identity check for Maven records, which covers `--maven`, `--sbt`, `build.sbt.lock`, and Gradle records.
+- The identity check for Maven records, which covers hashed `--maven`, `--sbt`, and `build.sbt.lock` records.
 
 ### Out of Scope
 - Fetching jars that the resolver left out of the cache. ADR-0065 rejected a second resolver goal.

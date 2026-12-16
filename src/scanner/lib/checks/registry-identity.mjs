@@ -284,14 +284,16 @@ const ecosystemOf = (pkg) => /** @type {any} */ (pkg).ecosystem ?? 'npm';
 
 /**
  * Compares a non-npm lockfile hash with the hash its registry publishes (ADR-0070).
+ * A client that names its `algorithms` gets no read for a record with no token of one of them (ADR-0075).
  * @param {PackageVersion} pkg
- * @param {{ source: string, comparesUrl?: boolean, covers(pkg: any): boolean, hashes(pkg: any): Promise<{ found: boolean, integrity: string | null, url?: string }> }} data
+ * @param {{ source: string, comparesUrl?: boolean, algorithms?: string[], covers(pkg: any): boolean, hashes(pkg: any): Promise<{ found: boolean, integrity: string | null, url?: string }> }} data
  * @returns {Promise<Finding[]>}
  */
 async function registryHashFindings(pkg, data) {
   if (!data.covers(pkg)) return [finding('info', 0, `not from ${data.source}: identity not checked`)];
   const hashed = typeof pkg.integrity === 'string' && pkg.integrity !== '';
   if (!hashed && !data.comparesUrl) return [];
+  if (data.algorithms && !pkg.integrity.split(/\s+/).some((token) => data.algorithms?.includes(token.split('-')[0]))) return [];
   let result;
   try {
     result = await data.hashes(pkg);

@@ -496,6 +496,8 @@ export function createMavenCentralDataClient({ fetch = globalThis.fetch, url = M
 
   return {
     source: 'Maven Central',
+    // Maven Central serves SHA-1 for every jar, so a record with no SHA-1 gets no read.
+    algorithms: ['sha1'],
     /** @param {{ resolved?: string | null }} pkg */
     covers: (pkg) => !pkg.resolved,
 
