@@ -27,4 +27,4 @@ These checks and outputs serve .NET packages:
 - `licence` and `maintenance-health`, from the deps.dev version data. A deprecated package warns ([ADR-0058](adr/0058-dotnet-registry-checks.md)).
 - `registry-identity`, which blocks a package whose `contentHash` differs from the NuGet catalog hash ([ADR-0071](adr/0071-packagist-nuget-reputation.md)).
 
-NuGet and deps.dev serve no download or dependent data, so the reputation check skips NuGet packages. The source checks serve npm only.
+NuGet and deps.dev serve no recent download or dependent data, so the reputation check skips NuGet packages. The NuGet search service serves all-time counts only ([ADR-0077](adr/0077-pypi-weekly-downloads.md)). The source checks serve npm only.

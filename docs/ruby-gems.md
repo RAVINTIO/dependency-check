@@ -26,4 +26,4 @@ These checks and outputs serve gems:
 
 - `registry-identity`, which blocks a gem whose `CHECKSUMS` hash differs from the RubyGems versions API ([ADR-0070](adr/0070-crates-gems-reputation.md)).
 
-RubyGems serves no download time series, so the reputation check skips gems. The source checks serve npm only.
+RubyGems serves no download time series, so the reputation check skips gems ([ADR-0077](adr/0077-pypi-weekly-downloads.md)). The source checks serve npm only.

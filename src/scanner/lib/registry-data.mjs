@@ -46,6 +46,10 @@ const CRATES_SOURCES = new Set(['registry+https://github.com/rust-lang/crates.io
 /** A Maven coordinate part. */
 const MAVEN_PART = /^[A-Za-z0-9_.+-]{1,128}$/;
 const SHA1_TOKEN = /^([0-9a-f]{40})(?:\s|$)/i;
+/** The pypistats.org base (ADR-0077). */
+export const PYPI_STATS_URL = 'https://pypistats.org';
+/** A PyPI project name. */
+const PYPI_NAME = /^[A-Za-z0-9]([A-Za-z0-9._-]{0,98}[A-Za-z0-9])?$/;
 /** A GitHub owner or repo name. */
 const GITHUB_PART = /^[A-Za-z0-9_.-]{1,100}$/;
 /** The GitHub API base. */
@@ -553,18 +557,50 @@ export function createSwiftStatsClient({ fetch = globalThis.fetch, apiBase = GIT
 }
 
 /**
+ * Creates the PyPI stats client: deps.dev age and dependents, plus pypistats.org downloads for a young package (ADR-0077).
+ * A failed or missing pypistats read leaves both counts null, so the no-dependents rule still applies.
+ * @param {{ fetch?: typeof globalThis.fetch, depsDevUrl?: string, url?: string }} [options]
+ */
+export function createPypiStatsClient({ fetch = globalThis.fetch, depsDevUrl, url = PYPI_STATS_URL } = {}) {
+  const depsDev = createDepsDevStatsClient({ fetch, url: depsDevUrl, system: 'pypi' });
+  const base = url.replace(/\/$/, '');
+  const read = cached((name) => get(fetch, `${base}/api/packages/${encodeURIComponent(name)}/recent`, { json: true }));
+
+  return {
+    source: depsDev.source,
+    covers: depsDev.covers,
+
+    /**
+     * Gives the deps.dev stats and, for a young package, its recent downloads.
+     * @param {{ name: string, version: string }} pkg
+     * @param {{ youngSince: number }} options
+     * @returns {Promise<RegistryStats>}
+     */
+    async stats(pkg, options) {
+      const result = await depsDev.stats(pkg, options);
+      if (!result.found || result.created === null || result.created < options.youngSince || !PYPI_NAME.test(pkg.name)) return result;
+      const body = await read(pkg.name.toLowerCase()).catch(() => null);
+      const week = body?.data?.last_week;
+      const month = body?.data?.last_month;
+      if (!Number.isInteger(week) || !Number.isInteger(month)) return result;
+      return { ...result, weekly: week, monthly: month };
+    },
+  };
+}
+
+/**
  * Creates the registry-data clients by ecosystem.
- * @param {{ fetch: typeof globalThis.fetch, github?: { fetch?: typeof globalThis.fetch, apiBase?: string, token?: string }, cratesIndexUrl?: string, cratesApiUrl?: string, rubyGemsUrl?: string, packagistRepoUrl?: string, packagistUrl?: string, nugetUrl?: string, pubUrl?: string, hexUrl?: string, depsDevUrl?: string }} options
+ * @param {{ fetch: typeof globalThis.fetch, github?: { fetch?: typeof globalThis.fetch, apiBase?: string, token?: string }, cratesIndexUrl?: string, cratesApiUrl?: string, rubyGemsUrl?: string, packagistRepoUrl?: string, packagistUrl?: string, nugetUrl?: string, pubUrl?: string, hexUrl?: string, depsDevUrl?: string, pypiStatsUrl?: string }} options
  * @returns {Map<string, any>}
  */
-export function registryDataClients({ fetch, github, cratesIndexUrl, cratesApiUrl, rubyGemsUrl, packagistRepoUrl, packagistUrl, nugetUrl, pubUrl, hexUrl, depsDevUrl }) {
+export function registryDataClients({ fetch, github, cratesIndexUrl, cratesApiUrl, rubyGemsUrl, packagistRepoUrl, packagistUrl, nugetUrl, pubUrl, hexUrl, depsDevUrl, pypiStatsUrl }) {
   const depsDev = (system) => createDepsDevStatsClient({ fetch, url: depsDevUrl, system });
   return new Map([
     ['cargo', createCratesDataClient({ fetch, indexUrl: cratesIndexUrl, apiUrl: cratesApiUrl })],
     ['gem', createRubyGemsDataClient({ fetch, url: rubyGemsUrl })],
     ['composer', createPackagistDataClient({ fetch, repoUrl: packagistRepoUrl, url: packagistUrl })],
     ['nuget', createNuGetDataClient({ fetch, url: nugetUrl })],
-    ['pypi', depsDev('pypi')],
+    ['pypi', createPypiStatsClient({ fetch, depsDevUrl, url: pypiStatsUrl })],
     ['maven', depsDev('maven')],
     ['pub', createPubDataClient({ fetch, url: pubUrl })],
     ['hex', createHexDataClient({ fetch, url: hexUrl })],

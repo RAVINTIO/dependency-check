@@ -30,4 +30,4 @@ These checks and outputs serve Dart packages:
 - `registry-identity` for a hosted pub.dev package, which blocks a `sha256` that differs from the pub.dev `archive_sha256` ([ADR-0072](adr/0072-pub-hex-reputation.md)).
 - A `pkg:pub` component in the SBOM, such as `pkg:pub/http@0.12.0`.
 
-pub.dev serves a 30-day download count only, so the reputation check skips Dart packages. The source checks serve npm only. A git package, or one from a host other than pub.dev, gets no licence or maintenance finding. Its record names the private archive URL in `resolved` ([ADR-0066](adr/0066-private-registry-hosts.md)). OSV still matches it by name.
+pub.dev serves a 30-day download count only, so the reputation check skips Dart packages ([ADR-0077](adr/0077-pypi-weekly-downloads.md)). The source checks serve npm only. A git package, or one from a host other than pub.dev, gets no licence or maintenance finding. Its record names the private archive URL in `resolved` ([ADR-0066](adr/0066-private-registry-hosts.md)). OSV still matches it by name.

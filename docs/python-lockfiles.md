@@ -43,4 +43,4 @@ PyPI packages get these checks:
 - A `pkg:pypi` component in the SBOM.
 - `licence` and `maintenance-health`, from the PyPI release data ([ADR-0053](adr/0053-pypi-registry-checks.md)).
 
-`reputation` reads deps.dev publish times and dependents. A package 90 days old or less that nothing depends on warns ([ADR-0073](adr/0073-depsdev-reputation.md)). The registry and source checks serve npm only.
+`reputation` reads deps.dev publish times and dependents. For a package first published in the last 365 days, it also reads weekly and monthly downloads from pypistats.org. The download spike and unused rules then apply as they do for npm. If pypistats has no counts, a package 90 days old or less that nothing depends on warns ([ADR-0073](adr/0073-depsdev-reputation.md), [ADR-0077](adr/0077-pypi-weekly-downloads.md)). The registry and source checks serve npm only.
