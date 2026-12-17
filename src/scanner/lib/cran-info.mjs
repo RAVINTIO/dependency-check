@@ -1,15 +1,20 @@
-// Reads the licence and GitHub link of one R package from its DESCRIPTION file on the r-hub mirrors (ADR-0068).
+// Reads the licence and GitHub link of one R package from its DESCRIPTION file (ADR-0068).
+// CRAN packages read CRAN first and the r-hub mirror second (ADR-0078).
 
 import { discardBody, readText } from './body.mjs';
 
 /** The host that serves the r-hub CRAN and Bioconductor mirrors. */
 export const RAW_URL = 'https://raw.githubusercontent.com';
+/** The CRAN site, which serves the DESCRIPTION of each current version (ADR-0078). */
+export const CRAN_URL = 'https://cran.r-project.org';
 /** The time limit of one read, in milliseconds. */
 export const TIMEOUT_MS = 30000;
 /** The largest DESCRIPTION body the client reads, in bytes. */
 export const MAX_DESCRIPTION_BYTES = 256 * 1024;
-/** The mirrors mark no version as withdrawn, so this reason never shows. */
+/** The Bioconductor mirror marks no version as withdrawn, so this reason never shows. */
 export const UNUSED_REASON = 'package withdrawn';
+/** The reason a CRAN package that CRAN no longer serves warns with. */
+export const ARCHIVED_REASON = 'package archived on CRAN';
 
 const NAME = /^[A-Za-z][A-Za-z0-9.]{0,99}$/;
 const VERSION = /^[0-9][0-9.-]{0,49}$/;
@@ -88,19 +93,20 @@ export function parseDescription(text) {
 }
 
 /**
- * Creates an R release-data client over one r-hub mirror.
- * A CRAN client reads the tag of each version. A Bioconductor client reads the `devel` branch.
- * @param {{ fetch?: typeof globalThis.fetch, url?: string, owner: 'cran' | 'bioc' }} options
+ * Creates an R release-data client.
+ * A CRAN client reads CRAN, then the mirror tag of the version. A Bioconductor client reads the mirror `devel` branch.
+ * @param {{ fetch?: typeof globalThis.fetch, url?: string, cranUrl?: string, owner: 'cran' | 'bioc' }} options
  */
-export function createCranInfoClient({ fetch = globalThis.fetch, url = RAW_URL, owner }) {
+export function createCranInfoClient({ fetch = globalThis.fetch, url = RAW_URL, cranUrl = CRAN_URL, owner }) {
   const base = url.replace(/\/$/, '');
+  const cranBase = cranUrl.replace(/\/$/, '');
   /** @type {Map<string, Promise<Map<string, string> | 'missing' | null>>} */
   const cache = new Map();
 
-  /** @param {string} path */
-  async function read(path) {
+  /** @param {string} target */
+  async function read(target) {
     try {
-      const response = await fetch(`${base}/${path}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+      const response = await fetch(target, { signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (response.status === 404) {
         await discardBody(response);
         return 'missing';
@@ -116,8 +122,8 @@ export function createCranInfoClient({ fetch = globalThis.fetch, url = RAW_URL, 
   }
 
   return {
-    source: owner === 'cran' ? 'the CRAN mirror' : 'the Bioconductor mirror',
-    yankedReason: UNUSED_REASON,
+    source: owner === 'cran' ? 'CRAN' : 'the Bioconductor mirror',
+    yankedReason: owner === 'cran' ? ARCHIVED_REASON : UNUSED_REASON,
     mapLicence: rLicence,
 
     /**
@@ -127,13 +133,20 @@ export function createCranInfoClient({ fetch = globalThis.fetch, url = RAW_URL, 
     async info(pkg) {
       if (pkg.resolved) return NOT_FOUND;
       if (!NAME.test(pkg.name) || !VERSION.test(pkg.version)) return NOT_FOUND;
-      const path = owner === 'cran' ? `cran/${pkg.name}/${pkg.version}/DESCRIPTION` : `bioc/${pkg.name}/devel/DESCRIPTION`;
-      let pending = cache.get(path);
-      if (!pending) {
-        pending = read(path);
-        cache.set(path, pending);
-      }
-      const fields = await pending;
+      /** @param {string} target */
+      const once = (target) => {
+        let pending = cache.get(target);
+        if (!pending) {
+          pending = read(target);
+          cache.set(target, pending);
+        }
+        return pending;
+      };
+      const mirrorPath = owner === 'cran' ? `cran/${pkg.name}/${pkg.version}/DESCRIPTION` : `bioc/${pkg.name}/devel/DESCRIPTION`;
+      // CRAN serves only the current version. An older pin, a failed read, or a 404 reads the mirror (ADR-0078).
+      const direct = owner === 'cran' ? await once(`${cranBase}/web/packages/${pkg.name}/DESCRIPTION`) : null;
+      const current = direct instanceof Map && direct.get('Version') === pkg.version;
+      const fields = current ? direct : await once(`${base}/${mirrorPath}`);
       if (fields === null) return null;
       if (fields === 'missing') return NOT_FOUND;
       const links = `${fields.get('URL') ?? ''} ${fields.get('BugReports') ?? ''}`;
@@ -142,7 +155,8 @@ export function createCranInfoClient({ fetch = globalThis.fetch, url = RAW_URL, 
         found: true,
         license: rLicence(fields.get('License')),
         homepage: home ? home[0].replace(GIT_SUFFIX, '') : null,
-        yanked: false,
+        // A 404 from CRAN while the mirror serves the version means CRAN archived the package.
+        yanked: direct === 'missing',
       };
     },
   };

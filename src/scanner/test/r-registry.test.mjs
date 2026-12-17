@@ -53,7 +53,7 @@ describe('REQ-135 CRAN and Bioconductor checks', () => {
     const check = createLicenceCheck({ registry: noRegistry, infos });
     assert.equal((await check.run(rec('gplpkg', '1.0'))).length, 1);
     assert.deepEqual(await check.run(rec('mitpkg', '2.0', 'cran', 'MIT + file LICENSE')), []);
-    assert.deepEqual(urls, [cran('gplpkg', '1.0')]);
+    assert.deepEqual(urls, ['https://cran.r-project.org/web/packages/gplpkg/DESCRIPTION', cran('gplpkg', '1.0')]);
   });
 
   it('AC-2 warns on a Bioconductor package whose GitHub repo is archived', async () => {
