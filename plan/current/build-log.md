@@ -75,3 +75,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-17T01:46:55Z)
+- GREEN: U1 (2026-12-17T01:47:15Z)
+- Done: U1 (code, inline, none, 2026-12-17T01:47:15Z)
+- Tests run: REQ-144: src/scanner/test/pypi-downloads.test.mjs, depsdev-reputation.test.mjs, reputation.test.mjs (2026-12-17T01:47:15Z)
