@@ -65,7 +65,7 @@ flowchart LR
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | src/scanner/lib/registry-data.mjs, src/scanner/test/pypi-downloads.test.mjs | 1 | The only code unit | none |
-| U2 living docs | U1 | docs/python-lockfiles.md, docs/reputation-checks.md, docs/dotnet-packages.md, docs/ruby-gems.md, docs/dart-packages.md, docs/decisions-index.md, docs/usage.md | 2 | Documents U1 | none |
+| U2 living docs | U1 | docs/python-lockfiles.md, docs/reputation-checks.md, docs/dotnet-packages.md, docs/ruby-gems.md, docs/dart-packages.md, docs/decisions-index.md, docs/usage.md, docs/architecture-overview.md | 2 | Documents U1 | none |
 
 ## Assumptions
 
