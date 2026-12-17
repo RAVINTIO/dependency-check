@@ -2,7 +2,7 @@
 
 **Feature:** Weekly download sources
 **Version:** 0.62.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#71](https://github.com/RAVINTIO/dependency-check/pull/71). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

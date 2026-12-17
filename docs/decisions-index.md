@@ -83,6 +83,7 @@
 | [ADR-0075](adr/0075-maven-central-checksums.md) | Maven Central checksums | accepted |
 | [ADR-0076](adr/0076-go-swift-reputation.md) | Go and Swift reputation | accepted |
 | [ADR-0077](adr/0077-pypi-weekly-downloads.md) | PyPI weekly downloads | accepted |
+| [ADR-0078](adr/0078-cran-direct.md) | CRAN direct | accepted |
 
 ## Status key
 
