@@ -35,5 +35,5 @@ ADR-0068 reads CRAN DESCRIPTION files from the r-hub mirror on `raw.githubuserco
 ## Consequences
 
 - Current CRAN versions take their licence from CRAN itself.
-- An archived CRAN package warns at the deprecated points.
+- An archived CRAN package warns with 30 points.
 - A pin on an older version costs two reads, one to CRAN and one to the mirror.
