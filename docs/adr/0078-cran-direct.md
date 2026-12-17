@@ -1,7 +1,7 @@
 ---
 title: "ADR 0078: CRAN direct"
 summary: "How CRAN packages read DESCRIPTION files from CRAN first, with the r-hub mirror as a fallback."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.63.0"
 ---
