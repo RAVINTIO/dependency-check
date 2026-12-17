@@ -79,7 +79,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 65 | 0000080-maven-central-checksums | Maven Central checksums | Packages from `--maven` and `--sbt` trees confirm their jar hash against the Maven Central `.sha1` file | shipped | [#69](https://github.com/RAVINTIO/dependency-check/pull/69) |
 | 66 | 0000081-go-swift-reputation | Go and Swift reputation | Go modules and Swift packages get a reputation check from the Go module proxy and GitHub | shipped | [#70](https://github.com/RAVINTIO/dependency-check/pull/70) |
 | 67 | 0000082-weekly-download-sources | Weekly download sources | PyPI and NuGet packages get weekly downloads from pypistats.org and the NuGet search service. RubyGems and pub close with a reason if no source serves the data | shipped | [#71](https://github.com/RAVINTIO/dependency-check/pull/71) |
-| 68 | 0000083-cran-direct | CRAN direct | CRAN packages read DESCRIPTION files from cran.r-project.org, with the r-hub mirrors as a fallback | planned | - |
+| 68 | 0000083-cran-direct | CRAN direct | CRAN packages read DESCRIPTION files from cran.r-project.org, with the r-hub mirrors as a fallback | active | - |
 
 ## Change log
 
@@ -230,3 +230,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-16T21:23:32Z: 0000081-go-swift-reputation set to shipped (PR 70 squashed into main).
 - 2026-12-17T01:44:42Z: 0000082-weekly-download-sources set to active (first planned row).
 - 2026-12-17T01:50:20Z: 0000082-weekly-download-sources set to shipped (PR 71 squashed into main).
+- 2026-12-17T01:50:29Z: 0000083-cran-direct set to active (first planned row).
