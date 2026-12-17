@@ -1,7 +1,7 @@
 ---
 title: "ADR 0077: PyPI weekly downloads"
 summary: "How PyPI reputation reads pypistats.org downloads, and why NuGet, RubyGems, and pub close with a reason."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.62.0"
 ---
