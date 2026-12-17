@@ -35,3 +35,10 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Scope Lock (happy path): a package pinned to the current jsonlite reads its licence from CRAN [source: agent] (2026-12-17T01:51:29Z)
+- Scope Lock (first-run path): no state persists between runs [source: agent] (2026-12-17T01:51:29Z)
+- Scope Lock (error path): a failed CRAN read falls back to the r-hub mirror [source: agent] (2026-12-17T01:51:29Z)
+- Scope Lock (cross-session continuity): each run writes its own report files [source: agent] (2026-12-17T01:51:29Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-17T01:51:29Z)
+- Baseline: clean-clone npm test, 1546 passed, 0 failed. (2026-12-17T01:51:29Z)
+- Backlog pickup: no open entries. (2026-12-17T01:51:29Z)
