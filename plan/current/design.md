@@ -59,7 +59,7 @@
 - One hour keeps registry data fresh enough. Impact if wrong: a scan misses a release made within the hour.
 
 ## Risks
-- Another user plants a cache entry. Likelihood low, impact high. The folder has mode 0700, and the scan refuses a folder that another user owns.
+- Another user plants a cache entry. Likelihood low, impact high. The folder has mode 0700. The cache turns off for a folder that another user owns or that others can write.
 - The cache fills the disk. Likelihood low, impact low. Entries cap at 16 MiB, and the owner can delete the folder.
 
 ## Dependencies
