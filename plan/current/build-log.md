@@ -80,3 +80,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2026-12-18T02:29:04Z)
 - Tests run: REQ-147: vex-output.test.mjs, sarif-output.test.mjs, cli.test.mjs, policy.test.mjs, full suite 1563 passed, 0 failed (2026-12-18T02:29:04Z)
 - Refactor: the SARIF writer moved its per-repo file logic into repo-files.mjs, which the VEX writer also uses (2026-12-18T02:29:04Z)
+- RED: U2 (2026-12-18T02:29:16Z)
+- GREEN: U2 (2026-12-18T02:29:17Z)
+- Done: U2 (content, inline, none, 2026-12-18T02:29:17Z)

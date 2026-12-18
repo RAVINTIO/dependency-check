@@ -39,7 +39,7 @@ contract:
   inputs:
     - name: "dependency-check scan"
       type: "cli"
-      description: "Flags --out, --path, --warn-threshold, --no-public-lookup, --no-source-diff, --no-capability-diff, --no-reputation, --allow-licence, --no-sbom, --no-sarif, --allow-package, --no-imports, and --allow-skips, exit codes 0 to 4, and the GITHUB_TOKEN env var"
+      description: "Flags --out, --path, --warn-threshold, --no-public-lookup, --no-source-diff, --no-capability-diff, --no-reputation, --allow-licence, --no-sbom, --no-sarif, --no-vex, --allow-package, --no-imports, and --allow-skips, exit codes 0 to 4, and the GITHUB_TOKEN env var"
     - name: "GitHub REST API"
       type: "http"
       description: "GET /user/repos, GET /repos/{owner}/{repo}/git/trees/{ref}?recursive=1, GET /repos/{owner}/{repo}/contents/{lockfile path} and the package.json beside an npm 6 or yarn lockfile, the repo archive, and the git trees and contents of a source commit"
@@ -76,7 +76,7 @@ data:
   migrationPath: "src/scanner/docs/migrations/"
 scope:
   inScope:
-    - "Repo discovery, a lockfile search in every repo folder, ecosystem adapters, npm lockfile v1 to v3, npm-shrinkwrap.json, pnpm-lock.yaml 5 to 9, and Yarn 1 and 2+ yarn.lock parsing through a YAML subset reader, with workspace and package.json direct dependencies, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, source-diff, maintenance-health, release-behaviour, capability-diff, reputation, licence, and unused-dependency checks with EPSS, KEV, and dev-only weighting, source import reads, an allowlist, scoring, reports, CycloneDX SBOMs, SARIF files, and the CLI"
+    - "Repo discovery, a lockfile search in every repo folder, ecosystem adapters, npm lockfile v1 to v3, npm-shrinkwrap.json, pnpm-lock.yaml 5 to 9, and Yarn 1 and 2+ yarn.lock parsing through a YAML subset reader, with workspace and package.json direct dependencies, the integrity-missing, known-vulnerability, registry-identity, name-traps, build-provenance, source-diff, maintenance-health, release-behaviour, capability-diff, reputation, licence, and unused-dependency checks with EPSS, KEV, and dev-only weighting, source import reads, an allowlist, scoring, reports, CycloneDX SBOMs and VEX files, SARIF files, and the CLI"
   outOfScope:
     - "Ecosystems other than npm, a web UI, and scheduled runs"
   deferred:
