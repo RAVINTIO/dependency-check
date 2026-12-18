@@ -2,7 +2,7 @@
 
 **Feature:** Parallel registry reads
 **Version:** 0.67.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#78](https://github.com/RAVINTIO/dependency-check/pull/78). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

@@ -89,6 +89,7 @@
 | [ADR-0081](adr/0081-vex-output.md) | CycloneDX VEX output | accepted |
 | [ADR-0082](adr/0082-registry-cache.md) | Registry read cache | accepted |
 | [ADR-0083](adr/0083-parallel-registry-reads.md) | Parallel registry reads | accepted |
+| [ADR-0084](adr/0084-live-fixture-verification.md) | Live fixture verification | accepted |
 
 ## Status key
 
