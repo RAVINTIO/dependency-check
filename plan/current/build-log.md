@@ -77,3 +77,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - RED: U1 (2026-12-18T02:45:36Z)
+- GREEN: U1 (2026-12-18T02:46:10Z)
+- Done: U1 (code, inline, none, 2026-12-18T02:46:10Z)
+- Tests run: REQ-150: live-fixtures.test.mjs, full suite 1580 passed, 0 failed (2026-12-18T02:46:10Z)
+- Rework: REQ-150: the first fixture held 2011 versions in 364 KB, so the recorder now keeps the earliest and latest 3 per module (2026-12-18T02:46:10Z)
