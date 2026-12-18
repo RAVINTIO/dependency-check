@@ -34,7 +34,7 @@ The `known-vulnerability` check also weighs each advisory by how likely an attac
 
 ## Registry identity
 
-The `registry-identity` check compares each package version with the npm registry. It fetches each package name once per run, with at most 8 calls at once.
+The `registry-identity` check compares each package version with the npm registry. It fetches each package name once per run, with at most 8 calls at once. Across all checks, the scan keeps at most 8 requests in flight per host, and scores up to 8 packages at once (ADR-0083).
 
 | Case | Decision | Points |
 |------|----------|--------|

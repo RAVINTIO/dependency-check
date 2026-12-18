@@ -81,3 +81,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-149: parallel-reads.test.mjs and score.test.mjs, full suite 1576 passed, 0 failed (2026-12-18T02:40:18Z)
 - Rework: REQ-149: the AC-1 test looked for a URL it never sent, so the agent fixed the assertion (2026-12-18T02:40:18Z)
 - Deviation: score.test.mjs asserted that prepare steps run in order. No real check reads another check's context, so the test now asserts the ADR-0083 contract (2026-12-18T02:40:18Z)
+- RED: U2 (2026-12-18T02:40:33Z)
+- GREEN: U2 (2026-12-18T02:40:34Z)
+- Done: U2 (content, inline, none, 2026-12-18T02:40:34Z)
