@@ -84,7 +84,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 70 | 0000085-vex-output | CycloneDX VEX output | Scans emit a CycloneDX VEX document with a state for each vulnerability | shipped | [#76](https://github.com/RAVINTIO/dependency-check/pull/76) |
 | 71 | 0000086-registry-cache | Registry read cache | Registry reads cache on disk with a TTL, so a repeat scan makes fewer network reads | shipped | [#77](https://github.com/RAVINTIO/dependency-check/pull/77) |
 | 72 | 0000087-parallel-registry-reads | Parallel registry reads | Registry reads run in parallel with per-host limits | shipped | [#78](https://github.com/RAVINTIO/dependency-check/pull/78) |
-| 73 | 0000088-live-fixture-verification | Live fixture verification | Live Go and Swift reputation reads run once and become recorded fixture tests | active | - |
+| 73 | 0000088-live-fixture-verification | Live fixture verification | Live Go and Swift reputation reads run once and become recorded fixture tests | shipped | [#79](https://github.com/RAVINTIO/dependency-check/pull/79) |
 | 74 | 0000089-malicious-corpus-audit | Malicious corpus audit | Every check runs against a corpus of known-malicious packages, and each miss goes to the backlog | planned | - |
 
 ## Change log
@@ -248,3 +248,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-18T02:37:22Z: 0000087-parallel-registry-reads set to active (first planned row).
 - 2026-12-18T02:43:29Z: 0000087-parallel-registry-reads set to shipped (PR 78 squashed into main).
 - 2026-12-18T02:43:48Z: 0000088-live-fixture-verification set to active (first planned row).
+- 2026-12-18T02:48:02Z: 0000088-live-fixture-verification set to shipped (PR 79 squashed into main).

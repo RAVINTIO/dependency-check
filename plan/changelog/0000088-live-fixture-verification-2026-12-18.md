@@ -2,7 +2,7 @@
 
 **Feature:** Live fixture verification
 **Version:** 0.68.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#79](https://github.com/RAVINTIO/dependency-check/pull/79). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
