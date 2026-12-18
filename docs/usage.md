@@ -47,6 +47,7 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 | `--no-reputation` | off | Turn off the reputation check and its registry search calls |
 | `--allow-licence ID` | none | Treat one licence id as approved. Repeat it per id |
 | `--no-sbom` | off | Write no CycloneDX SBOM files |
+| `--no-sarif` | off | Write no SARIF files |
 | `--allow-package SPEC` | none | Accept a package or `NAME@VERSION` unless it blocks. Repeat it per entry |
 | `--no-imports` | off | Skip the source import read |
 | `--allow-skips` | off | Exit 0, not 4, when a lockfile goes unread |
@@ -61,8 +62,8 @@ Each flag with a value takes one value and appears at most once. The scanner che
 |------|---------|
 | 0 | No package version got `block` |
 | 1 | At least one package version got `block` |
-| 2 | The scan stopped on an error, such as a wrong flag, a rejected token, a missing `--path` folder, or a failed report write. The message names the cause. |
-| 3 | The scan stopped at a GitHub rate limit, including a 429 or a secondary limit. The message gives the reset time when GitHub sends one. |
+| 2 | The scan stopped on an error, such as a wrong flag or a failed write. The message names the cause. |
+| 3 | The scan stopped at a GitHub rate limit. The message gives the reset time if GitHub sends one. |
 | 4 | No block, but a found lockfile went unread or the run scanned none. A repo without lockfiles never triggers it alone. |
 
 If a rate limit stops the scan after one or more repos, the scanner reports those repos. The exit code is then 1 if the report holds a `block`, else 3. Stderr says the report is partial.
@@ -71,12 +72,13 @@ If a rate limit stops the scan after one or more repos, the scanner reports thos
 
 Each run writes `scan-{timestamp}.json` and `scan-{timestamp}.md` in the output folder.
 
-- The scanner writes the report files with mode 0600, so only your user account can read them.
+- The report files have mode 0600, so only your user account can read them.
 - A run never replaces a file. If a report name exists, the scanner adds a suffix from `-1` to `-99` to both names.
 - If a write fails, the scanner removes the files it made and exits 2.
 - The JSON report lists every repo and every package version with its score, decision, and findings.
+- Each scanned repo also gets a SARIF file for GitHub code scanning.
 - The Markdown report gives the decision counts and the status of each repo. Its tables list only the package versions that did not get `allow`.
 - The Markdown report shows each value as plain text on one line. It escapes Markdown and HTML marks and shows hidden or control characters as `?`.
 - Each finding names the check that fired and the reason. The [check reference](checks.md) leads to the decisions and points of each check.
-- A package with no valid integrity hash gets a `warn` worth 20 points. Git, `file:`, `link:`, and bundled packages get an `info` worth 0 points instead, as npm never hashes them.
+- A package with no valid integrity hash gets a `warn` worth 20 points. Git, `file:`, `link:`, and bundled packages get a 0-point `info`, as npm never hashes them.
 - If a check fails on a package, the package gets a `warn` worth 20 points. The finding names the failed check, and the scan goes on.
