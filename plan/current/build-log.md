@@ -26,11 +26,36 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-18T02:43:48Z` |
+| End | `2026-12-18T02:44:47Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `59` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Scope Lock (happy path): the recorder writes fresh fixtures and the replay test passes [source: agent] (2026-12-18T02:44:46Z)
+- Scope Lock (first-run path): the committed fixtures let the suite pass offline [source: agent] (2026-12-18T02:44:46Z)
+- Scope Lock (error path): a failed live read exits 1 and leaves the old fixtures [source: agent] (2026-12-18T02:44:46Z)
+- Scope Lock (cross-session continuity): each fixture names its record time [source: agent] (2026-12-18T02:44:46Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-18T02:44:46Z)
+- Baseline: clean-clone npm test, 1576 passed, 0 failed. (2026-12-18T02:44:46Z)
+- Backlog pickup: no open entries. (2026-12-18T02:44:46Z)
+- Blocked host: api.github.com answers 403 for repos outside this session, and add_repo gave git reads only. The Swift part closes with a reason (ADR-0079 rule) (2026-12-18T02:44:46Z)
+- Design confirmed: agent (2026-12-18T02:44:47Z)
+- Complete: P0 (2026-12-18T02:44:47Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-18T02:44:47Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
