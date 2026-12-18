@@ -11,7 +11,7 @@
 - Allow HTTPS calls to `api.osv.dev`, `api.first.org`, `raw.githubusercontent.com`, `github.com`, `registry.npmjs.org`, `pypi.org`, `rubygems.org`, `repo.packagist.org`, `packagist.org`, `api.nuget.org`, `pub.dev`, `hex.pm`, `hackage.haskell.org`, `index.crates.io`, `crates.io`, `repo1.maven.org`, `pypistats.org`, and `cran.r-project.org`. It reads advisories, release data, provenance, tarballs, and similar public data. It sends no token.
 - Allow HTTPS calls to `api.deps.dev`. The licence and maintenance checks read Scorecard, project, and version data.
 - Allow HTTPS calls to `api.github.com`. Source diffs, Yarn workspaces, and Swift reputation read repos there. Without a token, GitHub allows 60 calls an hour.
-- If your network sends HTTPS through a proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`. Node.js `fetch` ignores the proxy otherwise, and every advisory or registry lookup fails.
+- The scan keeps at most 8 requests in flight per host. If you use an HTTPS proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`, or every lookup fails.
 
 ## Scan every repo
 

@@ -266,7 +266,7 @@ export async function scorePackage(
 }
 
 /**
- * Awaits the prepare step of each check in order, with the packages it serves. A check with no prepare step is skipped.
+ * Runs the prepare step of every check at once, with the packages it serves. A check with no prepare step is skipped.
  * A prepare that throws does not stop the others; its check maps to a failure finding.
  * @param {Check[]} checks
  * @param {PackageVersion[]} packages
@@ -276,13 +276,21 @@ export async function scorePackage(
 export async function prepareChecks(checks, packages, context) {
   /** @type {Map<Check, Finding>} */
   const failed = new Map();
-  for (const check of checks) {
-    if (!check.prepare) continue;
-    try {
-      await check.prepare(check.ecosystems ? packages.filter((pkg) => serves(check, pkg)) : packages, context);
-    } catch (error) {
-      failed.set(check, checkFailure(check, errorName(error)));
-    }
-  }
+  // Every prepare step starts at once. The per-host fetch cap bounds their reads (ADR-0083).
+  const outcomes = await Promise.all(
+    checks.map(async (check) => {
+      if (!check.prepare) return null;
+      try {
+        await check.prepare(check.ecosystems ? packages.filter((pkg) => serves(check, pkg)) : packages, context);
+        return null;
+      } catch (error) {
+        return checkFailure(check, errorName(error));
+      }
+    }),
+  );
+  checks.forEach((check, index) => {
+    const failure = outcomes[index];
+    if (failure) failed.set(check, failure);
+  });
   return failed;
 }
