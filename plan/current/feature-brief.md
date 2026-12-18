@@ -112,6 +112,6 @@ A repeat scan repeats every registry read. That costs time and hits rate limits.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: A tokenless GET that answers 200 is cached, and a repeat read within one hour sends no request.
+- [ ] AC-1: The scan caches a tokenless GET that answers 200, and a repeat read within one hour sends no request.
 - [ ] AC-2: A read after one hour, a POST, a read with an `Authorization` header, or a non-200 answer always goes to the network.
 - [ ] AC-3: `--no-cache` turns the cache off. `--cache-dir` sets the folder. A corrupt entry or a failed write never fails the scan.
