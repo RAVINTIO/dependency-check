@@ -62,7 +62,7 @@ async function run(argv, env, extra = {}) {
  * Tells whether a file name is a JSON report rather than an SBOM.
  * @param {string} name
  */
-const isReportJson = (name) => name.endsWith('.json') && !name.endsWith('.cdx.json');
+const isReportJson = (name) => name.endsWith('.json') && !name.endsWith('.cdx.json') && !name.endsWith('.sarif');
 
 /** @param {string} prefix */
 function tempDir(prefix) {
@@ -99,11 +99,11 @@ describe('req-004-scan-cli: dependency-check scan', () => {
 
     assert.equal(result.code, 0);
     const files = (await readdir(outDir)).sort();
-    const reports = files.filter((name) => !name.endsWith('.cdx.json'));
+    const reports = files.filter((name) => !name.endsWith('.cdx.json') && !name.endsWith('.sarif'));
     assert.equal(reports.length, 2);
     assert.match(reports[0], /^scan-.+\.json$/);
     assert.match(reports[1], /^scan-.+\.md$/);
-    assert.equal(files.length, 3);
+    assert.equal(files.length, 4);
     for (const file of files) assert.ok(result.stdout.includes(path.join(outDir, file)));
     assert.match(result.stdout, /allow 3/);
     assert.match(result.stdout, /warn 1/);
@@ -191,7 +191,7 @@ describe('req-004-scan-cli: dependency-check scan', () => {
     assert.ok(!result.stdout.includes(FAKE_TOKEN));
     assert.ok(!result.stderr.includes(FAKE_TOKEN));
     const files = await readdir(outDir);
-    assert.equal(files.filter((name) => !name.endsWith('.cdx.json')).length, 2);
+    assert.equal(files.filter((name) => !name.endsWith('.cdx.json') && !name.endsWith('.sarif')).length, 2);
     for (const file of files) {
       assert.ok(!(await readFile(path.join(outDir, file), 'utf8')).includes(FAKE_TOKEN), file);
     }
@@ -613,7 +613,7 @@ describe('req-020-cli-exit-rules: regression', () => {
     const result = await run(['scan', `--path=${dir}`, `--out=${out}`], {});
 
     assert.equal(result.code, 0);
-    assert.equal((await readdir(out)).filter((name) => !name.endsWith('.cdx.json')).length, 2);
+    assert.equal((await readdir(out)).filter((name) => !name.endsWith('.cdx.json') && !name.endsWith('.sarif')).length, 2);
   });
 
   it('creates a nested --out folder before the scan', async () => {
@@ -693,7 +693,7 @@ describe('req-021-partial-results: round 5 fixes', () => {
     assert.equal(result.code, 1);
     assert.match(result.stderr, /rate limit/i);
     assert.match(result.stderr, /partial/i);
-    assert.match(result.stdout, /JSON report: .+\nMarkdown report: .+\n(?:SBOM: .+\n)*Decisions: allow \d+, warn \d+, block 1\n/);
+    assert.match(result.stdout, /JSON report: .+\nMarkdown report: .+\n(?:SBOM: .+\n)*(?:SARIF: .+\n)*Decisions: allow \d+, warn \d+, block 1\n/);
     const report = await readJsonReport(out);
     assert.deepEqual(report.repos.map((repo) => repo.fullName), ['o/a']);
     assert.ok(!result.stderr.includes(FAKE_TOKEN));
@@ -991,7 +991,7 @@ describe('REQ-056 SBOM and licence wiring: the CLI', () => {
   });
 
   it('AC-3 writes no SBOM and prints no SBOM line with --no-sbom', async () => {
-    const { result, files } = await scanGpl(['--no-sbom']);
+    const { result, files } = await scanGpl(['--no-sbom', '--no-sarif']);
 
     assert.equal(result.code, 0);
     assert.equal(files.length, 2);
