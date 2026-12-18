@@ -19,6 +19,7 @@ The `known-vulnerability` check looks up each package version in OSV, under its 
 
 - In the JSON report, an advisory finding also holds `advisory` with the id, aliases, severity, lowest fixed version, and OSV link.
 - If OSV fails or times out, each package version in that repo gets a `warn` finding worth 20 points. Its reason starts with `vulnerability data unavailable`. Run the scan again later. The scan leaves out an advisory that OSV answers with 404. If every advisory of a package version answers 404, that package version gets the warning.
+- To see what the other checks catch before an advisory exists, run `node src/scanner/test/fixtures/corpus/record-corpus.mjs` and then `audit.mjs` in the same folder. The audit scans recent OSV malware records live and fetches no package code ([ADR-0085](adr/0085-malicious-corpus-audit.md)).
 
 ## Exploit weight
 

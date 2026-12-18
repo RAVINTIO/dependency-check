@@ -1,0 +1,96 @@
+{
+  "recordedAt": "2026-12-18T02:51:38.427Z",
+  "source": "https://osv-vulnerabilities.storage.googleapis.com",
+  "packages": [
+    {
+      "id": "MAL-2026-21950",
+      "ecosystem": "npm",
+      "name": "moontasks-lite",
+      "version": "0.1.5"
+    },
+    {
+      "id": "MAL-2026-22018",
+      "ecosystem": "npm",
+      "name": "@aronnaxlin/hop-darwin-x64",
+      "version": "0.1.0-preview.3"
+    },
+    {
+      "id": "MAL-2026-22017",
+      "ecosystem": "npm",
+      "name": "@aronnaxlin/hop-darwin-arm64",
+      "version": "0.1.0-preview.3"
+    },
+    {
+      "id": "MAL-2026-21612",
+      "ecosystem": "npm",
+      "name": "@ntzckofficial/baileys",
+      "version": "2.2.0"
+    },
+    {
+      "id": "MAL-2026-22012",
+      "ecosystem": "npm",
+      "name": "@itsliam/cielle",
+      "version": "1.0.1"
+    },
+    {
+      "id": "MAL-2026-22013",
+      "ecosystem": "npm",
+      "name": "@jetavie404/baileys",
+      "version": "2.0.12"
+    },
+    {
+      "id": "MAL-2026-22009",
+      "ecosystem": "npm",
+      "name": "ungbails",
+      "version": "0.0.1"
+    },
+    {
+      "id": "MAL-2026-11203",
+      "ecosystem": "npm",
+      "name": "@dexwilt/node-fetch",
+      "version": "2.7.3"
+    },
+    {
+      "id": "MAL-2026-10523",
+      "ecosystem": "npm",
+      "name": "@tabrex/bs58",
+      "version": "6.0.3"
+    },
+    {
+      "id": "MAL-2026-21992",
+      "ecosystem": "npm",
+      "name": "stonebrook-amber",
+      "version": "1.0.0"
+    },
+    {
+      "id": "MAL-2026-21934",
+      "ecosystem": "PyPI",
+      "name": "pyhrev99",
+      "version": "0.0.1"
+    },
+    {
+      "id": "MAL-2026-21911",
+      "ecosystem": "PyPI",
+      "name": "asyn-scan",
+      "version": "1.4.3"
+    },
+    {
+      "id": "MAL-2026-22006",
+      "ecosystem": "PyPI",
+      "name": "pysyshelper201",
+      "version": "1.0.4"
+    },
+    {
+      "id": "MAL-2026-22005",
+      "ecosystem": "PyPI",
+      "name": "pyhrev201",
+      "version": "1.0.0"
+    },
+    {
+      "id": "MAL-2026-22004",
+      "ecosystem": "PyPI",
+      "name": "pyhrev200",
+      "version": "1.0.0"
+    }
+  ]
+}
