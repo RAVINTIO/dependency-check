@@ -88,6 +88,7 @@
 | [ADR-0080](adr/0080-sarif-output.md) | SARIF output | accepted |
 | [ADR-0081](adr/0081-vex-output.md) | CycloneDX VEX output | accepted |
 | [ADR-0082](adr/0082-registry-cache.md) | Registry read cache | accepted |
+| [ADR-0083](adr/0083-parallel-registry-reads.md) | Parallel registry reads | accepted |
 
 ## Status key
 
