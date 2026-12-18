@@ -37,3 +37,56 @@ export async function mapLimit(items, limit, fn) {
   await Promise.all(workers);
   return results;
 }
+
+/** The most requests the scan keeps in flight to one host (ADR-0083). */
+export const HOST_CONCURRENCY = 8;
+
+/** The most packages that score at once (ADR-0083). */
+export const PACKAGE_CONCURRENCY = 8;
+
+/**
+ * Wraps a fetch so that each host has at most `limit` requests in flight.
+ * A waiting request takes the first free slot in arrival order. A slot frees
+ * when its request settles. A URL with no host runs with no cap.
+ * @param {typeof globalThis.fetch} fetch
+ * @param {number} [limit]
+ * @returns {typeof globalThis.fetch}
+ */
+export function limitPerHost(fetch, limit = HOST_CONCURRENCY) {
+  /** @type {Map<string, { live: number, queue: (() => void)[] }>} */
+  const hosts = new Map();
+  return async (input, init) => {
+    const host = hostOf(input);
+    if (host === null) return fetch(input, init);
+    let slot = hosts.get(host);
+    if (!slot) {
+      slot = { live: 0, queue: [] };
+      hosts.set(host, slot);
+    }
+    const state = slot;
+    if (state.live >= limit) await new Promise((resolve) => state.queue.push(() => resolve(undefined)));
+    else state.live += 1;
+    try {
+      return await fetch(input, init);
+    } finally {
+      const next = state.queue.shift();
+      // The slot passes straight to the next waiter, so the count stays the same.
+      if (next) next();
+      else state.live -= 1;
+    }
+  };
+}
+
+/**
+ * Gives the host of a fetch input, or null.
+ * @param {RequestInfo | URL} input
+ * @returns {string | null}
+ */
+function hostOf(input) {
+  try {
+    const host = new URL(input instanceof Request ? input.url : String(input)).host;
+    return host === '' ? null : host;
+  } catch {
+    return null;
+  }
+}

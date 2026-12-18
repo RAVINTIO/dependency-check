@@ -106,7 +106,7 @@ describe('req-003-decision-and-audit: checks and decision rule', () => {
 });
 
 describe('req-007-advisory-reporting: prepareChecks', () => {
-  it('awaits each defined prepare in order with the package versions and the context', async () => {
+  it('starts each defined prepare at once with the package versions and the shared context (ADR-0083)', async () => {
     /** @type {string[]} */
     const steps = [];
     const packages = [packageVersion(), packageVersion({ name: 'is-odd', version: '3.0.1' })];
@@ -125,13 +125,15 @@ describe('req-007-advisory-reporting: prepareChecks', () => {
       id: 'fast',
       run: () => [],
       prepare(/** @type {unknown} */ seenPackages, /** @type {Record<string, unknown>} */ ctx) {
-        steps.push(`fast saw ${ctx.slow}`);
+        assert.equal(seenPackages, packages);
+        assert.equal(ctx, context);
+        steps.push('fast');
       },
     };
 
     await prepareChecks([slow, integrityMissing, fast], packages, context);
 
-    assert.deepEqual(steps, ['slow', 'fast saw ready']);
+    assert.deepEqual(steps, ['fast', 'slow']);
     assert.deepEqual(context, { repo: 'acme/app', slow: 'ready' });
   });
 });

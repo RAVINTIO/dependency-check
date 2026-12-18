@@ -33,7 +33,8 @@ describe('REQ-149 parallel registry reads', () => {
     const other = await limited('https://b.example/x').then((r) => r.text());
     assert.equal(other, 'ok');
     // The b.example read ended while a.example reads still queued.
-    assert.ok(order.indexOf('https://b.example/x') < order.indexOf('https://a.example/19'));
+    assert.equal(order.indexOf('https://b.example/x'), HOST_CONCURRENCY);
+    assert.equal(order.includes('https://a.example/fail'), false);
     const results = await Promise.all(started);
     assert.equal(results.at(-1), 'fetch failed');
     assert.equal(peak.get('a.example'), HOST_CONCURRENCY);

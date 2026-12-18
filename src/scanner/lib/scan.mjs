@@ -21,6 +21,7 @@ import { ManifestError, parseManifest } from './manifest.mjs';
 import { matchWorkspaces, mergeWorkspaces } from './workspaces.mjs';
 import { findLockfiles, walkLockfiles } from './lockfile-search.mjs';
 import { scorePackage, prepareChecks, DEFAULT_CHECKS, DEFAULT_WARN_THRESHOLD } from './score.mjs';
+import { PACKAGE_CONCURRENCY, limitPerHost, mapLimit } from './limit.mjs';
 import { buildReport } from './report.mjs';
 import { createOsvClient, OSV_API_BASE } from './osv.mjs';
 import { createEpssClient, EPSS_API_BASE } from './epss.mjs';
@@ -511,8 +512,10 @@ async function scanRepo({ fullName, archived, lockfiles, unread, readImports }, 
     imports ??= importsOn && readImports ? await readImports() : { status: 'skipped', reason: IMPORTS_OFF };
     const context = { repo: fullName, lockfile: item.path, imports, rootDependencies: new Set(parsed.rootDependencies) };
     const failed = await prepareChecks(checks, parsed.packages, context);
-    for (const pkg of parsed.packages) {
-      const scored = await scorePackage(pkg, { checks, warnThreshold, context, failed });
+    // Up to PACKAGE_CONCURRENCY packages score at once. mapLimit keeps the lockfile order (ADR-0083).
+    const results = await mapLimit(parsed.packages, PACKAGE_CONCURRENCY, (pkg) => scorePackage(pkg, { checks, warnThreshold, context, failed }));
+    for (const [index, pkg] of parsed.packages.entries()) {
+      const scored = results[index];
       const { score, findings } = scored;
       let { decision } = scored;
       // An allowlist entry relaxes a warn, never a block, and leaves the score for the audit (ADR-0024).
@@ -725,6 +728,10 @@ export async function runScan({
     throw new RangeError(`warnThreshold must be a whole number from ${MIN_WARN_THRESHOLD} to ${MAX_WARN_THRESHOLD}`);
   }
   if (localPath !== undefined) await checkLocalFolder(localPath);
+  // Each fetch keeps at most HOST_CONCURRENCY requests in flight per host (ADR-0083).
+  const sameFetch = osvFetch === fetch;
+  fetch = limitPerHost(fetch);
+  osvFetch = sameFetch ? fetch : limitPerHost(osvFetch);
   const activeChecks = checks ?? defaultChecks({
       fetch: osvFetch,
       osvApiBase,
