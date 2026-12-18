@@ -2,7 +2,7 @@
 
 **Feature:** Malicious corpus audit
 **Version:** 0.69.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#80](https://github.com/RAVINTIO/dependency-check/pull/80). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
