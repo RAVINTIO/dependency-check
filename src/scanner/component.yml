@@ -39,7 +39,7 @@ contract:
   inputs:
     - name: "dependency-check scan"
       type: "cli"
-      description: "Flags --out, --path, --warn-threshold, --no-public-lookup, --no-source-diff, --no-capability-diff, --no-reputation, --allow-licence, --no-sbom, --no-sarif, --no-vex, --allow-package, --no-imports, and --allow-skips, exit codes 0 to 4, and the GITHUB_TOKEN env var"
+      description: "Flags --out, --path, --warn-threshold, --no-public-lookup, --no-source-diff, --no-capability-diff, --no-reputation, --allow-licence, --no-sbom, --no-sarif, --no-vex, --no-cache, --cache-dir, --allow-package, --no-imports, and --allow-skips, exit codes 0 to 4, and the GITHUB_TOKEN env var"
     - name: "GitHub REST API"
       type: "http"
       description: "GET /user/repos, GET /repos/{owner}/{repo}/git/trees/{ref}?recursive=1, GET /repos/{owner}/{repo}/contents/{lockfile path} and the package.json beside an npm 6 or yarn lockfile, the repo archive, and the git trees and contents of a source commit"

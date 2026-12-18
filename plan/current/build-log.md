@@ -80,3 +80,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (code, inline, none, 2026-12-18T02:34:42Z)
 - Tests run: REQ-148: registry-cache.test.mjs and cli.test.mjs, full suite 1573 passed, 0 failed (2026-12-18T02:34:42Z)
 - Rework: REQ-148: the spawned CLI test wrote a real home cache entry, so it now passes --no-cache (2026-12-18T02:34:42Z)
+- RED: U2 (2026-12-18T02:35:02Z)
+- GREEN: U2 (2026-12-18T02:35:03Z)
+- Done: U2 (content, inline, none, 2026-12-18T02:35:03Z)
