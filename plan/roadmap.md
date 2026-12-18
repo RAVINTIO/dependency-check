@@ -81,7 +81,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 67 | 0000082-weekly-download-sources | Weekly download sources | PyPI and NuGet packages get weekly downloads from pypistats.org and the NuGet search service. RubyGems and pub close with a reason if no source serves the data | shipped | [#71](https://github.com/RAVINTIO/dependency-check/pull/71) |
 | 68 | 0000083-cran-direct | CRAN direct | CRAN packages read DESCRIPTION files from cran.r-project.org, with the r-hub mirrors as a fallback | shipped | [#72](https://github.com/RAVINTIO/dependency-check/pull/72) |
 | 69 | 0000084-sarif-output | SARIF output | Scans emit SARIF 2.1.0 that GitHub code scanning accepts | shipped | [#75](https://github.com/RAVINTIO/dependency-check/pull/75) |
-| 70 | 0000085-vex-output | CycloneDX VEX output | Scans emit a CycloneDX VEX document with a state for each vulnerability | active | - |
+| 70 | 0000085-vex-output | CycloneDX VEX output | Scans emit a CycloneDX VEX document with a state for each vulnerability | shipped | [#76](https://github.com/RAVINTIO/dependency-check/pull/76) |
 | 71 | 0000086-registry-cache | Registry read cache | Registry reads cache on disk with a TTL, so a repeat scan makes fewer network reads | planned | - |
 | 72 | 0000087-parallel-registry-reads | Parallel registry reads | Registry reads run in parallel with per-host limits | planned | - |
 | 73 | 0000088-live-fixture-verification | Live fixture verification | Live Go and Swift reputation reads run once and become recorded fixture tests | planned | - |
@@ -242,3 +242,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-18T02:19:50Z: 0000084-sarif-output set to active (first planned row).
 - 2026-12-18T02:26:12Z: 0000084-sarif-output set to shipped (PR 75 squashed into main).
 - 2026-12-18T02:26:24Z: 0000085-vex-output set to active (first planned row).
+- 2026-12-18T02:31:50Z: 0000085-vex-output set to shipped (PR 76 squashed into main).
