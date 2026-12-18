@@ -13,11 +13,12 @@ import { isPackageName } from '../lib/imports.mjs';
 import { isLicenceId } from '../lib/licence.mjs';
 import { writeReport } from '../lib/report.mjs';
 import { writeSboms } from '../lib/sbom.mjs';
+import { writeSarifs } from '../lib/sarif.mjs';
 import { createMavenResolver } from '../lib/maven-tree.mjs';
 import { createSbtResolver } from '../lib/sbt-classpath.mjs';
 import { AuthError, GitHubError, RateLimitError } from '../lib/github.mjs';
 
-const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N] [--no-public-lookup] [--no-source-diff] [--no-capability-diff] [--no-reputation] [--allow-licence ID] [--no-sbom] [--allow-package SPEC] [--no-imports] [--allow-skips] [--maven] [--sbt]';
+const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N] [--no-public-lookup] [--no-source-diff] [--no-capability-diff] [--no-reputation] [--allow-licence ID] [--no-sbom] [--no-sarif] [--allow-package SPEC] [--no-imports] [--allow-skips] [--maven] [--sbt]';
 const DEFAULT_OUT_DIR = 'reports';
 const MIN_WARN_THRESHOLD = 1;
 const MAX_WARN_THRESHOLD = 100;
@@ -40,6 +41,7 @@ const UNSAFE_TOKEN_CHARS = /[\s\p{Cc}]/u;
  * @property {typeof globalThis.fetch} fetch
  * @property {import('../lib/score.mjs').Check[]} [checks] Replaces the default checks. Tests use it.
  * @property {typeof import('../lib/sbom.mjs').writeSboms} [sbomWriter] Replaces the SBOM writer. Tests use it.
+ * @property {typeof import('../lib/sarif.mjs').writeSarifs} [sarifWriter] Replaces the SARIF writer. Tests use it.
  * @property {import('../lib/maven-tree.mjs').MavenResolver} [resolveMaven] Replaces the Maven resolver. Tests use it.
  * @property {import('../lib/sbt-classpath.mjs').SbtResolver} [resolveSbt] Replaces the sbt resolver. Tests use it.
  */
@@ -50,7 +52,7 @@ class UsageError extends Error {}
 /**
  * Parses the command line into scan options.
  * @param {string[]} argv The arguments after the script name.
- * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined, publicLookup: boolean, sourceDiff: boolean, capabilityDiff: boolean, reputation: boolean, allowLicences: string[], sbom: boolean, allowPackages: string[], imports: boolean, allowSkips: boolean, maven: boolean, sbt: boolean }}
+ * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined, publicLookup: boolean, sourceDiff: boolean, capabilityDiff: boolean, reputation: boolean, allowLicences: string[], sbom: boolean, sarif: boolean, allowPackages: string[], imports: boolean, allowSkips: boolean, maven: boolean, sbt: boolean }}
  * @throws {UsageError} If a flag, a value, or the command is wrong.
  */
 function parseCommandLine(argv) {
@@ -70,6 +72,7 @@ function parseCommandLine(argv) {
         'no-reputation': { type: 'boolean' },
         'allow-licence': { type: 'string', multiple: true },
         'no-sbom': { type: 'boolean' },
+        'no-sarif': { type: 'boolean' },
         'allow-package': { type: 'string', multiple: true },
         'no-imports': { type: 'boolean' },
         'allow-skips': { type: 'boolean' },
@@ -96,6 +99,7 @@ function parseCommandLine(argv) {
     reputation: values['no-reputation'] !== true,
     allowLicences: parseAllowLicences(values['allow-licence']),
     sbom: values['no-sbom'] !== true,
+    sarif: values['no-sarif'] !== true,
     allowPackages: parseAllowPackages(values['allow-package']),
     imports: values['no-imports'] !== true,
     allowSkips: values['allow-skips'] === true,
@@ -268,7 +272,7 @@ export async function main(argv, env, io) {
       const partial = /** @type {RateLimitError & { partialReport?: ScanReport }} */ (error).partialReport;
       if (!partial) return EXIT_RATE_LIMIT;
       stderr.write('The report is partial. It holds only the repos scanned before the rate limit.\n');
-      const written = await writeAndPrint(partial, { ...options, sbomWriter: io.sbomWriter }, stdout, stderr, token);
+      const written = await writeAndPrint(partial, { ...options, sbomWriter: io.sbomWriter, sarifWriter: io.sarifWriter }, stdout, stderr, token);
       if (written !== EXIT_OK) return written;
       return partial.summary.block > 0 ? EXIT_BLOCK : EXIT_RATE_LIMIT;
     }
@@ -279,7 +283,7 @@ export async function main(argv, env, io) {
     return scanFailed(stderr, error, token);
   }
 
-  const written = await writeAndPrint(report, { ...options, sbomWriter: io.sbomWriter }, stdout, stderr, token);
+  const written = await writeAndPrint(report, { ...options, sbomWriter: io.sbomWriter, sarifWriter: io.sarifWriter }, stdout, stderr, token);
   if (written !== EXIT_OK) return written;
   if (report.summary.block > 0) return EXIT_BLOCK;
   return unreadExit(report, options.allowSkips, stderr);
@@ -310,13 +314,13 @@ function unreadExit(report, allowSkips, stderr) {
 /**
  * Writes the report and each SBOM, then prints their paths and the decision counts.
  * @param {ScanReport} report
- * @param {{ out: string, sbom: boolean, sbomWriter?: typeof writeSboms }} options The SBOM writer is replaceable in tests.
+ * @param {{ out: string, sbom: boolean, sarif?: boolean, sbomWriter?: typeof writeSboms, sarifWriter?: typeof writeSarifs }} options The writers are replaceable in tests.
  * @param {{ write(chunk: string): unknown }} stdout
  * @param {{ write(chunk: string): unknown }} stderr
  * @param {string | undefined} token
  * @returns {Promise<number>} EXIT_OK, or the usage code if the write failed.
  */
-async function writeAndPrint(report, { out, sbom, sbomWriter = writeSboms }, stdout, stderr, token) {
+async function writeAndPrint(report, { out, sbom, sarif = true, sbomWriter = writeSboms, sarifWriter = writeSarifs }, stdout, stderr, token) {
   let jsonPath;
   let mdPath;
   /** @type {string[]} */
@@ -337,8 +341,21 @@ async function writeAndPrint(report, { out, sbom, sbomWriter = writeSboms }, std
       return EXIT_USAGE;
     }
   }
+  /** @type {string[]} */
+  let sarifPaths = [];
+  if (sarif) {
+    try {
+      sarifPaths = await sarifWriter(report, out, path.basename(jsonPath, '.json'));
+    } catch (error) {
+      const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+      for (const sbomPath of sbomPaths) stdout.write(`SBOM: ${sbomPath}\n`);
+      stderr.write(`SARIF write failed. ${redact(text, token)}\n`);
+      return EXIT_USAGE;
+    }
+  }
   const { allow, warn, block } = report.summary;
   for (const sbomPath of sbomPaths) stdout.write(`SBOM: ${sbomPath}\n`);
+  for (const sarifPath of sarifPaths) stdout.write(`SARIF: ${sarifPath}\n`);
   stdout.write(`Decisions: allow ${allow}, warn ${warn}, block ${block}\n`);
   return EXIT_OK;
 }
