@@ -108,9 +108,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-18T02:24:41Z` |
-| End | `2026-12-18T02:24:53Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `12` |
+| End | `2026-12-18T02:25:55Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `74` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -121,6 +121,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Complete: P4 (2026-12-18T02:24:53Z)
 - Version: product-version.mjs gives a stale component maximum, so the agent set the next minor, 0.64.0, from design.md (2026-12-18T02:24:56Z)
 
+- P4 closed: 2026-12-18T02:25:55Z
 ---
 
 ## Summary
@@ -128,8 +129,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Metric | Value |
 |--------|-------|
 | Total phases completed | `5` |
-| Total wall clock | `5` |
-| Total wall clock (s) | `303` |
+| Total wall clock | `6` |
+| Total wall clock (s) | `365` |
 | Total agents spawned | `0` |
 | Total MCP calls | `0` |
 | Phases using parallelism | `0` |
@@ -137,3 +138,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Cheaper tier agent calls | `0` |
 | Self-corrections | `0` |
 | Phases skipped | `none` |
+- CI duration: 17s (run 50209219025, 2026-12-18T02:26:12Z)
+- Merged: PR #75 (2026-12-18T02:25:55Z)

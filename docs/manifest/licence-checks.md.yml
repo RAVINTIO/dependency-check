@@ -1,6 +1,6 @@
 doc: docs/licence-checks.md
 type: reference
-scope: The check that weighs each package licence, its lists, its decisions, its points, and the CycloneDX SBOM each scan writes.
+scope: The check that weighs each package licence, its lists, its decisions, its points, and the CycloneDX SBOM, VEX, and SARIF files each scan writes.
 out_of_scope:
   - "How to run a scan belongs in docs/usage.md."
   - "The report and SBOM file shapes belong in src/scanner/docs/data-contract.md."
@@ -8,6 +8,7 @@ out_of_scope:
 sections:
   - "Licence"
   - "SBOM"
+  - "VEX and SARIF files"
 limits:
   words: 1200
   list_items: 10
@@ -16,3 +17,5 @@ update_when:
   - "src/scanner/lib/checks/licence.mjs"
   - "src/scanner/lib/licence.mjs"
   - "src/scanner/lib/sbom.mjs"
+  - "src/scanner/lib/vex.mjs"
+  - "src/scanner/lib/sarif.mjs"
