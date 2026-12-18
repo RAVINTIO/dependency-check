@@ -26,11 +26,35 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-18T02:26:24Z` |
+| End | `2026-12-18T02:27:03Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `39` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Scope Lock (happy path): a repo with one vulnerable package gets one in_triage vulnerability with an upgrade advice [source: agent] (2026-12-18T02:27:03Z)
+- Scope Lock (first-run path): no state persists between runs [source: agent] (2026-12-18T02:27:03Z)
+- Scope Lock (error path): a failed VEX write removes its files and exits with the usage code [source: agent] (2026-12-18T02:27:03Z)
+- Scope Lock (cross-session continuity): each run writes its own files [source: agent] (2026-12-18T02:27:03Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-18T02:27:03Z)
+- Baseline: clean-clone npm test, 1557 passed, 0 failed. (2026-12-18T02:27:03Z)
+- Backlog pickup: no open entries. (2026-12-18T02:27:03Z)
+- Design confirmed: agent (2026-12-18T02:27:03Z)
+- Complete: P0 (2026-12-18T02:27:03Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-18T02:27:04Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
