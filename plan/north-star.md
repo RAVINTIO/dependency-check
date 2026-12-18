@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -8,6 +8,17 @@ speed: "standard"
 > The human writes this file. A few loose lines are enough. The agent plans, builds, and merges features towards it without a human gate. The agent stops only for a real risk or a north-star conflict.
 
 ## Current priority
+
+> The human set this priority on 2026-12-18, after the reason-gap goal closed. The human chose all four goals the agent offered.
+
+Harden, speed up, and widen the output of the scanner. The goal closes when each item below ships or closes with a recorded reason.
+
+1. Live verification: run live Swift and Go reputation checks, and turn each live check into a recorded fixture test.
+2. Output formats: scans emit SARIF and CycloneDX VEX, so CI tools and GitHub code scanning can read the results.
+3. Performance and caching: registry reads cache on disk with a TTL and run in parallel with per-host limits.
+4. Hardening review: audit every check against a fixture corpus of known-malicious packages, and file each miss in the backlog.
+
+## Earlier priority (reason gaps)
 
 > The human set this priority on 2026-12-16, after the gap-closing goal closed. The human's words: "Yes all these as north star", for the four goals the agent offered.
 
