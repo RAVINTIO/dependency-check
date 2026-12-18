@@ -15,11 +15,12 @@ import { writeReport } from '../lib/report.mjs';
 import { writeSboms } from '../lib/sbom.mjs';
 import { writeSarifs } from '../lib/sarif.mjs';
 import { writeVexes } from '../lib/vex.mjs';
+import { cacheDirFor, createCachedFetch } from '../lib/http-cache.mjs';
 import { createMavenResolver } from '../lib/maven-tree.mjs';
 import { createSbtResolver } from '../lib/sbt-classpath.mjs';
 import { AuthError, GitHubError, RateLimitError } from '../lib/github.mjs';
 
-const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N] [--no-public-lookup] [--no-source-diff] [--no-capability-diff] [--no-reputation] [--allow-licence ID] [--no-sbom] [--no-sarif] [--no-vex] [--allow-package SPEC] [--no-imports] [--allow-skips] [--maven] [--sbt]';
+const USAGE = 'Usage: dependency-check scan [--out DIR] [--path DIR] [--warn-threshold N] [--no-public-lookup] [--no-source-diff] [--no-capability-diff] [--no-reputation] [--allow-licence ID] [--no-sbom] [--no-sarif] [--no-vex] [--no-cache] [--cache-dir DIR] [--allow-package SPEC] [--no-imports] [--allow-skips] [--maven] [--sbt]';
 const DEFAULT_OUT_DIR = 'reports';
 const MIN_WARN_THRESHOLD = 1;
 const MAX_WARN_THRESHOLD = 100;
@@ -54,7 +55,7 @@ class UsageError extends Error {}
 /**
  * Parses the command line into scan options.
  * @param {string[]} argv The arguments after the script name.
- * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined, publicLookup: boolean, sourceDiff: boolean, capabilityDiff: boolean, reputation: boolean, allowLicences: string[], sbom: boolean, sarif: boolean, vex: boolean, allowPackages: string[], imports: boolean, allowSkips: boolean, maven: boolean, sbt: boolean }}
+ * @returns {{ out: string, path: string | undefined, warnThreshold: number | undefined, publicLookup: boolean, sourceDiff: boolean, capabilityDiff: boolean, reputation: boolean, allowLicences: string[], sbom: boolean, sarif: boolean, vex: boolean, cache: boolean, cacheDir: string | undefined, allowPackages: string[], imports: boolean, allowSkips: boolean, maven: boolean, sbt: boolean }}
  * @throws {UsageError} If a flag, a value, or the command is wrong.
  */
 function parseCommandLine(argv) {
@@ -76,6 +77,8 @@ function parseCommandLine(argv) {
         'no-sbom': { type: 'boolean' },
         'no-sarif': { type: 'boolean' },
         'no-vex': { type: 'boolean' },
+        'no-cache': { type: 'boolean' },
+        'cache-dir': { type: 'string', multiple: true },
         'allow-package': { type: 'string', multiple: true },
         'no-imports': { type: 'boolean' },
         'allow-skips': { type: 'boolean' },
@@ -104,6 +107,8 @@ function parseCommandLine(argv) {
     sbom: values['no-sbom'] !== true,
     sarif: values['no-sarif'] !== true,
     vex: values['no-vex'] !== true,
+    cache: values['no-cache'] !== true,
+    cacheDir: singleValue('--cache-dir', values['cache-dir']),
     allowPackages: parseAllowPackages(values['allow-package']),
     imports: values['no-imports'] !== true,
     allowSkips: values['allow-skips'] === true,
@@ -246,9 +251,13 @@ export async function main(argv, env, io) {
 
   let report;
   try {
+    const cacheDir = options.cache ? (options.cacheDir ?? cacheDirFor(env)) : undefined;
+    const feedFetch = io.fetch ?? globalThis.fetch;
     report = await runScan({
       token,
       fetch: io.fetch,
+      // Only the tokenless feed reads use the cache. GitHub reads stay uncached (ADR-0082).
+      osvFetch: cacheDir ? createCachedFetch({ fetch: feedFetch, dir: cacheDir }) : io.fetch,
       path: options.path,
       warnThreshold: options.warnThreshold,
       publicLookup: options.publicLookup,

@@ -458,7 +458,7 @@ describe('req-020-cli-exit-rules: round 4 fixes', () => {
   it('AC-1 exits 0 with no stack trace when the stdout pipe closes at once', { timeout: 20000 }, async () => {
     const dir = await emptyLockfileDir();
     const out = await tempDir('dependency-check-epipe-out-');
-    const child = spawn(process.execPath, [CLI_PATH, 'scan', '--path', dir, '--out', out], {
+    const child = spawn(process.execPath, [CLI_PATH, 'scan', '--path', dir, '--out', out, '--no-cache'], {
       env: envWithoutToken(),
       stdio: ['ignore', 'pipe', 'pipe'],
     });

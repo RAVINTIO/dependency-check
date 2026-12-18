@@ -8,7 +8,7 @@
 - To scan GitHub, create a token that can read your repos and your organisations' repos.
 - If an organisation enforces SAML SSO, authorise the token for that organisation.
 - Copy the token with no spaces or line breaks. The scanner rejects any whitespace or control character before it calls GitHub.
-- Allow HTTPS calls to `api.osv.dev`, `api.first.org`, `raw.githubusercontent.com`, `github.com`, `registry.npmjs.org`, `pypi.org`, `rubygems.org`, `repo.packagist.org`, `packagist.org`, `api.nuget.org`, `pub.dev`, `hex.pm`, `hackage.haskell.org`, `index.crates.io`, `crates.io`, `repo1.maven.org`, `pypistats.org`, and `cran.r-project.org`. It reads advisories, EPSS, KEV, popular names, release data, downloads, DESCRIPTION files, provenance, tarballs, Stackage snapshots, vcpkg baselines, and action tags. It sends no token.
+- Allow HTTPS calls to `api.osv.dev`, `api.first.org`, `raw.githubusercontent.com`, `github.com`, `registry.npmjs.org`, `pypi.org`, `rubygems.org`, `repo.packagist.org`, `packagist.org`, `api.nuget.org`, `pub.dev`, `hex.pm`, `hackage.haskell.org`, `index.crates.io`, `crates.io`, `repo1.maven.org`, `pypistats.org`, and `cran.r-project.org`. It reads advisories, release data, provenance, tarballs, and similar public data. It sends no token.
 - Allow HTTPS calls to `api.deps.dev`. The licence and maintenance checks read Scorecard, project, and version data.
 - Allow HTTPS calls to `api.github.com`. Source diffs, Yarn workspaces, and Swift reputation read repos there. Without a token, GitHub allows 60 calls an hour.
 - If your network sends HTTPS through a proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`. Node.js `fetch` ignores the proxy otherwise, and every advisory or registry lookup fails.
@@ -40,22 +40,24 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 |------|---------|---------|
 | `--out DIR` | `reports` | The folder for the report files |
 | `--path DIR` | none | Scan one local folder in place of GitHub |
-| `--warn-threshold N` | `20` | The score from 1 to 100 at which a package version gets `warn` |
+| `--warn-threshold N` | `20` | The score, 1 to 100, that gives `warn` |
 | `--no-public-lookup` | off | Send no private-host package name to the public registry |
 | `--no-source-diff` | off | Download no tarball and read no commit tree |
 | `--no-capability-diff` | off | Skip the capability diff and its downloads |
-| `--no-reputation` | off | Turn off the reputation check and its registry search calls |
-| `--allow-licence ID` | none | Treat one licence id as approved. Repeat it per id |
+| `--no-reputation` | off | Skip the reputation check and its search calls |
+| `--allow-licence ID` | none | Treat one licence id as approved. Repeatable |
 | `--no-sbom` | off | Write no CycloneDX SBOM files |
 | `--no-sarif` | off | Write no SARIF files |
 | `--no-vex` | off | Write no VEX files |
-| `--allow-package SPEC` | none | Accept a package or `NAME@VERSION` unless it blocks. Repeat it per entry |
+| `--cache-dir DIR` | see below | The registry read cache folder |
+| `--no-cache` | off | Skip the one-hour read cache |
+| `--allow-package SPEC` | none | Accept a package or `NAME@VERSION` unless it blocks. Repeatable |
 | `--no-imports` | off | Skip the source import read |
 | `--allow-skips` | off | Exit 0, not 4, when a lockfile goes unread |
 | `--maven` | off | Resolve Maven projects in either mode, which runs repo code. See [Java with Maven](java-maven.md) |
 | `--sbt` | off | Resolve sbt projects the same way. See [Scala](scala-packages.md) |
 
-Each flag with a value takes one value and appears at most once. The scanner checks the `--path` folder and creates the `--out` folder before the scan starts.
+The cache folder defaults to `dependency-check` under `XDG_CACHE_HOME`, `LOCALAPPDATA`, or `~/.cache` (ADR-0082). Each flag with a value takes one value and appears at most once. The scanner checks `--path` and creates `--out` before the scan.
 
 ## Exit codes
 

@@ -87,6 +87,7 @@
 | [ADR-0079](adr/0079-hardening-goal-roadmap-split.md) | Hardening goal roadmap split | accepted |
 | [ADR-0080](adr/0080-sarif-output.md) | SARIF output | accepted |
 | [ADR-0081](adr/0081-vex-output.md) | CycloneDX VEX output | accepted |
+| [ADR-0082](adr/0082-registry-cache.md) | Registry read cache | accepted |
 
 ## Status key
 
