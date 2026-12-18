@@ -77,3 +77,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - RED: U1 (2026-12-18T02:22:08Z)
 - GREEN: U1 (2026-12-18T02:23:01Z)
+- Tests run: REQ-146: src/scanner/test/sarif-output.test.mjs and cli.test.mjs, full suite 1557 passed, 0 failed (2026-12-18T02:23:03Z)
