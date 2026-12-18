@@ -35,3 +35,11 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Scope Lock (happy path): a repo with one blocked package gets one error result on its lockfile [source: agent] (2026-12-18T02:20:54Z)
+- Scope Lock (first-run path): no state persists between runs [source: agent] (2026-12-18T02:20:54Z)
+- Scope Lock (error path): a failed SARIF write removes its files and exits with the usage code [source: agent] (2026-12-18T02:20:54Z)
+- Scope Lock (cross-session continuity): each run writes its own files [source: agent] (2026-12-18T02:20:54Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-18T02:20:54Z)
+- Baseline: clean-clone npm test, 1549 passed, 0 failed. (2026-12-18T02:20:54Z)
+- Backlog pickup: no open entries. (2026-12-18T02:20:54Z)
+- Design confirmed: agent (2026-12-18T02:20:54Z)
