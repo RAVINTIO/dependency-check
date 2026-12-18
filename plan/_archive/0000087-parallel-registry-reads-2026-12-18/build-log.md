@@ -92,9 +92,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-18T02:40:50Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-18T02:42:20Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `90` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -103,3 +103,39 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Checks: library audit none installed, no lint or typecheck declared, clean-clone suite 1576 passed 0 failed, no new baseline failure, archetype gates none installed (2026-12-18T02:42:19Z)
 - Docs edit pass: 1 cycle, 0 edits, prose-check exit 0 (2026-12-18T02:42:19Z)
+- Complete: P3 (2026-12-18T02:42:20Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-18T02:42:20Z` |
+| End | `2026-12-18T02:42:20Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `0` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 1 (2026-12-18T02:42:20Z)
+- Complete: P4 (2026-12-18T02:42:20Z)
+- Version: product-version.mjs gives a stale component maximum, so the agent set the next minor, 0.67.0, from design.md (2026-12-18T02:42:20Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `4` |
+| Total wall clock (s) | `298` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |
