@@ -90,6 +90,7 @@
 | [ADR-0082](adr/0082-registry-cache.md) | Registry read cache | accepted |
 | [ADR-0083](adr/0083-parallel-registry-reads.md) | Parallel registry reads | accepted |
 | [ADR-0084](adr/0084-live-fixture-verification.md) | Live fixture verification | accepted |
+| [ADR-0085](adr/0085-malicious-corpus-audit.md) | Malicious corpus audit | accepted |
 
 ## Status key
 

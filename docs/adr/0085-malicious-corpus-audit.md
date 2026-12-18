@@ -31,6 +31,18 @@ Goal item 4 asks the agent to run every check against known-malicious packages a
 | A random sample across all years | Old records mostly point at removed versions and say little about new malware | Rejected |
 | Keep source and capability diffs on | They download malicious tarballs into the session | Rejected |
 
+## Result on 2026-12-18
+
+| Ecosystem | Caught without the advisory | Block | Warn | Miss |
+|-----------|-----------------------------|-------|------|------|
+| npm | 10 of 10 | 5 | 5 | 0 |
+| PyPI | 0 of 5 | 0 | 0 | 5 |
+
+- `registry-identity` blocked 5 npm versions that npm had removed. It warned on 5 young npm packages, along with `maintenance-health`.
+- No check flagged a PyPI package. PyPI is missing from `IDENTITY_ECOSYSTEMS`, and all 5 versions answer 404 on PyPI.
+- `integrity-missing` fired on every package because the audit lockfile holds no hashes. The audit sets it aside as an artefact.
+- Backlog entries 0000090 and 0000091 hold the two gaps.
+
 ## Consequences
 
 - The audit result is a point-in-time measure. A rerun gives a fresh one.
