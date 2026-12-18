@@ -59,3 +59,12 @@ Each component holds the package name, version, and purl. Each purl takes its ec
 - A name and version that the lockfile holds twice gives 1 component.
 
 To skip the SBOM files, pass `--no-sbom`.
+
+## VEX and SARIF files
+
+Each scan also writes 1 CycloneDX 1.5 VEX file and 1 SARIF file per scanned repo, in the same way as the SBOM.
+
+- The VEX file name uses `-vex-` and `.cdx.json`. It lists each advisory once, with the packages it affects (ADR-0081).
+- A KEV listing or a malware label gives state `exploitable`. Any other advisory gives `in_triage`, as the scanner reads no call paths.
+- The SARIF file name uses `-sarif-` and `.sarif`. Each warn or block finding becomes one result on its lockfile (ADR-0080).
+- To skip them, pass `--no-vex` or `--no-sarif`.
