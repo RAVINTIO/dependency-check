@@ -26,11 +26,35 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-18T02:32:00Z` |
+| End | `2026-12-18T02:32:59Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `59` |
+| Model tier | primary |
+| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Scope Lock (happy path): a second scan within the hour takes each registry GET from the cache [source: agent] (2026-12-18T02:32:59Z)
+- Scope Lock (first-run path): the scan makes the cache folder with mode 0700 [source: agent] (2026-12-18T02:32:59Z)
+- Scope Lock (error path): a corrupt entry or failed write falls back to the network [source: agent] (2026-12-18T02:32:59Z)
+- Scope Lock (cross-session continuity): a later run within the hour reads entries an earlier run wrote [source: agent] (2026-12-18T02:32:59Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-18T02:32:59Z)
+- Baseline: clean-clone npm test, 1563 passed, 0 failed. (2026-12-18T02:32:59Z)
+- Backlog pickup: no open entries. (2026-12-18T02:32:59Z)
+- Design confirmed: agent (2026-12-18T02:32:59Z)
+- Complete: P0 (2026-12-18T02:32:59Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-18T02:32:59Z` |
 | End | `pending` |
 | Wall clock | `pending` |
 | Wall clock (s) | `pending` |
 | Model tier | primary |
-| Skills loaded | ravintio-north-star, ravintio-orchestrator |
+| Skills loaded | ravintio-plan |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
