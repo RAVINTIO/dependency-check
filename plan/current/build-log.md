@@ -44,3 +44,18 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Backlog pickup: no open entries. (2026-12-18T02:50:14Z)
 - Design confirmed: agent (2026-12-18T02:50:16Z)
 - Complete: P0 (2026-12-18T02:50:16Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-18T02:50:43Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
