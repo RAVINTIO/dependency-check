@@ -1,10 +1,7 @@
 // Builds and writes one SARIF 2.1.0 file per scanned repo (ADR-0080).
-import { createHash, randomBytes } from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
+import { createHash } from 'node:crypto';
 
-import { linkNew, removeQuietly, writeExclusive } from './report.mjs';
-import { sbomSlug } from './sbom.mjs';
+import { writeRepoFiles } from './repo-files.mjs';
 
 /** @typedef {import('./report.mjs').RepoEntry} RepoEntry */
 /** @typedef {import('./report.mjs').ScanReport} ScanReport */
@@ -18,9 +15,6 @@ const LEVELS = new Map([
   ['block', 'error'],
   ['warn', 'warning'],
 ]);
-
-/** The highest suffix a SARIF name gets when its name exists. */
-const MAX_NAME_SUFFIX = 99;
 
 /**
  * Builds the SARIF document of one scanned repo.
@@ -82,47 +76,13 @@ export function buildSarif(repo, report) {
 }
 
 /**
- * Writes one SARIF file per scanned repo as `{stem}-sarif-{slug}.sarif`, as the SBOM writer does.
- * If a write fails, the call removes every SARIF file it made and throws.
+ * Writes one SARIF file per scanned repo as `{stem}-sarif-{slug}.sarif`.
  * @param {ScanReport} report
  * @param {string} outDir
  * @param {string} stem The report file name without its extension.
- * @param {{ fs?: typeof fs }} [options]
+ * @param {{ fs?: typeof import('node:fs/promises') }} [options]
  * @returns {Promise<string[]>}
  */
-export async function writeSarifs(report, outDir, stem, { fs: files = fs } = {}) {
-  /** @type {string[]} */
-  const written = [];
-  try {
-    for (const repo of report.repos) {
-      if (repo.status !== 'scanned') continue;
-      const base = `${stem}-sarif-${sbomSlug(repo.fullName)}`;
-      const temp = path.join(outDir, `.${base}.${randomBytes(8).toString('hex')}.tmp`);
-      try {
-        await writeExclusive(files, temp, `${JSON.stringify(buildSarif(repo, report), null, 2)}\n`);
-        written.push(await linkFree(files, temp, outDir, base));
-      } finally {
-        await removeQuietly(files, temp);
-      }
-    }
-  } catch (error) {
-    for (const file of written) await removeQuietly(files, file);
-    throw error;
-  }
-  return written;
-}
-
-/**
- * Links the temporary file to the first free SARIF name.
- * @param {typeof fs} files
- * @param {string} temp
- * @param {string} outDir
- * @param {string} base
- */
-async function linkFree(files, temp, outDir, base) {
-  for (let n = 0; n <= MAX_NAME_SUFFIX; n += 1) {
-    const target = path.join(outDir, `${n === 0 ? base : `${base}-${n}`}.sarif`);
-    if (await linkNew(files, temp, target)) return target;
-  }
-  throw new Error(`Every SARIF name from ${base} to ${base}-${MAX_NAME_SUFFIX} exists in ${outDir}.`);
+export function writeSarifs(report, outDir, stem, { fs: files } = {}) {
+  return writeRepoFiles(report, outDir, stem, { kind: 'sarif', ext: '.sarif', label: 'SARIF', build: buildSarif, fs: files });
 }

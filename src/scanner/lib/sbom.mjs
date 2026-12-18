@@ -48,7 +48,7 @@ export function sbomSlug(fullName) {
  * @param {string} version
  * @param {string} [ecosystem]
  */
-function purlOf(name, version, ecosystem) {
+export function purlOf(name, version, ecosystem) {
   // A Maven name `group:artifact` becomes the purl namespace and name.
   const parts = name.split(ecosystem === MAVEN ? ':' : '/').map(encodeURIComponent).join('/');
   return `pkg:${adapterForEcosystem(ecosystem).purlType}/${parts}@${encodeURIComponent(version)}`;

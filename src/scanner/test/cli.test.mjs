@@ -103,7 +103,7 @@ describe('req-004-scan-cli: dependency-check scan', () => {
     assert.equal(reports.length, 2);
     assert.match(reports[0], /^scan-.+\.json$/);
     assert.match(reports[1], /^scan-.+\.md$/);
-    assert.equal(files.length, 4);
+    assert.equal(files.length, 5);
     for (const file of files) assert.ok(result.stdout.includes(path.join(outDir, file)));
     assert.match(result.stdout, /allow 3/);
     assert.match(result.stdout, /warn 1/);
@@ -693,7 +693,7 @@ describe('req-021-partial-results: round 5 fixes', () => {
     assert.equal(result.code, 1);
     assert.match(result.stderr, /rate limit/i);
     assert.match(result.stderr, /partial/i);
-    assert.match(result.stdout, /JSON report: .+\nMarkdown report: .+\n(?:SBOM: .+\n)*(?:SARIF: .+\n)*Decisions: allow \d+, warn \d+, block 1\n/);
+    assert.match(result.stdout, /JSON report: .+\nMarkdown report: .+\n(?:SBOM: .+\n)*(?:SARIF: .+\n)*(?:VEX: .+\n)*Decisions: allow \d+, warn \d+, block 1\n/);
     const report = await readJsonReport(out);
     assert.deepEqual(report.repos.map((repo) => repo.fullName), ['o/a']);
     assert.ok(!result.stderr.includes(FAKE_TOKEN));
@@ -973,7 +973,7 @@ describe('REQ-056 SBOM and licence wiring: the CLI', () => {
     const { result, outDir, files } = await scanGpl([]);
 
     assert.equal(result.code, 0);
-    const sboms = files.filter((name) => name.endsWith('.cdx.json'));
+    const sboms = files.filter((name) => name.endsWith('.cdx.json') && name.includes('-sbom-'));
     assert.equal(sboms.length, 1);
     assert.match(sboms[0], /^scan-.+-sbom-local-.+\.cdx\.json$/);
     const file = path.join(outDir, sboms[0]);
@@ -991,7 +991,7 @@ describe('REQ-056 SBOM and licence wiring: the CLI', () => {
   });
 
   it('AC-3 writes no SBOM and prints no SBOM line with --no-sbom', async () => {
-    const { result, files } = await scanGpl(['--no-sbom', '--no-sarif']);
+    const { result, files } = await scanGpl(['--no-sbom', '--no-sarif', '--no-vex']);
 
     assert.equal(result.code, 0);
     assert.equal(files.length, 2);

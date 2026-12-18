@@ -157,7 +157,7 @@ describe('REQ-059 CLI flags', () => {
     const out = await mkdtemp(path.join(os.tmpdir(), 'dependency-check-policy-out-'));
     const stdout = sink();
     const stderr = sink();
-    const code = await main(['scan', '--path', await project(), '--out', out, '--no-sbom', ...flags], {}, { stdout, stderr, fetch: fakeOsv().fetch });
+    const code = await main(['scan', '--path', await project(), '--out', out, '--no-sbom', '--no-vex', ...flags], {}, { stdout, stderr, fetch: fakeOsv().fetch });
     const name = (await readdir(out)).find((file) => file.endsWith('.json'));
     const report = name ? JSON.parse(await readFile(path.join(out, name), 'utf8')) : null;
     return { code, stderr: stderr.text, report };
