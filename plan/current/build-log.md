@@ -26,12 +26,21 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-18T02:48:29Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-18T02:50:16Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `107` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Scope Lock (happy path): the audit prints each package and its firing checks, and lists the misses [source: agent] (2026-12-18T02:50:14Z)
+- Scope Lock (first-run path): the committed corpus lets the classifier test pass offline [source: agent] (2026-12-18T02:50:14Z)
+- Scope Lock (error path): a failed live read exits 1 and leaves the old corpus [source: agent] (2026-12-18T02:50:14Z)
+- Scope Lock (cross-session continuity): the corpus names its record time [source: agent] (2026-12-18T02:50:14Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-18T02:50:14Z)
+- Baseline: clean-clone npm test, 1580 passed, 0 failed. (2026-12-18T02:50:14Z)
+- Backlog pickup: no open entries. (2026-12-18T02:50:14Z)
+- Design confirmed: agent (2026-12-18T02:50:16Z)
+- Complete: P0 (2026-12-18T02:50:16Z)
