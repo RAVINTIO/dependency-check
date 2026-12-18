@@ -85,6 +85,7 @@
 | [ADR-0077](adr/0077-pypi-weekly-downloads.md) | PyPI weekly downloads | accepted |
 | [ADR-0078](adr/0078-cran-direct.md) | CRAN direct | accepted |
 | [ADR-0079](adr/0079-hardening-goal-roadmap-split.md) | Hardening goal roadmap split | accepted |
+| [ADR-0080](adr/0080-sarif-output.md) | SARIF output | accepted |
 
 ## Status key
 
