@@ -84,6 +84,7 @@
 | [ADR-0076](adr/0076-go-swift-reputation.md) | Go and Swift reputation | accepted |
 | [ADR-0077](adr/0077-pypi-weekly-downloads.md) | PyPI weekly downloads | accepted |
 | [ADR-0078](adr/0078-cran-direct.md) | CRAN direct | accepted |
+| [ADR-0079](adr/0079-hardening-goal-roadmap-split.md) | Hardening goal roadmap split | accepted |
 
 ## Status key
 
