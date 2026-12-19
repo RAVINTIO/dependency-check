@@ -44,6 +44,7 @@
 | Earliest file of the version under 7 days old | Warn at 20 |
 | Earliest file of the project under 30 days old | Warn at 20 |
 | A failed or malformed read | `info`: PyPI lookup failed |
+| `--no-public-lookup` and no `resolved` value | `info`, no read |
 
 PyPI normalises names, so the client lowercases the name and folds runs of `.`, `_`, and `-` to `-`. It matches a version key exactly, then by PEP 440 normal form.
 
@@ -62,7 +63,7 @@ PyPI normalises names, so the client lowercases the name and folds runs of `.`, 
 - PyPI answers 404 for a removed project. Impact if wrong: a removed package gets an `info` finding.
 
 ## Risks
-- A private package with no `resolved` URL and no PyPI project blocks. Likelihood medium, impact low. The name is also open to dependency confusion, and `--allow-package` silences it.
+- A private package with no `resolved` URL and no PyPI project blocks. Likelihood medium, impact low. The name is also open to dependency confusion. `--no-public-lookup` skips such records.
 - A version string differs from its PyPI key, such as `1.0` against `1.0.0`. Likelihood low, impact medium. The client falls back to the PEP 440 normal form.
 - PyPI rate-limits the reads. Likelihood low, impact low. A failed read gives an `info` finding only.
 

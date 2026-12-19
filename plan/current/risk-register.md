@@ -14,7 +14,7 @@ version: "0.70.0"
 
 | ID | Category | Description | Likelihood | Impact | Mitigation | Status |
 |----|----------|------------|------------|--------|-----------|--------|
-| R-216 | technical | A private package with no `resolved` URL and no PyPI project blocks | medium | low | The name is open to dependency confusion, and `--allow-package` silences it | open |
+| R-216 | technical | A private package with no `resolved` URL and no PyPI project blocks | medium | low | The name is open to dependency confusion. `--no-public-lookup` skips such records | open |
 | R-217 | technical | A lockfile version string differs from its PyPI key | low | medium | The client falls back to the PEP 440 normal form | open |
 | R-218 | operational | PyPI rate-limits project reads | low | low | A failed read gives an `info` finding, and each name reads once per run | open |
 
