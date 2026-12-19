@@ -78,3 +78,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-19T12:30:11Z)
+- GREEN: U1 (2026-12-19T12:30:42Z)
+- Done: U1 (content, inline, none, 2026-12-19T12:30:42Z)
+- Tests run: REQ-155: swift-live-fixtures.test.mjs, reputation.test.mjs, scan.test.mjs, swift-registry.test.mjs, live-fixtures.test.mjs (2026-12-19T12:30:42Z)
