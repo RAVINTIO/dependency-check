@@ -1,7 +1,7 @@
 ---
 title: "ADR 0087: PyPI registry identity"
 summary: "How the registry identity check reads PyPI to block a removed release and warn on a young one."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.70.0"
 ---
