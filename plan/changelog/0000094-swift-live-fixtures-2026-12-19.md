@@ -2,7 +2,7 @@
 
 **Feature:** Swift live fixtures
 **Version:** 0.72.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#85](https://github.com/RAVINTIO/dependency-check/pull/85). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
