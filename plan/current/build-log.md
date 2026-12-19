@@ -47,3 +47,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (continuity): each run writes its own report files [source: agent] (2026-12-19T12:02:05Z)
 - Scope Lock complete. All four scenario paths captured. (2026-12-19T12:02:05Z)
 - Run speed: standard (2026-12-19T12:02:05Z) (2026-12-19T12:02:05Z)
+- Design confirmed: agent (2026-12-19T12:02:28Z)
