@@ -55,7 +55,7 @@
 - npm lists the maintainers of a package in its packument. Impact if wrong: the rule never fires.
 
 ## Risks
-- A new benign package with 1 maintainer runs a build step in `install`, such as a native addon. Likelihood medium, impact medium. The study matched 5 of 56 young single-maintainer packages. The block ends once the version is 7 days old.
+- A new benign package with 1 maintainer runs a build step in `install`, such as a native addon. Likelihood medium, impact medium. The study matched 17 of 412 young single-maintainer packages, 5 of them ordinary tools. The block ends once the version is 7 days old.
 - Malware with no install script still gets only a `warn`. Likelihood high, impact high. A backlog entry records it.
 
 ## Dependencies

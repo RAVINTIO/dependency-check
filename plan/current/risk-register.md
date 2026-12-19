@@ -14,7 +14,7 @@ version: "0.71.0"
 
 | ID | Category | Description | Likelihood | Impact | Mitigation | Status |
 |----|----------|------------|------------|--------|-----------|--------|
-| R-219 | operational | A benign new package with 1 maintainer runs an install step | medium | medium | The study matched 5 of 56 young single-maintainer packages. The block ends once the version is 7 days old | open |
+| R-219 | operational | A benign new package with 1 maintainer runs an install step | medium | medium | The study matched 17 of 412 young single-maintainer packages, 5 of them ordinary tools. The block ends once the version is 7 days old | open |
 | R-220 | security | Young malware with no install script still gets only a `warn` | high | high | A backlog entry records it for a later rule | open |
 
 ## Assumptions Logged as Risks
