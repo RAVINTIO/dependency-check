@@ -95,3 +95,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-152: pypi-registry-identity.test.mjs, registry-identity.test.mjs, scan.test.mjs (2026-12-19T11:53:06Z)
 - Deviation: design R-216 named --allow-package, which never accepts a block. Design, risk register, and ADR-0087 now name --no-public-lookup (2026-12-19T11:53:22Z)
 - Deviation: PR #82 emptied docs/architecture-overview.md. Restored from its parent commit and updated for ADR-0087 (2026-12-19T11:54:02Z)
+- GREEN: U3 (2026-12-19T11:54:11Z)
+- Done: U3 (content, inline, none, 2026-12-19T11:54:11Z)
+- Tests run: full suite: 1599 passed, 0 failed (2026-12-19T11:54:20Z)
