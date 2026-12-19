@@ -46,6 +46,8 @@ const SHASUM = /^[0-9a-f]{40}$/i;
 /** The skip reason for an entry on a host other than the npm registry. */
 export const OTHER_HOST_REASON = 'resolved from another registry host: identity not checked';
 const NO_URL_REASON = 'no resolved URL: identity not checked, as the registry is unknown';
+/** The reason of the young npm malware block (ADR-0088). */
+export const YOUNG_MALWARE_REASON = `package under ${NEW_PACKAGE_DAYS} days old with 1 maintainer runs an install script in a version under ${NEW_VERSION_DAYS} days old`;
 const COPIES_DIFFER_REASON = 'copies of this version in the lockfile carry different hashes or URLs';
 
 /**
@@ -251,6 +253,24 @@ function ageFindings(pkg, time, nowMs) {
 }
 
 /**
+ * Blocks a young package with 1 maintainer whose young version runs an install script (ADR-0088).
+ * An unknown maintainer count gives no block.
+ * @param {PackageVersion} pkg
+ * @param {any} packument
+ * @param {any} manifest
+ * @param {number} nowMs
+ * @returns {Finding[]}
+ */
+function youngMalwareFindings(pkg, packument, manifest, nowMs) {
+  if (packument.maintainers !== 1 || !manifest.installScripts) return [];
+  const versionAge = ageInDays(packument.time, pkg.version, nowMs);
+  const packageAge = ageInDays(packument.time, 'created', nowMs);
+  if (versionAge === null || packageAge === null) return [];
+  if (versionAge >= NEW_VERSION_DAYS || packageAge >= NEW_PACKAGE_DAYS) return [];
+  return [finding('block', 80, YOUNG_MALWARE_REASON)];
+}
+
+/**
  * Returns the identity and age findings for one entry and its packument. It does no I/O.
  * A missing name, version list, or version stops the rules early.
  * @param {PackageVersion} pkg
@@ -276,6 +296,7 @@ export function identityFindings(pkg, packument, nowMs) {
     ...hashFindings(pkg, manifest.dist),
     ...urlFindings(pkg),
     ...ageFindings(pkg, packument.time, nowMs),
+    ...youngMalwareFindings(pkg, packument, manifest, nowMs),
   ];
 }
 

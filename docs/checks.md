@@ -47,6 +47,7 @@ The `registry-identity` check compares each package version with the npm registr
 | The `resolved` URL uses plain HTTP | `warn` | 20 |
 | The version is under 7 days old | `warn` | 20 |
 | The package is under 30 days old | `warn` | 20 |
+| Both age cases, 1 maintainer, and an install script ([ADR-0088](adr/0088-young-npm-malware-block.md)) | `block` | 80 |
 
 - The check compares hashes only where the lockfile and the registry share an algorithm. The registry must hold every lockfile digest of that algorithm. With no shared algorithm, the package version gets an `info` finding.
 - Git, `file:`, `link:`, bundled, and Yarn 2+ packages get an `info` finding and no registry call. So does a package with no `resolved` URL, as most pnpm packages have.

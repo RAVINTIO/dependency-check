@@ -93,6 +93,7 @@
 | [ADR-0085](adr/0085-malicious-corpus-audit.md) | Malicious corpus audit | accepted |
 | [ADR-0086](adr/0086-malware-detection-roadmap-split.md) | Malware detection roadmap split | accepted |
 | [ADR-0087](adr/0087-pypi-registry-identity.md) | PyPI registry identity | accepted |
+| [ADR-0088](adr/0088-young-npm-malware-block.md) | Young npm malware block | accepted |
 
 ## Status key
 

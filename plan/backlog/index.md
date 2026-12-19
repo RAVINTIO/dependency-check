@@ -10,4 +10,4 @@ summary: "1 backlog entries across 1 themes."
 
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
-| 0000091 | Young npm malware warns only | medium | open | 2026-12-18 |
+| 0000095 | Young npm malware with no install script | medium | open | 2026-12-19 |
