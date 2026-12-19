@@ -279,6 +279,86 @@ export function identityFindings(pkg, packument, nowMs) {
   ];
 }
 
+/** Hosts that count as PyPI for a Python record (ADR-0087). */
+export const PYPI_HOSTS = ['pypi.org', 'files.pythonhosted.org'];
+
+/** The skip reason for a Python record from git or another host. */
+export const NOT_PYPI_REASON = 'not from PyPI: identity not checked';
+
+/**
+ * Returns why the check skips a PyPI record, or null when it reads PyPI.
+ * A record with no `resolved` value counts as PyPI, as no parser records an index (ADR-0087).
+ * @param {PackageVersion} pkg
+ * @returns {string | null}
+ */
+export function pypiSkipReason(pkg) {
+  if (pkg.resolved === null || pkg.resolved === undefined || pkg.resolved === '') return null;
+  const url = parseUrl(pkg.resolved);
+  if (!url || url.protocol !== 'https:' || !PYPI_HOSTS.includes(url.hostname)) return NOT_PYPI_REASON;
+  return null;
+}
+
+/**
+ * Gives the PEP 440 normal form of a version for a key match: lowercase, with no leading `v`.
+ * @param {string} version
+ */
+const pep440Key = (version) => version.trim().toLowerCase().replace(/^v/, '');
+
+/**
+ * Returns the earliest valid upload time of a list of release files, in milliseconds, or null.
+ * @param {any} files
+ * @returns {number | null}
+ */
+function earliestUpload(files) {
+  let earliest = null;
+  for (const item of Array.isArray(files) ? files : []) {
+    const value = item && typeof item === 'object' ? item.upload_time_iso_8601 ?? item.upload_time : undefined;
+    const time = typeof value === 'string' ? Date.parse(value) : Number.NaN;
+    if (!Number.isNaN(time) && (earliest === null || time < earliest)) earliest = time;
+  }
+  return earliest;
+}
+
+/**
+ * Gives the age in whole days of a time in milliseconds. A future time counts as 0 days.
+ * @param {number} time
+ * @param {number} nowMs
+ */
+const daysSince = (time, nowMs) => Math.floor(Math.max(0, nowMs - time) / DAY_MS);
+
+/**
+ * Returns the identity and age findings for one PyPI record and its project JSON (ADR-0087). It does no I/O.
+ * @param {PackageVersion} pkg
+ * @param {{ found: false } | { found: true, releases: Record<string, any> }} project
+ * @param {number} nowMs The scan time in milliseconds.
+ * @returns {Finding[]}
+ */
+export function pypiIdentityFindings(pkg, project, nowMs) {
+  if (!project.found) return [finding('block', 80, 'package not found on PyPI')];
+  const releases = project.releases && typeof project.releases === 'object' ? project.releases : {};
+  let files = Object.hasOwn(releases, pkg.version) ? releases[pkg.version] : undefined;
+  if (files === undefined) {
+    const key = Object.keys(releases).find((version) => pep440Key(version) === pep440Key(pkg.version));
+    files = key === undefined ? undefined : releases[key];
+  }
+  if (!Array.isArray(files) || files.length === 0) {
+    return [finding('block', 80, `version ${pkg.version} not found on PyPI`)];
+  }
+  /** @type {Finding[]} */
+  const findings = [];
+  const versionTime = earliestUpload(files);
+  if (versionTime !== null && daysSince(versionTime, nowMs) < NEW_VERSION_DAYS) {
+    const days = daysSince(versionTime, nowMs);
+    findings.push(finding('warn', 20, `version published ${daysText(days)} ago, under ${NEW_VERSION_DAYS}`));
+  }
+  const projectTime = earliestUpload(Object.values(releases).flat());
+  if (projectTime !== null && daysSince(projectTime, nowMs) < NEW_PACKAGE_DAYS) {
+    const days = daysSince(projectTime, nowMs);
+    findings.push(finding('warn', 20, `package first published ${daysText(days)} ago, under ${NEW_PACKAGE_DAYS}`));
+  }
+  return findings;
+}
+
 /** Gives the ecosystem of a record. A record with none is an npm record. */
 const ecosystemOf = (pkg) => /** @type {any} */ (pkg).ecosystem ?? 'npm';
 

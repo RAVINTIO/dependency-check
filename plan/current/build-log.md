@@ -81,3 +81,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-19T11:50:47Z)
+- GREEN: U1 (2026-12-19T11:51:11Z)
+- Done: U1 (content, inline, none, 2026-12-19T11:51:11Z)
+- Tests run: REQ-152, REQ-153: pypi-registry-identity.test.mjs, registry-identity.test.mjs (2026-12-19T11:51:11Z)
