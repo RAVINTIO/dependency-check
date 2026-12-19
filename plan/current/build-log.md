@@ -90,3 +90,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-154 (U2): npm search rejects 1-letter terms and limits its rate, so the script paces calls and retries on 429 (2026-12-19T12:22:03Z)
 - Deviation: the paced study read 7521 packages. ADR-0088, the design, and the risk register now cite 17 of 412 (2026-12-19T12:22:03Z)
 - Tests run: REQ-154: live young-study.mjs, 17 of 412 young single-maintainer packages, 1 MAL (2026-12-19T12:22:03Z)
+- Tests run: REQ-154 AC-3: live audit.mjs, 15 caught, @ntzckofficial/baileys and @itsliam/cielle block. @jetavie404/baileys 2.0.12 is 7.4 days old today and warns. With the scan time 3 days after publish it gets the young malware block (2026-12-19T12:22:49Z)
