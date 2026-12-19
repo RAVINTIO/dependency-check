@@ -1,0 +1,156 @@
+{
+  "recordedAt": "2026-12-19T12:30:54.611Z",
+  "source": "https://api.deps.dev",
+  "modules": [
+    {
+      "name": "github.com/apple/swift-nio",
+      "packageUrl": "https://api.deps.dev/v3/systems/go/packages/github.com%2Fapple%2Fswift-nio",
+      "liveVersionCount": 390,
+      "package": {
+        "versions": [
+          {
+            "versionKey": {
+              "version": "v0.0.0-20180228133911-4fb0cc68fee4"
+            },
+            "publishedAt": "2018-02-28T13:39:11Z"
+          },
+          {
+            "versionKey": {
+              "version": "v0.0.0-20180305170819-1fdee500e571"
+            },
+            "publishedAt": "2018-03-05T17:08:19Z"
+          },
+          {
+            "versionKey": {
+              "version": "v0.0.0-20180316084919-f10d71b379af"
+            },
+            "publishedAt": "2018-03-16T08:49:19Z"
+          },
+          {
+            "versionKey": {
+              "version": "v0.0.0-20261007133943-59dc2237264b"
+            },
+            "publishedAt": "2026-10-07T13:39:43Z"
+          },
+          {
+            "versionKey": {
+              "version": "v0.0.0-20261008180357-e12881f2a691"
+            },
+            "publishedAt": "2026-10-08T18:03:57Z"
+          },
+          {
+            "versionKey": {
+              "version": "v0.0.0-20261012122518-48554ed8a998"
+            },
+            "publishedAt": "2026-10-12T12:25:18Z"
+          }
+        ]
+      },
+      "projectUrl": "https://api.deps.dev/v3/projects/github.com%2Fapple%2Fswift-nio",
+      "project": {
+        "starsCount": 8566,
+        "forksCount": 842
+      }
+    },
+    {
+      "name": "github.com/vapor/vapor",
+      "packageUrl": "https://api.deps.dev/v3/systems/go/packages/github.com%2Fvapor%2Fvapor",
+      "liveVersionCount": 153,
+      "package": {
+        "versions": [
+          {
+            "versionKey": {
+              "version": "v0.0.0-20190226191632-c86ada59b31c"
+            },
+            "publishedAt": "2019-02-26T19:16:32Z"
+          },
+          {
+            "versionKey": {
+              "version": "v0.0.0-20200301212651-0613ee957463"
+            },
+            "publishedAt": "2020-03-01T21:26:51Z"
+          },
+          {
+            "versionKey": {
+              "version": "v0.0.0-20200807004714-c4861a4bf1a2"
+            },
+            "publishedAt": "2020-08-07T00:47:14Z"
+          },
+          {
+            "versionKey": {
+              "version": "v0.0.0-20261012115827-efbf8e203521"
+            },
+            "publishedAt": "2026-10-12T11:58:27Z"
+          },
+          {
+            "versionKey": {
+              "version": "v0.0.0-20261012214931-0a6c81b13841"
+            },
+            "publishedAt": "2026-10-12T21:49:31Z"
+          },
+          {
+            "versionKey": {
+              "version": "v0.0.0-20261013114842-88754c79b3bb"
+            },
+            "publishedAt": "2026-10-13T11:48:42Z"
+          }
+        ]
+      },
+      "projectUrl": "https://api.deps.dev/v3/projects/github.com%2Fvapor%2Fvapor",
+      "project": {
+        "starsCount": 26229,
+        "forksCount": 1544
+      }
+    },
+    {
+      "name": "github.com/apple/swift-argument-parser",
+      "packageUrl": "https://api.deps.dev/v3/systems/go/packages/github.com%2Fapple%2Fswift-argument-parser",
+      "liveVersionCount": 85,
+      "package": {
+        "versions": [
+          {
+            "versionKey": {
+              "version": "v0.0.0-20210911000433-fd4c3b68a0c0"
+            },
+            "publishedAt": "2021-09-11T00:04:33Z"
+          },
+          {
+            "versionKey": {
+              "version": "v0.0.0-20210914144659-d2930e8fcf9c"
+            },
+            "publishedAt": "2021-09-14T14:46:59Z"
+          },
+          {
+            "versionKey": {
+              "version": "v0.0.0-20211109015043-b2e411887ec3"
+            },
+            "publishedAt": "2021-11-09T01:50:43Z"
+          },
+          {
+            "versionKey": {
+              "version": "v0.0.0-20260916214735-cdc5f0c6e836"
+            },
+            "publishedAt": "2026-09-16T21:47:35Z"
+          },
+          {
+            "versionKey": {
+              "version": "v0.0.0-20260925203730-1021ac8cea2a"
+            },
+            "publishedAt": "2026-09-25T20:37:30Z"
+          },
+          {
+            "versionKey": {
+              "version": "v0.0.0-20261005042517-efd239f0055b"
+            },
+            "publishedAt": "2026-10-05T04:25:17Z"
+          }
+        ]
+      },
+      "projectUrl": "https://api.deps.dev/v3/projects/github.com%2Fapple%2Fswift-argument-parser",
+      "project": {
+        "starsCount": 3822,
+        "forksCount": 439
+      }
+    }
+  ]
+}

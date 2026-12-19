@@ -82,3 +82,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-19T12:30:42Z)
 - Done: U1 (content, inline, none, 2026-12-19T12:30:42Z)
 - Tests run: REQ-155: swift-live-fixtures.test.mjs, reputation.test.mjs, scan.test.mjs, swift-registry.test.mjs, live-fixtures.test.mjs (2026-12-19T12:30:42Z)
+- RED: U2 (2026-12-19T12:30:54Z)
+- GREEN: U2 (2026-12-19T12:31:16Z)
+- Done: U2 (content, inline, none, 2026-12-19T12:31:16Z)
+- Tests run: REQ-155: live record-swift.mjs, swift-live-fixtures.test.mjs replay (2026-12-19T12:31:16Z)
