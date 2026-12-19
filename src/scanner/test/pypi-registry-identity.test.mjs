@@ -68,3 +68,72 @@ describe('pypiSkipReason (REQ-152)', () => {
     assert.match(pypiSkipReason(pkg('1.0.0', 'file:///tmp/demo')) ?? '', /not from PyPI/);
   });
 });
+
+import { createPypiProjectClient } from '../lib/pypi-info.mjs';
+import { createRegistryIdentityCheck } from '../lib/checks/registry-identity.mjs';
+import { IDENTITY_ECOSYSTEMS, PYPI } from '../lib/ecosystems.mjs';
+
+const PYPI_TEST = 'https://pypi.test/pypi';
+const noNpm = { packument: async () => { throw new Error('npm read for a PyPI record'); } };
+
+/** @param {Record<string, { status?: number, body?: any }>} answers */
+function fakeFetch(answers) {
+  /** @type {string[]} */
+  const urls = [];
+  /** @type {typeof globalThis.fetch} */
+  const fetch = async (u) => {
+    urls.push(String(u));
+    const answer = answers[String(u)];
+    if (!answer) throw new Error('network down');
+    return new Response(JSON.stringify(answer.body ?? {}), { status: answer.status ?? 200 });
+  };
+  return { fetch, urls };
+}
+
+describe('createPypiProjectClient (REQ-152)', () => {
+  it('reads each normalised name once and maps releases', async () => {
+    const { fetch, urls } = fakeFetch({ [`${PYPI_TEST}/demo-pkg/json`]: { body: { releases: { '1.0.0': [file(40)] } } } });
+    const client = createPypiProjectClient({ fetch, url: PYPI_TEST });
+    const first = await client.project('Demo_Pkg');
+    await client.project('demo.pkg');
+    assert.equal(first.found, true);
+    assert.deepEqual(Object.keys(first.found ? first.releases : {}), ['1.0.0']);
+    assert.deepEqual(urls, [`${PYPI_TEST}/demo-pkg/json`]);
+  });
+
+  it('gives found false on 404 and rejects on other failures', async () => {
+    const { fetch } = fakeFetch({ [`${PYPI_TEST}/gone/json`]: { status: 404 }, [`${PYPI_TEST}/busy/json`]: { status: 503 } });
+    const client = createPypiProjectClient({ fetch, url: PYPI_TEST });
+    assert.deepEqual(await client.project('gone'), { found: false });
+    await assert.rejects(client.project('busy'), /PyPI answered 503/);
+    await assert.rejects(client.project('../x'), /not a valid PyPI name/);
+  });
+});
+
+describe('registry-identity check for PyPI (REQ-152)', () => {
+  const now = () => new Date(NOW_MS);
+
+  it('serves PyPI', () => {
+    assert.ok(IDENTITY_ECOSYSTEMS.includes(PYPI));
+  });
+
+  it('blocks a removed package and sends one read per name', async () => {
+    const { fetch, urls } = fakeFetch({ [`${PYPI_TEST}/demo/json`]: { status: 404 } });
+    const check = createRegistryIdentityCheck({ client: noNpm, now, pypi: createPypiProjectClient({ fetch, url: PYPI_TEST }) });
+    await check.prepare?.([pkg(), pkg('2.0.0')]);
+    const findings = [...(await check.run(pkg())), ...(await check.run(pkg('2.0.0')))];
+    assert.deepEqual(findings.map((f) => [f.severity, f.points]), [['block', 80], ['block', 80]]);
+    assert.equal(urls.length, 1);
+  });
+
+  it('gives info and no read for another host, and info on a failed read', async () => {
+    const { fetch, urls } = fakeFetch({});
+    const check = createRegistryIdentityCheck({ client: noNpm, now, pypi: createPypiProjectClient({ fetch, url: PYPI_TEST }) });
+    const [skip] = await check.run(pkg('1.0.0', 'git+https://github.com/a/b#c'));
+    assert.deepEqual([skip.severity, skip.reason], ['info', 'not from PyPI: identity not checked']);
+    assert.equal(urls.length, 0);
+    const [failed] = await check.run(pkg());
+    assert.equal(failed.severity, 'info');
+    assert.match(failed.reason, /^PyPI lookup failed: network down/);
+  });
+});

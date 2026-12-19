@@ -85,3 +85,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U1 (2026-12-19T11:51:11Z)
 - Done: U1 (content, inline, none, 2026-12-19T11:51:11Z)
 - Tests run: REQ-152, REQ-153: pypi-registry-identity.test.mjs, registry-identity.test.mjs (2026-12-19T11:51:11Z)
+- RED: U2 (2026-12-19T11:51:35Z)
+- GREEN: U2 (2026-12-19T11:52:08Z)
+- Done: U2 (content, inline, none, 2026-12-19T11:52:08Z)
+- Tests run: REQ-152: pypi-registry-identity.test.mjs, registry-identity.test.mjs, ecosystems.test.mjs, scan.test.mjs (2026-12-19T11:52:08Z)

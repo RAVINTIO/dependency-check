@@ -392,10 +392,28 @@ async function registryHashFindings(pkg, data) {
 
 /**
  * Creates the check. Its prepare step warms the client cache with one call per name.
- * @param {{ client: RegistryClient, now?: () => Date }} options
+ * A PyPI record reads the `pypi` project client when one is given (ADR-0087).
+ * @param {{ client: RegistryClient, now?: () => Date, hashes?: Map<string, any>, pypi?: { project(name: string): Promise<any> } | null }} options
  * @returns {Check}
  */
-export function createRegistryIdentityCheck({ client, now = () => new Date(), hashes = new Map() }) {
+export function createRegistryIdentityCheck({ client, now = () => new Date(), hashes = new Map(), pypi = null }) {
+  /**
+   * Returns the PyPI findings of one record, or an info finding when the read fails.
+   * @param {PackageVersion} pkg
+   * @returns {Promise<Finding[]>}
+   */
+  async function pypiFindings(pkg) {
+    const skip = pypiSkipReason(pkg);
+    if (skip) return [finding('info', 0, skip)];
+    if (!pypi) return [finding('info', 0, 'no PyPI client: identity not checked')];
+    try {
+      return pypiIdentityFindings(pkg, await pypi.project(pkg.name), now().getTime());
+    } catch (error) {
+      const message = String(/** @type {any} */ (error)?.message ?? error).slice(0, MAX_ERROR_LENGTH);
+      return [finding('info', 0, `PyPI lookup failed: ${message}`)];
+    }
+  }
+
   return {
     ecosystems: IDENTITY_ECOSYSTEMS,
     id: CHECK_ID,
@@ -406,9 +424,14 @@ export function createRegistryIdentityCheck({ client, now = () => new Date(), ha
      * @param {PackageVersion[]} packages
      */
     async prepare(packages) {
-      const names = [...new Set(packages.filter((pkg) => !hashes.has(ecosystemOf(pkg)) && skipReason(pkg) === null).map((pkg) => pkg.name))];
+      const npmish = packages.filter((pkg) => ecosystemOf(pkg) !== 'pypi');
+      const names = [...new Set(npmish.filter((pkg) => !hashes.has(ecosystemOf(pkg)) && skipReason(pkg) === null).map((pkg) => pkg.name))];
+      const pypiNames = pypi
+        ? [...new Set(packages.filter((pkg) => ecosystemOf(pkg) === 'pypi' && pypiSkipReason(pkg) === null).map((pkg) => pkg.name))]
+        : [];
       try {
         await mapLimit(names, REGISTRY_CONCURRENCY, (name) => client.packument(name).catch(() => null));
+        await mapLimit(pypiNames, REGISTRY_CONCURRENCY, (name) => pypi?.project(name).catch(() => null));
       } catch {
         // The run step reports each failure per package.
       }
@@ -422,6 +445,7 @@ export function createRegistryIdentityCheck({ client, now = () => new Date(), ha
     async run(pkg) {
       // A forged copy blocks whatever its source, as the lockfile alone shows it.
       const copies = pkg.copiesDiffer === true ? [finding('block', 100, COPIES_DIFFER_REASON)] : [];
+      if (ecosystemOf(pkg) === 'pypi') return [...copies, ...(await pypiFindings(pkg))];
       const data = hashes.get(ecosystemOf(pkg));
       if (data) return [...copies, ...(await registryHashFindings(pkg, data))];
       const skip = skipReason(pkg);
