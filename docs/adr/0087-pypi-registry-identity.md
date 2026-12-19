@@ -24,6 +24,7 @@ ADR-0085 measured 0 of 5 malicious PyPI packages caught. PyPI had removed each o
 - A version whose earliest file is under 7 days old warns at 20. A project whose earliest file is under 30 days old warns at 20.
 - The check reads only records with no `resolved` value or one on `pypi.org` or `files.pythonhosted.org`. A `git+` URL or another host gets an `info` finding.
 - A failed read gives an `info` finding.
+- With `--no-public-lookup`, a record with no `resolved` value gets an `info` finding and no read. No option accepts a blocked package, so this flag is the opt-out for private names.
 
 ## Alternatives Considered
 
@@ -37,5 +38,5 @@ ADR-0085 measured 0 of 5 malicious PyPI packages caught. PyPI had removed each o
 ## Consequences
 
 - Positive: the check flags a removed or young PyPI release before an advisory exists.
-- Negative: a private package with no `resolved` URL blocks until the owner allows it with `--allow-package`.
+- Negative: a private package with no `resolved` URL blocks unless the owner passes `--no-public-lookup`.
 - Negative: each PyPI name costs one more read per run.
