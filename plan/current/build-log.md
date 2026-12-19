@@ -92,3 +92,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Tests run: REQ-154: live young-study.mjs, 17 of 412 young single-maintainer packages, 1 MAL (2026-12-19T12:22:03Z)
 - Tests run: REQ-154 AC-3: live audit.mjs, 15 caught, @ntzckofficial/baileys and @itsliam/cielle block. @jetavie404/baileys 2.0.12 is 7.4 days old today and warns. With the scan time 3 days after publish it gets the young malware block (2026-12-19T12:22:49Z)
 - Tests run: REQ-154 AC-3: live audit.mjs, 15 caught. 2 scoped packages block. @jetavie404/baileys is 7.4 days old and warns. Shifted 3 days after publish, it blocks (2026-12-19T12:22:54Z)
+- RED: U3 (2026-12-19T12:23:03Z)
+- GREEN: U3 (2026-12-19T12:23:25Z)
+- Done: U3 (content, inline, none, 2026-12-19T12:23:26Z)
+- Tests run: full suite: 1606 passed, 0 failed (2026-12-19T12:23:37Z)
