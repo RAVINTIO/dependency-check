@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -8,6 +8,16 @@ speed: "standard"
 > The human writes this file. A few loose lines are enough. The agent plans, builds, and merges features towards it without a human gate. The agent stops only for a real risk or a north-star conflict.
 
 ## Current priority
+
+> The human set this priority on 2026-12-19, after the hardening goal closed. The human listed the three open items from its report.
+
+Detect new malware before its advisory, and close the Swift live-fixture gap. The goal closes when each item below ships or closes with a recorded reason.
+
+1. PyPI joins the registry identity check, so a removed or young PyPI version gets flagged (backlog 0000090).
+2. New npm malware gets a block, not only a warn, before its advisory exists (backlog 0000091).
+3. Swift live fixtures: record live Swift reputation reads from a source this session can reach, and replay them in tests.
+
+## Earlier priority (hardening)
 
 > The human set this priority on 2026-12-18, after the reason-gap goal closed. The human chose all four goals the agent offered.
 
