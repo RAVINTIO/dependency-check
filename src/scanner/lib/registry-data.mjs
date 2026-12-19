@@ -525,15 +525,30 @@ export function createGoStatsClient({ fetch = globalThis.fetch, url = DEPSDEV_UR
 
 /**
  * Creates the Swift stats client: the creation time, stars, and forks of each GitHub repo (ADR-0076).
+ * After a thrown GitHub read it reads deps.dev, and the earliest Go publish time stands in for the creation (ADR-0089).
  * The token goes only to the GitHub API base.
- * @param {{ fetch?: typeof globalThis.fetch, apiBase?: string, token?: string }} [options]
+ * @param {{ fetch?: typeof globalThis.fetch, apiBase?: string, token?: string, depsDevUrl?: string }} [options]
  */
-export function createSwiftStatsClient({ fetch = globalThis.fetch, apiBase = GITHUB_API_URL, token } = {}) {
+export function createSwiftStatsClient({ fetch = globalThis.fetch, apiBase = GITHUB_API_URL, token, depsDevUrl = DEPSDEV_URL } = {}) {
   const base = apiBase.replace(/\/$/, '');
   /** @type {Record<string, string>} */
   const headers = { Accept: 'application/vnd.github+json', 'User-Agent': USER_AGENT };
   if (token) headers.Authorization = `Bearer ${token}`;
   const read = cached((path) => get(fetch, `${base}/repos/${path}`, { json: true, headers }));
+  const depsBase = depsDevUrl.replace(/\/$/, '');
+  const readDeps = cached((target) => get(fetch, target, { json: true }));
+
+  /**
+   * Gives deps.dev stats for a repo, or null when deps.dev has no publish time.
+   * @param {string} name
+   */
+  async function depsDevStats(name) {
+    const body = await readDeps(`${depsBase}/v3/systems/go/packages/${encodeURIComponent(name)}`);
+    const times = (Array.isArray(body?.versions) ? body.versions : []).map((v) => Date.parse(v?.publishedAt ?? '')).filter(Number.isFinite);
+    if (times.length === 0) return null;
+    const project = await readDeps(`${depsBase}/v3/projects/${encodeURIComponent(name)}`);
+    return { created: Math.min(...times), stars: countOrNull(project?.starsCount), forks: countOrNull(project?.forksCount) };
+  }
 
   return {
     source: 'GitHub',
@@ -548,7 +563,14 @@ export function createSwiftStatsClient({ fetch = globalThis.fetch, apiBase = GIT
       const none = { found: false, created: null, weekly: null, monthly: null, dependents: null, stars: null, forks: null };
       const repo = githubRepo(pkg.name);
       if (!repo) return none;
-      const body = await read(repo.map(encodeURIComponent).join('/'));
+      let body;
+      try {
+        body = await read(repo.map(encodeURIComponent).join('/'));
+      } catch (error) {
+        const fallback = await depsDevStats(`github.com/${repo.join('/')}`).catch(() => null);
+        if (!fallback) throw error;
+        return { ...none, found: true, ...fallback };
+      }
       const created = Date.parse(body?.created_at ?? '');
       if (body === null || !Number.isFinite(created)) return none;
       return { ...none, found: true, created, stars: countOrNull(body.stargazers_count), forks: countOrNull(body.forks_count) };
@@ -605,7 +627,7 @@ export function registryDataClients({ fetch, github, cratesIndexUrl, cratesApiUr
     ['pub', createPubDataClient({ fetch, url: pubUrl })],
     ['hex', createHexDataClient({ fetch, url: hexUrl })],
     ['go', createGoStatsClient({ fetch, url: depsDevUrl })],
-    ['swift', createSwiftStatsClient({ fetch: github?.fetch ?? fetch, apiBase: github?.apiBase, token: github?.token })],
+    ['swift', createSwiftStatsClient({ fetch: github?.fetch ?? fetch, apiBase: github?.apiBase, token: github?.token, depsDevUrl })],
   ]);
 }
 

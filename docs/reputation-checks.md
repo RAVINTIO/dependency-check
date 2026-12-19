@@ -28,7 +28,7 @@ The `reputation` check looks for fake popularity, such as heavy downloads on a p
 - A name the search does not return gives no finding. So does a name under 2 or over 64 characters, as the search refuses both.
 - A 429, a 5xx answer, or a network failure stops later search calls in the run. Cloudflare limits the search rate, so a lockfile with many young packages can hit a 429.
 - The reason never quotes the search answer.
-- The Go stars case has tests that replay live deps.dev reads. To refresh them, run `node src/scanner/test/fixtures/live/record-go.mjs`. The Swift case has hand-written tests only, as the build session can't read the GitHub API (ADR-0084).
+- The Go stars case has tests that replay live deps.dev reads. To refresh them, run `node src/scanner/test/fixtures/live/record-go.mjs`. The Swift deps.dev fallback has tests that replay live reads. To refresh them, run `node src/scanner/test/fixtures/live/record-swift.mjs` (ADR-0089).
 
 One case alone stays under the default warn threshold of 20. A young package with both cases scores 20 and warns.
 
