@@ -36,3 +36,15 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Backlog: 0000090 pulled into the brief. 0000091 left for row 0000093. (2026-12-19T11:48:10Z)
+- Track: full (new client and new check behaviour) (2026-12-19T11:48:19Z)
+- P0 exchange (problem): Q: what does the row fix? / A: 0 of 5 PyPI corpus records caught, as PyPI sits outside IDENTITY_ECOSYSTEMS (ADR-0085, backlog 0000090) (2026-12-19T11:48:19Z)
+- P0 exchange (acceptance): Q: what blocks? / A: a 404 project or an unlisted version blocks at 80, as npm does under ADR-0015 (2026-12-19T11:48:19Z)
+- P0 exchange (scope): Q: compare PyPI digests? / A: no. A lock pins many wheels per version. Out of scope (2026-12-19T11:48:19Z)
+- P0 exchange (private index): Q: what of a private name with no PyPI project? / A: block when resolved is null or a PyPI host. Other hosts and git get info. ADR records it (2026-12-19T11:48:19Z)
+- P0 exchange (version): Q: bump? / A: minor, 0.69.0 to 0.70.0 (2026-12-19T11:48:19Z)
+- Scope Lock (happy): a pinned removed PyPI package blocks at 80 points [source: agent] (2026-12-19T11:48:19Z)
+- Scope Lock (first-run): no state persists, so each run reads PyPI afresh [source: agent] (2026-12-19T11:48:19Z)
+- Scope Lock (error): a failed PyPI read gives an info finding and no block [source: agent] (2026-12-19T11:48:19Z)
+- Scope Lock (continuity): each run writes its own report files [source: agent] (2026-12-19T11:48:19Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-19T11:48:19Z)
+- Run speed: standard (2026-12-19T11:48:19Z) (2026-12-19T11:48:19Z)
