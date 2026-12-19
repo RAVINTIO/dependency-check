@@ -88,7 +88,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 74 | 0000089-malicious-corpus-audit | Malicious corpus audit | Every check runs against a corpus of known-malicious packages, and each miss goes to the backlog | shipped | [#80](https://github.com/RAVINTIO/dependency-check/pull/80) |
 | 75 | 0000092-pypi-registry-identity | PyPI registry identity | A removed or young PyPI version gets a registry identity finding | shipped | [#83](https://github.com/RAVINTIO/dependency-check/pull/83) |
 | 76 | 0000093-young-npm-malware-block | Young npm malware block | A young single-maintainer npm package with a young version gets a block, measured for false positives | shipped | [#84](https://github.com/RAVINTIO/dependency-check/pull/84) |
-| 77 | 0000094-swift-live-fixtures | Swift live fixtures | Live Swift reputation reads from a reachable source become recorded fixture tests | planned | - |
+| 77 | 0000094-swift-live-fixtures | Swift live fixtures | Live Swift reputation reads from a reachable source become recorded fixture tests | active | - |
 
 ## Change log
 
@@ -259,3 +259,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-19T11:57:53Z: 0000092-pypi-registry-identity set to shipped (PR 83 squashed into main).
 - 2026-12-19T11:58:02Z: 0000093-young-npm-malware-block set to active (first planned row).
 - 2026-12-19T12:26:20Z: 0000093-young-npm-malware-block set to shipped (PR 84 squashed into main).
+- 2026-12-19T12:27:18Z: 0000094-swift-live-fixtures set to active (first planned row).
