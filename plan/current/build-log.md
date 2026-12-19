@@ -94,3 +94,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-152 (U2): --allow-package never accepts a block, so --no-public-lookup now skips PyPI records with no resolved URL (2026-12-19T11:52:52Z)
 - Tests run: REQ-152: pypi-registry-identity.test.mjs, registry-identity.test.mjs, scan.test.mjs (2026-12-19T11:53:06Z)
 - Deviation: design R-216 named --allow-package, which never accepts a block. Design, risk register, and ADR-0087 now name --no-public-lookup (2026-12-19T11:53:22Z)
+- Deviation: PR #82 emptied docs/architecture-overview.md. Restored from its parent commit and updated for ADR-0087 (2026-12-19T11:54:02Z)
