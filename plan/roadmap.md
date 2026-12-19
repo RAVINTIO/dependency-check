@@ -87,7 +87,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 73 | 0000088-live-fixture-verification | Live fixture verification | Live Go and Swift reputation reads run once and become recorded fixture tests | shipped | [#79](https://github.com/RAVINTIO/dependency-check/pull/79) |
 | 74 | 0000089-malicious-corpus-audit | Malicious corpus audit | Every check runs against a corpus of known-malicious packages, and each miss goes to the backlog | shipped | [#80](https://github.com/RAVINTIO/dependency-check/pull/80) |
 | 75 | 0000092-pypi-registry-identity | PyPI registry identity | A removed or young PyPI version gets a registry identity finding | shipped | [#83](https://github.com/RAVINTIO/dependency-check/pull/83) |
-| 76 | 0000093-young-npm-malware-block | Young npm malware block | A young single-maintainer npm package with a young version gets a block, measured for false positives | planned | - |
+| 76 | 0000093-young-npm-malware-block | Young npm malware block | A young single-maintainer npm package with a young version gets a block, measured for false positives | active | - |
 | 77 | 0000094-swift-live-fixtures | Swift live fixtures | Live Swift reputation reads from a reachable source become recorded fixture tests | planned | - |
 
 ## Change log
@@ -257,3 +257,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-19T11:42:21Z: rows 0000092 to 0000094 added at orders 75 to 77 (the human set the malware-detection goal, ADR-0086).
 - 2026-12-19T11:46:01Z: 0000092-pypi-registry-identity set to active (first planned row).
 - 2026-12-19T11:57:53Z: 0000092-pypi-registry-identity set to shipped (PR 83 squashed into main).
+- 2026-12-19T11:58:02Z: 0000093-young-npm-malware-block set to active (first planned row).
