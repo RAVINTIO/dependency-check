@@ -35,3 +35,13 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Track: full (client source change and new fixtures) (2026-12-19T12:28:14Z)
+- P0 exchange (source): Q: which reachable source holds Swift repo stats? / A: deps.dev projects for stars and forks, and the deps.dev Go module record for an age (2026-12-19T12:28:14Z)
+- P0 exchange (order): Q: replace GitHub or fall back? / A: fall back. GitHub keeps the exact creation time (2026-12-19T12:28:14Z)
+- P0 exchange (version): Q: bump? / A: minor, 0.71.0 to 0.72.0 (2026-12-19T12:28:14Z)
+- Scope Lock (happy): with GitHub refused, Swift stats come from deps.dev [source: agent] (2026-12-19T12:28:14Z)
+- Scope Lock (first-run): no state persists apart from the read cache [source: agent] (2026-12-19T12:28:14Z)
+- Scope Lock (error): both sources fail, so the GitHub error gives the existing info finding [source: agent] (2026-12-19T12:28:14Z)
+- Scope Lock (continuity): each run writes its own report files [source: agent] (2026-12-19T12:28:14Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-19T12:28:14Z)
+- Run speed: standard (2026-12-19T12:28:14Z) (2026-12-19T12:28:14Z)
