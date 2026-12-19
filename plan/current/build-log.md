@@ -36,3 +36,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Backlog: 0000091 pulled into the brief. (2026-12-19T12:01:53Z)
+- Track: full (new block rule that changes scan policy) (2026-12-19T12:02:05Z)
+- P0 exchange (problem): Q: what does the row fix? / A: 4 npm corpus packages warn only without their advisory (backlog 0000091) (2026-12-19T12:02:05Z)
+- P0 exchange (rule): Q: which signals block? / A: young package, young version, and 1 maintainer match 56 study packages with 1 malware. Adding an install script gives 5 with 1 malware. Pick the narrower rule (2026-12-19T12:02:05Z)
+- P0 exchange (scope): Q: catch stonebrook-amber? / A: no narrow signal, so out of scope with a backlog entry (2026-12-19T12:02:05Z)
+- P0 exchange (version): Q: bump? / A: minor, 0.70.0 to 0.71.0 (2026-12-19T12:02:05Z)
+- Scope Lock (happy): a young single-maintainer npm package with an install script blocks at 80 [source: agent] (2026-12-19T12:02:05Z)
+- Scope Lock (first-run): no state persists, so each run reads the packument afresh or from cache [source: agent] (2026-12-19T12:02:05Z)
+- Scope Lock (error): a failed packument read gives the existing info finding [source: agent] (2026-12-19T12:02:05Z)
+- Scope Lock (continuity): each run writes its own report files [source: agent] (2026-12-19T12:02:05Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-19T12:02:05Z)
+- Run speed: standard (2026-12-19T12:02:05Z) (2026-12-19T12:02:05Z)
