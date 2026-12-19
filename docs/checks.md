@@ -2,7 +2,7 @@
 
 > This doc lists each check that makes network calls, when it fires, and how many points it gives. The [usage guide](usage.md#read-the-report) covers the `integrity-missing` check. The [provenance check reference](provenance-checks.md) covers the provenance checks. The [maintenance check reference](maintenance-checks.md) covers package upkeep. The [release check reference](release-checks.md) covers changes between releases. The [capability check reference](capability-checks.md) covers the capabilities that a release adds to its code. The [reputation check reference](reputation-checks.md) covers downloads, dependents, repo stars, and forks. The [licence check reference](licence-checks.md) covers licences. The [policy check reference](policy-checks.md) covers source imports, unused dependencies, dev-only advisories, and the allowlist.
 
-Each check names the ecosystems it serves and skips packages of other ecosystems. The `known-vulnerability` check serves every ecosystem the scanner reads apart from C++. The licence and maintenance checks also serve PyPI, Go, Rust, Ruby, PHP, .NET, Java, Swift, Dart, Elixir, R, Haskell, GitHub Actions, and C++ packages. The registry identity check also serves crates, gems, Composer, NuGet, pub, Hex, and Maven packages. [Reputation checks](reputation-checks.md) list their own ecosystems. Every other check in this reference serves npm only ([ADR-0045](adr/0045-cpp-inventory.md), [ADR-0054](adr/0054-go-registry-checks.md)).
+Each check names the ecosystems it serves and skips packages of other ecosystems. The `known-vulnerability` check serves every ecosystem the scanner reads apart from C++. The licence and maintenance checks also serve PyPI, Go, Rust, Ruby, PHP, .NET, Java, Swift, Dart, Elixir, R, Haskell, GitHub Actions, and C++ packages. The registry identity check also serves crates, gems, Composer, NuGet, pub, Hex, Maven, and PyPI packages. [Reputation checks](reputation-checks.md) list their own ecosystems. Every other check in this reference serves npm only ([ADR-0045](adr/0045-cpp-inventory.md), [ADR-0054](adr/0054-go-registry-checks.md)).
 
 ## Known vulnerabilities
 
@@ -53,6 +53,19 @@ The `registry-identity` check compares each package version with the npm registr
 - A scoped package that the registry does not know gets an `info` finding. The registry answers 404 to a private package when the call has no token.
 - A package that resolves to any host but `registry.npmjs.org` or `registry.yarnpkg.com` gets an `info` finding and no call from this check. The name traps check can look up that name on the public registry.
 - After a network failure, a timeout, a 429, or a 5xx answer, the scanner sends no more registry calls in that run. Packages fetched before the failure keep their findings. Each affected package version gets an `info` finding that starts with `npm registry lookup failed`.
+
+For a PyPI package, the check reads `pypi.org/pypi/{name}/json` once per name per run ([ADR-0087](adr/0087-pypi-registry-identity.md)).
+
+| Case | Decision | Points |
+|------|----------|--------|
+| PyPI does not know the package | `block` | 80 |
+| PyPI lists no such version, or lists it with no files | `block` | 80 |
+| The first file of the version is under 7 days old | `warn` | 20 |
+| The first file of the package is under 30 days old | `warn` | 20 |
+
+- The check reads a package with no `resolved` URL or one on `pypi.org` or `files.pythonhosted.org`. A git URL or any other host gets an `info` finding and no call.
+- A private package with no `resolved` URL blocks, as PyPI does not know it. Pass `--no-public-lookup` to send no such name to PyPI. Each one then gets an `info` finding.
+- If a PyPI read fails, the package version gets an `info` finding that starts with `PyPI lookup failed`.
 
 ## Name traps
 

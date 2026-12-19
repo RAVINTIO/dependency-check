@@ -129,3 +129,61 @@ export function createPypiInfoClient({ fetch = globalThis.fetch, url = PYPI_URL 
     },
   };
 }
+
+/** The largest project body the project client reads, in bytes. Large projects list thousands of files. */
+export const MAX_PROJECT_BYTES = 32_000_000;
+
+/**
+ * Gives the PEP 503 normal form of a project name: lowercase, with each run of `.`, `_`, and `-` as one `-`.
+ * @param {string} name
+ */
+export const normaliseName = (name) => name.toLowerCase().replace(/[-_.]+/g, '-');
+
+/**
+ * Creates the PyPI project client of the registry-identity check (ADR-0087).
+ * `project` reads `/pypi/{name}/json` once per normalised name per run. It gives `{ found: false }` on 404.
+ * It rejects with an Error whose message holds no URL on any other failure.
+ * @param {{ fetch?: typeof globalThis.fetch, url?: string }} [options]
+ */
+export function createPypiProjectClient({ fetch = globalThis.fetch, url = PYPI_URL } = {}) {
+  const base = url.replace(/\/$/, '');
+  /** @type {Map<string, Promise<{ found: false } | { found: true, releases: Record<string, any> }>>} */
+  const cache = new Map();
+
+  /** @param {string} name */
+  async function read(name) {
+    let response;
+    try {
+      response = await fetch(`${base}/${encodeURIComponent(name)}/json`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    } catch (error) {
+      throw new Error(String(/** @type {any} */ (error)?.message ?? error));
+    }
+    if (response.status === 404) {
+      await discardBody(response);
+      return /** @type {const} */ ({ found: false });
+    }
+    if (!response.ok) {
+      await discardBody(response);
+      throw new Error(`PyPI answered ${response.status}`);
+    }
+    const body = await readJson(response, { maxBytes: MAX_PROJECT_BYTES });
+    const releases = body && typeof body.releases === 'object' && body.releases && !Array.isArray(body.releases) ? body.releases : {};
+    return /** @type {const} */ ({ found: true, releases });
+  }
+
+  return {
+    /**
+     * @param {string} name
+     */
+    project(name) {
+      if (!NAME.test(name)) return Promise.reject(new Error('not a valid PyPI name'));
+      const key = normaliseName(name);
+      let pending = cache.get(key);
+      if (!pending) {
+        pending = read(key);
+        cache.set(key, pending);
+      }
+      return pending;
+    },
+  };
+}

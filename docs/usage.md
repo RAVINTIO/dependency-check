@@ -41,7 +41,7 @@ Run `node src/scanner/bin/dependency-check.mjs scan --path ../my-app`. The scan 
 | `--out DIR` | `reports` | The folder for the report files |
 | `--path DIR` | none | Scan one local folder in place of GitHub |
 | `--warn-threshold N` | `20` | The score, 1 to 100, that gives `warn` |
-| `--no-public-lookup` | off | Send no private-host package name to the public registry |
+| `--no-public-lookup` | off | Send no private or unresolved PyPI name to a public registry |
 | `--no-source-diff` | off | Download no tarball and read no commit tree |
 | `--no-capability-diff` | off | Skip the capability diff and its downloads |
 | `--no-reputation` | off | Skip the reputation check and its search calls |

@@ -279,6 +279,89 @@ export function identityFindings(pkg, packument, nowMs) {
   ];
 }
 
+/** Hosts that count as PyPI for a Python record (ADR-0087). */
+export const PYPI_HOSTS = ['pypi.org', 'files.pythonhosted.org'];
+
+/** The skip reason for a Python record with no URL while public lookup is off (ADR-0087). */
+const NO_LOOKUP_REASON = 'no resolved URL and public lookup off: identity not checked';
+
+/** The skip reason for a Python record from git or another host. */
+export const NOT_PYPI_REASON = 'not from PyPI: identity not checked';
+
+/**
+ * Returns why the check skips a PyPI record, or null when it reads PyPI.
+ * A record with no `resolved` value counts as PyPI, as no parser records an index (ADR-0087).
+ * @param {PackageVersion} pkg
+ * @returns {string | null}
+ */
+export function pypiSkipReason(pkg) {
+  if (pkg.resolved === null || pkg.resolved === undefined || pkg.resolved === '') return null;
+  const url = parseUrl(pkg.resolved);
+  if (!url || url.protocol !== 'https:' || !PYPI_HOSTS.includes(url.hostname)) return NOT_PYPI_REASON;
+  return null;
+}
+
+/**
+ * Gives the PEP 440 normal form of a version for a key match: lowercase, with no leading `v`.
+ * @param {string} version
+ */
+const pep440Key = (version) => version.trim().toLowerCase().replace(/^v/, '');
+
+/**
+ * Returns the earliest valid upload time of a list of release files, in milliseconds, or null.
+ * @param {any} files
+ * @returns {number | null}
+ */
+function earliestUpload(files) {
+  let earliest = null;
+  for (const item of Array.isArray(files) ? files : []) {
+    const value = item && typeof item === 'object' ? item.upload_time_iso_8601 ?? item.upload_time : undefined;
+    const time = typeof value === 'string' ? Date.parse(value) : Number.NaN;
+    if (!Number.isNaN(time) && (earliest === null || time < earliest)) earliest = time;
+  }
+  return earliest;
+}
+
+/**
+ * Gives the age in whole days of a time in milliseconds. A future time counts as 0 days.
+ * @param {number} time
+ * @param {number} nowMs
+ */
+const daysSince = (time, nowMs) => Math.floor(Math.max(0, nowMs - time) / DAY_MS);
+
+/**
+ * Returns the identity and age findings for one PyPI record and its project JSON (ADR-0087). It does no I/O.
+ * @param {PackageVersion} pkg
+ * @param {{ found: false } | { found: true, releases: Record<string, any> }} project
+ * @param {number} nowMs The scan time in milliseconds.
+ * @returns {Finding[]}
+ */
+export function pypiIdentityFindings(pkg, project, nowMs) {
+  if (!project.found) return [finding('block', 80, 'package not found on PyPI')];
+  const releases = project.releases && typeof project.releases === 'object' ? project.releases : {};
+  let files = Object.hasOwn(releases, pkg.version) ? releases[pkg.version] : undefined;
+  if (files === undefined) {
+    const key = Object.keys(releases).find((version) => pep440Key(version) === pep440Key(pkg.version));
+    files = key === undefined ? undefined : releases[key];
+  }
+  if (!Array.isArray(files) || files.length === 0) {
+    return [finding('block', 80, `version ${pkg.version} not found on PyPI`)];
+  }
+  /** @type {Finding[]} */
+  const findings = [];
+  const versionTime = earliestUpload(files);
+  if (versionTime !== null && daysSince(versionTime, nowMs) < NEW_VERSION_DAYS) {
+    const days = daysSince(versionTime, nowMs);
+    findings.push(finding('warn', 20, `version published ${daysText(days)} ago, under ${NEW_VERSION_DAYS}`));
+  }
+  const projectTime = earliestUpload(Object.values(releases).flat());
+  if (projectTime !== null && daysSince(projectTime, nowMs) < NEW_PACKAGE_DAYS) {
+    const days = daysSince(projectTime, nowMs);
+    findings.push(finding('warn', 20, `package first published ${daysText(days)} ago, under ${NEW_PACKAGE_DAYS}`));
+  }
+  return findings;
+}
+
 /** Gives the ecosystem of a record. A record with none is an npm record. */
 const ecosystemOf = (pkg) => /** @type {any} */ (pkg).ecosystem ?? 'npm';
 
@@ -312,10 +395,37 @@ async function registryHashFindings(pkg, data) {
 
 /**
  * Creates the check. Its prepare step warms the client cache with one call per name.
- * @param {{ client: RegistryClient, now?: () => Date }} options
+ * A PyPI record reads the `pypi` project client when one is given (ADR-0087).
+ * @param {{ client: RegistryClient, now?: () => Date, hashes?: Map<string, any>, pypi?: { project(name: string): Promise<any> } | null, publicLookup?: boolean }} options
  * @returns {Check}
  */
-export function createRegistryIdentityCheck({ client, now = () => new Date(), hashes = new Map() }) {
+export function createRegistryIdentityCheck({ client, now = () => new Date(), hashes = new Map(), pypi = null, publicLookup = true }) {
+  /**
+   * Returns why the check skips a PyPI record, or null. With public lookup off, a record with no URL may be private.
+   * @param {PackageVersion} pkg
+   */
+  function pypiSkip(pkg) {
+    if (!publicLookup && !pkg.resolved) return NO_LOOKUP_REASON;
+    return pypiSkipReason(pkg);
+  }
+
+  /**
+   * Returns the PyPI findings of one record, or an info finding when the read fails.
+   * @param {PackageVersion} pkg
+   * @returns {Promise<Finding[]>}
+   */
+  async function pypiFindings(pkg) {
+    const skip = pypiSkip(pkg);
+    if (skip) return [finding('info', 0, skip)];
+    if (!pypi) return [finding('info', 0, 'no PyPI client: identity not checked')];
+    try {
+      return pypiIdentityFindings(pkg, await pypi.project(pkg.name), now().getTime());
+    } catch (error) {
+      const message = String(/** @type {any} */ (error)?.message ?? error).slice(0, MAX_ERROR_LENGTH);
+      return [finding('info', 0, `PyPI lookup failed: ${message}`)];
+    }
+  }
+
   return {
     ecosystems: IDENTITY_ECOSYSTEMS,
     id: CHECK_ID,
@@ -326,9 +436,14 @@ export function createRegistryIdentityCheck({ client, now = () => new Date(), ha
      * @param {PackageVersion[]} packages
      */
     async prepare(packages) {
-      const names = [...new Set(packages.filter((pkg) => !hashes.has(ecosystemOf(pkg)) && skipReason(pkg) === null).map((pkg) => pkg.name))];
+      const npmish = packages.filter((pkg) => ecosystemOf(pkg) !== 'pypi');
+      const names = [...new Set(npmish.filter((pkg) => !hashes.has(ecosystemOf(pkg)) && skipReason(pkg) === null).map((pkg) => pkg.name))];
+      const pypiNames = pypi
+        ? [...new Set(packages.filter((pkg) => ecosystemOf(pkg) === 'pypi' && pypiSkip(pkg) === null).map((pkg) => pkg.name))]
+        : [];
       try {
         await mapLimit(names, REGISTRY_CONCURRENCY, (name) => client.packument(name).catch(() => null));
+        await mapLimit(pypiNames, REGISTRY_CONCURRENCY, (name) => pypi?.project(name).catch(() => null));
       } catch {
         // The run step reports each failure per package.
       }
@@ -342,6 +457,7 @@ export function createRegistryIdentityCheck({ client, now = () => new Date(), ha
     async run(pkg) {
       // A forged copy blocks whatever its source, as the lockfile alone shows it.
       const copies = pkg.copiesDiffer === true ? [finding('block', 100, COPIES_DIFFER_REASON)] : [];
+      if (ecosystemOf(pkg) === 'pypi') return [...copies, ...(await pypiFindings(pkg))];
       const data = hashes.get(ecosystemOf(pkg));
       if (data) return [...copies, ...(await registryHashFindings(pkg, data))];
       const skip = skipReason(pkg);

@@ -50,7 +50,7 @@ import { createReleaseBehaviourCheck } from './checks/release-behaviour.mjs';
 import { createCapabilityDiffCheck } from './checks/capability-diff.mjs';
 import { createLicenceCheck } from './checks/licence.mjs';
 import { createCppPortsClient } from './cpp-ports.mjs';
-import { createPypiInfoClient } from './pypi-info.mjs';
+import { createPypiInfoClient, createPypiProjectClient } from './pypi-info.mjs';
 import { createDepsDevVersionClient } from './depsdev-versions.mjs';
 import { createRubyGemsInfoClient } from './rubygems-info.mjs';
 import { createPackagistInfoClient } from './packagist-info.mjs';
@@ -641,7 +641,7 @@ function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registryUrl, po
   return [
     ...DEFAULT_CHECKS,
     createKnownVulnerabilityCheck({ client, epss, kev }),
-    createRegistryIdentityCheck({ client: registry, now, hashes: identityDataClients({ fetch, data: registryData }) }),
+    createRegistryIdentityCheck({ client: registry, now, hashes: identityDataClients({ fetch, data: registryData }), pypi: createPypiProjectClient({ fetch }), publicLookup }),
     createNameTrapsCheck({ popular, registry: publicNames, publicLookup }),
     createBuildProvenanceCheck({ registry, attestations }),
     createSourceDiffCheck({
