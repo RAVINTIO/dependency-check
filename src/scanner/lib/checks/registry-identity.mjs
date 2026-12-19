@@ -282,6 +282,9 @@ export function identityFindings(pkg, packument, nowMs) {
 /** Hosts that count as PyPI for a Python record (ADR-0087). */
 export const PYPI_HOSTS = ['pypi.org', 'files.pythonhosted.org'];
 
+/** The skip reason for a Python record with no URL while public lookup is off (ADR-0087). */
+const NO_LOOKUP_REASON = 'no resolved URL and public lookup off: identity not checked';
+
 /** The skip reason for a Python record from git or another host. */
 export const NOT_PYPI_REASON = 'not from PyPI: identity not checked';
 
@@ -393,17 +396,26 @@ async function registryHashFindings(pkg, data) {
 /**
  * Creates the check. Its prepare step warms the client cache with one call per name.
  * A PyPI record reads the `pypi` project client when one is given (ADR-0087).
- * @param {{ client: RegistryClient, now?: () => Date, hashes?: Map<string, any>, pypi?: { project(name: string): Promise<any> } | null }} options
+ * @param {{ client: RegistryClient, now?: () => Date, hashes?: Map<string, any>, pypi?: { project(name: string): Promise<any> } | null, publicLookup?: boolean }} options
  * @returns {Check}
  */
-export function createRegistryIdentityCheck({ client, now = () => new Date(), hashes = new Map(), pypi = null }) {
+export function createRegistryIdentityCheck({ client, now = () => new Date(), hashes = new Map(), pypi = null, publicLookup = true }) {
+  /**
+   * Returns why the check skips a PyPI record, or null. With public lookup off, a record with no URL may be private.
+   * @param {PackageVersion} pkg
+   */
+  function pypiSkip(pkg) {
+    if (!publicLookup && !pkg.resolved) return NO_LOOKUP_REASON;
+    return pypiSkipReason(pkg);
+  }
+
   /**
    * Returns the PyPI findings of one record, or an info finding when the read fails.
    * @param {PackageVersion} pkg
    * @returns {Promise<Finding[]>}
    */
   async function pypiFindings(pkg) {
-    const skip = pypiSkipReason(pkg);
+    const skip = pypiSkip(pkg);
     if (skip) return [finding('info', 0, skip)];
     if (!pypi) return [finding('info', 0, 'no PyPI client: identity not checked')];
     try {
@@ -427,7 +439,7 @@ export function createRegistryIdentityCheck({ client, now = () => new Date(), ha
       const npmish = packages.filter((pkg) => ecosystemOf(pkg) !== 'pypi');
       const names = [...new Set(npmish.filter((pkg) => !hashes.has(ecosystemOf(pkg)) && skipReason(pkg) === null).map((pkg) => pkg.name))];
       const pypiNames = pypi
-        ? [...new Set(packages.filter((pkg) => ecosystemOf(pkg) === 'pypi' && pypiSkipReason(pkg) === null).map((pkg) => pkg.name))]
+        ? [...new Set(packages.filter((pkg) => ecosystemOf(pkg) === 'pypi' && pypiSkip(pkg) === null).map((pkg) => pkg.name))]
         : [];
       try {
         await mapLimit(names, REGISTRY_CONCURRENCY, (name) => client.packument(name).catch(() => null));

@@ -89,3 +89,7 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - GREEN: U2 (2026-12-19T11:52:08Z)
 - Done: U2 (content, inline, none, 2026-12-19T11:52:08Z)
 - Tests run: REQ-152: pypi-registry-identity.test.mjs, registry-identity.test.mjs, ecosystems.test.mjs, scan.test.mjs (2026-12-19T11:52:08Z)
+- Tests run: REQ-152 AC-3: live audit.mjs, 15 caught, 0 missed, PyPI 5 of 5. Live requests, Django, six: no finding (2026-12-19T11:52:18Z)
+- RED: U3 (2026-12-19T11:52:36Z)
+- Rework: REQ-152 (U2): --allow-package never accepts a block, so --no-public-lookup now skips PyPI records with no resolved URL (2026-12-19T11:52:52Z)
+- Tests run: REQ-152: pypi-registry-identity.test.mjs, registry-identity.test.mjs, scan.test.mjs (2026-12-19T11:53:06Z)

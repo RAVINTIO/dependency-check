@@ -137,3 +137,14 @@ describe('registry-identity check for PyPI (REQ-152)', () => {
     assert.match(failed.reason, /^PyPI lookup failed: network down/);
   });
 });
+
+describe('registry-identity check for PyPI with no public lookup (ADR-0087)', () => {
+  it('sends no call for a record with no resolved URL', async () => {
+    const { fetch, urls } = fakeFetch({});
+    const check = createRegistryIdentityCheck({ client: noNpm, now: () => new Date(NOW_MS), publicLookup: false, pypi: createPypiProjectClient({ fetch, url: PYPI_TEST }) });
+    await check.prepare?.([pkg()]);
+    const [f] = await check.run(pkg());
+    assert.deepEqual([f.severity, f.reason], ['info', 'no resolved URL and public lookup off: identity not checked']);
+    assert.equal(urls.length, 0);
+  });
+});
