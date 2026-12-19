@@ -1,7 +1,7 @@
 ---
 title: "ADR 0089: Swift deps.dev fallback"
 summary: "How the Swift stats client falls back to deps.dev, and how live deps.dev reads become replay fixtures."
-status: "proposed"
+status: "accepted"
 component: "scanner"
 version: "0.72.0"
 ---

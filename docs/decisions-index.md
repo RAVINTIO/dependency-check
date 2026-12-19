@@ -94,7 +94,7 @@
 | [ADR-0086](adr/0086-malware-detection-roadmap-split.md) | Malware detection roadmap split | accepted |
 | [ADR-0087](adr/0087-pypi-registry-identity.md) | PyPI registry identity | accepted |
 | [ADR-0088](adr/0088-young-npm-malware-block.md) | Young npm malware block | accepted |
-| [ADR-0089](adr/0089-swift-depsdev-fallback.md) | Swift deps.dev fallback | proposed |
+| [ADR-0089](adr/0089-swift-depsdev-fallback.md) | Swift deps.dev fallback | accepted |
 
 ## Status key
 
