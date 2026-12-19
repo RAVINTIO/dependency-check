@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "2 backlog entries across 1 themes."
+summary: "1 backlog entries across 1 themes."
 ---
 # Backlog index
 
@@ -10,5 +10,4 @@ summary: "2 backlog entries across 1 themes."
 
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
-| 0000090 | PyPI registry identity | high | open | 2026-12-18 |
 | 0000091 | Young npm malware warns only | medium | open | 2026-12-18 |

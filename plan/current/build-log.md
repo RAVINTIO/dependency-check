@@ -35,3 +35,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Backlog: 0000090 pulled into the brief. 0000091 left for row 0000093. (2026-12-19T11:48:10Z)
