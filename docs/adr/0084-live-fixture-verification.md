@@ -36,3 +36,7 @@ The Go and Swift reputation tests use hand-written bodies. Goal item 1 asks for 
 
 - A change in the deps.dev Go fields shows on the next recorder run.
 - Swift reputation keeps hand-written tests until a session can read the GitHub API.
+
+## Revision
+
+Superseded in part by ADR-0089: Swift reads fall back to deps.dev, and live deps.dev Swift reads back the tests.
