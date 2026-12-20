@@ -30,3 +30,5 @@ These checks and outputs serve C++ packages:
 - A `pkg:conan` component, such as `pkg:conan/zlib@1.3.1`, or a `pkg:generic` component for a vcpkg port.
 
 The scanner reads recipes from ConanCenter and ports from the built-in vcpkg registry only. A package from another remote or registry gets the recipe or port of the same name.
+
+The scanner encodes each recipe and port name before it builds a URL ([ADR-0091](adr/0091-security-hardening.md)).

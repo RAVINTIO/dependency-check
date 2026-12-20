@@ -43,6 +43,7 @@ The parser walks the nested `dependencies` tree. Depth counts the nesting, as `n
 - An entry with no `integrity` line may hold a sha1 in its tarball URL. The scan turns it into a `sha1-` hash.
 - A git URL keeps its commit fragment and gets no hash.
 - A line that fits no Yarn 1 rule makes the lockfile unread. The reason names the line.
+- A field named `constructor` or `__proto__` is an ordinary field. The parser keeps fields in a map with no prototype.
 
 ## Flags from package.json
 
