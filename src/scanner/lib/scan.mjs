@@ -88,6 +88,8 @@ const isSbtPath = (relative) => relative === 'build.sbt' || relative.endsWith('/
 export const RATE_LIMITED = 'rate limit reached before the read';
 /** The reason each lockfile past the per-repo limit records. */
 export const LIMIT_REACHED = 'lockfile limit reached';
+/** The reason a lockfile that is a symbolic link records. The scan never follows it out of the root. */
+export const SYMLINK = 'is a symbolic link';
 const PACKAGE_JSON_URL = new URL('../../../package.json', import.meta.url);
 const MIN_WARN_THRESHOLD = 1;
 const MAX_WARN_THRESHOLD = 100;
@@ -144,19 +146,21 @@ export function openFailureReason(code, name = LOCKFILE_NAME) {
 
 /**
  * Reads one lockfile in a local folder. It opens the file once without blocking,
- * then checks the type and size on that handle. A FIFO, a directory, or a huge
+ * without following a link, then checks the type and size on that handle. A FIFO, a directory, or a huge
  * file never reaches a read, even if the path changes after the check.
  * @param {string} file The absolute path.
  * @param {string} name The path from the folder root, for the reason.
  * @returns {Promise<LockfileRead>}
  */
-async function readLocalLockfile(file, name) {
+export async function readLocalLockfile(file, name) {
   const notAFile = { text: null, reason: `${name} is not a file` };
   let handle;
   try {
-    handle = await open(file, constants.O_RDONLY | constants.O_NONBLOCK);
+    handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   } catch (error) {
     const code = /** @type {NodeJS.ErrnoException} */ (error).code;
+    // O_NOFOLLOW fails with ELOOP on a link, or EMLINK on some BSDs.
+    if (code === 'ELOOP' || code === 'EMLINK') return { text: null, reason: `${name} ${SYMLINK}` };
     if (code === 'ENOENT') return { text: null, reason: `${name} could not be opened (ENOENT)`, missing: true };
     if (code === 'EISDIR') return notAFile;
     const reason = openFailureReason(code, name);

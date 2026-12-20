@@ -979,14 +979,14 @@ describe('req-021-partial-results: round 5 fixes', () => {
     });
   });
 
-  it('AC-3 skips a local lockfile that is a link to itself with the error code', async () => {
+  it('AC-3 skips a local lockfile that is a link to itself as a symbolic link', async () => {
     const { symlink } = await import('node:fs/promises');
     const dir = await tempDir('eloop');
     await symlink('package-lock.json', path.join(dir, 'package-lock.json'));
 
     const report = await runScan({ path: dir, osvFetch: fakeOsv().fetch, now: NOW });
 
-    assert.deepEqual(report.repos, [skippedLocal(dir, 'package-lock.json could not be opened (ELOOP)')]);
+    assert.deepEqual(report.repos, [skippedLocal(dir, 'package-lock.json is a symbolic link')]);
   });
 });
 
