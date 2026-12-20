@@ -28,3 +28,4 @@ A survivor whose behaviour matches the original is an equivalent mutant. No test
 | Module | Score | Equivalent survivors |
 |--------|-------|----------------------|
 | `checks/licence.mjs` | 91.3% | 2 |
+| `checks/name-traps.mjs` | 92.8% (from 81.2%) | 5 |
