@@ -2,9 +2,9 @@
 // It sends no credentials, checks each name and version before any request, and keeps a cache for one run.
 // It returns the release-data shape of `pypi-info.mjs`, so the licence and maintenance checks take either.
 
-import { discardBody, readJson } from './body.mjs';
+import { cached, getBody, GONE } from './http-get.mjs';
 import { cleanLicence } from './licence.mjs';
-import { DEPSDEV_URL, MAX_DEPSDEV_BYTES, TIMEOUT_MS } from './depsdev.mjs';
+import { DEPSDEV_URL, MAX_DEPSDEV_BYTES } from './depsdev.mjs';
 
 /** The reason the maintenance check gives for a deprecated version. */
 export const DEPRECATED_VERSION_REASON = 'version deprecated on its registry';
@@ -47,30 +47,24 @@ function sourceRepo(links) {
  */
 export function createDepsDevVersionClient({ fetch = globalThis.fetch, url = DEPSDEV_URL, system }) {
   const base = `${url.replace(/\/$/, '')}/v3/systems/${encodeURIComponent(system)}/packages`;
-  /** @type {Map<string, Promise<ReleaseInfo | null>>} */
-  const cache = new Map();
 
   /** @param {string} name @param {string} version @returns {Promise<ReleaseInfo | null>} */
-  async function read(name, version) {
+  async function fetchInfo(name, version) {
     try {
-      const response = await fetch(`${base}/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}`, {
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
-      if (response.status === 404) {
-        await discardBody(response);
-        return NOT_FOUND;
-      }
-      if (!response.ok) {
-        await discardBody(response);
-        return null;
-      }
-      const body = await readJson(response, { maxBytes: MAX_DEPSDEV_BYTES });
+      const url = `${base}/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}`;
+      const body = await getBody(fetch, url, { json: true, maxBytes: MAX_DEPSDEV_BYTES });
+      if (body === GONE) return NOT_FOUND;
       const data = body && typeof body === 'object' ? body : {};
       return { found: true, license: depsDevLicence(data.licenses), homepage: sourceRepo(data.links), yanked: data.isDeprecated === true };
     } catch {
       return null;
     }
   }
+  /** Keys are `name@version`; the version never holds `@`, so the last `@` splits the key. */
+  const read = cached((/** @type {string} */ key) => {
+    const at = key.lastIndexOf('@');
+    return fetchInfo(key.slice(0, at), key.slice(at + 1));
+  });
 
   return {
     source: 'deps.dev',
@@ -84,13 +78,7 @@ export function createDepsDevVersionClient({ fetch = globalThis.fetch, url = DEP
       if (SKIPPED.has(pkg.name)) return Promise.resolve(NOT_FOUND);
       const bad = (text) => text.split('/').some((part) => part === '..' || part === '.');
       if (!NAME.test(pkg.name) || !VERSION.test(pkg.version) || bad(pkg.name) || pkg.version.includes('..')) return Promise.resolve(null);
-      const key = `${pkg.name}@${pkg.version}`;
-      let pending = cache.get(key);
-      if (!pending) {
-        pending = read(pkg.name, pkg.version);
-        cache.set(key, pending);
-      }
-      return pending;
+      return read(`${pkg.name}@${pkg.version}`);
     },
   };
 }
