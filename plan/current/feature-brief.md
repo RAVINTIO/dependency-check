@@ -111,5 +111,5 @@ Goal item 3 asks for security throughout. Six audit subagents found no critical 
 - [ ] AC-2: A local lockfile that is a symbolic link gets a skip reason and is never read. The report lists the link as skipped.
 - [ ] AC-3: The yarn lock parser keeps entry fields in a null-prototype map, so a field named `constructor` reads as absent.
 - [ ] AC-4: The cpp ports, pubspec hosted, Hex, NuGet, and repo archive URLs encode or validate each name part.
-- [ ] AC-5: Every GitHub API read that carries a token refuses redirects. The CLI log passes each line through `redact`.
+- [ ] AC-5: Every GitHub API read that carries a token follows redirects only within its origin. The CLI log passes each line through `redact`.
 - [ ] AC-6: The read cache stops reading a body past its entry cap and returns the full body uncached.

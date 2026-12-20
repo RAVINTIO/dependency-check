@@ -2,6 +2,7 @@
 // package.json names. It keeps a cache for one run. Messages never carry the token (REQ-038).
 
 import { BodyError, discardBody, readJson, readText } from './body.mjs';
+import { fetchSameOrigin } from './same-origin-fetch.mjs';
 
 export const TIMEOUT_MS = 30000;
 /** The largest tree body the client reads, in bytes. */
@@ -129,11 +130,9 @@ export function createSourceTreeClient({ fetch = globalThis.fetch, apiBase = DEF
    */
   async function get(path, accept) {
     try {
-      return await fetch(`${base}${path}`, {
+      return await fetchSameOrigin(fetch, `${base}${path}`, {
         method: 'GET',
         headers: { ...auth, Accept: accept, 'X-GitHub-Api-Version': API_VERSION },
-        // A redirect could carry the token to another host, so the read refuses it.
-        redirect: 'error',
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch (error) {

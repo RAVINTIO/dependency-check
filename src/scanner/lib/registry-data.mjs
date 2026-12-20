@@ -2,6 +2,7 @@
 // Each client gives `covers(pkg)`, `hashes(pkg)`, and, where the registry has the data, `stats(pkg)`.
 
 import { discardBody, readJson, readText } from './body.mjs';
+import { fetchSameOrigin } from './same-origin-fetch.mjs';
 
 /** The crates.io sparse index. */
 export const CRATES_INDEX_URL = 'https://index.crates.io';
@@ -74,10 +75,11 @@ const sriOf = (hex) => `sha256-${Buffer.from(hex, 'hex').toString('base64')}`;
  * Reads one body. Gives null on a 404 and throws on any other failure.
  * @param {typeof globalThis.fetch} fetch
  * @param {string} url
- * @param {{ json: boolean, headers?: Record<string, string>, redirect?: RequestRedirect }} options
+ * @param {{ json: boolean, headers?: Record<string, string>, redirect?: 'same-origin' }} options
  */
 async function get(fetch, url, { json, headers = {}, redirect }) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers, ...(redirect ? { redirect } : {}) });
+  const init = { signal: AbortSignal.timeout(TIMEOUT_MS), headers };
+  const response = redirect === 'same-origin' ? await fetchSameOrigin(fetch, url, init) : await fetch(url, init);
   if (response.status === 404) {
     await discardBody(response);
     return null;
@@ -534,7 +536,7 @@ export function createSwiftStatsClient({ fetch = globalThis.fetch, apiBase = GIT
   /** @type {Record<string, string>} */
   const headers = { Accept: 'application/vnd.github+json', 'User-Agent': USER_AGENT };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const read = cached((path) => get(fetch, `${base}/repos/${path}`, { json: true, headers, redirect: 'error' }));
+  const read = cached((path) => get(fetch, `${base}/repos/${path}`, { json: true, headers, redirect: 'same-origin' }));
   const depsBase = depsDevUrl.replace(/\/$/, '');
   const readDeps = cached((target) => get(fetch, target, { json: true }));
 

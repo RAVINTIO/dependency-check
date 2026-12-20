@@ -25,7 +25,7 @@ As a scanner user, I scan a hostile repo without a stall, a read outside the roo
 - [ ] AC-2: No token on redirects, redacted log
   - Given a token-bearing GitHub API read
   - When the fetch runs
-  - Then its init holds `redirect: 'error'`
+  - Then it follows a redirect only within the API origin
   - And each CLI log line passes through `redact`
 - [ ] AC-3: Cache cap
   - Given a cached GET whose body passes the entry cap with no `content-length`

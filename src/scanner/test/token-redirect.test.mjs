@@ -18,33 +18,33 @@ function recorder(body = {}, status = () => 200) {
 
 const auth = (init) => new Headers(init.headers).get('authorization');
 
-test('github.mjs refuses redirects on token-bearing reads', async () => {
+test('github.mjs keeps redirects on the token origin', async () => {
   const { calls, fetch } = recorder({ tree: [], truncated: false });
   await listTree({ token: TOKEN, fetch, apiBase: 'https://api.test', repo: 'o/r' }).catch(() => {});
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].init.redirect, 'error');
+  assert.equal(calls[0].init.redirect, 'manual');
   assert.equal(auth(calls[0].init), `Bearer ${TOKEN}`);
 });
 
-test('source-tree.mjs refuses redirects on token-bearing reads', async () => {
+test('source-tree.mjs keeps redirects on the token origin', async () => {
   const { calls, fetch } = recorder({ tree: [], truncated: false });
   const client = createSourceTreeClient({ fetch, apiBase: 'https://api.test', token: TOKEN });
   await client.paths('https://github.com/o/r', 'a'.repeat(40)).catch(() => {});
   assert.ok(calls.length >= 1);
   for (const { init } of calls) {
-    assert.equal(init.redirect, 'error');
+    assert.equal(init.redirect, 'manual');
     assert.equal(auth(init), `Bearer ${TOKEN}`);
   }
 });
 
-test('Swift stats GitHub read refuses redirects; deps.dev reads carry no token', async () => {
+test('Swift stats GitHub read keeps redirects on the token origin; deps.dev reads carry no token', async () => {
   const { calls, fetch } = recorder({}, (url) => (url.startsWith('https://api.test/') ? 500 : 200));
   const client = createSwiftStatsClient({ fetch, apiBase: 'https://api.test', token: TOKEN, depsDevUrl: 'https://deps.test' });
   await client.stats({ name: 'github.com/o/r', version: '1.0.0' }, { youngSince: 0 }).catch(() => {});
   const gh = calls.filter((c) => c.url.startsWith('https://api.test/'));
   const dd = calls.filter((c) => c.url.startsWith('https://deps.test/'));
   assert.equal(gh.length, 1);
-  assert.equal(gh[0].init.redirect, 'error');
+  assert.equal(gh[0].init.redirect, 'manual');
   assert.equal(auth(gh[0].init), `Bearer ${TOKEN}`);
   assert.ok(dd.length >= 1);
   for (const { init } of dd) {

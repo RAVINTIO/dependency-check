@@ -27,8 +27,11 @@ const JAR = /^((?:[A-Za-z0-9_.-]+[\\/])+)([A-Za-z0-9_.-]+)[\\/]([A-Za-z0-9_.+-]+
 /** The `maven2` folder that starts the Coursier layout inside one classpath entry. */
 const MAVEN2 = /(?:^|[\\/])maven2[\\/]/;
 
-/** Splits classpath entries on `:`, `;` and newlines. A Windows drive letter (`C:\`) splits off as its own entry, which holds no `maven2` folder. */
-const SEPARATOR = /[;\r\n]|:/;
+/** Splits classpath entries on `:`, `;`, whitespace, and quotes. A Windows drive letter (`C:\`) splits off as its own entry, which holds no `maven2` folder. */
+const SEPARATOR = /[;:\s"']/;
+
+/** ANSI colour codes, which sbt prints unless colour is off. */
+const ANSI = /\x1b\[[0-9;]*m/g;
 
 /** The longest classpath entry the parser reads; longer entries are ignored. */
 const MAX_ENTRY = 4096;
@@ -73,7 +76,7 @@ export function parseSbtClasspath(text) {
   } catch {
     throw new LockfileError('sbt output holds a hash line that is not valid');
   }
-  for (const raw of text.split(SEPARATOR)) {
+  for (const raw of text.replace(ANSI, '').split(SEPARATOR)) {
     if (raw.length > MAX_ENTRY) continue;
     const entry = raw.trim();
     const root = MAVEN2.exec(entry);

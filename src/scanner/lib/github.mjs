@@ -2,6 +2,7 @@
 // Error messages never carry the token.
 
 import { MAX_LOCKFILE_CHARS } from './lockfile.mjs';
+import { fetchSameOrigin } from './same-origin-fetch.mjs';
 import { BodyError, discardBody, readJson, readText } from './body.mjs';
 
 export const TIMEOUT_MS = 30000;
@@ -151,15 +152,13 @@ function shapeOf(value) {
  * @param {string} accept
  */
 function get(fetch, url, token, accept) {
-  return fetch(url, {
+  return fetchSameOrigin(fetch, url, {
     method: 'GET',
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: accept,
       'X-GitHub-Api-Version': API_VERSION,
     },
-    // A redirect could carry the token to another host, so the read refuses it.
-    redirect: 'error',
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 }

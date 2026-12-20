@@ -20,13 +20,15 @@ Option 2. The report lists the link as skipped with "is a symbolic link", so the
 
 The other fixes:
 
-- The sbt parser splits entries, ignores entries over 4096 characters, and uses an anchored regex.
+- The sbt parser strips colour codes, splits entries on separators, whitespace, and quotes, and ignores entries over 4096 characters. Each entry meets an anchored regex.
 - Yarn entry fields use a null-prototype map.
 - Pubspec, cpp ports, Hex, NuGet, and repo archive URLs encode or validate each part.
-- GitHub reads that carry a token refuse redirects. The CLI log passes through `redact`.
+- GitHub reads that carry a token follow a redirect only within the API origin. GitHub answers 301 for a renamed repo, so refusing every redirect would lose that read. The CLI log passes through `redact`.
 - The read cache streams a body and stores nothing past its entry cap.
 
 ## Consequences
 
 - A self-link lockfile now reads "is a symbolic link" in place of "could not be opened (ELOOP)".
 - The sbt parser no longer finds a jar in the middle of a classpath entry.
+- `O_NOFOLLOW` checks only the last path part, and Windows lacks it. A symlinked parent folder still resolves.
+- P3 review found that the first sbt fix dropped coloured paths and that `redirect: 'error'` lost renamed repos. Both fixes landed before ship.

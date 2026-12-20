@@ -55,3 +55,10 @@ describe('sbt classpath parsing stays linear', () => {
     assert.deepStrictEqual(parseSbtClasspath(`${long}:${ok}`).packages, [rec(`${Array(1900).fill('g').join('.')}:lib`, '1.0')]);
   });
 });
+
+it('reads jars wrapped in colour codes, quotes, or spaces', () => {
+  const jar = (n) => `/c/maven2/org/a/${n}/1.0/${n}-1.0.jar`;
+  const text = `\x1b[0m${jar('b')}\x1b[0m "${jar('c')}" ${jar('d')}`;
+  const names = parseSbtClasspath(text).packages.map((p) => `${p.name}@${p.version}`);
+  assert.deepStrictEqual(names, ['org.a:b@1.0', 'org.a:c@1.0', 'org.a:d@1.0']);
+});
