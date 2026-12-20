@@ -68,7 +68,7 @@ Each unit may also fix a defect in the production modules its test file covers.
 | U2 | none | src/scanner/test/coverage-cpp.test.mjs | 1 | none | none |
 | U3 | none | src/scanner/test/coverage-registry-data.test.mjs | 1 | none | none |
 | U4 | none | src/scanner/test/coverage-misc.test.mjs | 1 | none | none |
-| U5 living docs | U1, U2, U3, U4 | docs/mutation-testing.md, docs/decisions-index.md | 2 | Documents U1 to U4 | none |
+| U5 living docs | U1, U2, U3, U4 | docs/mutation-testing.md, docs/github-actions.md, docs/swift-packages.md | 2 | Documents U1 to U4 | none |
 
 ## Assumptions
 
