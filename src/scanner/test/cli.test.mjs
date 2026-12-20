@@ -218,7 +218,7 @@ describe('req-004-scan-cli: an unexpected error', () => {
     const out = await tempDir('req-004-eloop-out-');
     const result = await run(['scan', '--path', dir, '--out', out], {});
     assert.equal(result.code, 4);
-    assert.match(result.stderr, /could not be opened \(ELOOP\)/);
+    assert.match(result.stderr, /package-lock.json is a symbolic link/);
   });
 
   it('exits 2 when the network fails on the repo list', async () => {
@@ -755,7 +755,7 @@ describe('req-021-partial-results: round 5 fixes', () => {
     assert.equal(result.code, 4);
     const report = await readJsonReport(out);
     assert.equal(report.repos[0].status, 'skipped');
-    assert.equal(report.repos[0].reason, 'package-lock.json could not be opened (ELOOP)');
+    assert.equal(report.repos[0].reason, 'package-lock.json is a symbolic link');
   });
 });
 

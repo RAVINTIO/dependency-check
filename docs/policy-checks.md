@@ -11,6 +11,7 @@ The scan reads which packages the repo code loads. It keeps the package names on
 - A local scan walks the `--path` folder. The walk never follows a link.
 - A GitHub scan downloads 1 archive of the default branch. With `--maven`, the Maven resolver reads the same archive.
 - The token goes to the GitHub API only. The scanner follows the archive redirect itself, with no token.
+- The archive request checks the owner and repo names first, and rejects `.` and `..` ([ADR-0091](adr/0091-security-hardening.md)).
 - The reader skips `node_modules`, hidden folders, and files over 1 MB.
 - It reads `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx`, `.vue`, and `.svelte` files.
 - It also reads a file with no extension that starts with a `node` shebang, such as a bin script.

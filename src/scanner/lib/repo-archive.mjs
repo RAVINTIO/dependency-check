@@ -17,6 +17,14 @@ const DEFAULT_API_BASE = 'https://api.github.com';
 const API_VERSION = '2022-11-28';
 const SEGMENT = /^[A-Za-z0-9_.-]+$/;
 
+/**
+ * Tells whether a string is a safe owner or repo path part: no slash, query, fragment or dot segment.
+ * @param {string} part
+ */
+function validPart(part) {
+  return typeof part === 'string' && SEGMENT.test(part) && part !== '.' && part !== '..';
+}
+
 /** @typedef {import('./imports.mjs').ImportResult} ImportResult */
 
 /**
@@ -44,6 +52,7 @@ export function createRepoArchiveClient({
    * @returns {Promise<Response | null>} The archive answer, or null on any failure.
    */
   async function request(owner, repo) {
+    if (![owner, repo].every(validPart)) return null;
     const url = `${apiBase.replace(/\/+$/, '')}/repos/${owner}/${repo}/tarball`;
     /** @type {Record<string, string>} */
     const headers = { accept: 'application/vnd.github+json', 'x-github-api-version': API_VERSION };
@@ -73,7 +82,7 @@ export function createRepoArchiveClient({
    * @returns {Promise<{ tar: Uint8Array } | { reason: string }>}
    */
   async function unpack(owner, repo) {
-    if (![owner, repo].every((part) => SEGMENT.test(part) && part !== '.' && part !== '..')) return { reason: REQUEST_FAILED };
+    if (![owner, repo].every(validPart)) return { reason: REQUEST_FAILED };
     let bytes;
     try {
       const response = await request(owner, repo);

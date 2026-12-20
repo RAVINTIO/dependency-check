@@ -49,7 +49,8 @@ function privateArchive(url, name, version) {
   }
   if (host.protocol !== 'https:' && host.protocol !== 'http:') return null;
   if (PUBLIC_PUB_HOSTS.has(host.hostname.replace(/\.$/, ''))) return null;
-  return `${url.replace(/\/+$/, '')}/packages/${name}/versions/${version}.tar.gz`;
+  if ([name, version].some((part) => part === '.' || part === '..')) return null;
+  return `${url.replace(/\/+$/, '')}/packages/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}.tar.gz`;
 }
 
 /**

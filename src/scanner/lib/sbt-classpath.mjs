@@ -21,8 +21,20 @@ export const MAX_SBT_OUTPUT = 16 * 1024 * 1024;
 /** The sbt task that prints the runtime classpath. */
 export const CLASSPATH_TASK = 'export Runtime/fullClasspath';
 
-/** One jar in the Coursier cache layout: `/maven2/{group path}/{artifact}/{version}/{artifact}-{version}[-classifier].jar`. */
-const JAR = /[\\/]maven2[\\/]((?:[A-Za-z0-9_.-]+[\\/])+?)([A-Za-z0-9_.-]+)[\\/]([A-Za-z0-9_.+-]+)[\\/]\2-\3(?:-[A-Za-z0-9_.-]+)?\.jar/g;
+/** The rest of one jar path after `maven2/` in the Coursier cache layout: `{group path}/{artifact}/{version}/{artifact}-{version}[-classifier].jar`. */
+const JAR = /^((?:[A-Za-z0-9_.-]+[\\/])+)([A-Za-z0-9_.-]+)[\\/]([A-Za-z0-9_.+-]+)[\\/]\2-\3(?:-[A-Za-z0-9_.-]+)?\.jar$/;
+
+/** The `maven2` folder that starts the Coursier layout inside one classpath entry. */
+const MAVEN2 = /(?:^|[\\/])maven2[\\/]/;
+
+/** Splits classpath entries on `:`, `;`, whitespace, and quotes. A Windows drive letter (`C:\`) splits off as its own entry, which holds no `maven2` folder. */
+const SEPARATOR = /[;:\s"']/;
+
+/** ANSI colour codes, which sbt prints unless colour is off. */
+const ANSI = /\x1b\[[0-9;]*m/g;
+
+/** The longest classpath entry the parser reads; longer entries are ignored. */
+const MAX_ENTRY = 4096;
 
 /** @param {string} relative */
 const isBuild = (relative) => relative === 'build.sbt' || relative.endsWith('/build.sbt');
@@ -64,7 +76,12 @@ export function parseSbtClasspath(text) {
   } catch {
     throw new LockfileError('sbt output holds a hash line that is not valid');
   }
-  for (const match of text.matchAll(JAR)) {
+  for (const raw of text.replace(ANSI, '').split(SEPARATOR)) {
+    if (raw.length > MAX_ENTRY) continue;
+    const entry = raw.trim();
+    const root = MAVEN2.exec(entry);
+    const match = root && JAR.exec(entry.slice(root.index + root[0].length));
+    if (!match) continue;
     const group = match[1].replace(/[\\/]$/, '').split(/[\\/]/).join('.');
     const name = `${group}:${match[2]}`;
     const version = match[3];

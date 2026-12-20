@@ -2,6 +2,7 @@
 // Each client gives `covers(pkg)`, `hashes(pkg)`, and, where the registry has the data, `stats(pkg)`.
 
 import { discardBody, readJson, readText } from './body.mjs';
+import { fetchSameOrigin } from './same-origin-fetch.mjs';
 
 /** The crates.io sparse index. */
 export const CRATES_INDEX_URL = 'https://index.crates.io';
@@ -74,10 +75,11 @@ const sriOf = (hex) => `sha256-${Buffer.from(hex, 'hex').toString('base64')}`;
  * Reads one body. Gives null on a 404 and throws on any other failure.
  * @param {typeof globalThis.fetch} fetch
  * @param {string} url
- * @param {{ json: boolean, headers?: Record<string, string> }} options
+ * @param {{ json: boolean, headers?: Record<string, string>, redirect?: 'same-origin' }} options
  */
-async function get(fetch, url, { json, headers = {} }) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers });
+async function get(fetch, url, { json, headers = {}, redirect }) {
+  const init = { signal: AbortSignal.timeout(TIMEOUT_MS), headers };
+  const response = redirect === 'same-origin' ? await fetchSameOrigin(fetch, url, init) : await fetch(url, init);
   if (response.status === 404) {
     await discardBody(response);
     return null;
@@ -355,7 +357,7 @@ export function createNuGetDataClient({ fetch = globalThis.fetch, url = NUGET_UR
      */
     async hashes(pkg) {
       if (!NUGET_ID.test(pkg.name) || !NUGET_VERSION.test(pkg.version)) return { found: false, integrity: null };
-      const leaf = await read(`${base}/registration5-semver1/${pkg.name.toLowerCase()}/${pkg.version.toLowerCase()}.json`);
+      const leaf = await read(`${base}/registration5-semver1/${encodeURIComponent(pkg.name.toLowerCase())}/${pkg.version.toLowerCase()}.json`);
       const link = leaf?.catalogEntry;
       if (typeof link !== 'string' || !link.startsWith(NUGET_CATALOG)) return { found: false, integrity: null };
       const entry = await read(link);
@@ -415,7 +417,7 @@ export function createHexDataClient({ fetch = globalThis.fetch, url = HEX_URL } 
      */
     async hashes(pkg) {
       if (!HEX_NAME.test(pkg.name) || !SEMVER.test(pkg.version)) return { found: false, integrity: null };
-      const body = await read(`packages/${pkg.name}/releases/${encodeURIComponent(pkg.version)}`);
+      const body = await read(`packages/${encodeURIComponent(pkg.name)}/releases/${encodeURIComponent(pkg.version)}`);
       if (body === null) return { found: false, integrity: null };
       const hash = body.checksum;
       return { found: true, integrity: typeof hash === 'string' && SHA256.test(hash) ? sriOf(hash) : null };
@@ -431,12 +433,12 @@ export function createHexDataClient({ fetch = globalThis.fetch, url = HEX_URL } 
     async stats(pkg, { youngSince }) {
       const none = { found: false, created: null, weekly: null, monthly: null, dependents: null };
       if (!HEX_NAME.test(pkg.name)) return none;
-      const body = await read(`packages/${pkg.name}`);
+      const body = await read(`packages/${encodeURIComponent(pkg.name)}`);
       const created = Date.parse(body?.inserted_at ?? '');
       if (body === null || !Number.isFinite(created)) return none;
       if (created < youngSince) return { found: true, created, weekly: null, monthly: null, dependents: null };
       const week = body.downloads?.week;
-      const users = await read(`packages?search=depends:hexpm:${pkg.name}`);
+      const users = await read(`packages?search=depends:hexpm:${encodeURIComponent(pkg.name)}`);
       return { found: true, created, weekly: Number.isInteger(week) ? week : null, monthly: null, dependents: Array.isArray(users) ? users.length : null };
     },
   };
@@ -534,7 +536,7 @@ export function createSwiftStatsClient({ fetch = globalThis.fetch, apiBase = GIT
   /** @type {Record<string, string>} */
   const headers = { Accept: 'application/vnd.github+json', 'User-Agent': USER_AGENT };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const read = cached((path) => get(fetch, `${base}/repos/${path}`, { json: true, headers }));
+  const read = cached((path) => get(fetch, `${base}/repos/${path}`, { json: true, headers, redirect: 'same-origin' }));
   const depsBase = depsDevUrl.replace(/\/$/, '');
   const readDeps = cached((target) => get(fetch, target, { json: true }));
 

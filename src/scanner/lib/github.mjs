@@ -2,6 +2,7 @@
 // Error messages never carry the token.
 
 import { MAX_LOCKFILE_CHARS } from './lockfile.mjs';
+import { fetchSameOrigin } from './same-origin-fetch.mjs';
 import { BodyError, discardBody, readJson, readText } from './body.mjs';
 
 export const TIMEOUT_MS = 30000;
@@ -151,7 +152,7 @@ function shapeOf(value) {
  * @param {string} accept
  */
 function get(fetch, url, token, accept) {
-  return fetch(url, {
+  return fetchSameOrigin(fetch, url, {
     method: 'GET',
     headers: {
       Authorization: `Bearer ${token}`,

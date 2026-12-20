@@ -78,3 +78,5 @@ The scanner limits its downloads and calls:
 - A GitHub rate limit, a 5xx answer, or a network failure stops later GitHub calls by the check. Each version left gets an `info` finding.
 - Each source commit costs 1 tree call. The folder search for a version can add up to 21 `package.json` reads.
 - Without a token, GitHub allows 60 calls an hour, so set `GITHUB_TOKEN` for a large local scan.
+
+GitHub API reads that carry the token follow a redirect only within the API host, so a renamed repo still reads ([ADR-0091](adr/0091-security-hardening.md)).

@@ -46,17 +46,55 @@ export function createCachedFetch({ fetch, dir, now = Date.now, ttlMs = CACHE_TT
     if (response.status !== 200) return response;
     const declared = Number(response.headers.get('content-length'));
     if (Number.isFinite(declared) && declared > MAX_ENTRY_BYTES) return response;
-    const body = Buffer.from(await response.arrayBuffer());
+    const read = await readCapped(response);
     /** @type {Record<string, string>} */
     const headers = {};
     response.headers.forEach((value, name) => {
       if (!DROPPED_HEADERS.has(name)) headers[name] = value;
     });
-    if (body.length <= MAX_ENTRY_BYTES) {
-      await writeEntry(files, dir, file, { url, storedAt: now(), status: 200, headers, body: body.toString('base64') });
-    }
+    if (read.overflow) return new Response(read.stream, { status: response.status, statusText: response.statusText, headers });
+    const body = read.body;
+    await writeEntry(files, dir, file, { url, storedAt: now(), status: 200, headers, body: body.toString('base64') });
     return new Response(body, { status: response.status, statusText: response.statusText, headers });
   };
+}
+
+/**
+ * Reads a body up to MAX_ENTRY_BYTES. Past the cap it stops reading and gives a
+ * stream of the chunks read so far followed by the rest of the original body.
+ * @param {Response} response
+ * @returns {Promise<{ overflow: false, body: Buffer } | { overflow: true, stream: ReadableStream<Uint8Array> }>}
+ */
+async function readCapped(response) {
+  if (!response.body) return { overflow: false, body: Buffer.alloc(0) };
+  const reader = response.body.getReader();
+  /** @type {Uint8Array[]} */
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return { overflow: false, body: Buffer.concat(chunks, total) };
+    chunks.push(value);
+    total += value.byteLength;
+    if (total > MAX_ENTRY_BYTES) break;
+  }
+  const stream = new ReadableStream({
+    async pull(controller) {
+      const next = chunks.shift();
+      if (next) return controller.enqueue(next);
+      try {
+        const { done, value } = await reader.read();
+        if (done) controller.close();
+        else controller.enqueue(value);
+      } catch (error) {
+        controller.error(error);
+      }
+    },
+    cancel(reason) {
+      return reader.cancel(reason);
+    },
+  });
+  return { overflow: true, stream };
 }
 
 /**

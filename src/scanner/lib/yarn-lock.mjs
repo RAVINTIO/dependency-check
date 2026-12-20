@@ -76,7 +76,7 @@ function readSpecifiers(key, line) {
  * @param {string} text
  * @returns {YarnEntry[]}
  */
-function readEntries(text) {
+export function readEntries(text) {
   /** @type {YarnEntry[]} */
   const entries = [];
   /** @type {YarnEntry | null} */
@@ -92,7 +92,7 @@ function readEntries(text) {
     const body = content.trimEnd();
     if (indent === 0) {
       if (!body.endsWith(':')) throw new LockfileError(`yarn.lock line ${line}: an entry key must end with a colon`);
-      entry = { line, specifiers: readSpecifiers(body.slice(0, -1), line), fields: {}, edges: [] };
+      entry = { line, specifiers: readSpecifiers(body.slice(0, -1), line), fields: Object.create(null), edges: [] };
       entries.push(entry);
       block = null;
     } else if (indent === 2) {

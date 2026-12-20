@@ -272,7 +272,7 @@ export async function main(argv, env, io) {
       // `--sbt` runs sbt, which runs build code and plugins from the scanned repo (ADR-0063).
       resolveSbt: options.sbt ? (io.resolveSbt ?? createSbtResolver()) : undefined,
       checks: io.checks,
-      log: (line) => stderr.write(`${line}\n`),
+      log: scanLog(stderr, token),
     });
   } catch (error) {
     if (error instanceof AuthError) {
@@ -437,6 +437,18 @@ export function ignoreBrokenPipe(stream, onFailure = () => {
  * @param {string | undefined} token
  * @returns {string}
  */
+/**
+ * Builds the scan log writer. Each line passes through redact before it reaches stderr.
+ * @param {{ write: (text: string) => unknown }} stderr
+ * @param {string | undefined} token
+ * @returns {(line: string) => void}
+ */
+export function scanLog(stderr, token) {
+  return (line) => {
+    stderr.write(`${redact(String(line), token)}\n`);
+  };
+}
+
 function redact(text, token) {
   let safe = text;
   for (const value of [token, token?.trim()]) {
