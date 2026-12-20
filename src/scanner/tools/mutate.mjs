@@ -7,7 +7,7 @@
 import { spawn } from 'node:child_process';
 import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { availableParallelism, tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
@@ -26,6 +26,7 @@ const SWAPS = {
   true: 'false', false: 'true', 0: '1', 1: '0',
 };
 const BINARY_ONLY = new Set(['+', '-']);
+const DIVIDE_AFTER = new Set([')', ']', '}', '++', '--']);
 
 /**
  * Whether a `/` at this point starts a regex literal, judged by the previous significant token.
@@ -33,7 +34,8 @@ const BINARY_ONLY = new Set(['+', '-']);
  */
 function regexAllowed(prev) {
   if (!prev) return true;
-  if (prev.kind === 'punct') return prev.text !== ')' && prev.text !== ']';
+  // After `)`, `]`, `}`, `++`, or `--` a `/` divides. A regex there is rare, and the cost is only odd mutants.
+  if (prev.kind === 'punct') return !DIVIDE_AFTER.has(prev.text);
   return prev.kind === 'ident' && REGEX_AFTER_WORDS.has(prev.text);
 }
 
@@ -96,7 +98,8 @@ function readCode(s, i) {
   if (word) return { start: i, end: i + word[0].length, text: word[0], kind: 'ident' };
   const num = /^(?:0[xXoObB][\da-fA-F_]+|\d[\d_]*(?:\.\d*)?(?:[eE][+-]?\d+)?n?|\.\d+)/.exec(s.slice(i, i + 64));
   if (num) return { start: i, end: i + num[0].length, text: num[0], kind: 'num' };
-  const p = PUNCTUATORS.find((op) => s.startsWith(op, i)) ?? s[i];
+  // `?.5` is a conditional and a number, not optional chaining.
+  const p = PUNCTUATORS.find((op) => s.startsWith(op, i) && !(op === '?.' && /\d/.test(s[i + 2] ?? ''))) ?? s[i];
   return { start: i, end: i + p.length, text: p, kind: 'punct' };
 }
 
@@ -220,9 +223,25 @@ function runNode(args, cwd, timeoutMs) {
  */
 async function makeTree(root) {
   const dir = await mkdtemp(join(tmpdir(), 'mutate-'));
-  await cp(join(root, 'src'), join(dir, 'src'), { recursive: true });
-  await cp(join(root, 'package.json'), join(dir, 'package.json'));
+  try {
+    await cp(join(root, 'src'), join(dir, 'src'), { recursive: true });
+    await cp(join(root, 'package.json'), join(dir, 'package.json'));
+  } catch (err) {
+    await rm(dir, { recursive: true, force: true });
+    throw err;
+  }
   return dir;
+}
+
+/**
+ * Whether a path names a file under `src/` of root, given relative to root.
+ * A path outside it would let a mutant land in the real tree, or tests run against the real module.
+ * @param {string} root @param {string} path
+ */
+export function insideSrc(root, path) {
+  if (isAbsolute(path)) return false;
+  const rel = relative(join(root, 'src'), resolve(root, path));
+  return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
 }
 
 /**
@@ -265,6 +284,9 @@ export const MIN_TIMEOUT_MS = 10_000;
  * @param {{ modulePath: string, tests: string[], timeoutMs?: number, jobs?: number, root?: string }} opts
  */
 export async function runMutants({ modulePath, tests, timeoutMs = 60000, jobs = availableParallelism(), root = REPO_ROOT }) {
+  for (const p of [modulePath, ...tests]) {
+    if (!insideSrc(root, p)) throw new Error(`${p} must be a relative path under src/`);
+  }
   const original = await readFile(join(root, modulePath), 'utf8');
   const list = mutants(original);
   /** @type {string[]} */
@@ -297,10 +319,13 @@ export async function runMutants({ modulePath, tests, timeoutMs = 60000, jobs = 
  */
 async function findTests(modulePath) {
   const dir = 'src/scanner/test';
-  const needle = `/${basename(modulePath)}'`;
+  const needles = ["'", '"'].map((q) => `/${basename(modulePath)}${q}`);
   const names = (await readdir(join(REPO_ROOT, dir))).filter((n) => n.endsWith('.mjs'));
   const hits = [];
-  for (const n of names) if ((await readFile(join(REPO_ROOT, dir, n), 'utf8')).includes(needle)) hits.push(`${dir}/${n}`);
+  for (const n of names) {
+    const text = await readFile(join(REPO_ROOT, dir, n), 'utf8');
+    if (needles.some((needle) => text.includes(needle))) hits.push(`${dir}/${n}`);
+  }
   return hits;
 }
 

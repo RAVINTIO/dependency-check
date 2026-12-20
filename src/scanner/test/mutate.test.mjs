@@ -1,10 +1,10 @@
-import { test } from 'node:test';
+import { test, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtemp, writeFile, readFile, readdir, mkdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mutants, runMutants } from '../tools/mutate.mjs';
+import { insideSrc, mutants, runMutants } from '../tools/mutate.mjs';
 
 /** @param {string} src */
 const brief = (src) => mutants(src).map(({ line, column, from, to }) => ({ line, column, from, to }));
@@ -76,4 +76,29 @@ test('end-to-end run gives exact counts and leaves the repo untouched', async ()
     await rm(root, { recursive: true, force: true });
   }
   assert.strictEqual(await hashTree(lib), before);
+});
+
+describe('mutate.mjs: review fixes', () => {
+  it('reads `/` after `++` and `}` as division, so it mutates', () => {
+    const got = mutants('x = a++ / 2;\nf = () => {} / 3;').filter((m) => m.from === '/').map((m) => [m.line, m.column]);
+    assert.deepStrictEqual(got, [[1, 9], [2, 14]]);
+  });
+
+  it('reads `?.5` as a conditional and keeps the number', () => {
+    const got = mutants('y = a?.5:1;').map((m) => `${m.from}->${m.to}`);
+    assert.deepStrictEqual(got, ['1->0']);
+  });
+
+  it('accepts only relative paths under src/', () => {
+    const root = '/r';
+    assert.deepStrictEqual(
+      ['src/a.mjs', 'src/x/b.mjs', '../src/a.mjs', 'src/../../e.mjs', '/r/src/a.mjs', 'lib/a.mjs', 'src'].map((p) => insideSrc(root, p)),
+      [true, true, false, false, false, false, false],
+    );
+  });
+
+  it('refuses a module path outside src/ before it writes anything', async () => {
+    await assert.rejects(runMutants({ modulePath: '../outside.mjs', tests: ['src/t.test.mjs'] }), { message: '../outside.mjs must be a relative path under src/' });
+    await assert.rejects(runMutants({ modulePath: 'src/a.mjs', tests: ['/abs/t.test.mjs'] }), { message: '/abs/t.test.mjs must be a relative path under src/' });
+  });
 });
