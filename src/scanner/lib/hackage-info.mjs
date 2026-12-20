@@ -1,11 +1,11 @@
 // Reads the licence, GitHub link, and deprecated versions of one Haskell package from Hackage (ADR-0069).
 
-import { discardBody, readJson, readText } from './body.mjs';
+import { cached, getBody, GONE, TIMEOUT_MS } from './http-get.mjs';
 
 /** The Hackage base URL. */
 export const HACKAGE_URL = 'https://hackage.haskell.org';
 /** The time limit of one read, in milliseconds. */
-export const TIMEOUT_MS = 30000;
+export { TIMEOUT_MS };
 /** The largest Hackage body the client reads, in bytes. */
 export const MAX_HACKAGE_BYTES = 512 * 1024;
 /** The reason a deprecated version gives. */
@@ -77,9 +77,6 @@ export function parseCabal(text) {
  */
 export function createHackageInfoClient({ fetch = globalThis.fetch, url = HACKAGE_URL } = {}) {
   const base = url.replace(/\/$/, '');
-  /** @type {Map<string, Promise<any>>} */
-  const cache = new Map();
-
   /**
    * Reads one body. Gives 'missing' on a 404 and null on any other failure.
    * @param {string} path
@@ -87,36 +84,14 @@ export function createHackageInfoClient({ fetch = globalThis.fetch, url = HACKAG
    */
   async function get(path, json) {
     try {
-      const response = await fetch(`${base}/${path}`, {
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-        headers: json ? { accept: 'application/json' } : {},
-      });
-      if (response.status === 404) {
-        await discardBody(response);
-        return 'missing';
-      }
-      if (!response.ok) {
-        await discardBody(response);
-        return null;
-      }
-      return json ? await readJson(response, { maxBytes: MAX_HACKAGE_BYTES }) : await readText(response, { maxBytes: MAX_HACKAGE_BYTES });
+      const body = await getBody(fetch, `${base}/${path}`, { json, maxBytes: MAX_HACKAGE_BYTES, headers: json ? { accept: 'application/json' } : {} });
+      return body === GONE ? 'missing' : body;
     } catch {
       return null;
     }
   }
-
-  /**
-   * @param {string} path
-   * @param {boolean} json
-   */
-  function cached(path, json) {
-    let pending = cache.get(path);
-    if (!pending) {
-      pending = get(path, json);
-      cache.set(path, pending);
-    }
-    return pending;
-  }
+  const readCabal = cached((path) => get(path, false));
+  const readPreferred = cached((path) => get(path, true));
 
   return {
     source: 'Hackage',
@@ -130,13 +105,13 @@ export function createHackageInfoClient({ fetch = globalThis.fetch, url = HACKAG
     async info(pkg) {
       if (pkg.resolved) return NOT_FOUND;
       if (!NAME.test(pkg.name) || !VERSION.test(pkg.version)) return NOT_FOUND;
-      const text = await cached(`package/${pkg.name}-${pkg.version}/${pkg.name}.cabal`, false);
+      const text = await readCabal(`package/${pkg.name}-${pkg.version}/${pkg.name}.cabal`);
       if (text === null) return null;
       if (text === 'missing') return NOT_FOUND;
       const fields = parseCabal(text);
       const links = `${fields.get('homepage') ?? ''} ${fields.get('bug-reports') ?? ''}`;
       const home = GITHUB.exec(links);
-      const versions = await cached(`package/${pkg.name}/preferred`, true);
+      const versions = await readPreferred(`package/${pkg.name}/preferred`);
       const deprecated = versions && typeof versions === 'object' && Array.isArray(versions['deprecated-version']) ? versions['deprecated-version'] : [];
       return {
         found: true,

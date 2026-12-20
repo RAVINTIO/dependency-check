@@ -1,11 +1,11 @@
 // Reads the licence, project URL, and yanked flag of one PyPI release (ADR-0053).
 // It sends no credentials, checks each name and version before any request, and keeps a cache for one run.
 
-import { discardBody, readJson } from './body.mjs';
+import { BodyError } from './body.mjs';
+import { cached, getBody, GONE } from './http-get.mjs';
 import { cleanLicence, parseLicence } from './licence.mjs';
 
 export const PYPI_URL = 'https://pypi.org/pypi';
-export const TIMEOUT_MS = 30000;
 /** The largest release body the client reads, in bytes. */
 export const MAX_INFO_BYTES = 5_000_000;
 
@@ -84,30 +84,20 @@ function githubHome(info) {
  */
 export function createPypiInfoClient({ fetch = globalThis.fetch, url = PYPI_URL } = {}) {
   const base = url.replace(/\/$/, '');
-  /** @type {Map<string, Promise<PypiInfo | null>>} */
-  const cache = new Map();
-
   /** @param {string} name @param {string} version @returns {Promise<PypiInfo | null>} */
   async function read(name, version) {
     try {
-      const response = await fetch(`${base}/${encodeURIComponent(name)}/${encodeURIComponent(version)}/json`, {
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
-      if (response.status === 404) {
-        await discardBody(response);
-        return NOT_FOUND;
-      }
-      if (!response.ok) {
-        await discardBody(response);
-        return null;
-      }
-      const body = await readJson(response, { maxBytes: MAX_INFO_BYTES });
+      const body = await getBody(fetch, `${base}/${encodeURIComponent(name)}/${encodeURIComponent(version)}/json`, { json: true, maxBytes: MAX_INFO_BYTES });
+      if (body === GONE) return NOT_FOUND;
       const info = body && typeof body.info === 'object' && body.info ? body.info : {};
       return { found: true, license: pypiLicence(info), homepage: githubHome(info), yanked: info.yanked === true };
     } catch {
       return null;
     }
   }
+  /** @type {Map<string, [string, string]>} */
+  const args = new Map();
+  const readKey = cached((key) => read(.../** @type {[string, string]} */ (args.get(key))));
 
   return {
     source: 'pypi',
@@ -120,12 +110,8 @@ export function createPypiInfoClient({ fetch = globalThis.fetch, url = PYPI_URL 
     info(pkg) {
       if (!NAME.test(pkg.name) || !VERSION.test(pkg.version) || pkg.version.includes('..')) return Promise.resolve(null);
       const key = `${pkg.name.toLowerCase()}@${pkg.version}`;
-      let pending = cache.get(key);
-      if (!pending) {
-        pending = read(pkg.name, pkg.version);
-        cache.set(key, pending);
-      }
-      return pending;
+      if (!args.has(key)) args.set(key, [pkg.name, pkg.version]);
+      return readKey(key);
     },
   };
 }
@@ -147,29 +133,19 @@ export const normaliseName = (name) => name.toLowerCase().replace(/[-_.]+/g, '-'
  */
 export function createPypiProjectClient({ fetch = globalThis.fetch, url = PYPI_URL } = {}) {
   const base = url.replace(/\/$/, '');
-  /** @type {Map<string, Promise<{ found: false } | { found: true, releases: Record<string, any> }>>} */
-  const cache = new Map();
-
-  /** @param {string} name */
-  async function read(name) {
-    let response;
+  const read = cached(async (name) => {
+    let body;
     try {
-      response = await fetch(`${base}/${encodeURIComponent(name)}/json`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+      body = await getBody(fetch, `${base}/${encodeURIComponent(name)}/json`, { json: true, maxBytes: MAX_PROJECT_BYTES });
     } catch (error) {
+      if (error instanceof BodyError) throw error;
+      if (/** @type {any} */ (error)?.kind === 'status') throw new Error(`PyPI answered ${/** @type {Error} */ (error).message.slice(7)}`);
       throw new Error(String(/** @type {any} */ (error)?.message ?? error));
     }
-    if (response.status === 404) {
-      await discardBody(response);
-      return /** @type {const} */ ({ found: false });
-    }
-    if (!response.ok) {
-      await discardBody(response);
-      throw new Error(`PyPI answered ${response.status}`);
-    }
-    const body = await readJson(response, { maxBytes: MAX_PROJECT_BYTES });
+    if (body === GONE) return /** @type {const} */ ({ found: false });
     const releases = body && typeof body.releases === 'object' && body.releases && !Array.isArray(body.releases) ? body.releases : {};
     return /** @type {const} */ ({ found: true, releases });
-  }
+  });
 
   return {
     /**
@@ -177,13 +153,7 @@ export function createPypiProjectClient({ fetch = globalThis.fetch, url = PYPI_U
      */
     project(name) {
       if (!NAME.test(name)) return Promise.reject(new Error('not a valid PyPI name'));
-      const key = normaliseName(name);
-      let pending = cache.get(key);
-      if (!pending) {
-        pending = read(key);
-        cache.set(key, pending);
-      }
-      return pending;
+      return read(normaliseName(name));
     },
   };
 }
