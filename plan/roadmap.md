@@ -89,6 +89,12 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 75 | 0000092-pypi-registry-identity | PyPI registry identity | A removed or young PyPI version gets a registry identity finding | shipped | [#83](https://github.com/RAVINTIO/dependency-check/pull/83) |
 | 76 | 0000093-young-npm-malware-block | Young npm malware block | A young single-maintainer npm package with a young version gets a block, measured for false positives | shipped | [#84](https://github.com/RAVINTIO/dependency-check/pull/84) |
 | 77 | 0000094-swift-live-fixtures | Swift live fixtures | Live Swift reputation reads from a reachable source become recorded fixture tests | shipped | [#85](https://github.com/RAVINTIO/dependency-check/pull/85) |
+| 78 | 0000096-security-hardening | Security hardening | Fix the audit findings: sbt classpath ReDoS, symlink escape, null-prototype maps, URL encoding, redirect policy, log redaction, and the cache buffer cap | planned | |
+| 79 | 0000097-mutation-testing | Mutation testing | A zero-dependency mutation runner shows which tests catch real faults, and the agent kills the surviving mutants in core checks | planned | |
+| 80 | 0000098-coverage-gap-tests | Coverage gap tests | Parallel batches lift branch coverage in the weakest modules, each checked by the mutation runner | planned | |
+| 81 | 0000099-shared-http-client | Shared HTTP client | One shared GET and promise cache replace nine copies in the registry clients | planned | |
+| 82 | 0000100-module-split | Module split | Split registry-data and scan into single-purpose modules behind re-exports | planned | |
+| 83 | 0000101-ci-hardening | CI hardening | Dependabot, CODEOWNERS, a pinned Node in pack tests, and env-passed workflow inputs | planned | |
 
 ## Change log
 
@@ -261,3 +267,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-19T12:26:20Z: 0000093-young-npm-malware-block set to shipped (PR 84 squashed into main).
 - 2026-12-19T12:27:18Z: 0000094-swift-live-fixtures set to active (first planned row).
 - 2026-12-19T12:34:53Z: 0000094-swift-live-fixtures set to shipped (PR 85 squashed into main).
+- 2026-12-20T19:02:00Z: rows 0000096 to 0000101 added at orders 78 to 83 (the human set the code improvement goal and asked for mutation testing, ADR-0090).

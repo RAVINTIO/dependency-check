@@ -16,7 +16,8 @@ Improve the code of the scanner. The goal closes when each roadmap row from the 
 1. Engineering excellence: remove duplication, split oversized modules, and keep each module to one responsibility.
 2. Unit test coverage: measure line and branch coverage, and close the gaps the measure shows.
 3. Security throughout: review every input path, outbound request, and file write, and fix each finding.
-4. Subagents: run audits and independent units through as many subagents as the work allows.
+4. Mutation testing: each test must fail when the code it covers breaks. The human added this on 2026-12-20: "Mutate tests to ensure they are testing real functionality."
+5. Subagents: run audits and independent units through as many subagents as the work allows.
 
 ## Earlier priority (malware detection)
 
