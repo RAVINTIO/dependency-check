@@ -158,6 +158,8 @@ function get(fetch, url, token, accept) {
       Accept: accept,
       'X-GitHub-Api-Version': API_VERSION,
     },
+    // A redirect could carry the token to another host, so the read refuses it.
+    redirect: 'error',
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 }

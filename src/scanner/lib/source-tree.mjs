@@ -132,6 +132,8 @@ export function createSourceTreeClient({ fetch = globalThis.fetch, apiBase = DEF
       return await fetch(`${base}${path}`, {
         method: 'GET',
         headers: { ...auth, Accept: accept, 'X-GitHub-Api-Version': API_VERSION },
+        // A redirect could carry the token to another host, so the read refuses it.
+        redirect: 'error',
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch (error) {
