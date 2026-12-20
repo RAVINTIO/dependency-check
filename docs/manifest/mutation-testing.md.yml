@@ -1,0 +1,16 @@
+doc: docs/mutation-testing.md
+type: how-to
+scope: How to run the mutation runner, how to read its report, and the scores the core checks hold.
+out_of_scope:
+  - "How to run a scan belongs in docs/usage.md."
+  - "Design reasons belong in docs/adr/."
+sections:
+  - "Run it"
+  - "Read the report"
+  - "Scores"
+limits:
+  words: 500
+  list_items: 12
+owner: ravintio-implement
+update_when:
+  - "src/scanner/tools/mutate.mjs"
