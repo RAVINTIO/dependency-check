@@ -2,7 +2,7 @@
 
 **Feature:** Shared HTTP client
 **Version:** 0.76.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#90](https://github.com/RAVINTIO/dependency-check/pull/90). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
