@@ -23,8 +23,11 @@ jobs:
           persist-credentials: false
 
       - name: Validate Code/Doc Parity
+        # The base ref arrives through env, so the shell never runs it as code.
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }}...HEAD)
+          CHANGED_FILES=$(git diff --name-only "origin/${BASE_REF}...HEAD")
           # Standard check. This is a presence check, not a correspondence
           # guarantee: it confirms a file under plan/, docs/, or a
           # component.yml also changed in this diff — it does not verify
