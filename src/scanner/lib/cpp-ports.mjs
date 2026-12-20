@@ -90,7 +90,7 @@ export function createCppPortsClient({ fetch = globalThis.fetch, url = RAW_URL }
   async function port(pkg) {
     if (typeof pkg.name !== 'string' || !CPP_NAME.test(pkg.name)) return NOT_FOUND;
     if (pkg.ecosystem === VCPKG) {
-      const text = await get(`${VCPKG_PORTS}/${pkg.name}/vcpkg.json`);
+      const text = await get(`${VCPKG_PORTS}/${encodeURIComponent(pkg.name)}/vcpkg.json`);
       if (text === null) return NOT_FOUND;
       try {
         const doc = JSON.parse(text);
@@ -102,10 +102,10 @@ export function createCppPortsClient({ fetch = globalThis.fetch, url = RAW_URL }
       }
     }
     if (pkg.ecosystem === CONAN) {
-      const config = await get(`${CONAN_INDEX}/${pkg.name}/config.yml`);
+      const config = await get(`${CONAN_INDEX}/${encodeURIComponent(pkg.name)}/config.yml`);
       const folder = config === null ? null : recipeFolder(config, pkg.version);
       if (folder === null) return NOT_FOUND;
-      const recipe = await get(`${CONAN_INDEX}/${pkg.name}/${folder}/conanfile.py`);
+      const recipe = await get(`${CONAN_INDEX}/${encodeURIComponent(pkg.name)}/${encodeURIComponent(folder)}/conanfile.py`);
       if (recipe === null) return NOT_FOUND;
       const homepage = /^\s+homepage\s*=\s*["']([^"']+)["']/m.exec(recipe)?.[1] ?? null;
       return { found: true, license: recipeLicence(recipe), homepage };
