@@ -27,3 +27,5 @@ These checks and outputs serve Swift packages:
 - A `pkg:swift` component in the SBOM, such as `pkg:swift/github.com/apple/swift-nio@2.0.0`.
 
 The registry and source checks serve npm only. The reputation check reads the age, stars, and forks of each pin's GitHub repo from the GitHub API. It sends the scan token when you set one. If that read fails, it reads stars and forks from deps.dev, and the first deps.dev publish time stands in for the age ([ADR-0089](adr/0089-swift-depsdev-fallback.md)). A repo 90 days old or less with 0 stars and 0 forks warns at 5 points ([ADR-0076](adr/0076-go-swift-reputation.md)). A pin on another host gets no licence or maintenance finding.
+
+A Swift owner or repo name must hold only letters, digits, `_`, `.`, and `-`, and never be `.` or `..`. Other names get no deps.dev read ([ADR-0091](adr/0091-security-hardening.md)).
