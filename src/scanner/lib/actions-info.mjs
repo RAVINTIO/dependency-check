@@ -6,6 +6,7 @@ export const SOURCE = 'deps.dev';
 export const UNUSED_REASON = 'repo marked deprecated';
 
 const ACTION_NAME = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/;
+const DOT_SEGMENT = /^\.{1,2}$/;
 const NOT_FOUND = Object.freeze({ found: false, license: null, homepage: null, yanked: false });
 
 /**
@@ -29,6 +30,8 @@ export function createActionsInfoClient({ depsdev }) {
       const match = ACTION_NAME.exec(String(pkg.name));
       if (!match) return NOT_FOUND;
       const [, owner, repo] = match;
+      // A dot segment would walk the deps.dev and GitHub paths elsewhere.
+      if (DOT_SEGMENT.test(owner) || DOT_SEGMENT.test(repo)) return NOT_FOUND;
       let project;
       try {
         project = await depsdev.project(owner, repo);

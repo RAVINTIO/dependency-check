@@ -37,3 +37,5 @@ These checks serve npm only:
 - registry
 - reputation
 - source
+
+An action name with a `.` or `..` part gets no deps.dev read ([ADR-0091](adr/0091-security-hardening.md)).

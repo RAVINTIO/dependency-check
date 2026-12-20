@@ -90,8 +90,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 76 | 0000093-young-npm-malware-block | Young npm malware block | A young single-maintainer npm package with a young version gets a block, measured for false positives | shipped | [#84](https://github.com/RAVINTIO/dependency-check/pull/84) |
 | 77 | 0000094-swift-live-fixtures | Swift live fixtures | Live Swift reputation reads from a reachable source become recorded fixture tests | shipped | [#85](https://github.com/RAVINTIO/dependency-check/pull/85) |
 | 78 | 0000096-security-hardening | Security hardening | Fix the audit findings: sbt classpath ReDoS, symlink escape, null-prototype maps, URL encoding, redirect policy, log redaction, and the cache buffer cap | shipped | [#87](https://github.com/RAVINTIO/dependency-check/pull/87) |
-| 79 | 0000097-mutation-testing | Mutation testing | A zero-dependency mutation runner shows which tests catch real faults, and the agent kills the surviving mutants in core checks | active | - |
-| 80 | 0000098-coverage-gap-tests | Coverage gap tests | Parallel batches lift branch coverage in the weakest modules, each checked by the mutation runner | planned | - |
+| 79 | 0000097-mutation-testing | Mutation testing | A zero-dependency mutation runner shows which tests catch real faults, and the agent kills the surviving mutants in core checks | shipped | [#88](https://github.com/RAVINTIO/dependency-check/pull/88) |
+| 80 | 0000098-coverage-gap-tests | Coverage gap tests | Parallel batches lift branch coverage in the weakest modules, each checked by the mutation runner | active | - |
 | 81 | 0000099-shared-http-client | Shared HTTP client | One shared GET and promise cache replace nine copies in the registry clients | planned | - |
 | 82 | 0000100-module-split | Module split | Split registry-data and scan into single-purpose modules behind re-exports | planned | - |
 | 83 | 0000101-ci-hardening | CI hardening | Dependabot, CODEOWNERS, a pinned Node in pack tests, and env-passed workflow inputs | planned | - |
@@ -271,3 +271,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-20T19:01:53Z: 0000096-security-hardening set to active (first planned row).
 - 2026-12-20T19:16:25Z: 0000096-security-hardening set to shipped (PR 87 squashed into main).
 - 2026-12-20T19:16:35Z: 0000097-mutation-testing set to active (first planned row).
+- 2026-12-20T19:36:36Z: 0000097-mutation-testing set to shipped (PR 88 squashed into main).
+- 2026-12-20T19:36:47Z: 0000098-coverage-gap-tests set to active (first planned row).

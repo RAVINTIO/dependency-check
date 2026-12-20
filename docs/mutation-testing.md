@@ -31,3 +31,15 @@ A survivor whose behaviour matches the original is an equivalent mutant. No test
 | `checks/licence.mjs` | 91.3% | 2 |
 | `checks/registry-identity.mjs` | 97.0% (from 79.9%) | 5 |
 | `checks/name-traps.mjs` | 92.8% (from 81.2%) | 5 |
+| `cpp-manifests.mjs` | 96.8% (from 73.7%) | 3 |
+| `cpp-ports.mjs` | 92.3% (from 76.9%) | 3 |
+| `gradle-verification.mjs` | 100% (from 66.7%) | 0 |
+| `hackage-info.mjs` | 89.3% (from 67.9%) | 3 |
+| `hex-info.mjs` | 100% (from 77.3%) | 0 |
+| `limit.mjs` | 100% (from 85.7%) | 0 |
+| `packagist-info.mjs` | 96.3% (from 66.7%) | 1 |
+| `pub-info.mjs` | 100% (from 89.7%) | 0 |
+| `pubspec-lock.mjs` | 97.2% (from 78.9%) | 2 |
+| `registry-data.mjs` | 96.1% (from 59.8%) | 9 |
+| `swift-resolved.mjs` | 97.0% (from 21.2%) | 1 |
+| `actions-info.mjs`, `swift-info.mjs`, `repo-files.mjs` | 100% | 0 |
