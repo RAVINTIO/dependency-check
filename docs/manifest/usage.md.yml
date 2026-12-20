@@ -18,3 +18,4 @@ owner: ravintio-implement
 update_when:
   - "src/scanner/bin/*.mjs"
   - "src/scanner/lib/scan.mjs"
+  - "src/scanner/lib/scan/*.mjs"
