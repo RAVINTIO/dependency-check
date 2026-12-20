@@ -28,7 +28,7 @@ The report marks a lockfile `skipped`, with the reason, in these cases:
 - In a local scan, the lockfile path holds a non-file, or the file grew during the read.
 - The lockfile is a form the scanner can't read, or a field has the wrong type.
 - A lockfile entry has no version, or a name or version that npm would never write.
-- In a local scan, the lockfile is a symbolic link or fails to open. The scanner never follows a link.
+- In a local scan, the lockfile is a symbolic link or fails to open for good. The scanner never follows a link.
 
 ## Scan one folder
 
