@@ -12,6 +12,7 @@
     "dependency-check": "src/scanner/bin/dependency-check.mjs"
   },
   "scripts": {
-    "test": "node --test \"src/scanner/test/**/*.test.mjs\""
+    "test": "node --test \"src/scanner/test/**/*.test.mjs\"",
+    "mutate": "node src/scanner/tools/mutate.mjs"
   }
 }
