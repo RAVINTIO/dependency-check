@@ -2,7 +2,7 @@
 
 **Feature:** Security hardening
 **Version:** 0.73.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#87](https://github.com/RAVINTIO/dependency-check/pull/87). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
