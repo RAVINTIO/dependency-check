@@ -1,0 +1,779 @@
+// Coverage and mutation tests for registry-data, gradle-verification, and pubspec-lock.
+// Every read goes through an injected fake fetch; no test touches the network.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  MAX_REGISTRY_BYTES,
+  TIMEOUT_MS,
+  USER_AGENT,
+  cratesIndexPath,
+  recentDownloads,
+  expandPackagistVersions,
+  packagistRecent,
+  createCratesDataClient,
+  createRubyGemsDataClient,
+  createPackagistDataClient,
+  createNuGetDataClient,
+  createPubDataClient,
+  createHexDataClient,
+  createDepsDevStatsClient,
+  createGoStatsClient,
+  createSwiftStatsClient,
+  createPypiStatsClient,
+  createMavenCentralDataClient,
+  registryDataClients,
+  identityDataClients,
+} from '../lib/registry-data.mjs';
+import { readVerificationMetadata, MAX_VERIFICATION_CHARS, VERIFICATION_FILE } from '../lib/gradle-verification.mjs';
+import { parsePubspecLock } from '../lib/pubspec-lock.mjs';
+import { LockfileError } from '../lib/lockfile.mjs';
+
+const HEX_A = 'ab'.repeat(32);
+const HEX_B = 'cd'.repeat(32);
+const sri = (hex) => `sha256-${Buffer.from(hex, 'hex').toString('base64')}`;
+const NONE = { found: false, created: null, weekly: null, monthly: null, dependents: null };
+const NONE7 = { ...NONE, stars: null, forks: null };
+const T2024 = Date.parse('2024-01-01T00:00:00Z');
+const T2020 = Date.parse('2020-01-01T00:00:00Z');
+
+/**
+ * A fake fetch. A route is a string (text 200), an object (JSON 200), `[status, body, headers]`, or a function.
+ * An unknown URL answers 404.
+ */
+function fake(routes = {}) {
+  const calls = [];
+  const fetch = async (url, init) => {
+    calls.push({ url, init });
+    let r = routes[url];
+    if (typeof r === 'function') return r(init);
+    if (r === undefined) r = [404, 'not found'];
+    const [status, body, headers] = Array.isArray(r) ? r : [200, r];
+    return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers });
+  };
+  fetch.calls = calls;
+  fetch.urls = () => calls.map((c) => c.url);
+  return fetch;
+}
+
+const big = () => 'x'.repeat(MAX_REGISTRY_BYTES + 1);
+
+// ---------- gradle-verification ----------
+
+const meta = (inner) => `<?xml version="1.0"?>\n<verification-metadata>\n<components>\n${inner}\n</components>\n</verification-metadata>`;
+
+test('gradle: constants', () => {
+  assert.equal(VERIFICATION_FILE, 'gradle/verification-metadata.xml');
+  assert.equal(MAX_VERIFICATION_CHARS, 10_000_000);
+});
+
+test('gradle: oversized file is refused, a file at the cap is read', () => {
+  assert.throws(() => readVerificationMetadata('<verification-metadata>' + 'x'.repeat(MAX_VERIFICATION_CHARS)), (e) => e instanceof LockfileError && e.message === 'file is larger than 10 MB');
+  const head = '<verification-metadata>';
+  assert.deepEqual([...readVerificationMetadata(head + ' '.repeat(MAX_VERIFICATION_CHARS - head.length))], []);
+});
+
+test('gradle: no root element', () => {
+  assert.throws(() => readVerificationMetadata('<verification-metadatax/>'), (e) => e instanceof LockfileError && e.message === 'no verification-metadata element');
+  assert.throws(() => readVerificationMetadata(''), { message: 'no verification-metadata element' });
+});
+
+test('gradle: reads jar and aar hashes, skips others, dedupes, and needs all coordinates', () => {
+  const text = meta(`
+<component group="org.a" name="lib" version="1.0">
+  <artifact name="lib-1.0.jar"><sha256 value="${HEX_A}" origin="x"/><sha256 value="${HEX_A}"/><sha256 value="${HEX_B.toUpperCase()}"/></artifact>
+  <artifact name="lib-1.0.pom"><sha256 value="${'ef'.repeat(32)}"/></artifact>
+  <artifact name="lib-1.0.jar.asc"><sha256 value="${'ef'.repeat(32)}"/></artifact>
+</component>
+<component group="org.b" name="droid" version="2">
+  <artifact name="droid-2.AAR"><sha256 value="${HEX_B}"/><sha512 value="00"/></artifact>
+</component>
+<component group="org.c" name="pomonly" version="3">
+  <artifact name="pomonly-3.pom"><sha256 value="${HEX_A}"/></artifact>
+</component>
+<component group="org.d" name="short" version="4">
+  <artifact name="short-4.jar"><sha256 value="${'a'.repeat(63)}"/><pgp value="abc"/></artifact>
+</component>
+<component name="nogroup" version="1"><artifact name="a.jar"><sha256 value="${HEX_A}"/></artifact></component>
+<component group="g" xname="n" version="1"><artifact name="a.jar"><sha256 value="${HEX_A}"/></artifact></component>
+<component group="g" name="nover"><artifact name="a.jar"><sha256 value="${HEX_A}"/></artifact></component>
+<component group="" name="empty" version="1"><artifact name="a.jar"><sha256 value="${HEX_A}"/></artifact></component>
+<component  version="9" name="ord" group="g.h"><artifact name="o.jar"><sha256 value="${HEX_A}"/></artifact></component>`);
+  assert.deepEqual([...readVerificationMetadata(text)], [
+    ['org.a:lib@1.0', `${sri(HEX_A)} ${sri(HEX_B)}`],
+    ['org.b:droid@2', sri(HEX_B)],
+    ['g.h:ord@9', sri(HEX_A)],
+  ]);
+});
+
+// ---------- pubspec-lock ----------
+
+const lock = (body) => `# Generated by pub\npackages:\n${body}\nsdks:\n  dart: ">=3.0.0 <4.0.0"\n`;
+const rec = (name, version, extra = {}) => ({ name, version, path: `${name}@${version}`, integrity: null, license: null, resolved: null, direct: false, dev: false, inBundle: false, depth: 2, ...extra });
+
+test('pubspec: hosted, git, sdk, path, kinds, duplicates, and private hosts', () => {
+  const text = lock(`  "quoted":
+    dependency: "direct main"
+    description:
+      name: quoted
+      sha256: "${HEX_A.toUpperCase()}"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0"
+  devdep:
+    dependency: 'direct dev'
+    description:
+      sha256: nothex
+      url: "https://pub.dartlang.org."
+    source: hosted
+    version: "2.0.0"
+  over:
+    dependency: "direct overridden"
+    description:
+      url: "https://pub.example.com//"
+    source: hosted
+    version: "3.0.0+1"
+  trans:
+    description:
+      url: "ftp://pub.example.com"
+    source: hosted
+    version: "4.0.0"
+  bad_url:
+    dependency: transitive
+    description:
+      url: "http://[bad"
+    source: hosted
+    version: "5.0.0"
+  plain_http:
+    dependency: transitive
+    description:
+      url: "http://mirror.example"
+      sha256: ${HEX_B}
+    source: hosted
+    version: "6.0.0"
+  dotver:
+    dependency: transitive
+    description:
+      url: "https://mirror.example"
+    source: hosted
+    version: ".."
+  gitdep:
+    dependency: "direct main"
+    description:
+      url: "https://github.com/o/r.git"
+      resolved-ref: abc123
+    source: git
+    version: "0.1.0"
+  gitnoref:
+    dependency: transitive
+    description:
+      url: "https://github.com/o/r.git"
+    source: git
+    version: "0.2.0"
+  flutter:
+    dependency: "direct main"
+    description: flutter
+    source: sdk
+    version: "0.0.0"
+  local:
+    dependency: "direct main"
+    description:
+      path: "../local"
+    source: path
+    version: "1.0.0"
+  "quoted":
+    dependency: transitive
+    source: hosted
+    version: "1.0.0"
+  quoted:
+    dependency: "direct main"
+    source: hosted
+    version: "1.0.0"`);
+  const res = parsePubspecLock(text.replace(/\n/g, '\r\n'));
+  assert.deepEqual(res, {
+    packages: [
+      rec('quoted', '1.0.0', { integrity: sri(HEX_A), direct: true, depth: 1 }),
+      rec('devdep', '2.0.0', { direct: true, dev: true, depth: 1 }),
+      rec('over', '3.0.0+1', { resolved: 'https://pub.example.com/packages/over/versions/3.0.0%2B1.tar.gz', direct: true, depth: 1 }),
+      rec('trans', '4.0.0'),
+      rec('bad_url', '5.0.0'),
+      rec('plain_http', '6.0.0', { integrity: sri(HEX_B), resolved: 'http://mirror.example/packages/plain_http/versions/6.0.0.tar.gz' }),
+      rec('dotver', '..'),
+      rec('gitdep', '0.1.0', { resolved: 'git+https://github.com/o/r.git#abc123', direct: true, depth: 1 }),
+      rec('gitnoref', '0.2.0'),
+    ],
+    rootDependencies: ['quoted', 'devdep', 'over', 'gitdep'],
+  });
+});
+
+test('pubspec: private host with a dot name gives no archive', () => {
+  const res = parsePubspecLock(lock(`  ".":\n    description:\n      url: "https://m.example"\n    source: hosted\n    version: "1.0.0"`));
+  assert.deepEqual(res.packages, [rec('.', '1.0.0')]);
+});
+
+test('pubspec: empty and inline-empty packages', () => {
+  assert.deepEqual(parsePubspecLock('packages: {}\nsdks:\n  dart: x\n'), { packages: [], rootDependencies: [] });
+  assert.deepEqual(parsePubspecLock('packages:\n'), { packages: [], rootDependencies: [] });
+  assert.deepEqual(parsePubspecLock('packages:\nsdks:\n  dart: x\n'), { packages: [], rootDependencies: [] });
+});
+
+test('pubspec: malformed shapes throw without quoting input', () => {
+  const cases = [
+    ['sdks:\n  dart: x\n', 'pubspec.lock holds no packages map'],
+    ['  packages:\n', 'pubspec.lock holds no packages map'],
+    ['packages: SECRET\n', 'pubspec.lock holds a packages entry that is not a map'],
+    ['packages: []\n', 'pubspec.lock holds a packages entry that is not a map'],
+    ['packages:\n  SECRET\n', 'pubspec.lock holds a line that is not a key and value'],
+    ['packages:\n  a:b\n', 'pubspec.lock holds a line that is not a key and value'],
+    ['packages:\n  :x\n', 'pubspec.lock holds a line that is not a key and value'],
+    ['packages:\n  a: SECRET\n', 'pubspec.lock holds a package that is not a map'],
+    ['packages:\n    source: hosted\n', 'pubspec.lock holds a field outside a package'],
+    ['packages:\n  a:\n    source: SECRET\n    version: "1"\n', 'pubspec.lock holds a package with an unknown source'],
+    ['packages:\n  a:\n    version: "1"\n', 'pubspec.lock holds a package with an unknown source'],
+    ['packages:\n  a:\n    source: hosted\n', 'pubspec.lock holds a package with no version'],
+    ['packages:\n  a:\n    source: hosted\n    version: ""\n', 'pubspec.lock holds a package with no version'],
+    ['packages:\n  "":\n    source: hosted\n    version: "1"\n', 'pubspec.lock holds a package with no version'],
+  ];
+  for (const [text, message] of cases) {
+    assert.throws(() => parsePubspecLock(text), (e) => e instanceof LockfileError && e.message === message && !e.message.includes('SECRET'), text);
+  }
+});
+
+test('pubspec: odd indents, quoted single char, and comments', () => {
+  const res = parsePubspecLock(`packages:\n  # note\n  a:\n     odd: 1\n    source: "hosted"\n    version: '1'\n    dependency: "\n      sha256: '${HEX_A}'\n        deep: x\n`);
+  assert.deepEqual(res, { packages: [rec('a', '1', { integrity: sri(HEX_A) })], rootDependencies: [] });
+});
+
+// ---------- registry-data: shared get() ----------
+
+test('constants', () => {
+  assert.equal(TIMEOUT_MS, 30000);
+  assert.equal(MAX_REGISTRY_BYTES, 8 * 1024 * 1024);
+  assert.equal(USER_AGENT, 'dependency-check-scanner');
+});
+
+test('cratesIndexPath by name length', () => {
+  assert.deepEqual(['a', 'AB', 'abc', 'Serde', 'abcd'].map(cratesIndexPath), ['1/a', '2/ab', '3/a/abc', 'se/rd/serde', 'ab/cd/abcd']);
+});
+
+test('recentDownloads sums the last 7 and 30 days', () => {
+  assert.deepEqual(recentDownloads(null), { weekly: null, monthly: null });
+  assert.deepEqual(recentDownloads({ version_downloads: 'x', meta: { extra_downloads: 'y' } }), { weekly: null, monthly: null });
+  assert.deepEqual(recentDownloads({ version_downloads: [{ date: 5, downloads: 1 }, { date: '2024-01-01', downloads: Infinity }, null] }), { weekly: null, monthly: null });
+  const body = {
+    version_downloads: [
+      { date: '2024-01-31', downloads: 1 },
+      { date: '2024-01-31', downloads: 2 },
+      { date: '2024-01-25', downloads: 10 },
+      { date: '2024-01-24', downloads: 100 },
+      { date: '2024-01-02', downloads: 1000 },
+      { date: '2024-01-01', downloads: 10000 },
+    ],
+    meta: { extra_downloads: [{ date: '2024-01-25', downloads: 20 }] },
+  };
+  assert.deepEqual(recentDownloads(body), { weekly: 33, monthly: 1133 });
+});
+
+test('get(): sends a timeout signal and headers, 5xx throws a status error and stays cached', async () => {
+  const f = fake({ 'https://index.crates.io/se/rd/serde': [503, 'down'] });
+  const c = createCratesDataClient({ fetch: f });
+  const err = await c.hashes({ name: 'serde', version: '1' }).catch((e) => e);
+  assert.equal(err.message, 'status 503');
+  assert.equal(err.kind, 'status');
+  await assert.rejects(c.hashes({ name: 'serde', version: '2' }), { message: 'status 503' });
+  assert.equal(f.calls.length, 1);
+  assert.ok(f.calls[0].init.signal instanceof AbortSignal);
+  assert.deepEqual(f.calls[0].init.headers, {});
+  assert.equal(f.calls[0].init.redirect, undefined);
+});
+
+test('get(): oversized bodies are refused', async () => {
+  const f = fake({ 'https://index.crates.io/se/rd/serde': big(), 'https://crates.io/api/v1/crates/serde': big() });
+  const c = createCratesDataClient({ fetch: f });
+  await assert.rejects(c.hashes({ name: 'serde', version: '1' }), (e) => e.kind === 'too-large');
+  await assert.rejects(c.stats({ name: 'serde' }, { youngSince: 0 }), (e) => e.kind === 'too-large');
+});
+
+test('get(): a body at the cap is read', async () => {
+  const line = JSON.stringify({ vers: '1', cksum: HEX_A });
+  const f = fake({ 'https://index.crates.io/se/rd/serde': line + ' '.repeat(MAX_REGISTRY_BYTES - line.length) });
+  assert.deepEqual(await createCratesDataClient({ fetch: f }).hashes({ name: 'serde', version: '1' }), { found: true, integrity: sri(HEX_A) });
+});
+
+// ---------- crates ----------
+
+test('crates covers only crates.io sources', () => {
+  const c = createCratesDataClient({ fetch: fake() });
+  assert.equal(c.source, 'crates.io');
+  assert.deepEqual(
+    ['registry+https://github.com/rust-lang/crates.io-index', 'sparse+https://index.crates.io/', 'sparse+https://evil.example/', null, undefined, 5].map((resolved) => c.covers({ resolved })),
+    [true, true, false, false, false, false],
+  );
+});
+
+test('crates hashes: lines, bad JSON, cksum shapes, 404, hostile names', async () => {
+  const index = ['', 'not json', 'null', JSON.stringify({ vers: '0.9', cksum: HEX_B }), JSON.stringify({ vers: '1.0', cksum: HEX_A.toUpperCase() }), JSON.stringify({ vers: '2.0', cksum: 'zz' }), JSON.stringify({ vers: '3.0', cksum: 7 }), '   '].join('\n');
+  const f = fake({ 'https://idx.example/se/rd/serde': index });
+  const c = createCratesDataClient({ fetch: f, indexUrl: 'https://idx.example/' });
+  assert.deepEqual(await c.hashes({ name: 'serde', version: '1.0' }), { found: true, integrity: sri(HEX_A) });
+  assert.deepEqual(await c.hashes({ name: 'serde', version: '0.9' }), { found: true, integrity: sri(HEX_B) });
+  assert.deepEqual(await c.hashes({ name: 'serde', version: '2.0' }), { found: true, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'serde', version: '3.0' }), { found: true, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'serde', version: '9.9' }), { found: false, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'Nope', version: '1' }), { found: false, integrity: null });
+  for (const name of ['../etc', 'a/b', '', 'x'.repeat(65), 'a b']) assert.deepEqual(await c.hashes({ name, version: '1' }), { found: false, integrity: null });
+  assert.deepEqual(f.urls(), ['https://idx.example/se/rd/serde', 'https://idx.example/no/pe/nope']);
+});
+
+test('crates stats: none, old, young', async () => {
+  const api = 'https://api.example/v1';
+  const f = fake({
+    [`${api}/crates/old`]: { crate: { created_at: '2020-01-01T00:00:00Z' } },
+    [`${api}/crates/young`]: { crate: { created_at: '2024-01-01T00:00:00Z' } },
+    [`${api}/crates/young/downloads`]: { version_downloads: [{ date: '2024-01-10', downloads: 4 }] },
+    [`${api}/crates/young/reverse_dependencies?per_page=1`]: { meta: { total: 0 } },
+    [`${api}/crates/odd`]: { crate: { created_at: '2024-01-01T00:00:00Z' } },
+    [`${api}/crates/odd/reverse_dependencies?per_page=1`]: { meta: { total: 1.5 } },
+    [`${api}/crates/nodate`]: { crate: {} },
+  });
+  const c = createCratesDataClient({ fetch: f, apiUrl: `${api}/` });
+  const youngSince = Date.parse('2023-01-01');
+  assert.deepEqual(await c.stats({ name: 'bad/name' }, { youngSince }), NONE);
+  assert.deepEqual(await c.stats({ name: 'missing' }, { youngSince }), NONE);
+  assert.deepEqual(await c.stats({ name: 'nodate' }, { youngSince }), NONE);
+  assert.deepEqual(await c.stats({ name: 'old' }, { youngSince }), { found: true, created: T2020, weekly: null, monthly: null, dependents: null });
+  assert.deepEqual(await c.stats({ name: 'old' }, { youngSince: T2020 }), { found: true, created: T2020, weekly: null, monthly: null, dependents: null });
+  assert.deepEqual(await c.stats({ name: 'young' }, { youngSince }), { found: true, created: T2024, weekly: 4, monthly: 4, dependents: 0 });
+  assert.deepEqual(await c.stats({ name: 'odd' }, { youngSince: T2024 }), { found: true, created: T2024, weekly: null, monthly: null, dependents: null });
+  for (const call of f.calls) assert.deepEqual(call.init.headers, { 'user-agent': USER_AGENT });
+  assert.ok(f.urls().includes(`${api}/crates/old/downloads`));
+});
+
+test('crates stats: old crate gets no further reads', async () => {
+  const f = fake({ 'https://crates.io/api/v1/crates/old': { crate: { created_at: '2020-01-01T00:00:00Z' } } });
+  await createCratesDataClient({ fetch: f }).stats({ name: 'old' }, { youngSince: T2020 + 1 });
+  assert.deepEqual(f.urls(), ['https://crates.io/api/v1/crates/old']);
+});
+
+// ---------- RubyGems ----------
+
+test('RubyGems covers only https rubygems hosts', () => {
+  const c = createRubyGemsDataClient({ fetch: fake() });
+  assert.equal(c.source, 'RubyGems');
+  const inputs = ['https://rubygems.org/', 'https://index.rubygems.org/gems/x', 'http://rubygems.org/', 'https://rubygems.org.evil.com/', 'https://evil.com/rubygems.org', 'https://gems.example/', 'not a url', '', null, undefined];
+  assert.deepEqual(inputs.map((resolved) => c.covers({ resolved })), [true, true, false, false, false, false, false, false, false, false]);
+});
+
+test('RubyGems hashes: platforms, shapes, 404, hostile names', async () => {
+  const f = fake({
+    'https://gems.example/api/v1/versions/rack.json': [200, [null, { number: '1.0', platform: 'ruby', sha: HEX_A }, { number: '1.0', platform: 'x86_64-linux', sha: HEX_B }, { number: '2.0', sha: 'bad' }, { number: '3.0', platform: '', sha: 5 }]],
+    'https://gems.example/api/v1/versions/obj.json': { number: '1.0' },
+  });
+  const c = createRubyGemsDataClient({ fetch: f, url: 'https://gems.example/' });
+  assert.deepEqual(await c.hashes({ name: 'rack', version: '1.0' }), { found: true, integrity: sri(HEX_A) });
+  assert.deepEqual(await c.hashes({ name: 'rack', version: '1.0-x86_64-linux' }), { found: true, integrity: sri(HEX_B) });
+  assert.deepEqual(await c.hashes({ name: 'rack', version: '2.0' }), { found: true, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'rack', version: '3.0' }), { found: true, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'rack', version: '9' }), { found: false, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'obj', version: '1.0' }), { found: false, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'gone', version: '1' }), { found: false, integrity: null });
+  for (const name of ['../x', 'a/b', '', 'x'.repeat(101)]) assert.deepEqual(await c.hashes({ name, version: '1' }), { found: false, integrity: null });
+  assert.deepEqual(f.urls(), ['https://gems.example/api/v1/versions/rack.json', 'https://gems.example/api/v1/versions/obj.json', 'https://gems.example/api/v1/versions/gone.json']);
+});
+
+// ---------- Packagist ----------
+
+test('expandPackagistVersions and packagistRecent', () => {
+  assert.deepEqual(expandPackagistVersions('x'), []);
+  assert.deepEqual(expandPackagistVersions([{ version: '1', a: 1, b: 2 }, null, 'str', { version: '2', a: '__unset' }, { version: '3' }]), [
+    { version: '1', a: 1, b: 2 },
+    { version: '2', b: 2 },
+    { version: '3', b: 2 },
+  ]);
+  const N = { weekly: null, monthly: null };
+  assert.deepEqual(packagistRecent(null, 'a/b'), N);
+  assert.deepEqual(packagistRecent({ values: { 'a/b': [1] } }, 'a/b'), N);
+  assert.deepEqual(packagistRecent({ values: { 'a/b': [] }, labels: [] }, 'a/b'), N);
+  assert.deepEqual(packagistRecent({ values: { 'a/b': 'x' }, labels: [] }, 'a/b'), N);
+  const values = Array.from({ length: 35 }, (_, i) => i + 1);
+  values[34] = 'x';
+  assert.deepEqual(packagistRecent({ values: { 'a/b': values }, labels: [] }, 'a/b'), { weekly: 29 + 30 + 31 + 32 + 33 + 34, monthly: (6 + 34) * 29 / 2 });
+});
+
+test('Packagist covers, hashes, stats', async () => {
+  const f = fake({
+    'https://repo.example/p2/acme/lib.json': { packages: { 'acme/lib': [{ version: '1.0.0', dist: { url: 'https://d/1' } }, { version: '2.0.0', dist: { url: 5 } }, { version: '3.0.0', dist: '__unset' }] } },
+    'https://site.example/packages/acme/lib.json': { package: { time: '2024-01-01T00:00:00Z', dependents: 3 } },
+    'https://site.example/packages/acme/lib/stats/all.json?average=daily': { values: { 'acme/lib': [1, 2] }, labels: ['a', 'b'] },
+    'https://site.example/packages/acme/old.json': { package: { time: '2020-01-01T00:00:00Z', dependents: 'many' } },
+    'https://site.example/packages/acme/nodate.json': { package: {} },
+  });
+  const c = createPackagistDataClient({ fetch: f, repoUrl: 'https://repo.example/', url: 'https://site.example/' });
+  assert.equal(c.source, 'Packagist');
+  assert.equal(c.comparesUrl, true);
+  assert.deepEqual([{ registry: 'packagist.org' }, { registry: 'evil.org' }, {}].map(c.covers), [true, false, false]);
+  assert.deepEqual(await c.hashes({ name: 'acme/lib', version: '1.0.0' }), { found: true, integrity: null, url: 'https://d/1' });
+  assert.deepEqual(await c.hashes({ name: 'acme/lib', version: '2.0.0' }), { found: true, integrity: null, url: undefined });
+  assert.deepEqual(await c.hashes({ name: 'acme/lib', version: '3.0.0' }), { found: true, integrity: null, url: undefined });
+  assert.deepEqual(await c.hashes({ name: 'acme/lib', version: '9' }), { found: false, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'acme/gone', version: '1' }), { found: false, integrity: null });
+  assert.deepEqual(await c.hashes({ name: '../etc/passwd', version: '1' }), { found: false, integrity: null });
+  assert.deepEqual(await c.stats({ name: 'Acme/Lib' }, { youngSince: 0 }), NONE);
+  assert.deepEqual(await c.stats({ name: 'acme/gone' }, { youngSince: 0 }), NONE);
+  assert.deepEqual(await c.stats({ name: 'acme/nodate' }, { youngSince: 0 }), NONE);
+  assert.deepEqual(await c.stats({ name: 'acme/old' }, { youngSince: T2020 + 1 }), { found: true, created: T2020, weekly: null, monthly: null, dependents: null });
+  assert.deepEqual(await c.stats({ name: 'acme/lib' }, { youngSince: T2024 }), { found: true, created: T2024, weekly: 3, monthly: 3, dependents: 3 });
+  assert.deepEqual(f.urls(), [
+    'https://repo.example/p2/acme/lib.json',
+    'https://repo.example/p2/acme/gone.json',
+    'https://site.example/packages/acme/gone.json',
+    'https://site.example/packages/acme/nodate.json',
+    'https://site.example/packages/acme/old.json',
+    'https://site.example/packages/acme/lib.json',
+    'https://site.example/packages/acme/lib/stats/all.json?average=daily',
+  ]);
+});
+
+test('Packagist stats: old package with integer dependents', async () => {
+  const f = fake({ 'https://packagist.org/packages/a/b.json': { package: { time: '2020-01-01T00:00:00Z', dependents: 0 } } });
+  assert.deepEqual(await createPackagistDataClient({ fetch: f }).stats({ name: 'a/b' }, { youngSince: T2024 }), { found: true, created: T2020, weekly: null, monthly: null, dependents: 0 });
+  assert.deepEqual(f.urls(), ['https://packagist.org/packages/a/b.json']);
+});
+
+// ---------- NuGet ----------
+
+const H512 = 'A'.repeat(86) + '==';
+
+test('NuGet hashes: catalog host check, algorithms, 404, hostile ids', async () => {
+  const cat = 'https://api.nuget.org/v3/catalog0/data/x.json';
+  const f = fake({
+    'https://nuget.example/registration5-semver1/newtonsoft.json/1.0.0-beta.json': { catalogEntry: cat },
+    [cat]: { packageHash: H512, packageHashAlgorithm: 'sha512' },
+    'https://nuget.example/registration5-semver1/evil/1.0.0.json': { catalogEntry: 'https://evil.example/v3/catalog0/x.json' },
+    'https://nuget.example/registration5-semver1/num/1.0.0.json': { catalogEntry: 5 },
+    'https://nuget.example/registration5-semver1/sha256/1.0.0.json': { catalogEntry: `${cat}?a` },
+    [`${cat}?a`]: { packageHash: H512, packageHashAlgorithm: 'SHA256' },
+    'https://nuget.example/registration5-semver1/short/1.0.0.json': { catalogEntry: `${cat}?b` },
+    [`${cat}?b`]: { packageHash: 'A'.repeat(85) + '==', packageHashAlgorithm: 'SHA512' },
+    'https://nuget.example/registration5-semver1/gonecat/1.0.0.json': { catalogEntry: `${cat}?c` },
+  });
+  const c = createNuGetDataClient({ fetch: f, url: 'https://nuget.example/' });
+  assert.equal(c.source, 'NuGet');
+  assert.equal(c.covers(), true);
+  assert.deepEqual(await c.hashes({ name: 'Newtonsoft.Json', version: '1.0.0-BETA' }), { found: true, integrity: `sha512-${H512}` });
+  assert.deepEqual(await c.hashes({ name: 'evil', version: '1.0.0' }), { found: false, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'num', version: '1.0.0' }), { found: false, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'sha256', version: '1.0.0' }), { found: true, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'short', version: '1.0.0' }), { found: true, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'gonecat', version: '1.0.0' }), { found: false, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'missing', version: '1.0.0' }), { found: false, integrity: null });
+  for (const [name, version] of [['../x', '1'], ['a', '../1'], ['', '1'], ['a', ''], ['x'.repeat(101), '1'], ['a', '1'.repeat(65)]]) {
+    assert.deepEqual(await c.hashes({ name, version }), { found: false, integrity: null });
+  }
+  assert.ok(!f.urls().some((u) => u.startsWith('https://evil.example')));
+  assert.equal(f.calls.length, 11);
+});
+
+// ---------- pub ----------
+
+test('pub covers and hashes', async () => {
+  const f = fake({ 'https://pub.example/api/packages/http': { versions: [null, { version: '1.0.0', archive_sha256: HEX_A }, { version: '2.0.0', archive_sha256: 'x' }] }, 'https://pub.example/api/packages/obj': { versions: {} } });
+  const c = createPubDataClient({ fetch: f, url: 'https://pub.example/' });
+  assert.equal(c.source, 'pub.dev');
+  assert.deepEqual([{}, { resolved: null }, { resolved: '' }, { resolved: 'https://p/x.tar.gz' }].map(c.covers), [true, true, true, false]);
+  assert.deepEqual(await c.hashes({ name: 'http', version: '1.0.0' }), { found: true, integrity: sri(HEX_A) });
+  assert.deepEqual(await c.hashes({ name: 'http', version: '2.0.0' }), { found: true, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'http', version: '3.0.0' }), { found: false, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'obj', version: '1' }), { found: false, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'gone', version: '1' }), { found: false, integrity: null });
+  for (const name of ['Http', '../x', '1abc', '']) assert.deepEqual(await c.hashes({ name, version: '1' }), { found: false, integrity: null });
+  assert.deepEqual(f.urls(), ['https://pub.example/api/packages/http', 'https://pub.example/api/packages/obj', 'https://pub.example/api/packages/gone']);
+});
+
+// ---------- hex ----------
+
+test('hex covers, hashes, stats', async () => {
+  const b = 'https://hex.example/api';
+  const f = fake({
+    [`${b}/packages/jason/releases/1.0.0`]: { checksum: HEX_A },
+    [`${b}/packages/jason/releases/2.0.0`]: { checksum: 'nope' },
+    [`${b}/packages/young`]: { inserted_at: '2024-01-01T00:00:00Z', downloads: { week: 12 } },
+    [`${b}/packages?search=depends:hexpm:young`]: [200, [{}, {}]],
+    [`${b}/packages/odd`]: { inserted_at: '2024-01-01T00:00:00Z', downloads: { week: 1.5 } },
+    [`${b}/packages?search=depends:hexpm:odd`]: { n: 1 },
+    [`${b}/packages/old`]: { inserted_at: '2020-01-01T00:00:00Z' },
+    [`${b}/packages/nodate`]: {},
+  });
+  const c = createHexDataClient({ fetch: f, url: 'https://hex.example/' });
+  assert.equal(c.source, 'hex.pm');
+  assert.deepEqual([{}, { resolved: 'x' }].map(c.covers), [true, false]);
+  assert.deepEqual(await c.hashes({ name: 'jason', version: '1.0.0' }), { found: true, integrity: sri(HEX_A) });
+  assert.deepEqual(await c.hashes({ name: 'jason', version: '2.0.0' }), { found: true, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'jason', version: '3.0.0' }), { found: false, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'Jason', version: '1' }), { found: false, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'jason', version: '1/../2' }), { found: false, integrity: null });
+  assert.deepEqual(await c.stats({ name: '_bad' }, { youngSince: 0 }), NONE);
+  assert.deepEqual(await c.stats({ name: 'gone' }, { youngSince: 0 }), NONE);
+  assert.deepEqual(await c.stats({ name: 'nodate' }, { youngSince: 0 }), NONE);
+  assert.deepEqual(await c.stats({ name: 'old' }, { youngSince: T2020 + 1 }), { found: true, created: T2020, weekly: null, monthly: null, dependents: null });
+  assert.deepEqual(await c.stats({ name: 'young' }, { youngSince: T2024 }), { found: true, created: T2024, weekly: 12, monthly: null, dependents: 2 });
+  assert.deepEqual(await c.stats({ name: 'odd' }, { youngSince: 0 }), { found: true, created: T2024, weekly: null, monthly: null, dependents: null });
+  assert.deepEqual(f.urls(), [
+    `${b}/packages/jason/releases/1.0.0`, `${b}/packages/jason/releases/2.0.0`, `${b}/packages/jason/releases/3.0.0`,
+    `${b}/packages/gone`, `${b}/packages/nodate`, `${b}/packages/old`,
+    `${b}/packages/young`, `${b}/packages?search=depends:hexpm:young`,
+    `${b}/packages/odd`, `${b}/packages?search=depends:hexpm:odd`,
+  ]);
+});
+
+// ---------- deps.dev ----------
+
+test('deps.dev stats: input limits, times, old, young', async () => {
+  const b = 'https://dd.example';
+  const p = (n) => `${b}/v3/systems/m%2Fx/packages/${encodeURIComponent(n)}`;
+  const f = fake({
+    [p('g:a')]: { versions: [{ publishedAt: '2024-06-01T00:00:00Z' }, { publishedAt: '2024-01-01T00:00:00Z' }, { publishedAt: 'bad' }, null] },
+    [`${b}/v3alpha/systems/m%2Fx/packages/g%3Aa/versions/1%2B0:dependents`]: { dependentCount: 7 },
+    [p('odd')]: { versions: [{ publishedAt: '2024-01-01T00:00:00Z' }] },
+    [`${b}/v3alpha/systems/m%2Fx/packages/odd/versions/1:dependents`]: { dependentCount: '7' },
+    [p('old')]: { versions: [{ publishedAt: '2020-01-01T00:00:00Z' }] },
+    [p('empty')]: { versions: [{}] },
+    [p('obj')]: { versions: 'x' },
+    [p('x'.repeat(256))]: { versions: [] },
+  });
+  const c = createDepsDevStatsClient({ fetch: f, url: `${b}/`, system: 'm/x' });
+  assert.equal(c.source, 'deps.dev');
+  assert.equal(c.covers(), true);
+  for (const pkg of [{ name: '', version: '1' }, { name: 'a', version: '' }, { name: 'x'.repeat(257), version: '1' }, { name: 'a', version: '1'.repeat(129) }]) {
+    assert.deepEqual(await c.stats(pkg, { youngSince: 0 }), NONE);
+  }
+  assert.deepEqual(await c.stats({ name: 'x'.repeat(256), version: '1'.repeat(128) }, { youngSince: 0 }), NONE);
+  assert.deepEqual(await c.stats({ name: 'empty', version: '1' }, { youngSince: 0 }), NONE);
+  assert.deepEqual(await c.stats({ name: 'obj', version: '1' }, { youngSince: 0 }), NONE);
+  assert.deepEqual(await c.stats({ name: 'gone', version: '1' }, { youngSince: 0 }), NONE);
+  assert.deepEqual(await c.stats({ name: 'old', version: '1' }, { youngSince: T2020 + 1 }), { found: true, created: T2020, weekly: null, monthly: null, dependents: null });
+  assert.deepEqual(await c.stats({ name: 'g:a', version: '1+0' }, { youngSince: T2024 }), { found: true, created: T2024, weekly: null, monthly: null, dependents: 7 });
+  assert.deepEqual(await c.stats({ name: 'odd', version: '1' }, { youngSince: 0 }), { found: true, created: T2024, weekly: null, monthly: null, dependents: null });
+  assert.equal(f.calls.length, 9);
+});
+
+// ---------- Go ----------
+
+test('Go stats: GitHub repo stars and forks for young modules only', async () => {
+  const b = 'https://dd.example';
+  const mod = (n) => `${b}/v3/systems/go/packages/${encodeURIComponent(n)}`;
+  const proj = (n) => `${b}/v3/projects/${encodeURIComponent(n)}`;
+  const young = { versions: [{ publishedAt: '2024-01-01T00:00:00Z' }, { publishedAt: '2024-03-01T00:00:00Z' }] };
+  const f = fake({
+    [mod('github.com/o/r/v2')]: young,
+    [proj('github.com/o/r')]: { starsCount: 5, forksCount: 0 },
+    [mod('github.com/o/neg.git')]: young,
+    [proj('github.com/o/neg')]: { starsCount: -1, forksCount: 2.5 },
+    [mod('github.com/o/old')]: { versions: [{ publishedAt: '2020-01-01T00:00:00Z' }] },
+    [mod('golang.org/x/net')]: young,
+    [mod('github.com/../r')]: young,
+    [mod('github.com/o')]: young,
+    [mod('none')]: { versions: [] },
+  });
+  const c = createGoStatsClient({ fetch: f, url: `${b}/` });
+  assert.equal(c.source, 'deps.dev');
+  assert.equal(c.covers(), true);
+  assert.deepEqual(await c.stats({ name: '' }, { youngSince: 0 }), NONE7);
+  assert.deepEqual(await c.stats({ name: 'x'.repeat(257) }, { youngSince: 0 }), NONE7);
+  assert.deepEqual(await c.stats({ name: 'none' }, { youngSince: 0 }), NONE7);
+  assert.deepEqual(await c.stats({ name: 'github.com/o/r/v2' }, { youngSince: T2024 }), { ...NONE7, found: true, created: T2024, stars: 5, forks: 0 });
+  assert.deepEqual(await c.stats({ name: 'github.com/o/neg.git' }, { youngSince: 0 }), { ...NONE7, found: true, created: T2024 });
+  assert.deepEqual(await c.stats({ name: 'github.com/o/old' }, { youngSince: T2020 + 1 }), { ...NONE7, found: true, created: T2020 });
+  assert.deepEqual(await c.stats({ name: 'golang.org/x/net' }, { youngSince: 0 }), { ...NONE7, found: true, created: T2024 });
+  assert.deepEqual(await c.stats({ name: 'github.com/../r' }, { youngSince: 0 }), { ...NONE7, found: true, created: T2024 });
+  assert.deepEqual(await c.stats({ name: 'github.com/o' }, { youngSince: 0 }), { ...NONE7, found: true, created: T2024 });
+  assert.deepEqual(f.urls().filter((u) => u.includes('/projects/')), [proj('github.com/o/r'), proj('github.com/o/neg')]);
+});
+
+// ---------- Swift ----------
+
+test('Swift stats: GitHub read, token header, and 404', async () => {
+  const f = fake({
+    'https://gh.example/repos/o/r': { created_at: '2024-01-01T00:00:00Z', stargazers_count: 3, forks_count: -2 },
+    'https://gh.example/repos/o/nodate': { stargazers_count: 3 },
+  });
+  const c = createSwiftStatsClient({ fetch: f, apiBase: 'https://gh.example/', token: 'tok' });
+  assert.equal(c.source, 'GitHub');
+  assert.equal(c.covers(), true);
+  assert.deepEqual(await c.stats({ name: 'github.com/o/r.git' }), { ...NONE7, found: true, created: T2024, stars: 3, forks: null });
+  assert.deepEqual(await c.stats({ name: 'github.com/o/nodate' }), NONE7);
+  assert.deepEqual(await c.stats({ name: 'github.com/o/gone' }), NONE7);
+  for (const name of ['gitlab.com/o/r', 'github.com/./r', 'github.com/o/..', 'github.com/o b/r', 'github.com/o']) assert.deepEqual(await c.stats({ name }), NONE7);
+  assert.deepEqual(f.urls(), ['https://gh.example/repos/o/r', 'https://gh.example/repos/o/nodate', 'https://gh.example/repos/o/gone']);
+  assert.deepEqual(f.calls[0].init.headers, { Accept: 'application/vnd.github+json', 'User-Agent': USER_AGENT, Authorization: 'Bearer tok' });
+  assert.equal(f.calls[0].init.redirect, 'manual');
+  const g = fake({ 'https://api.github.com/repos/o/r': { created_at: '2024-01-01T00:00:00Z' } });
+  assert.deepEqual(await createSwiftStatsClient({ fetch: g }).stats({ name: 'github.com/o/r' }), { ...NONE7, found: true, created: T2024 });
+  assert.deepEqual(g.calls[0].init.headers, { Accept: 'application/vnd.github+json', 'User-Agent': USER_AGENT });
+});
+
+test('Swift stats: thrown GitHub read falls back to deps.dev, else rethrows', async () => {
+  const dd = 'https://dd.example';
+  const mod = (n) => `${dd}/v3/systems/go/packages/${encodeURIComponent(n)}`;
+  const f = fake({
+    'https://api.github.com/repos/o/r': [500, 'err'],
+    [mod('github.com/o/r')]: { versions: [{ publishedAt: '2024-02-01T00:00:00Z' }, { publishedAt: '2024-01-01T00:00:00Z' }] },
+    [`${dd}/v3/projects/${encodeURIComponent('github.com/o/r')}`]: { starsCount: 9, forksCount: 1 },
+    'https://api.github.com/repos/o/hop': [301, '', { location: 'https://evil.example/repos/o/hop' }],
+    [mod('github.com/o/hop')]: { versions: [{ publishedAt: '2024-01-01T00:00:00Z' }] },
+    'https://api.github.com/repos/o/notimes': [502, 'err'],
+    [mod('github.com/o/notimes')]: { versions: [] },
+    'https://api.github.com/repos/o/ddfail': [503, 'err'],
+    [mod('github.com/o/ddfail')]: [500, 'err'],
+  });
+  const c = createSwiftStatsClient({ fetch: f, depsDevUrl: `${dd}/` });
+  assert.deepEqual(await c.stats({ name: 'github.com/o/r' }), { ...NONE7, found: true, created: T2024, stars: 9, forks: 1 });
+  assert.deepEqual(await c.stats({ name: 'github.com/o/hop' }), { ...NONE7, found: true, created: T2024 });
+  await assert.rejects(c.stats({ name: 'github.com/o/notimes' }), { message: 'status 502' });
+  await assert.rejects(c.stats({ name: 'github.com/o/ddfail' }), { message: 'status 503' });
+  assert.ok(!f.urls().some((u) => u.startsWith('https://evil.example')));
+  assert.ok(f.calls.filter((c2) => c2.url.startsWith(dd)).every((c2) => c2.init.headers.Authorization === undefined));
+});
+
+// ---------- PyPI ----------
+
+test('PyPI stats: pypistats downloads only for young, valid names', async () => {
+  const dd = 'https://dd.example';
+  const ps = 'https://ps.example';
+  const mod = (n) => `${dd}/v3/systems/pypi/packages/${encodeURIComponent(n)}`;
+  const dep = (n, v) => `${dd}/v3alpha/systems/pypi/packages/${encodeURIComponent(n)}/versions/${v}:dependents`;
+  const young = { versions: [{ publishedAt: '2024-01-01T00:00:00Z' }] };
+  const f = fake({
+    [mod('Requests')]: young,
+    [dep('Requests', '1')]: { dependentCount: 2 },
+    [`${ps}/api/packages/requests/recent`]: { data: { last_week: 10, last_month: 40, last_day: 1 } },
+    [mod('half')]: young,
+    [`${ps}/api/packages/half/recent`]: { data: { last_week: 10, last_month: 'x' } },
+    [mod('weekbad')]: young,
+    [`${ps}/api/packages/weekbad/recent`]: { data: { last_week: 1.5, last_month: 3 } },
+    [mod('fail')]: young,
+    [`${ps}/api/packages/fail/recent`]: [500, 'x'],
+    [mod('bad_')]: young,
+    [mod('old')]: { versions: [{ publishedAt: '2020-01-01T00:00:00Z' }] },
+  });
+  const c = createPypiStatsClient({ fetch: f, depsDevUrl: `${dd}/`, url: `${ps}/` });
+  assert.equal(c.source, 'deps.dev');
+  assert.equal(c.covers(), true);
+  const base = { found: true, created: T2024, weekly: null, monthly: null, dependents: null };
+  assert.deepEqual(await c.stats({ name: 'Requests', version: '1' }, { youngSince: T2024 }), { ...base, weekly: 10, monthly: 40, dependents: 2 });
+  assert.deepEqual(await c.stats({ name: 'half', version: '1' }, { youngSince: 0 }), base);
+  assert.deepEqual(await c.stats({ name: 'weekbad', version: '1' }, { youngSince: 0 }), base);
+  assert.deepEqual(await c.stats({ name: 'fail', version: '1' }, { youngSince: 0 }), base);
+  assert.deepEqual(await c.stats({ name: 'bad_', version: '1' }, { youngSince: 0 }), base);
+  assert.deepEqual(await c.stats({ name: 'old', version: '1' }, { youngSince: T2020 + 1 }), { ...base, created: T2020 });
+  assert.deepEqual(await c.stats({ name: 'gone', version: '1' }, { youngSince: 0 }), NONE);
+  assert.deepEqual(f.urls().filter((u) => u.startsWith(ps)), [`${ps}/api/packages/requests/recent`, `${ps}/api/packages/half/recent`, `${ps}/api/packages/weekbad/recent`, `${ps}/api/packages/fail/recent`]);
+});
+
+test('PyPI stats: default pypistats host', async () => {
+  const f = fake({ 'https://api.deps.dev/v3/systems/pypi/packages/a': { versions: [{ publishedAt: '2024-01-01T00:00:00Z' }] }, 'https://pypistats.org/api/packages/a/recent': { data: { last_week: 0, last_month: 0 } } });
+  assert.deepEqual(await createPypiStatsClient({ fetch: f }).stats({ name: 'a', version: '1' }, { youngSince: 0 }), { found: true, created: T2024, weekly: 0, monthly: 0, dependents: null });
+});
+
+// ---------- Maven Central ----------
+
+test('Maven Central hashes', async () => {
+  const b = 'https://mc.example';
+  const f = fake({
+    [`${b}/org/a/lib/1.0/lib-1.0.jar.sha1`]: `${'AB'.repeat(20)}  lib-1.0.jar\n`,
+    [`${b}/org/a/lib/2.0/lib-2.0.jar.sha1`]: `  ${'ab'.repeat(20)}`,
+    [`${b}/org/a/lib/3.0/lib-3.0.jar.sha1`]: 'not a hash',
+    [`${b}/org/a/lib/4.0/lib-4.0.jar.sha1`]: `${'ab'.repeat(20)}ff`,
+  });
+  const c = createMavenCentralDataClient({ fetch: f, url: `${b}/` });
+  assert.equal(c.source, 'Maven Central');
+  assert.deepEqual(c.algorithms, ['sha1']);
+  assert.deepEqual([{}, { resolved: 'x' }].map(c.covers), [true, false]);
+  const sha1 = `sha1-${Buffer.from('ab'.repeat(20), 'hex').toString('base64')}`;
+  assert.deepEqual(await c.hashes({ name: 'org.a:lib', version: '1.0' }), { found: true, integrity: sha1 });
+  assert.deepEqual(await c.hashes({ name: 'org.a:lib', version: '2.0' }), { found: true, integrity: sha1 });
+  assert.deepEqual(await c.hashes({ name: 'org.a:lib', version: '3.0' }), { found: true, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'org.a:lib', version: '4.0' }), { found: true, integrity: null });
+  assert.deepEqual(await c.hashes({ name: 'org.a:lib', version: '5.0' }), { found: false, integrity: null });
+  for (const [name, version] of [['org.a:lib:x', '1'], ['org..a:lib', '1'], ['org.a:..', '1'], ['org.a:.', '1'], ['org.a:lib', '..'], ['org.a', '1'], ['org/a:lib', '1'], [':lib', '1']]) {
+    assert.deepEqual(await c.hashes({ name, version }), { found: false, integrity: null }, name);
+  }
+  assert.equal(f.calls.length, 5);
+});
+
+// ---------- factories ----------
+
+test('registryDataClients and identityDataClients', async () => {
+  const f = fake();
+  const g = fake();
+  const m = registryDataClients({ fetch: f, github: { fetch: g, apiBase: 'https://gh.example' } });
+  assert.deepEqual([...m].map(([k, v]) => [k, v.source]), [
+    ['cargo', 'crates.io'], ['gem', 'RubyGems'], ['composer', 'Packagist'], ['nuget', 'NuGet'], ['pypi', 'deps.dev'],
+    ['maven', 'deps.dev'], ['pub', 'pub.dev'], ['hex', 'hex.pm'], ['go', 'deps.dev'], ['swift', 'GitHub'],
+  ]);
+  await m.get('swift').stats({ name: 'github.com/o/r' });
+  assert.deepEqual(g.urls(), ['https://gh.example/repos/o/r']);
+  await m.get('maven').stats({ name: 'g:a', version: '1' }, { youngSince: 0 });
+  assert.deepEqual(f.urls(), ['https://api.deps.dev/v3/systems/maven/packages/g%3Aa']);
+  const s = registryDataClients({ fetch: f });
+  await s.get('swift').stats({ name: 'github.com/o/r' });
+  assert.equal(f.urls().at(-1), 'https://api.github.com/repos/o/r');
+
+  const id = identityDataClients({ fetch: f, mavenCentralUrl: 'https://mc.example' });
+  assert.equal(id.get('maven').source, 'Maven Central');
+  assert.equal(id.get('cargo').source, 'crates.io');
+  await id.get('maven').hashes({ name: 'g:a', version: '1' });
+  assert.equal(f.urls().at(-1), 'https://mc.example/g/a/1/a-1.jar.sha1');
+  const data = new Map([['x', { source: 'X' }], ['maven', { source: 'old' }]]);
+  const id2 = identityDataClients({ fetch: f, data });
+  assert.deepEqual([...id2.keys()], ['x', 'maven']);
+  assert.equal(id2.get('maven').source, 'Maven Central');
+  assert.equal(data.get('maven').source, 'old');
+});
+
+test('pubspec: half-quoted values stay as written, and an unsplittable head is skipped', () => {
+  const res = parsePubspecLock(`packages:\n  a:\n    source: hosted\n    version: "1.0\n  b:\n    source: hosted\n    version: '2.0\n`);
+  assert.deepEqual(res.packages, [rec('a', '"1.0'), rec('b', "'2.0")]);
+  assert.deepEqual(parsePubspecLock('packages:junk\n  a: x\n'), { packages: [], rootDependencies: [] });
+  assert.throws(() => parsePubspecLock('packages:\n  : x\n'), { message: 'pubspec.lock holds a line that is not a key and value' });
+});
+
+test('Go stats: name length limits are exact', async () => {
+  const b = 'https://api.deps.dev/v3/systems/go/packages/';
+  const young = { versions: [{ publishedAt: '2024-01-01T00:00:00Z' }] };
+  const f = fake({ [b]: young, [b + 'x'.repeat(256)]: young, [b + 'x'.repeat(257)]: young });
+  const c = createGoStatsClient({ fetch: f });
+  assert.deepEqual(await c.stats({ name: '' }, { youngSince: 0 }), NONE7);
+  assert.deepEqual(await c.stats({ name: 'x'.repeat(257) }, { youngSince: 0 }), NONE7);
+  assert.deepEqual(await c.stats({ name: 'x'.repeat(256) }, { youngSince: 0 }), { ...NONE7, found: true, created: T2024 });
+  assert.deepEqual(f.urls(), [b + 'x'.repeat(256)]);
+});
+
+test('numeric zero timestamps are parsed as given, not treated as missing', async () => {
+  const zero = Date.parse('0');
+  const f = fake({
+    'https://crates.io/api/v1/crates/z': { crate: { created_at: 0 } },
+    'https://packagist.org/packages/a/z.json': { package: { time: 0 } },
+    'https://hex.pm/api/packages/z': { inserted_at: 0 },
+    'https://api.deps.dev/v3/systems/npm/packages/z': { versions: [{ publishedAt: 0 }] },
+    'https://api.deps.dev/v3/systems/go/packages/z': { versions: [{ publishedAt: 0 }] },
+    'https://api.github.com/repos/o/z': { created_at: 0 },
+  });
+  const old = { found: true, created: zero, weekly: null, monthly: null, dependents: null };
+  const far = { youngSince: Date.parse('2030-01-01') };
+  assert.deepEqual(await createCratesDataClient({ fetch: f }).stats({ name: 'z' }, far), old);
+  assert.deepEqual(await createPackagistDataClient({ fetch: f }).stats({ name: 'a/z' }, far), old);
+  assert.deepEqual(await createHexDataClient({ fetch: f }).stats({ name: 'z' }, far), old);
+  assert.deepEqual(await createDepsDevStatsClient({ fetch: f, system: 'npm' }).stats({ name: 'z', version: '1' }, far), old);
+  assert.deepEqual(await createGoStatsClient({ fetch: f }).stats({ name: 'z' }, far), { ...old, stars: null, forks: null });
+  assert.deepEqual(await createSwiftStatsClient({ fetch: f }).stats({ name: 'github.com/o/z' }), { ...old, stars: null, forks: null });
+});
+
+test('Swift fallback reads a zero deps.dev timestamp', async () => {
+  const f = fake({
+    'https://api.github.com/repos/o/z': [500, 'x'],
+    'https://api.deps.dev/v3/systems/go/packages/github.com%2Fo%2Fz': { versions: [{ publishedAt: 0 }] },
+  });
+  assert.deepEqual(await createSwiftStatsClient({ fetch: f }).stats({ name: 'github.com/o/z' }), { ...NONE7, found: true, created: Date.parse('0') });
+});
