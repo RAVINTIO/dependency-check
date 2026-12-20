@@ -31,4 +31,5 @@ The first four targets are core checks:
 
 - Every survivor left is equivalent. The subagent reports list each reason, and the archive keeps them.
 - No CI gate runs the runner, as one module takes minutes.
+- The tokeniser reads a `/` after `)` as division, so a regex there, as in `if (x) /a/.test(s)`, gets odd mutants.
 - Row 0000098 runs it on each coverage batch.

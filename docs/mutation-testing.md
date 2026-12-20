@@ -12,7 +12,7 @@ The mutation runner changes one operator in a module at a time and runs the test
 2. Optional: name test files after the module. Without them, the runner picks each test that imports the module.
 3. Optional: pass `--jobs n` to limit parallel runs, `--timeout ms` to cap each run, or `--json` for JSON output.
 
-The runner copies `src/` to a temp folder and never writes to the working tree. It stops a mutant that runs more than five times as long as the clean run.
+The runner copies `src/` to a temp folder and never writes to the working tree. It refuses a module or test path outside `src/`. It stops a mutant that runs more than five times as long as the clean run.
 
 ## Read the report
 
