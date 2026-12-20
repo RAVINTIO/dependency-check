@@ -83,3 +83,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U3 (2026-12-20T19:32:25Z)
 - GREEN: U3 (2026-12-20T19:32:26Z)
 - Done: U3 (test, subagent, medium, 2026-12-20T19:32:26Z)
+- RED: U6 (docs, 2026-12-20T19:32:39Z)
+- GREEN: U6 (docs, 2026-12-20T19:32:40Z)
+- Done: U6 (docs, inline, low, 2026-12-20T19:32:40Z)

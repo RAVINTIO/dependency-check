@@ -72,7 +72,7 @@ flowchart LR
 | U3 | U1 | src/scanner/test/mutation-known-vulnerability.test.mjs | 2 | Runs the U1 runner | none |
 | U4 | U1 | src/scanner/test/mutation-name-traps.test.mjs | 2 | Runs the U1 runner | none |
 | U5 | U1 | src/scanner/test/mutation-licence.test.mjs | 2 | Runs the U1 runner | none |
-| U6 living docs | U1, U2, U3, U4, U5 | docs/mutation-testing.md, docs/decisions-index.md, docs/adr/0092-mutation-testing.md, src/scanner/component.yml | 3 | Documents U1 to U5 | none |
+| U6 living docs | U1, U2, U3, U4, U5 | docs/mutation-testing.md, docs/manifest/mutation-testing.md.yml, docs/decisions-index.md, docs/adr/0092-mutation-testing.md | 3 | Documents U1 to U5 | none |
 
 ## Assumptions
 

@@ -97,6 +97,7 @@
 | [ADR-0089](adr/0089-swift-depsdev-fallback.md) | Swift deps.dev fallback | accepted |
 | [ADR-0090](adr/0090-code-improvement-roadmap.md) | Code improvement roadmap | accepted |
 | [ADR-0091](adr/0091-security-hardening.md) | Security hardening from the code audit | accepted |
+| [ADR-0092](adr/0092-mutation-testing.md) | Mutation testing with a zero-dependency runner | accepted |
 
 ## Status key
 
