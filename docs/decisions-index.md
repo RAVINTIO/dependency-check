@@ -100,6 +100,7 @@
 | [ADR-0092](adr/0092-mutation-testing.md) | Mutation testing with a zero-dependency runner | accepted |
 | [ADR-0093](adr/0093-shared-http-client.md) | Shared registry GET and promise cache | accepted |
 | [ADR-0094](adr/0094-module-split.md) | Split scan and registry data into focused modules | accepted |
+| [ADR-0095](adr/0095-ci-hardening.md) | CI hardening from the code audit | accepted |
 
 ## Status key
 

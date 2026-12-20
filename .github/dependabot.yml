@@ -1,0 +1,8 @@
+# Proposes updates to the SHA-pinned actions each week (ADR-0095).
+# The scanner has no npm dependency (ADR-0002), so only actions need updates.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

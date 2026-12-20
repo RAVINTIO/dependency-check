@@ -93,8 +93,8 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 79 | 0000097-mutation-testing | Mutation testing | A zero-dependency mutation runner shows which tests catch real faults, and the agent kills the surviving mutants in core checks | shipped | [#88](https://github.com/RAVINTIO/dependency-check/pull/88) |
 | 80 | 0000098-coverage-gap-tests | Coverage gap tests | Parallel batches lift branch coverage in the weakest modules, each checked by the mutation runner | shipped | [#89](https://github.com/RAVINTIO/dependency-check/pull/89) |
 | 81 | 0000099-shared-http-client | Shared HTTP client | One shared GET and promise cache replace nine copies in the registry clients | shipped | [#90](https://github.com/RAVINTIO/dependency-check/pull/90) |
-| 82 | 0000100-module-split | Module split | Split registry-data and scan into single-purpose modules behind re-exports | active | - |
-| 83 | 0000101-ci-hardening | CI hardening | Dependabot, CODEOWNERS, a pinned Node in pack tests, and env-passed workflow inputs | planned | - |
+| 82 | 0000100-module-split | Module split | Split registry-data and scan into single-purpose modules behind re-exports | shipped | [#91](https://github.com/RAVINTIO/dependency-check/pull/91) |
+| 83 | 0000101-ci-hardening | CI hardening | Dependabot, CODEOWNERS, a pinned Node in pack tests, and env-passed workflow inputs | active | - |
 
 ## Change log
 
@@ -277,3 +277,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-20T19:51:47Z: 0000099-shared-http-client set to active (first planned row).
 - 2026-12-20T20:06:30Z: 0000099-shared-http-client set to shipped (PR 90 squashed into main).
 - 2026-12-20T20:06:41Z: 0000100-module-split set to active (first planned row).
+- 2026-12-20T20:12:01Z: 0000100-module-split set to shipped (PR 91 squashed into main).
+- 2026-12-20T20:12:14Z: 0000101-ci-hardening set to active (first planned row).
