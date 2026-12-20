@@ -1,11 +1,11 @@
 // Reads the licences, GitHub link, and retired versions of one Hex package from hex.pm (ADR-0062).
 // It sends no credentials, checks each name and version before any request, and keeps a cache for one run.
 
-import { discardBody, readJson } from './body.mjs';
+import { GONE, cached, getBody } from './http-get.mjs';
 import { cleanLicence } from './licence.mjs';
 
 export const HEX_URL = 'https://hex.pm/api/packages';
-export const TIMEOUT_MS = 30000;
+export { TIMEOUT_MS } from './http-get.mjs';
 /** The largest hex.pm body the client reads, in bytes. */
 export const MAX_HEX_BYTES = 5_000_000;
 
@@ -53,30 +53,20 @@ function githubHome(links) {
  */
 export function createHexInfoClient({ fetch = globalThis.fetch, url = HEX_URL } = {}) {
   const base = url.replace(/\/$/, '');
-  /** @type {Map<string, Promise<any>>} */
-  const cache = new Map();
 
   /**
    * Reads one package. Gives 'missing' on a 404 and null on any other failure.
    * @param {string} name
    */
-  async function read(name) {
+  const read = cached(async (name) => {
     try {
-      const response = await fetch(`${base}/${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-      if (response.status === 404) {
-        await discardBody(response);
-        return 'missing';
-      }
-      if (!response.ok) {
-        await discardBody(response);
-        return null;
-      }
-      const body = await readJson(response, { maxBytes: MAX_HEX_BYTES });
+      const body = await getBody(fetch, `${base}/${encodeURIComponent(name)}`, { json: true, maxBytes: MAX_HEX_BYTES });
+      if (body === GONE) return 'missing';
       return isMap(body) ? body : null;
     } catch {
       return null;
     }
-  }
+  });
 
   return {
     source: 'hex.pm',
@@ -89,12 +79,7 @@ export function createHexInfoClient({ fetch = globalThis.fetch, url = HEX_URL } 
     async info(pkg) {
       if (pkg.resolved) return NOT_FOUND;
       if (!NAME.test(pkg.name) || !VERSION.test(pkg.version)) return null;
-      let pending = cache.get(pkg.name);
-      if (!pending) {
-        pending = read(pkg.name);
-        cache.set(pkg.name, pending);
-      }
-      const doc = await pending;
+      const doc = await read(pkg.name);
       if (doc === null) return null;
       if (doc === 'missing') return NOT_FOUND;
       const releases = Array.isArray(doc.releases) ? doc.releases : [];

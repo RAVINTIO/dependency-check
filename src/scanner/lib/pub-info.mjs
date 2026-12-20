@@ -1,11 +1,11 @@
 // Reads the licence tags, repo URL, and discontinued or retracted state of one Dart package from pub.dev (ADR-0061).
 // It sends no credentials, checks each name and version before any request, and keeps a cache for one run.
 
-import { discardBody, readJson } from './body.mjs';
+import { GONE, cached, getBody } from './http-get.mjs';
 import { cleanLicence } from './licence.mjs';
 
 export const PUB_URL = 'https://pub.dev/api/packages';
-export const TIMEOUT_MS = 30000;
+export { TIMEOUT_MS } from './http-get.mjs';
 /** The largest pub.dev body the client reads, in bytes. */
 export const MAX_PUB_BYTES = 10_000_000;
 
@@ -53,37 +53,20 @@ function githubHome(pubspec) {
  */
 export function createPubInfoClient({ fetch = globalThis.fetch, url = PUB_URL } = {}) {
   const base = url.replace(/\/$/, '');
-  /** @type {Map<string, Promise<{ doc: any, tags: unknown } | 'missing' | null>>} */
-  const cache = new Map();
+  /** @param {string} path */
+  const get = (path) => getBody(fetch, `${base}/${path}`, { json: true, maxBytes: MAX_PUB_BYTES });
 
-  /**
-   * Reads one JSON body. Gives 'missing' on a 404 and throws on any other failure.
-   * @param {string} path
-   */
-  async function get(path) {
-    const response = await fetch(`${base}/${path}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (response.status === 404) {
-      await discardBody(response);
-      return 'missing';
-    }
-    if (!response.ok) {
-      await discardBody(response);
-      throw new Error(`status ${response.status}`);
-    }
-    return readJson(response, { maxBytes: MAX_PUB_BYTES });
-  }
-
-  /** @param {string} name */
-  async function read(name) {
+  /** @type {(name: string) => Promise<{ doc: any, tags: unknown } | 'missing' | null>} */
+  const read = cached(async (name) => {
     try {
       const doc = await get(encodeURIComponent(name));
-      if (doc === 'missing') return 'missing';
+      if (doc === GONE) return 'missing';
       const score = await get(`${encodeURIComponent(name)}/score`);
-      return { doc, tags: score === 'missing' ? [] : score?.tags };
+      return { doc, tags: score === GONE ? [] : score?.tags };
     } catch {
       return null;
     }
-  }
+  });
 
   return {
     source: 'pub.dev',
@@ -96,12 +79,7 @@ export function createPubInfoClient({ fetch = globalThis.fetch, url = PUB_URL } 
     async info(pkg) {
       if (pkg.resolved) return NOT_FOUND;
       if (!NAME.test(pkg.name) || !VERSION.test(pkg.version)) return null;
-      let pending = cache.get(pkg.name);
-      if (!pending) {
-        pending = read(pkg.name);
-        cache.set(pkg.name, pending);
-      }
-      const data = await pending;
+      const data = await read(pkg.name);
       if (data === null) return null;
       if (data === 'missing') return NOT_FOUND;
       const versions = Array.isArray(data.doc?.versions) ? data.doc.versions : [];

@@ -1,8 +1,7 @@
 // Reads registry hashes and download data for non-npm packages, by ecosystem (ADR-0070).
 // Each client gives `covers(pkg)`, `hashes(pkg)`, and, where the registry has the data, `stats(pkg)`.
 
-import { discardBody, readJson, readText } from './body.mjs';
-import { fetchSameOrigin } from './same-origin-fetch.mjs';
+import { cached, getBody, GONE, TIMEOUT_MS } from './http-get.mjs';
 
 /** The crates.io sparse index. */
 export const CRATES_INDEX_URL = 'https://index.crates.io';
@@ -29,7 +28,7 @@ export const DEPSDEV_URL = 'https://api.deps.dev';
 export const MAVEN_CENTRAL_URL = 'https://repo1.maven.org/maven2';
 export const USER_AGENT = 'dependency-check-scanner';
 /** The time limit of one read, in milliseconds. */
-export const TIMEOUT_MS = 30000;
+export { TIMEOUT_MS };
 /** The largest registry body a client reads, in bytes. */
 export const MAX_REGISTRY_BYTES = 8 * 1024 * 1024;
 
@@ -77,37 +76,9 @@ const sriOf = (hex) => `sha256-${Buffer.from(hex, 'hex').toString('base64')}`;
  * @param {string} url
  * @param {{ json: boolean, headers?: Record<string, string>, redirect?: 'same-origin' }} options
  */
-async function get(fetch, url, { json, headers = {}, redirect }) {
-  const init = { signal: AbortSignal.timeout(TIMEOUT_MS), headers };
-  const response = redirect === 'same-origin' ? await fetchSameOrigin(fetch, url, init) : await fetch(url, init);
-  if (response.status === 404) {
-    await discardBody(response);
-    return null;
-  }
-  if (!response.ok) {
-    await discardBody(response);
-    throw Object.assign(new Error(`status ${response.status}`), { kind: 'status' });
-  }
-  return json ? readJson(response, { maxBytes: MAX_REGISTRY_BYTES }) : readText(response, { maxBytes: MAX_REGISTRY_BYTES });
-}
-
-/**
- * Caches one promise per key. A rejected promise stays cached, so a failed read never repeats in a run.
- * @template T
- * @param {(key: string) => Promise<T>} read
- */
-function cached(read) {
-  /** @type {Map<string, Promise<T>>} */
-  const cache = new Map();
-  return (/** @type {string} */ key) => {
-    let pending = cache.get(key);
-    if (!pending) {
-      pending = read(key);
-      pending.catch(() => {});
-      cache.set(key, pending);
-    }
-    return pending;
-  };
+async function get(fetch, url, options) {
+  const body = await getBody(fetch, url, { ...options, maxBytes: MAX_REGISTRY_BYTES });
+  return body === GONE ? null : body;
 }
 
 /**

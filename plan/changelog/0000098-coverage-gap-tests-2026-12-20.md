@@ -2,7 +2,7 @@
 
 **Feature:** Coverage gap tests
 **Version:** 0.75.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#89](https://github.com/RAVINTIO/dependency-check/pull/89). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

@@ -2,11 +2,10 @@
 // It sends no credentials, asks only for gems from rubygems.org, checks each name and version, and keeps a cache for one run.
 // It returns the release-data shape of `pypi-info.mjs`. A 404 marks the version yanked or removed.
 
-import { discardBody, readJson } from './body.mjs';
+import { cached, getBody, GONE as MISSING } from './http-get.mjs';
 import { cleanLicence } from './licence.mjs';
 
 export const RUBYGEMS_URL = 'https://rubygems.org';
-export const TIMEOUT_MS = 30000;
 /** The largest version body the client reads, in bytes. */
 export const MAX_GEM_BYTES = 1_000_000;
 /** The reason the maintenance check gives for a version RubyGems no longer serves. */
@@ -49,30 +48,22 @@ function githubHome(data) {
  */
 export function createRubyGemsInfoClient({ fetch = globalThis.fetch, url = RUBYGEMS_URL } = {}) {
   const base = `${url.replace(/\/$/, '')}/api/v2/rubygems`;
-  /** @type {Map<string, Promise<ReleaseInfo | null>>} */
-  const cache = new Map();
-
   /** @param {string} name @param {string} version @returns {Promise<ReleaseInfo | null>} */
   async function read(name, version) {
     try {
-      const response = await fetch(`${base}/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}.json`, {
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
-      if (response.status === 404) {
-        await discardBody(response);
-        return GONE;
-      }
-      if (!response.ok) {
-        await discardBody(response);
-        return null;
-      }
-      const body = await readJson(response, { maxBytes: MAX_GEM_BYTES });
+      const body = await getBody(fetch, `${base}/${encodeURIComponent(name)}/versions/${encodeURIComponent(version)}.json`, { json: true, maxBytes: MAX_GEM_BYTES });
+      if (body === MISSING) return GONE;
       const data = body && typeof body === 'object' ? body : {};
       return { found: true, license: gemLicence(data.licenses), homepage: githubHome(data), yanked: data.yanked === true };
     } catch {
       return null;
     }
   }
+  // The key holds the exact name and version, so it gives back both.
+  const readKey = cached((key) => {
+    const at = key.lastIndexOf('@');
+    return read(key.slice(0, at), key.slice(at + 1));
+  });
 
   return {
     source: 'rubygems',
@@ -88,13 +79,7 @@ export function createRubyGemsInfoClient({ fetch = globalThis.fetch, url = RUBYG
       if (!NAME.test(pkg.name) || !VERSION.test(pkg.version) || pkg.name.includes('..') || pkg.version.includes('..')) {
         return Promise.resolve(null);
       }
-      const key = `${pkg.name}@${pkg.version}`;
-      let pending = cache.get(key);
-      if (!pending) {
-        pending = read(pkg.name, pkg.version);
-        cache.set(key, pending);
-      }
-      return pending;
+      return readKey(`${pkg.name}@${pkg.version}`);
     },
   };
 }
