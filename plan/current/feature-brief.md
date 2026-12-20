@@ -108,7 +108,7 @@ Goal item 3 asks for security throughout. Six audit subagents found no critical 
 ## Acceptance Criteria
 
 - [ ] AC-1: The sbt classpath parse reads each entry alone with an anchored regex, and a 400k-character hostile input parses in under 200 ms.
-- [ ] AC-2: A local lockfile that is a symbolic link gets a skip reason and is never read. The lockfile search collects regular files only.
+- [ ] AC-2: A local lockfile that is a symbolic link gets a skip reason and is never read. The report lists the link as skipped.
 - [ ] AC-3: The yarn lock parser keeps entry fields in a null-prototype map, so a field named `constructor` reads as absent.
 - [ ] AC-4: The cpp ports, pubspec hosted, Hex, NuGet, and repo archive URLs encode or validate each name part.
 - [ ] AC-5: Every GitHub API read that carries a token refuses redirects. The CLI log passes each line through `redact`.

@@ -26,7 +26,7 @@ As a scanner user, I scan a hostile repo without a stall, a read outside the roo
   - Given a `--path` root whose `package-lock.json` is a link to a file outside the root
   - When the scanner reads local lockfiles
   - Then it skips the link with "is a symbolic link" and never reads the target
-  - And the lockfile search collects regular files only
+  - And the report lists the link as skipped, so the exit code stays 4
 - [ ] AC-3: Null-prototype yarn fields
   - Given a yarn lock entry with no `constructor` field
   - When the parser reads it

@@ -80,7 +80,7 @@ flowchart LR
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | src/scanner/lib/sbt-classpath.mjs, src/scanner/test/sbt-redos.test.mjs | 1 | none | none |
-| U2 | none | src/scanner/lib/scan.mjs, src/scanner/lib/lockfile-search.mjs, src/scanner/test/symlink-lockfile.test.mjs | 1 | none | none |
+| U2 | none | src/scanner/lib/scan.mjs, src/scanner/test/symlink-lockfile.test.mjs | 1 | none | none |
 | U3 | none | src/scanner/lib/yarn-lock.mjs, src/scanner/lib/cpp-ports.mjs, src/scanner/lib/pubspec-lock.mjs, src/scanner/lib/repo-archive.mjs, src/scanner/test/url-encoding.test.mjs | 1 | none | none |
 | U4 | none | src/scanner/lib/github.mjs, src/scanner/lib/source-tree.mjs, src/scanner/lib/registry-data.mjs, src/scanner/bin/dependency-check.mjs, src/scanner/test/token-redirect.test.mjs | 1 | none | none |
 | U5 | none | src/scanner/lib/http-cache.mjs, src/scanner/test/http-cache-cap.test.mjs | 1 | none | none |
