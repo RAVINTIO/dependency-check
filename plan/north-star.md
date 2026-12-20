@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -8,6 +8,17 @@ speed: "standard"
 > The human writes this file. A few loose lines are enough. The agent plans, builds, and merges features towards it without a human gate. The agent stops only for a real risk or a north-star conflict.
 
 ## Current priority
+
+> The human set this priority on 2026-12-20, after the malware detection goal closed. The human's words: "Go on a code improvement exercise for your next north star. Ensure engineering excellence and unit test coverage and pay attention to great security throughout. Use as many subagents as possible."
+
+Improve the code of the scanner. The goal closes when each roadmap row from the agent's code audit ships or closes with a recorded reason.
+
+1. Engineering excellence: remove duplication, split oversized modules, and keep each module to one responsibility.
+2. Unit test coverage: measure line and branch coverage, and close the gaps the measure shows.
+3. Security throughout: review every input path, outbound request, and file write, and fix each finding.
+4. Subagents: run audits and independent units through as many subagents as the work allows.
+
+## Earlier priority (malware detection)
 
 > The human set this priority on 2026-12-19, after the hardening goal closed. The human listed the three open items from its report.
 
