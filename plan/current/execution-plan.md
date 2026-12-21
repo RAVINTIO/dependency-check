@@ -45,7 +45,7 @@ flowchart LR
 
 | Cause | Test | Unit |
 |-------|------|------|
-| Pins and owner | `workflow-actions.test.mjs` | U1 |
+| Pins and owner | `repo-ci.test.mjs` | U1 |
 
 ## Branch-point reads
 
@@ -59,7 +59,7 @@ flowchart LR
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
-| U1 | none | .github/workflows/ravintio.yml, .github/workflows/test.yml, .github/CODEOWNERS, src/scanner/test/workflow-actions.test.mjs | 1 | U2 documents it | none |
+| U1 | none | .github/workflows/ravintio.yml, .github/workflows/test.yml, .github/CODEOWNERS, src/scanner/test/repo-ci.test.mjs | 1 | U2 documents it | none |
 | U2 living docs | U1 | docs/architecture-overview.md | 2 | Documents U1 | none |
 
 ## Assumptions

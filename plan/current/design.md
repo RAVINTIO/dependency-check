@@ -29,7 +29,7 @@
 - Components:
   - `.github/workflows/ravintio.yml` and `test.yml`: the two bumps.
   - `.github/CODEOWNERS`: `* @martinjmayer`.
-  - `src/scanner/test/workflow-actions.test.mjs`: checks pins and the owner file.
+  - `src/scanner/test/repo-ci.test.mjs`: checks pins and the owner file.
 - Tests: a pack test reads the workflows and CODEOWNERS.
 - Data ownership: unchanged.
 - Deployment: unchanged.
