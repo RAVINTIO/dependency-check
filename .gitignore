@@ -16,3 +16,6 @@ plan/.orchestrator-loaded
 
 # Mutation runner incremental cache (0000104). Local to each machine.
 .mutate/
+
+# Mutation runner reports (0000105). Written on each run, never committed.
+reports/mutation/
