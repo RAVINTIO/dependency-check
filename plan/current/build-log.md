@@ -83,3 +83,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Done: U1 (test, subagent, medium, 2026-12-21T05:53:39Z)
 - GREEN: U5 (2026-12-21T05:54:17Z)
 - Done: U5 (test, subagent, medium, 2026-12-21T05:54:17Z)
+- RED: U6 (2026-12-21T05:55:36Z)
+- GREEN: U6 (2026-12-21T05:55:37Z)
+- Done: U6 (docs, inline, low, 2026-12-21T05:55:37Z)
