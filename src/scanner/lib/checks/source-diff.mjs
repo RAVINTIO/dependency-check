@@ -224,7 +224,7 @@ export function createSourceDiffCheck({
   tarballs,
   sourceTrees,
   root = TRUST_ROOT,
-  verify = verifyBundle,
+  verify = /** @type {(bundle: unknown, options: { root: unknown }) => Verdict} */ (verifyBundle),
   enabled = true,
 }) {
   const limit = gate(SOURCE_DIFF_CONCURRENCY);

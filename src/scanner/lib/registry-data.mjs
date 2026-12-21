@@ -25,8 +25,8 @@ export { createMavenCentralDataClient } from './registry-data/maven.mjs';
  * @returns {Map<string, any>}
  */
 export function registryDataClients({ fetch, github, cratesIndexUrl, cratesApiUrl, rubyGemsUrl, packagistRepoUrl, packagistUrl, nugetUrl, pubUrl, hexUrl, depsDevUrl, pypiStatsUrl }) {
-  const depsDev = (system) => createDepsDevStatsClient({ fetch, url: depsDevUrl, system });
-  return new Map([
+  const depsDev = (/** @type {string} */ system) => createDepsDevStatsClient({ fetch, url: depsDevUrl, system });
+  return new Map(/** @type {[string, any][]} */ ([
     ['cargo', createCratesDataClient({ fetch, indexUrl: cratesIndexUrl, apiUrl: cratesApiUrl })],
     ['gem', createRubyGemsDataClient({ fetch, url: rubyGemsUrl })],
     ['composer', createPackagistDataClient({ fetch, repoUrl: packagistRepoUrl, url: packagistUrl })],
@@ -37,7 +37,7 @@ export function registryDataClients({ fetch, github, cratesIndexUrl, cratesApiUr
     ['hex', createHexDataClient({ fetch, url: hexUrl })],
     ['go', createGoStatsClient({ fetch, url: depsDevUrl })],
     ['swift', createSwiftStatsClient({ fetch: github?.fetch ?? fetch, apiBase: github?.apiBase, token: github?.token, depsDevUrl })],
-  ]);
+  ]));
 }
 
 /**

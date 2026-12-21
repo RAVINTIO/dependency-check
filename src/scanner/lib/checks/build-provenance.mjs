@@ -136,7 +136,7 @@ export function subjectMatches(statement, pkg, manifest) {
   const expected = lockfile.length > 0 ? lockfile : sha512Hex(manifest?.dist?.integrity);
   const purl = `pkg:npm/${pkg.name}@${pkg.version}`;
   const subjects = Array.isArray(statement?.subject) ? statement.subject : [];
-  const subject = subjects.find((entry) => {
+  const subject = subjects.find((/** @type {any} */ entry) => {
     if (typeof entry?.name !== 'string') return false;
     try {
       return decodeURIComponent(entry.name) === purl;
@@ -216,7 +216,7 @@ export function bundleFindings(verdict, pkg, manifest) {
  * @param {{ registry: RegistryClient, attestations: AttestationClient, root?: unknown, verify?: Verify }} options
  * @returns {Check}
  */
-export function createBuildProvenanceCheck({ registry, attestations, root = TRUST_ROOT, verify = verifyBundle }) {
+export function createBuildProvenanceCheck({ registry, attestations, root = TRUST_ROOT, verify = /** @type {Verify} */ (verifyBundle) }) {
   /**
    * Returns the packument version entry, or null when the registry lacks it or the lookup fails.
    * The registry identity check reports those cases.

@@ -28,7 +28,7 @@ export class NpmSearchError extends Error {
 }
 
 /**
- * @typedef {{ found: false } | { found: true, weekly: number | null, monthly: number | null, dependents: number | null }} SearchStats
+ * @typedef {{ found: false } | { found: true, weekly: number | null, monthly: number | null, dependents: number | null, stars?: number | null, forks?: number | null }} SearchStats
  */
 
 /**
@@ -36,8 +36,10 @@ export class NpmSearchError extends Error {
  * @property {(name: string) => Promise<SearchStats>} stats
  */
 
+/** @param {unknown} value @returns {value is Record<string, any>} */
 const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** @param {number} status */
 const isRunWideStatus = (status) => status === 429 || (status >= 500 && status <= 599);
 
 /**

@@ -449,6 +449,7 @@ export function scanLog(stderr, token) {
   };
 }
 
+/** @param {string} text @param {string | undefined} token */
 function redact(text, token) {
   let safe = text;
   for (const value of [token, token?.trim()]) {

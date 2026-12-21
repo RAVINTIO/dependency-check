@@ -30,7 +30,9 @@ export function parseGemfileLock(text) {
   const direct = new Set();
   /** @type {string | null} */
   let section = null;
+  /** @type {string | null} */
   let remote = null;
+  /** @type {string | null} */
   let revision = null;
   /** @type {{ deps: Set<string> } | null} */
   let current = null;

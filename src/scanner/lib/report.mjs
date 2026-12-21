@@ -19,6 +19,8 @@ import { HIDDEN_CHARS } from './hidden.mjs';
  * @property {boolean} direct
  * @property {boolean} dev
  * @property {number} depth
+ * @property {string | null} [license] The licence field from the lockfile.
+ * @property {string | null} [integrity] The lockfile hash.
  * @property {number} score
  * @property {Decision} decision
  * @property {Finding[]} findings
@@ -79,6 +81,7 @@ function toRepoEntry({ fullName, archived, status, reason, importScan, lockfiles
 }
 
 /** HTML entities for the characters that would start raw HTML in Markdown. */
+/** @type {Record<string, string>} */
 const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 
 /** Hidden characters, which a terminal or a renderer may act on or hide. */
@@ -257,7 +260,7 @@ export async function writeReport(report, outDir, { fs: files = fs } = {}) {
   try {
     /** @type {Record<string, string>} */
     const tmp = {};
-    for (const ext of ['json', 'md']) {
+    for (const ext of /** @type {const} */ (['json', 'md'])) {
       tmp[ext] = path.join(outDir, `.${base}.${randomBytes(8).toString('hex')}.${ext}.tmp`);
       temps.push(tmp[ext]);
       await writeExclusive(files, tmp[ext], contents[ext]);

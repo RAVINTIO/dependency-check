@@ -163,7 +163,7 @@ export function releaseFindings(versions, time, version, now) {
 
   if (samePatchLine(version, previous) && Array.isArray(current.dependencies) && Array.isArray(before.dependencies)) {
     const prior = new Set(before.dependencies);
-    const added = current.dependencies.filter((name) => typeof name === 'string' && !prior.has(name));
+    const added = current.dependencies.filter((/** @type {unknown} */ name) => typeof name === 'string' && !prior.has(name));
     if (added.length > 0) findings.push(warn(WEAK_POINTS, dependencyReason(added)));
   }
 

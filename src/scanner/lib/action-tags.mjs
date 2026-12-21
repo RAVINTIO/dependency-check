@@ -26,7 +26,7 @@ export function parseRefAdvertisement(text) {
     const line = raw.replace(/^(?:0000)*[0-9a-f]{4}/, '').split('\0')[0];
     const match = REF_LINE.exec(line);
     if (!match) continue;
-    const [, commit, tag, peeled] = /** @type {[string, string, string, string | undefined]} */ (match);
+    const [, commit, tag, peeled] = /** @type {[string, string, string, string | undefined]} */ (/** @type {unknown} */ (match));
     if (!commitByTag.has(tag)) order.push(tag);
     if (peeled || !commitByTag.has(tag)) commitByTag.set(tag, commit);
   }

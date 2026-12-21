@@ -79,7 +79,7 @@ export function limitPerHost(fetch, limit = HOST_CONCURRENCY) {
 
 /**
  * Gives the host of a fetch input, or null.
- * @param {RequestInfo | URL} input
+ * @param {Request | string | URL} input
  * @returns {string | null}
  */
 function hostOf(input) {

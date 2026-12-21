@@ -13,6 +13,7 @@ import { PACKAGIST_REPO_URL, PACKAGIST_URL, COMPOSER_NAME, get } from './shared.
 export function expandPackagistVersions(list) {
   /** @type {Record<string, any>[]} */
   const out = [];
+  /** @type {Record<string, unknown>} */
   let last = {};
   for (const item of Array.isArray(list) ? list : []) {
     if (!item || typeof item !== 'object') continue;

@@ -149,7 +149,7 @@ const npmAdapter = Object.freeze({
     else if (name === 'pnpm-lock.yaml') parsed = parsePnpmLock(text);
     else parsed = parseLockfile(text, { manifest });
     const result = { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: NPM })), rootDependencies: parsed.rootDependencies };
-    return 'note' in parsed && parsed.note !== undefined ? { ...result, note: parsed.note } : result;
+    return 'note' in parsed && parsed.note !== undefined ? { ...result, note: /** @type {string} */ (parsed.note) } : result;
   },
   manifestFor(name, text) {
     if (name === 'yarn.lock') return MANIFEST_NAME;
@@ -172,7 +172,7 @@ const pypiAdapter = Object.freeze({
     else if (name === 'requirements.txt') parsed = parseRequirements(text);
     else parsed = parseUvLock(text);
     const result = { packages: parsed.packages.map((pkg) => ({ ...pkg, ecosystem: PYPI })), rootDependencies: parsed.rootDependencies };
-    return 'note' in parsed && parsed.note !== undefined ? { ...result, note: parsed.note } : result;
+    return 'note' in parsed && parsed.note !== undefined ? { ...result, note: /** @type {string} */ (parsed.note) } : result;
   },
   manifestFor(name) {
     return PYTHON_MANIFESTS.get(name) ?? null;

@@ -15,7 +15,7 @@ const CRATE_NAME = /^[A-Za-z0-9_-]+$/;
 /** A crate version. */
 const CRATE_VERSION = /^[0-9][0-9A-Za-z.+-]*$/;
 
-/** @param {unknown} value @returns {value is Record<string, any>} */
+/** @param {unknown} value @returns {value is import('./toml-subset.mjs').TomlMap} */
 const isMap = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
@@ -26,7 +26,7 @@ export function parseCargoLock(text) {
   const doc = readToml(text);
   const version = doc.version === undefined ? '1' : String(doc.version);
   if (!VERSIONS.has(version)) throw new LockfileError(`Cargo.lock version ${version} is not supported`);
-  const metadata = isMap(doc.metadata) ? doc.metadata : {};
+  const metadata = isMap(doc.metadata) ? doc.metadata : /** @type {import('./toml-subset.mjs').TomlMap} */ ({});
 
   /** @type {{ name: string, version: string, source: string | null, deps: string[], checksum: unknown }[]} */
   const entries = [];

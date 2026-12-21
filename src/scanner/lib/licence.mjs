@@ -109,7 +109,7 @@ export function parseLicence(text) {
   const tokens = text.replace(/[()]/g, ' $& ').trim().split(/\s+/).filter(Boolean);
   let at = 0;
   const peek = () => tokens[at];
-  const isWord = (token, word) => typeof token === 'string' && token.toUpperCase() === word;
+  const isWord = (/** @type {unknown} */ token, /** @type {string} */ word) => typeof token === 'string' && token.toUpperCase() === word;
 
   /**
    * @param {number} depth

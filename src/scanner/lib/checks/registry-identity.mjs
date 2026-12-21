@@ -13,7 +13,8 @@ import { IDENTITY_ECOSYSTEMS } from '../ecosystems.mjs';
 /** @typedef {import('../score.mjs').Check} Check */
 /**
  * The packument the registry client gives for one name.
- * @typedef {{ found: false } | { found: true, versions: Record<string, any>, time: Record<string, any> }} Packument
+ * @typedef {{ found: false, versions?: undefined, time?: undefined, maintainers?: undefined }
+ *   | { found: true, versions: Record<string, any>, time: Record<string, any>, maintainers?: number | null }} Packument
  */
 /**
  * @typedef {object} RegistryClient
@@ -383,7 +384,7 @@ export function pypiIdentityFindings(pkg, project, nowMs) {
   return findings;
 }
 
-/** Gives the ecosystem of a record. A record with none is an npm record. */
+/** Gives the ecosystem of a record. A record with none is an npm record. @param {PackageVersion} pkg @returns {string} */
 const ecosystemOf = (pkg) => /** @type {any} */ (pkg).ecosystem ?? 'npm';
 
 /**
@@ -397,12 +398,12 @@ async function registryHashFindings(pkg, data) {
   if (!data.covers(pkg)) return [finding('info', 0, `not from ${data.source}: identity not checked`)];
   const hashed = typeof pkg.integrity === 'string' && pkg.integrity !== '';
   if (!hashed && !data.comparesUrl) return [];
-  if (data.algorithms && !pkg.integrity.split(/\s+/).some((token) => data.algorithms?.includes(token.split('-')[0]))) return [];
+  if (data.algorithms && !/** @type {string} */ (pkg.integrity).split(/\s+/).some((token) => data.algorithms?.includes(token.split('-')[0]))) return [];
   let result;
   try {
     result = await data.hashes(pkg);
   } catch (error) {
-    const message = String(error?.message ?? error).slice(0, MAX_ERROR_LENGTH);
+    const message = String(/** @type {any} */ (error)?.message ?? error).slice(0, MAX_ERROR_LENGTH);
     return [finding('info', 0, `${data.source} lookup failed: ${message}`)];
   }
   if (!result.found) return [finding('info', 0, `version not found on ${data.source}`)];
@@ -464,7 +465,7 @@ export function createRegistryIdentityCheck({ client, now = () => new Date(), ha
         : [];
       try {
         await mapLimit(names, REGISTRY_CONCURRENCY, (name) => client.packument(name).catch(() => null));
-        await mapLimit(pypiNames, REGISTRY_CONCURRENCY, (name) => pypi?.project(name).catch(() => null));
+        await mapLimit(pypiNames, REGISTRY_CONCURRENCY, (name) => /** @type {Promise<any>} */ (pypi?.project(name).catch(() => null)));
       } catch {
         // The run step reports each failure per package.
       }
@@ -488,7 +489,7 @@ export function createRegistryIdentityCheck({ client, now = () => new Date(), ha
       try {
         result = await client.packument(pkg.name);
       } catch (error) {
-        const message = String(error?.message ?? error).slice(0, MAX_ERROR_LENGTH);
+        const message = String(/** @type {any} */ (error)?.message ?? error).slice(0, MAX_ERROR_LENGTH);
         return [...copies, finding('info', 0, `npm registry lookup failed: ${message}`)];
       }
       return [...copies, ...identityFindings(pkg, result, now().getTime())];

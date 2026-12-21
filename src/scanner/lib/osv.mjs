@@ -56,8 +56,8 @@ export class OsvError extends Error {
 
 /**
  * @typedef {object} Query
- * @property {{ name: string, ecosystem: string }} package
- * @property {string} version
+ * @property {{ name: string, ecosystem: string | null }} package
+ * @property {string} [version] Absent for a versionless adapter.
  * @property {string} [page_token]
  */
 
@@ -120,6 +120,7 @@ function bodyFailure(label, error) {
  * @param {string} method
  * @param {string} path
  * @param {unknown} [body]
+ * @returns {Promise<any>}
  */
 async function request(fetch, apiBase, method, path, body) {
   const label = `OSV ${method} ${path}`;
@@ -251,7 +252,7 @@ export function createOsvClient({ fetch = globalThis.fetch, apiBase = OSV_API_BA
 
     /** @type {Map<string, string[]>} */
     const result = new Map();
-    for (const key of unique.keys()) result.set(key, [...resolved.get(key)]);
+    for (const key of unique.keys()) result.set(key, [.../** @type {string[]} */ (resolved.get(key))]);
     return result;
   }
 

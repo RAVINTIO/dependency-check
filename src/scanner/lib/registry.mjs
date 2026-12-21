@@ -47,6 +47,7 @@ export class RegistryError extends Error {
  */
 
 /** @param {unknown} value */
+/** @param {unknown} value @returns {value is Record<string, any>} */
 const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
@@ -210,7 +211,7 @@ function slimVersions(versions) {
 function isStandalone(manifest) {
   const { bin, os, cpu } = manifest;
   const hasBin = (typeof bin === 'string' && bin !== '') || (isPlainObject(bin) && Object.keys(bin).length > 0);
-  const listed = (value) => Array.isArray(value) && value.length > 0;
+  const listed = (/** @type {unknown} */ value) => Array.isArray(value) && value.length > 0;
   return hasBin || listed(os) || listed(cpu);
 }
 

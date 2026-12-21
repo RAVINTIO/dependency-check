@@ -163,6 +163,7 @@ export function createMavenResolver({ command = 'mvn', timeoutMs = RESOLVER_TIME
       try {
         const text = await readFile(output, 'utf8');
         // ADR-0065: each jar in the local repo adds a hash line. A tree that does not parse gets none.
+        /** @type {ReturnType<typeof parseMavenTree>['packages']} */
         let packages = [];
         try {
           packages = parseMavenTree(text).packages;

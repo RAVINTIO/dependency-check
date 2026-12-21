@@ -119,7 +119,7 @@ function scorecardFindings(scorecard, released, now) {
 
 /**
  * Creates the maintenance-health check.
- * @param {{ registry: RegistryClient, depsdev: DepsDevClient, now?: () => Date }} options
+ * @param {{ registry: RegistryClient, depsdev: DepsDevClient, ports?: any, infos?: Map<string, any>, now?: () => Date }} options
  * @returns {Check}
  */
 export function createMaintenanceHealthCheck({ registry, depsdev, ports = null, infos = new Map(), now = () => new Date() }) {

@@ -67,7 +67,8 @@ function directives(text) {
     }
     out.push({ verb: match[1], rest: match[2] + (/^\s*indirect\b/.test(comment) ? ' //indirect' : ''), line });
   });
-  if (block) throw new LockfileError(`go.mod line ${block.line}: unclosed block`);
+  const open = /** @type {{ verb: string, line: number } | null} */ (block);
+  if (open) throw new LockfileError(`go.mod line ${open.line}: unclosed block`);
   return out;
 }
 
