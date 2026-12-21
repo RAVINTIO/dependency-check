@@ -144,3 +144,137 @@ test('edits come out in source order', () => {
   assert.deepEqual(starts, [...starts].sort((x, y) => x - y));
   assert.ok(starts.length >= 4);
 });
+
+// ---- Edge cases: keywords, token-list boundaries, and edit shape ----
+
+/** Every edit of a source, as produced by `edits`. @param {string} src */
+function all(src) {
+  const tokens = tokenise(src);
+  return edits({ tokens, pairs: pairBrackets(tokens) });
+}
+
+test('endsOperand treats every expression keyword and declaration as an expression start', () => {
+  const words = ['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'yield', 'await',
+    'else', 'do', 'instanceof', 'default', 'extends', 'const', 'let', 'var'];
+  for (const w of words) assert.equal(endsOperand(tokenise(w)[0]), false, w);
+  assert.equal(endsOperand(tokenise('value')[0]), true);
+});
+
+test('endsOperand ends an operand at each closing bracket only', () => {
+  assert.equal(endsOperand(tokenise(')')[0]), true);
+  assert.equal(endsOperand(tokenise(']')[0]), true);
+  assert.equal(endsOperand(tokenise('}')[0]), true);
+  assert.equal(endsOperand(tokenise(',')[0]), false);
+});
+
+test('ArithmeticOperator leaves a unary plus alone', () => {
+  assert.deepEqual(of('x = +y; z = -w;', 'ArithmeticOperator'), []);
+});
+
+test('BooleanLiteral ignores other punctuators before an identifier', () => {
+  assert.deepEqual(of('f(x); [y];', 'BooleanLiteral'), []);
+});
+
+test('every family returns edit objects, never stray values', () => {
+  const src = 'if (x) { a = !b; } else if (y) {} for (i = 0; i < n; i++) {} while (z) {} switch (q) { case 1: r; } '
+    + 'g = () => { s; }; h = () => ({ t }); s.map(f); s.filter(f); o?.p; [u]; v = [];';
+  for (const e of all(src)) {
+    assert.equal(typeof e, 'object');
+    assert.equal(typeof e.start, 'number');
+    assert.equal(typeof e.mutator, 'string');
+  }
+});
+
+test('edits sorts a for condition after the earlier init literal', () => {
+  const got = all('for (i = 0; i < n; i++) {}').map((e) => [e.mutator, e.start]);
+  assert.deepEqual(got.map(([, s]) => s), [...got.map(([, s]) => s)].sort((a, b) => a - b));
+  assert.deepEqual(got[0], ['NumberLiteral', 9]);
+});
+
+test('StringLiteral handles strings at the start and end of the token list', () => {
+  assert.deepEqual(of("'k': 1", 'StringLiteral'), [["'k'", "''"]]);
+  assert.deepEqual(of("x = 'a'", 'StringLiteral'), [["'a'", "''"]]);
+  assert.deepEqual(of("('a')", 'StringLiteral'), [["'a'", "''"]]);
+});
+
+test('StringLiteral mutates call arguments that are not dynamic imports', () => {
+  assert.deepEqual(of("f('a'); import('m');", 'StringLiteral'), [["'a'", "''"]]);
+});
+
+test('StringLiteral only skips an exact use strict directive', () => {
+  assert.deepEqual(of("x = 'use strict!'; y = \"use strict' x\"; z = \"x 'use strict'\";", 'StringLiteral'),
+    [["'use strict!'", "''"], ["\"use strict' x\"", '""'], ["\"x 'use strict'\"", '""']]);
+});
+
+test('ArrayDeclaration handles brackets at the end of the token list', () => {
+  assert.deepEqual(of('x = [1]', 'ArrayDeclaration'), [['[1]', '[]']]);
+  assert.deepEqual(of('f([1])', 'ArrayDeclaration'), [['[1]', '[]']]);
+});
+
+test('ArrayDeclaration skips an unclosed bracket', () => {
+  assert.deepEqual(of('x = [1', 'ArrayDeclaration'), []);
+});
+
+test('ArrayDeclaration skips declared patterns in a for-of and function parameters', () => {
+  assert.deepEqual(of('for (const [a, b] of c) {} for (let [d] of e) {} function f([g]) { g; }', 'ArrayDeclaration'), []);
+});
+
+test('ArrayDeclaration mutates an array argument followed by other tokens', () => {
+  assert.deepEqual(of('f([1]) + 2; g([2]) ? 1 : 0;', 'ArrayDeclaration'), [['[1]', '[]'], ['[2]', '[]']]);
+});
+
+test('ObjectLiteral empties objects after an index, logical operators', () => {
+  assert.deepEqual(of('a = [{ b }]; c = d || { e }; f = g && { h }; i = j ?? { k };', 'ObjectLiteral'),
+    [['{ b }', '{}'], ['{ e }', '{}'], ['{ h }', '{}'], ['{ k }', '{}']]);
+});
+
+test('ObjectLiteral skips blocks after a condition or at the start', () => {
+  assert.deepEqual(of('if (x) { y; }', 'ObjectLiteral'), []);
+  assert.deepEqual(of('{ a; }', 'ObjectLiteral'), []);
+});
+
+test('BlockStatement empties a body whose parenthesis starts the source', () => {
+  assert.deepEqual(of('(x) { y; }', 'BlockStatement'), [['{ y; }', '{}']]);
+});
+
+test('ConditionalExpression ignores semicolons nested in a for header', () => {
+  assert.deepEqual(of('for (f(() => { a; b; }); i < n; i++) {}', 'ConditionalExpression'), [['i < n', 'false']]);
+});
+
+test('MethodExpression covers every swap and removal', () => {
+  const src = 's.toLocaleUpperCase(); s.toLocaleLowerCase(); s.trimStart(); s.trimEnd(); Math.max(1); '
+    + 'a.reverse(); a.slice(1); s.substring(1); s.substr(1); s.charAt(0);';
+  assert.deepEqual(of(src, 'MethodExpression'), [['toLocaleUpperCase', 'toLocaleLowerCase'],
+    ['toLocaleLowerCase', 'toLocaleUpperCase'], ['trimStart', 'trimEnd'], ['trimEnd', 'trimStart'], ['max', 'min'],
+    ['.reverse()', ''], ['.slice(1)', ''], ['.substring(1)', ''], ['.substr(1)', ''], ['.charAt(0)', '']]);
+});
+
+test('MethodExpression tolerates a trailing dot', () => {
+  assert.deepEqual(of('a.', 'MethodExpression'), []);
+});
+
+test('BooleanLiteral tolerates a trailing negation', () => {
+  assert.deepEqual(of('x = !', 'BooleanLiteral'), []);
+});
+
+test('StringLiteral mutates a string that only ends with a use strict directive', () => {
+  assert.deepEqual(of("x = 'a\"use strict'", 'StringLiteral'), [["'a\"use strict'", "''"]]);
+});
+
+test('ObjectLiteral empties an object inside a template substitution only', () => {
+  assert.deepEqual(of('t = `a${ { b } }`; u = `c` { d };', 'ObjectLiteral'), [['{ b }', '{}']]);
+});
+
+test('families return edit objects on their skip paths', () => {
+  const src = 'x = !1; r = /re/; if x; for (const a of b) {} if () {} switch (q) { case 1: { s; } }';
+  for (const e of all(src)) assert.equal(typeof e.mutator, 'string');
+  assert.ok(all(src).length > 0);
+});
+
+test('ArrayDeclaration skips an unclosed bracket in a call', () => {
+  assert.deepEqual(of('f([1', 'ArrayDeclaration'), []);
+});
+
+test('ObjectLiteral ignores semicolons nested inside an object value after a colon', () => {
+  assert.deepEqual(of('o = c ? d : { e: () => { f; } };', 'ObjectLiteral'), [['{ e: () => { f; } }', '{}']]);
+});
