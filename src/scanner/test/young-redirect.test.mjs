@@ -56,3 +56,100 @@ describe('summariseTar redirectFiles', () => {
     assert.deepEqual(summariseTar(tarOf([['package/index.js', 'module.exports = 1']])).redirectFiles, []);
   });
 });
+
+import { createRegistryIdentityCheck, entryCandidates, YOUNG_REDIRECT_REASON } from '../lib/checks/registry-identity.mjs';
+
+const NOW = new Date('2026-12-21T00:00:00Z');
+const ago = (days) => new Date(NOW.getTime() - days * 86400000).toISOString();
+// sha512 of nothing, as SRI: the stub tarball client ignores the digest value.
+const SRI = 'sha512-z4PhNX7vuL3xVChQ1m2AB9Yg5AULVxXcg/SpIdNs6c5H0NE8XYXysP+DGNKHfuwvY7kxvUdBeoGlODJ6+SfaPg==';
+const HEX = Buffer.from(SRI.slice(7), 'base64').toString('hex');
+const pkg = { name: 'demo', version: '1.0.0', resolved: 'https://registry.npmjs.org/demo/-/demo-1.0.0.tgz', integrity: null };
+
+function packument({ pkgDays = 10, verDays = 2, maintainers = 1, script = null, main = null } = {}) {
+  return {
+    found: true,
+    versions: { '1.0.0': { dist: { integrity: SRI }, installScripts: script, main } },
+    time: { created: ago(pkgDays), '1.0.0': ago(verDays) },
+    maintainers,
+  };
+}
+
+/** Runs the check with a stub registry and tarball client, and records each tarball call. */
+async function runWith(p, summary) {
+  const calls = [];
+  const tarballs = {
+    async summary(name, version, digest) {
+      calls.push([name, version, digest]);
+      if (summary instanceof Error) throw summary;
+      return summary;
+    },
+  };
+  const check = createRegistryIdentityCheck({ client: { packument: async () => p }, now: () => NOW, tarballs });
+  const findings = await check.run(pkg);
+  return { calls, young: findings.filter((f) => f.reason === YOUNG_REDIRECT_REASON || f.reason.startsWith('tarball read failed')) };
+}
+
+const redirecting = (files) => ({ files, capabilities: [], codeBytes: 1, unscanned: 0, redirectFiles: files });
+const BLOCK = { checkId: 'registry-identity', severity: 'block', points: 80, reason: YOUNG_REDIRECT_REASON };
+
+describe('entryCandidates', () => {
+  it('defaults to index.js', () => assert.deepEqual(entryCandidates(null), ['index.js']));
+  it('strips ./ and adds the Node lookups', () => {
+    assert.deepEqual(entryCandidates('./lib/main'), ['lib/main', 'lib/main.js', 'lib/main/index.js']);
+    assert.deepEqual(entryCandidates('dist/x.js'), ['dist/x.js', 'dist/x.js.js', 'dist/x.js/index.js']);
+  });
+});
+
+describe('young redirect block (REQ-175)', () => {
+  it('blocks when the entry file redirects, and reads the tarball by its digest', async () => {
+    const { calls, young } = await runWith(packument(), redirecting(['index.js']));
+    assert.deepEqual(young, [BLOCK]);
+    assert.deepEqual(calls, [['demo', '1.0.0', HEX]]);
+  });
+  it('follows main to its file', async () => {
+    assert.deepEqual((await runWith(packument({ main: './lib/a' }), redirecting(['lib/a.js']))).young, [BLOCK]);
+    assert.deepEqual((await runWith(packument({ main: './lib/a' }), redirecting(['index.js']))).young, []);
+  });
+  it('gives no block when only another file redirects', async () => {
+    assert.deepEqual((await runWith(packument(), redirecting(['other.js']))).young, []);
+  });
+  it('gives an info finding when the read fails', async () => {
+    const { young } = await runWith(packument(), new Error('npm tarball request failed with status 500'));
+    assert.deepEqual(young, [{ checkId: 'registry-identity', severity: 'info', points: 0, reason: 'tarball read failed: npm tarball request failed with status 500' }]);
+  });
+  for (const [label, options] of [
+    ['an old package', { pkgDays: 30 }],
+    ['an old version', { verDays: 7 }],
+    ['2 maintainers', { maintainers: 2 }],
+    ['an install script', { script: 'abc' }],
+  ]) {
+    it(`reads no tarball for ${label}`, async () => {
+      const { calls, young } = await runWith(packument(options), redirecting(['index.js']));
+      assert.deepEqual([calls, young], [[], []]);
+    });
+  }
+  it('reads no tarball with no client or no sha512', async () => {
+    const check = createRegistryIdentityCheck({ client: { packument: async () => packument() }, now: () => NOW });
+    assert.equal((await check.run(pkg)).some((f) => f.reason === YOUNG_REDIRECT_REASON), false);
+    const p = packument();
+    p.versions['1.0.0'].dist = {};
+    assert.deepEqual((await runWith(p, redirecting(['index.js']))).calls, []);
+  });
+});
+
+import { createRegistryClient } from '../lib/registry.mjs';
+
+describe('the slim version keeps main', () => {
+  it('keeps a short string and drops the rest', async () => {
+    const body = { name: 'demo', time: {}, versions: {
+      '1.0.0': { main: './lib/a.js' },
+      '2.0.0': { main: 'x'.repeat(257) },
+      '3.0.0': { main: 7 },
+      '4.0.0': { main: 'y'.repeat(256) },
+    } };
+    const client = createRegistryClient({ fetch: async () => new Response(JSON.stringify(body), { status: 200 }) });
+    const { versions } = await client.packument('demo');
+    assert.deepEqual(['1.0.0', '2.0.0', '3.0.0', '4.0.0'].map((v) => versions[v].main), ['./lib/a.js', null, null, 'y'.repeat(256)]);
+  });
+});

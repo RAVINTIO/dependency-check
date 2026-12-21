@@ -68,7 +68,7 @@ export const SLSA_PREDICATE_TYPES = ['https://slsa.dev/provenance/v1', 'https://
 /**
  * @typedef {{ dist: { integrity?: string, shasum?: string }, provenance: boolean, repository: string | null,
  *   directory: string | null, deprecated: boolean, installScripts: string | null, publisher: string | null,
- *   unpackedSize: number | null, dependencies: string[], standalone: boolean, license: string | null }} SlimVersion
+ *   unpackedSize: number | null, dependencies: string[], standalone: boolean, license: string | null, main: string | null }} SlimVersion
  */
 
 /**
@@ -196,6 +196,7 @@ function slimVersions(versions) {
       dependencies: dependencyNames(/** @type {any} */ (manifest).dependencies),
       standalone: isStandalone(/** @type {any} */ (manifest)),
       license: cleanLicence(/** @type {any} */ (manifest).license),
+      main: entryPath(/** @type {any} */ (manifest).main),
     };
     Object.defineProperty(slim, version, { value, enumerable: true, writable: true, configurable: true });
   }
@@ -213,6 +214,18 @@ function isStandalone(manifest) {
   const hasBin = (typeof bin === 'string' && bin !== '') || (isPlainObject(bin) && Object.keys(bin).length > 0);
   const listed = (/** @type {unknown} */ value) => Array.isArray(value) && value.length > 0;
   return hasBin || listed(os) || listed(cpu);
+}
+
+/** The longest `main` path the slim record keeps. */
+const MAX_MAIN_LENGTH = 256;
+
+/**
+ * Keeps a manifest's `main` path when it is a short string, for the young redirect block (ADR-0099).
+ * @param {unknown} main
+ * @returns {string | null}
+ */
+function entryPath(main) {
+  return typeof main === 'string' && main !== '' && main.length <= MAX_MAIN_LENGTH ? main : null;
 }
 
 /**

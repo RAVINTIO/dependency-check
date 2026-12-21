@@ -47,6 +47,9 @@ const SHASUM = /^[0-9a-f]{40}$/i;
 /** The skip reason for an entry on a host other than the npm registry. */
 export const OTHER_HOST_REASON = 'resolved from another registry host: identity not checked';
 const NO_URL_REASON = 'no resolved URL: identity not checked, as the registry is unknown';
+/** The reason of the young npm redirect block (ADR-0099). */
+export const YOUNG_REDIRECT_REASON = `package under ${NEW_PACKAGE_DAYS} days old with 1 maintainer sends the browser to an outside URL from its entry file in a version under ${NEW_VERSION_DAYS} days old`;
+
 /** The reason of the young npm malware block (ADR-0088). */
 export const YOUNG_MALWARE_REASON = `package under ${NEW_PACKAGE_DAYS} days old with 1 maintainer runs an install script in a version under ${NEW_VERSION_DAYS} days old`;
 const COPIES_DIFFER_REASON = 'copies of this version in the lockfile carry different hashes or URLs';
@@ -263,12 +266,43 @@ function ageFindings(pkg, time, nowMs) {
  * @returns {Finding[]}
  */
 function youngMalwareFindings(pkg, packument, manifest, nowMs) {
-  if (packument.maintainers !== 1 || !manifest.installScripts) return [];
+  if (!manifest.installScripts || !youngSoleMaintainer(pkg, packument, nowMs)) return [];
+  return [finding('block', 80, YOUNG_MALWARE_REASON)];
+}
+
+/**
+ * Tells whether an npm version falls under the young single-maintainer gate of ADR-0088.
+ * @param {PackageVersion} pkg
+ * @param {any} packument
+ * @param {number} nowMs
+ */
+function youngSoleMaintainer(pkg, packument, nowMs) {
+  if (packument.maintainers !== 1) return false;
   const versionAge = ageInDays(packument.time, pkg.version, nowMs);
   const packageAge = ageInDays(packument.time, 'created', nowMs);
-  if (versionAge === null || packageAge === null) return [];
-  if (versionAge >= NEW_VERSION_DAYS || packageAge >= NEW_PACKAGE_DAYS) return [];
-  return [finding('block', 80, YOUNG_MALWARE_REASON)];
+  if (versionAge === null || packageAge === null) return false;
+  return versionAge < NEW_VERSION_DAYS && packageAge < NEW_PACKAGE_DAYS;
+}
+
+/**
+ * Returns the tarball paths Node may load for a `main` value, or `index.js` with none (ADR-0099).
+ * @param {string | null | undefined} main
+ * @returns {string[]}
+ */
+export function entryCandidates(main) {
+  if (typeof main !== 'string' || main === '') return ['index.js'];
+  const path = main.replace(/^(?:\.\/)+/, '').replace(/\/+$/, '');
+  return [path, `${path}.js`, `${path}/index.js`];
+}
+
+/**
+ * Returns the hex digest of the first sha512 in an SRI string, or null.
+ * @param {unknown} integrity
+ */
+function firstSha512Hex(integrity) {
+  if (typeof integrity !== 'string') return null;
+  const match = /(?:^|\s)sha512-([A-Za-z0-9+/]+={0,2})(?:\s|$)/.exec(integrity);
+  return match ? Buffer.from(match[1], 'base64').toString('hex') : null;
 }
 
 /**
@@ -418,10 +452,35 @@ async function registryHashFindings(pkg, data) {
 /**
  * Creates the check. Its prepare step warms the client cache with one call per name.
  * A PyPI record reads the `pypi` project client when one is given (ADR-0087).
- * @param {{ client: RegistryClient, now?: () => Date, hashes?: Map<string, any>, pypi?: { project(name: string): Promise<any> } | null, publicLookup?: boolean }} options
+ * @param {{ client: RegistryClient, now?: () => Date, hashes?: Map<string, any>, pypi?: { project(name: string): Promise<any> } | null, publicLookup?: boolean, tarballs?: { summary(name: string, version: string, sha512Hex: string): Promise<{ redirectFiles: string[] }> } | null }} options
  * @returns {Check}
  */
-export function createRegistryIdentityCheck({ client, now = () => new Date(), hashes = new Map(), pypi = null, publicLookup = true }) {
+export function createRegistryIdentityCheck({ client, now = () => new Date(), hashes = new Map(), pypi = null, publicLookup = true, tarballs = null }) {
+  /**
+   * Blocks a young single-maintainer version with no install script whose entry file redirects the page (ADR-0099).
+   * It reads the tarball only inside the gate, and a failed read gives an info finding.
+   * @param {PackageVersion} pkg
+   * @param {Packument} packument
+   * @param {number} nowMs
+   * @returns {Promise<Finding[]>}
+   */
+  async function youngRedirectFindings(pkg, packument, nowMs) {
+    if (!tarballs || !packument.found || !packument.versions || !Object.hasOwn(packument.versions, pkg.version)) return [];
+    const manifest = /** @type {any} */ (packument.versions)[pkg.version];
+    if (!manifest || typeof manifest !== 'object' || manifest.installScripts) return [];
+    if (!youngSoleMaintainer(pkg, packument, nowMs)) return [];
+    const digest = firstSha512Hex(manifest.dist?.integrity);
+    if (!digest) return [];
+    try {
+      const { redirectFiles } = await tarballs.summary(pkg.name, pkg.version, digest);
+      const entry = entryCandidates(manifest.main);
+      return redirectFiles.some((file) => entry.includes(file)) ? [finding('block', 80, YOUNG_REDIRECT_REASON)] : [];
+    } catch (error) {
+      const message = String(/** @type {any} */ (error)?.message ?? error).slice(0, MAX_ERROR_LENGTH);
+      return [finding('info', 0, `tarball read failed: ${message}`)];
+    }
+  }
+
   /**
    * Returns why the check skips a PyPI record, or null. With public lookup off, a record with no URL may be private.
    * @param {PackageVersion} pkg
@@ -492,7 +551,8 @@ export function createRegistryIdentityCheck({ client, now = () => new Date(), ha
         const message = String(/** @type {any} */ (error)?.message ?? error).slice(0, MAX_ERROR_LENGTH);
         return [...copies, finding('info', 0, `npm registry lookup failed: ${message}`)];
       }
-      return [...copies, ...identityFindings(pkg, result, now().getTime())];
+      const nowMs = now().getTime();
+      return [...copies, ...identityFindings(pkg, result, nowMs), ...(await youngRedirectFindings(pkg, result, nowMs))];
     },
   };
 }
