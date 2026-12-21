@@ -4,41 +4,42 @@ summary: "What the agent built towards the north star, and what remains open."
 ---
 # North Star Report
 
-**Achieved:** 2026-12-20T20:17:49Z
+**Achieved:** 2026-12-21T09:37:53Z
 **North star:** `plan/north-star.md`
 
 ## Summary
 
-The code improvement goal is met. The scanner closed seven audit findings and gained a mutation runner. Branch coverage rose from 94.43% to 96.20%, and the suite grew from 1652 to 1924 tests.
+The Stryker parity goal is met. The zero-dependency runner has 16 mutator families, coverage test selection, an incremental cache, a config file, schema and HTML reports, thresholds, and disable comments. Strict `tsc` checks the code in CI, and the suite grew from 1924 to 2245 tests.
 
 ## Shipped features
 
 | Order | Feature id | Title | PR | Version |
 |-------|-----------|-------|----|---------|
-| 78 | 0000096-security-hardening | Security hardening | [#87](https://github.com/RAVINTIO/dependency-check/pull/87) | 0.73.0 |
-| 79 | 0000097-mutation-testing | Mutation testing | [#88](https://github.com/RAVINTIO/dependency-check/pull/88) | 0.74.0 |
-| 80 | 0000098-coverage-gap-tests | Coverage gap tests | [#89](https://github.com/RAVINTIO/dependency-check/pull/89) | 0.75.0 |
-| 81 | 0000099-shared-http-client | Shared HTTP client | [#90](https://github.com/RAVINTIO/dependency-check/pull/90) | 0.76.0 |
-| 82 | 0000100-module-split | Module split | [#91](https://github.com/RAVINTIO/dependency-check/pull/91) | 0.77.0 |
-| 83 | 0000101-ci-hardening | CI hardening | [#92](https://github.com/RAVINTIO/dependency-check/pull/92) | 0.78.0 |
+| 84 | 0000103-mutator-breadth | Mutator breadth | [#96](https://github.com/RAVINTIO/dependency-check/pull/96) | 0.79.0 |
+| 85 | 0000104-coverage-test-selection | Coverage test selection | [#97](https://github.com/RAVINTIO/dependency-check/pull/97) | 0.80.0 |
+| 86 | 0000105-mutation-reports-config | Mutation reports and config | [#98](https://github.com/RAVINTIO/dependency-check/pull/98) | 0.81.0 |
+| 87 | 0000106-strict-jsdoc-types | Strict JSDoc types | [#99](https://github.com/RAVINTIO/dependency-check/pull/99) | 0.82.0 |
+| 88 | 0000108-registry-client-mutation | Registry client mutation scores | [#100](https://github.com/RAVINTIO/dependency-check/pull/100) | 0.83.0 |
+| 89 | 0000109-young-npm-no-install-script | Young npm malware without install scripts | [#101](https://github.com/RAVINTIO/dependency-check/pull/101) | 0.84.0 |
+| 90 | 0000107-action-bumps-codeowners | Action bumps and CODEOWNERS | [#102](https://github.com/RAVINTIO/dependency-check/pull/102) | 0.85.0 |
 
 ## Decisions
 
 | ADR | Title | Decided by |
 |-----|-------|-----------|
-| ADR-0090 | Code improvement roadmap | agent |
-| ADR-0091 | Security hardening from the code audit | agent |
-| ADR-0092 | Mutation testing with a zero-dependency runner | agent |
-| ADR-0093 | Shared registry GET and promise cache | agent |
-| ADR-0094 | Split scan and registry data into focused modules | agent |
-| ADR-0095 | CI hardening from the code audit | agent |
+| ADR-0096 | Stryker parity roadmap | agent |
+| ADR-0097 | Strict JSDoc type check | agent |
+| ADR-0098 | Mutation score bar for registry clients | agent |
+| ADR-0099 | Young npm redirect block | agent |
+| ADR-0095 revision | CODEOWNERS owner and the v7 actions | human named the owner |
 
 ## Stops
 
-None
+| Feature id | Stop | Resolution |
+|-----------|------|-----------|
+| 0000107-action-bumps-codeowners | CODEOWNERS needed owner handles | The human named Martin Mayer, `@martinjmayer`. The row moved after 0000109 while it waited |
+| 0000108-registry-client-mutation | `build-log-check` flagged five RED markers that shared one baseline run time | The human approved a one-off exception with a note in the build log |
 
 ## Open items
 
-- 0000095: young npm malware with no install script.
-- 0000102: weak mutation scores in four registry clients.
-- CODEOWNERS needs owner handles from the human (ADR-0095).
+- 0000111: `build-log-check` should accept one shared-baseline RED marker for parallel subagent units.
