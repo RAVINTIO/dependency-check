@@ -162,3 +162,52 @@ describe('mutate.mjs: mutator names and filters', () => {
     assert.match(empty.stderr, /--exclude-mutators A,B/);
   });
 });
+
+describe('mutate.mjs: P3 review fixes', () => {
+  /** @param {string} src @param {string[]} [pick] */
+  const list = (src, pick) => mutants(src, pick && { mutators: pick }).map((m) => `${m.mutator} ${m.from}->${m.to}`);
+
+  it('does not crash when the source ends in a member access', () => {
+    assert.deepStrictEqual(list('x = a.b'), []);
+    assert.deepStrictEqual(list('module.exports = a.length'), []);
+  });
+
+  it('labels labelled and case blocks as blocks, not objects', () => {
+    assert.deepStrictEqual(list('lbl: { x(); }', ['ObjectLiteral', 'BlockStatement']), ['BlockStatement { x(); }->{}']);
+    assert.deepStrictEqual(list('switch (v) { case 1: { x(); } }', ['ObjectLiteral', 'BlockStatement']), ['BlockStatement { x(); }->{}']);
+    assert.deepStrictEqual(list('o = { a: { b: 1 } };', ['ObjectLiteral', 'BlockStatement']), ['ObjectLiteral { a: { b: 1 } }->{}', 'ObjectLiteral { b: 1 }->{}']);
+  });
+
+  it('skips multi-line imports and export-from specifiers, but not code after them', () => {
+    assert.deepStrictEqual(list('import {\n  a,\n} from "./x.mjs";\nexport * from "./y.mjs";\nexport { b } from \'./z.mjs\'; f(1 + 2);'),
+      ['NumberLiteral 1->0', 'ArithmeticOperator +->-']);
+    assert.deepStrictEqual(list("import x from 'y'; z = 'w';"), ["StringLiteral 'w'->''"]);
+    assert.deepStrictEqual(list("import 'side';"), []);
+  });
+
+  it('mutates dynamic imports, import.meta, and exported values', () => {
+    assert.deepStrictEqual(list('import("./a.mjs").then((m) => m.f(1 + 2));', ['ArithmeticOperator']), ['ArithmeticOperator +->-']);
+    assert.deepStrictEqual(list("u = import.meta.url + 'x';", ['StringLiteral']), ["StringLiteral 'x'->''"]);
+    assert.deepStrictEqual(list("export const c = 'v';\nexport default 'd';\nexport { e };", ['StringLiteral']),
+      ["StringLiteral 'v'->''", "StringLiteral 'd'->''"]);
+  });
+
+  it('reads `/` after a keyword-named property as division', () => {
+    assert.deepStrictEqual(list('y = a.return / 2 / 3;', ['ArithmeticOperator']), ['ArithmeticOperator /->*', 'ArithmeticOperator /->*']);
+    assert.deepStrictEqual(list('y = a?.typeof / 2;', ['ArithmeticOperator']), ['ArithmeticOperator /->*']);
+    assert.deepStrictEqual(list('return /a+/.test(y);', ['Regex']), ['Regex /a+/->/a/']);
+  });
+
+  it('empties an object literal inside a template expression', () => {
+    assert.deepStrictEqual(list('x = `${ {a: 1}.a }`;', ['ObjectLiteral']), ['ObjectLiteral {a: 1}->{}']);
+  });
+
+  it('skips Regex mutants for a literal over the length cap', () => {
+    const long = `/${'\\d'.repeat(1100)}/`;
+    assert.ok(long.length > 2048);
+    assert.deepStrictEqual(list(`r = ${long};`, ['Regex']), []);
+    const atCap = `/${'a'.repeat(2045)}+/`;
+    assert.strictEqual(atCap.length, 2048);
+    assert.strictEqual(list(`r = ${atCap};`, ['Regex']).length, 1);
+  });
+});

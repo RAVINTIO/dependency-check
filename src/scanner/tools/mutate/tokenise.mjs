@@ -17,10 +17,12 @@ const DIVIDE_AFTER = new Set([')', ']', '}', '++', '--']);
 
 /**
  * Whether a `/` at this point starts a regex literal, judged by the previous significant token.
- * @param {Token | undefined} prev
+ * @param {Token | undefined} prev @param {Token | undefined} before the token ahead of prev
  */
-function regexAllowed(prev) {
+function regexAllowed(prev, before) {
   if (!prev) return true;
+  // `a.return / 2` names a property, so the keyword rule does not apply after `.` or `?.`.
+  if (before && (before.text === '.' || before.text === '?.') && before.kind === 'punct') return false;
   // After `)`, `]`, `}`, `++`, or `--` a `/` divides. A regex there is rare, and the cost is only odd mutants.
   if (prev.kind === 'punct') return !DIVIDE_AFTER.has(prev.text);
   return prev.kind === 'ident' && REGEX_AFTER_WORDS.has(prev.text);
@@ -125,7 +127,7 @@ export function tokenise(source) {
     else if (cEnd >= 0) i = cEnd;
     else if (c === '"' || c === "'") i = literal(i, skipQuoted(source, i), 'string');
     else if (c === '`') i = template(i + 1, true);
-    else if (c === '/' && regexAllowed(tokens.at(-1))) i = literal(i, skipRegex(source, i), 'regex');
+    else if (c === '/' && regexAllowed(tokens.at(-1), tokens.at(-2))) i = literal(i, skipRegex(source, i), 'regex');
     else if (c === '}' && templates.at(-1) === depth) { templates.pop(); i = template(i + 1, false); }
     else {
       const t = readCode(source, i);

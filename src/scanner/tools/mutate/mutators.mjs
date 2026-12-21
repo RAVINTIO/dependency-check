@@ -113,7 +113,7 @@ function StringLiteral(c, k) {
  */
 function closeOf(c, k, open) {
   const t = c.tokens[k];
-  return t.kind === 'punct' && t.text === open ? c.pairs.get(k) ?? -1 : -1;
+  return t?.kind === 'punct' && t.text === open ? c.pairs.get(k) ?? -1 : -1;
 }
 
 /**
@@ -139,11 +139,32 @@ function ArrayDeclaration(c, k) {
 
 const OBJECT_AFTER = new Set(['(', ',', '=', ':', '?', '[', '||', '&&', '??', 'return', '=>']);
 
+/**
+ * Whether braces from k to close hold a top-level `;`, which marks a block and not an object.
+ * @param {Context} c @param {number} k @param {number} close
+ */
+function holdsStatement(c, k, close) {
+  for (let j = k + 1; j < close; j++) {
+    const p = c.pairs.get(j);
+    if (p !== undefined && p > j) j = p;
+    else if (c.tokens[j].text === ';') return true;
+  }
+  return false;
+}
+
+/**
+ * Whether a token opens an object position: an operator, or the `${` at the end of template text.
+ * @param {Token} prev
+ */
+const objectPosition = (prev) => (prev.kind === 'literal' ? prev.lit === 'template' && prev.text.endsWith('${') : OBJECT_AFTER.has(prev.text));
+
 /** @param {Context} c @param {number} k @returns {Edit[]} */
 function ObjectLiteral(c, k) {
   const close = closeOf(c, k, '{');
   const prev = c.tokens[k - 1];
-  if (close < 0 || close === k + 1 || !prev || !OBJECT_AFTER.has(prev.text) || pattern(c, k, close)) return [];
+  if (close < 0 || close === k + 1 || !prev || !objectPosition(prev) || pattern(c, k, close)) return [];
+  // A labelled or `case` block after `:` holds statements.
+  if (prev.text === ':' && holdsStatement(c, k, close)) return [];
   // `=> {` opens a block. Only `=> ({` returns an object, and its `(` comes first.
   if (prev.text === '=>') return [];
   return [{ start: c.tokens[k].start, end: c.tokens[close].end, to: '{}', mutator: 'ObjectLiteral' }];
@@ -159,7 +180,7 @@ function BlockStatement(c, k) {
   if (prev.text === ')') {
     const open = c.pairs.get(k - 1);
     if (open === undefined || c.tokens[open - 1]?.text === 'switch') return [];
-  } else if (!BLOCK_AFTER.has(prev.text)) return [];
+  } else if (!BLOCK_AFTER.has(prev.text) && !(prev.text === ':' && holdsStatement(c, k, close))) return [];
   return [{ start: c.tokens[k].start, end: c.tokens[close].end, to: '{}', mutator: 'BlockStatement' }];
 }
 

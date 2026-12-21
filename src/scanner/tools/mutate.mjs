@@ -42,7 +42,7 @@ export function selectMutators({ mutators, exclude = [] } = {}) {
  * @returns {import('./mutate/mutators.mjs').Edit[]}
  */
 function regexEdits(tokens) {
-  return tokens.filter((t) => t.lit === 'regex')
+  return tokens.filter((t) => t.lit === 'regex' && t.text.length <= MAX_REGEX_LENGTH)
     .flatMap((t) => regexMutants(t.text).map((r) => ({ start: t.start, end: t.end, to: r.text, mutator: 'Regex' })));
 }
 
@@ -50,14 +50,29 @@ function regexEdits(tokens) {
 const shorten = (text) => { const one = text.replace(/\s+/g, ' '); return one.length > 40 ? `${one.slice(0, 37)}...` : one; };
 
 /**
- * Line numbers (1-based) whose text is an import or export-from specifier.
- * @param {string[]} lines
+ * Source ranges of static import and export-from statements, up to and including the specifier.
+ * Mutating these breaks module loading and tests nothing.
+ * @param {import('./mutate/tokenise.mjs').Token[]} tokens @returns {Array<[number, number]>}
  */
-function specifierLines(lines) {
-  const skip = new Set();
-  lines.forEach((l, n) => { if (/^\s*(import\s|export\s*\{)/.test(l)) skip.add(n + 1); });
-  return skip;
+export function moduleSpans(tokens) {
+  /** @type {Array<[number, number]>} */
+  const spans = [];
+  tokens.forEach((t, k) => {
+    if (t.kind !== 'ident' || (t.text !== 'import' && t.text !== 'export')) return;
+    const prev = tokens[k - 1];
+    if (prev && prev.text !== ';' && prev.text !== '}') return;
+    if (tokens[k + 1]?.text === '(' || tokens[k + 1]?.text === '.') return;
+    for (let j = k + 1; j < tokens.length && tokens[j].text !== ';'; j++) {
+      const spec = tokens[j].lit === 'string' && (t.text === 'import' || tokens[j - 1]?.text === 'from');
+      if (spec) { spans.push([t.start, tokens[j].end]); return; }
+      if (t.text === 'export' && !['{', '*'].includes(tokens[k + 1]?.text ?? '')) return;
+    }
+  });
+  return spans;
 }
+
+/** Regex literals longer than this get no Regex mutants, so a hostile file cannot stall the runner. */
+export const MAX_REGEX_LENGTH = 2048;
 
 /**
  * Every single-change mutant of a source text, from the chosen mutators.
@@ -67,16 +82,15 @@ export function mutants(source, pick) {
   const keep = selectMutators(pick);
   const lineStarts = [0];
   for (let i = 0; i < source.length; i++) if (source[i] === '\n') lineStarts.push(i + 1);
-  const skip = specifierLines(source.split('\n'));
   const tokens = tokenise(source);
+  const spans = moduleSpans(tokens);
   const all = [...edits({ tokens, pairs: pairBrackets(tokens) }), ...regexEdits(tokens)]
-    .filter((e) => keep.has(e.mutator))
+    .filter((e) => keep.has(e.mutator) && !spans.some(([a, b]) => e.start >= a && e.start < b))
     .sort((x, y) => x.start - y.start);
   /** @type {Mutant[]} */
   const out = [];
   for (const e of all) {
     const line = lineStarts.findLastIndex((st) => st <= e.start) + 1;
-    if (skip.has(line)) continue;
     const column = e.start - lineStarts[line - 1] + 1;
     const from = source.slice(e.start, e.end);
     out.push({ line, column, mutator: e.mutator, from: shorten(from), to: shorten(e.to),
