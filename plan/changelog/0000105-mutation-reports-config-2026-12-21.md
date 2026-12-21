@@ -2,7 +2,7 @@
 
 **Feature:** Mutation reports and config
 **Version:** 0.81.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#98](https://github.com/RAVINTIO/dependency-check/pull/98). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
