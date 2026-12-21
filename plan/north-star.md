@@ -16,6 +16,7 @@ Bring the zero-dependency mutation runner to the flexibility of StrykerJS, with 
 1. Mutator breadth: the Stryker mutator families, each named and selectable.
 2. Speed: run only the tests that cover each mutant, report uncovered mutants, and reuse results from an unchanged earlier run.
 3. Reports and control: a config file, many modules per run, the mutation-testing-report JSON schema, an HTML report, score thresholds, and disable comments.
+4. Strict types: `tsc` checks the JSDoc types in strict mode, run through `npx` in CI only, with no dependency in `package.json`. The human approved this on 2026-12-21.
 
 ## Earlier priority (code improvement)
 

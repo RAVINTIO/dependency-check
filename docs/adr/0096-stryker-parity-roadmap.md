@@ -21,5 +21,6 @@ Option 2. Mutators come first because they change what the score means. Coverage
 ## Consequences
 
 - Three rows, 0000103 to 0000105.
+- The human then approved strict JSDoc type checking as row 0000106. `tsc` runs through `npx` in CI only, so `package.json` keeps no dependency.
 - The runner stays under `src/scanner/tools/` and adds no dependency (ADR-0002).
 - Mutator names follow Stryker's names, so the reports read the same.
