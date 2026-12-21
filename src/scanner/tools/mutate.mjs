@@ -314,17 +314,19 @@ export async function runMutants({ modulePath, tests, timeoutMs = 60000, jobs = 
 }
 
 /**
- * Test files under `src/` whose text imports the module's basename, sorted.
+ * Test files under `src/` that import the module's basename in an import or export-from statement, sorted.
+ * A file that only names the module in a string does not count.
  * @param {string} modulePath @param {string} [root]
  */
 export async function findTests(modulePath, root = REPO_ROOT) {
-  const needles = ["'", '"'].map((q) => `/${basename(modulePath)}${q}`);
+  const name = basename(modulePath).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const imports = new RegExp(`(?:\\bfrom\\s*|\\bimport\\s*\\(?\\s*)['"][^'"\\n]*/${name}['"]`);
   const names = (await readdir(join(root, 'src'), { recursive: true })).map((n) => n.split('\\').join('/'))
     .filter((n) => n.endsWith('.test.mjs')).sort();
   const hits = [];
   for (const n of names) {
     const text = await readFile(join(root, 'src', n), 'utf8');
-    if (needles.some((needle) => text.includes(needle))) hits.push(`src/${n}`);
+    if (imports.test(text)) hits.push(`src/${n}`);
   }
   return hits;
 }

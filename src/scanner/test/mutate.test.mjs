@@ -5,7 +5,7 @@ import { mkdtemp, writeFile, readFile, readdir, mkdir, rm } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { MUTATOR_NAMES, insideSrc, mutants, runConfig, runMutants, selectMutators } from '../tools/mutate.mjs';
+import { MUTATOR_NAMES, findTests, insideSrc, mutants, runConfig, runMutants, selectMutators } from '../tools/mutate.mjs';
 import { parseConfig } from '../tools/mutate/config.mjs';
 
 /** The families the runner had before 0000103, so these cases keep their focus. */
@@ -425,4 +425,20 @@ describe('mutate.mjs: config runs, reports, and disable comments', () => {
 test('git ignores the mutation report folder', async () => {
   const ignore = await readFile(new URL('../../../.gitignore', import.meta.url), 'utf8');
   assert.match(ignore, /^reports\/mutation\/$/m);
+});
+
+test('findTests counts imports, not a module name in a string', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'mutate-find-'));
+  try {
+    await mkdir(join(root, 'src/t/deep'), { recursive: true });
+    await writeFile(join(root, 'src/t/a.test.mjs'), "import { x } from '../m.mjs';\n");
+    await writeFile(join(root, 'src/t/deep/b.test.mjs'), 'const m = await import("../../m.mjs");\n');
+    await writeFile(join(root, 'src/t/c.test.mjs'), "run('src/m.mjs');\n");
+    await writeFile(join(root, 'src/t/d.test.mjs'), "export { y } from './xm.mjs';\nimport z from './m.mjsx';\n");
+    await writeFile(join(root, 'src/t/e.mjs'), "import { x } from '../m.mjs';\n");
+    assert.deepStrictEqual(await findTests('src/m.mjs', root), ['src/t/a.test.mjs', 'src/t/deep/b.test.mjs']);
+    assert.deepStrictEqual(await findTests('src/x(1).mjs', root), []);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
