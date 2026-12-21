@@ -1,6 +1,6 @@
 # Licence check reference
 
-> This doc lists the check that weighs each package licence, and the SBOM file each scan writes. The [usage guide](usage.md) lists the flags.
+> This doc lists the check that weighs each package licence, and the SBOM file each scan writes. The [usage guide](usage.md) lists the flags. CI checks the JSDoc types of this code with strict `tsc` ([ADR-0097](adr/0097-strict-jsdoc-type-check.md)).
 
 The `licence` check serves npm, PyPI, Go, Rust, Ruby, PHP, .NET, Java, Swift, Dart, Elixir, R, Haskell, GitHub Actions, and C++ packages. The other checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
 

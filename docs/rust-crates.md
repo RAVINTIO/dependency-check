@@ -4,7 +4,7 @@ summary: "The Rust lockfile the scanner reads, how each crate gets its flags and
 ---
 # Rust crates
 
-The crates.io adapter reads each `Cargo.lock` file, versions 1 to 4. [ADR-0032](adr/0032-rust-adapter.md) records the design.
+The crates.io adapter reads each `Cargo.lock` file, versions 1 to 4. [ADR-0032](adr/0032-rust-adapter.md) records the design. CI checks the JSDoc types of this code with strict `tsc` ([ADR-0097](adr/0097-strict-jsdoc-type-check.md)).
 
 ## Records
 

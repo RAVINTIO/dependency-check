@@ -1,6 +1,6 @@
 # Run a dependency scan
 
-> This doc tells you how to run the scanner and read its report.
+> This doc tells you how to run the scanner and read its report. CI checks the JSDoc types of this code with strict `tsc` ([ADR-0097](adr/0097-strict-jsdoc-type-check.md)).
 
 ## Before you start
 

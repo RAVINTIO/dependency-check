@@ -1,6 +1,6 @@
 # Maintenance check reference
 
-> This doc lists the check that weighs package upkeep. The [check reference](checks.md) covers the other network checks.
+> This doc lists the check that weighs package upkeep. The [check reference](checks.md) covers the other network checks. CI checks the JSDoc types of this code with strict `tsc` ([ADR-0097](adr/0097-strict-jsdoc-type-check.md)).
 
 The check in this reference serves npm, PyPI, Go, Rust, Ruby, PHP, .NET, Java, Swift, Dart, Elixir, and C++ packages. It skips packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)).
 

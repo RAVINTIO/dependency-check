@@ -4,7 +4,7 @@ summary: "The PHP lockfile the scanner reads, how each package gets its flags an
 ---
 # PHP packages
 
-The Packagist adapter reads each `composer.lock` file, with the `composer.json` file beside it. [ADR-0034](adr/0034-php-adapter.md) records the design.
+The Packagist adapter reads each `composer.lock` file, with the `composer.json` file beside it. [ADR-0034](adr/0034-php-adapter.md) records the design. CI checks the JSDoc types of this code with strict `tsc` ([ADR-0097](adr/0097-strict-jsdoc-type-check.md)).
 
 ## Records
 
