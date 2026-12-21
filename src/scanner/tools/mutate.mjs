@@ -9,192 +9,93 @@ import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { availableParallelism, tmpdir } from 'node:os';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pairBrackets, tokenise } from './mutate/tokenise.mjs';
+import { FAMILIES, edits } from './mutate/mutators.mjs';
+import { regexMutants } from './mutate/regex.mjs';
+
+export { tokenise };
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 
-/** @typedef {{ start: number, end: number, text: string, kind: 'ident'|'num'|'punct'|'literal' }} Token */
-/** @typedef {{ line: number, column: number, from: string, to: string, source: string }} Mutant */
+/** @typedef {{ line: number, column: number, mutator: string, from: string, to: string, source: string }} Mutant */
 
-const PUNCTUATORS = ['>>>=', '===', '!==', '**=', '...', '>>>', '<<=', '>>=', '&&=', '||=', '??=',
-  '==', '!=', '<=', '>=', '&&', '||', '??', '++', '--', '+=', '-=', '*=', '/=', '%=', '=>', '**',
-  '?.', '<<', '>>', '&=', '|=', '^='];
-const REGEX_AFTER_WORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new']);
-/** @type {Record<string, string>} */
-const SWAPS = {
-  '===': '!==', '!==': '===', '==': '!=', '!=': '==', '<': '<=', '<=': '<', '>': '>=', '>=': '>',
-  '&&': '||', '||': '&&', '??': '||', '+': '-', '-': '+', '*': '/', '/': '*', '+=': '-=', '-=': '+=',
-  true: 'false', false: 'true', 0: '1', 1: '0',
-};
-const BINARY_ONLY = new Set(['+', '-']);
-const DIVIDE_AFTER = new Set([')', ']', '}', '++', '--']);
+/** Every mutator name the runner knows, Regex included. */
+export const MUTATOR_NAMES = Object.freeze([...Object.keys(FAMILIES), 'Regex']);
 
 /**
- * Whether a `/` at this point starts a regex literal, judged by the previous significant token.
- * @param {Token | undefined} prev
+ * The mutator names a run keeps. Throws on an unknown name.
+ * @param {{ mutators?: string[], exclude?: string[] }} [pick]
+ * @returns {Set<string>}
  */
-function regexAllowed(prev) {
-  if (!prev) return true;
-  // After `)`, `]`, `}`, `++`, or `--` a `/` divides. A regex there is rare, and the cost is only odd mutants.
-  if (prev.kind === 'punct') return !DIVIDE_AFTER.has(prev.text);
-  return prev.kind === 'ident' && REGEX_AFTER_WORDS.has(prev.text);
-}
-
-/**
- * End index (exclusive) of a quoted string starting at i.
- * @param {string} s @param {number} i
- */
-function skipQuoted(s, i) {
-  const q = s[i];
-  for (i++; i < s.length && s[i] !== q && s[i] !== '\n'; i++) if (s[i] === '\\') i++;
-  return i + 1;
-}
-
-/**
- * End index (exclusive) of a regex literal, flags included.
- * @param {string} s @param {number} i
- */
-function skipRegex(s, i) {
-  let inClass = false;
-  for (i++; i < s.length && s[i] !== '\n'; i++) {
-    if (s[i] === '\\') i++;
-    else if (s[i] === '[') inClass = true;
-    else if (s[i] === ']') inClass = false;
-    else if (s[i] === '/' && !inClass) break;
+export function selectMutators({ mutators, exclude = [] } = {}) {
+  for (const name of [...(mutators ?? []), ...exclude]) {
+    if (!MUTATOR_NAMES.includes(name)) throw new Error(`unknown mutator ${name}. Known: ${MUTATOR_NAMES.join(', ')}`);
   }
-  for (i++; /[a-z]/i.test(s[i] ?? ''); i++);
-  return i;
+  const keep = new Set(mutators?.length ? mutators : MUTATOR_NAMES);
+  for (const name of exclude) keep.delete(name);
+  return keep;
 }
 
 /**
- * Scans template text from i until the closing backtick or a `${`.
- * @param {string} s @param {number} i
- * @returns {{ end: number, opensExpr: boolean }}
+ * The edits for every regex literal in a token list.
+ * @param {import('./mutate/tokenise.mjs').Token[]} tokens
+ * @returns {import('./mutate/mutators.mjs').Edit[]}
  */
-function skipTemplateText(s, i) {
-  for (; i < s.length; i++) {
-    if (s[i] === '\\') i++;
-    else if (s[i] === '`') return { end: i + 1, opensExpr: false };
-    else if (s[i] === '$' && s[i + 1] === '{') return { end: i + 2, opensExpr: true };
-  }
-  return { end: i, opensExpr: false };
+function regexEdits(tokens) {
+  return tokens.filter((t) => t.lit === 'regex' && t.text.length <= MAX_REGEX_LENGTH)
+    .flatMap((t) => regexMutants(t.text).map((r) => ({ start: t.start, end: t.end, to: r.text, mutator: 'Regex' })));
 }
 
-/**
- * End index of a comment at i, or -1 if none starts there.
- * @param {string} s @param {number} i
- */
-function commentEnd(s, i) {
-  if (s.startsWith('//', i)) { const n = s.indexOf('\n', i); return n < 0 ? s.length : n; }
-  if (s.startsWith('/*', i)) { const n = s.indexOf('*/', i + 2); return n < 0 ? s.length : n + 2; }
-  return -1;
-}
+/** Short one-line form of a replaced span, for reports. @param {string} text */
+const shorten = (text) => { const one = text.replace(/\s+/g, ' '); return one.length > 40 ? `${one.slice(0, 37)}...` : one; };
 
 /**
- * Reads one identifier, number or punctuator token at i.
- * @param {string} s @param {number} i @returns {Token}
+ * Source ranges of static import and export-from statements, up to and including the specifier.
+ * Mutating these breaks module loading and tests nothing.
+ * @param {import('./mutate/tokenise.mjs').Token[]} tokens @returns {Array<[number, number]>}
  */
-function readCode(s, i) {
-  const word = /^[A-Za-z_$][\w$]*/.exec(s.slice(i, i + 256));
-  if (word) return { start: i, end: i + word[0].length, text: word[0], kind: 'ident' };
-  const num = /^(?:0[xXoObB][\da-fA-F_]+|\d[\d_]*(?:\.\d*)?(?:[eE][+-]?\d+)?n?|\.\d+)/.exec(s.slice(i, i + 64));
-  if (num) return { start: i, end: i + num[0].length, text: num[0], kind: 'num' };
-  // `?.5` is a conditional and a number, not optional chaining.
-  const p = PUNCTUATORS.find((op) => s.startsWith(op, i) && !(op === '?.' && /\d/.test(s[i + 2] ?? ''))) ?? s[i];
-  return { start: i, end: i + p.length, text: p, kind: 'punct' };
-}
-
-/**
- * Splits source into code tokens, skipping strings, comments, regex literals
- * and the literal parts of template strings. String-like literals are kept as
- * opaque `literal` tokens so later context checks can see them.
- * @param {string} source @returns {Token[]}
- */
-export function tokenise(source) {
-  /** @type {Token[]} */
-  const tokens = [];
-  /** @type {number[]} brace depth at which each open `${` resumes its template */
-  const templates = [];
-  let depth = 0;
-  let i = 0;
-  /** @param {number} start @param {number} end */
-  const literal = (start, end) => { tokens.push({ start, end, text: '', kind: 'literal' }); return end; };
-  /** @param {number} start */
-  const template = (start) => {
-    const { end, opensExpr } = skipTemplateText(source, start);
-    if (opensExpr) templates.push(depth);
-    return literal(start, end);
-  };
-  while (i < source.length) {
-    const c = source[i];
-    const cEnd = commentEnd(source, i);
-    if (/\s/.test(c)) i++;
-    else if (cEnd >= 0) i = cEnd;
-    else if (c === '"' || c === "'") i = literal(i, skipQuoted(source, i));
-    else if (c === '`') i = template(i + 1);
-    else if (c === '/' && regexAllowed(tokens.at(-1))) i = literal(i, skipRegex(source, i));
-    else if (c === '}' && templates.at(-1) === depth) { templates.pop(); i = template(i + 1); }
-    else {
-      const t = readCode(source, i);
-      if (t.text === '{') depth++;
-      if (t.text === '}') depth--;
-      tokens.push(t);
-      i = t.end;
+export function moduleSpans(tokens) {
+  /** @type {Array<[number, number]>} */
+  const spans = [];
+  tokens.forEach((t, k) => {
+    if (t.kind !== 'ident' || (t.text !== 'import' && t.text !== 'export')) return;
+    const prev = tokens[k - 1];
+    if (prev && prev.text !== ';' && prev.text !== '}') return;
+    if (tokens[k + 1]?.text === '(' || tokens[k + 1]?.text === '.') return;
+    for (let j = k + 1; j < tokens.length && tokens[j].text !== ';'; j++) {
+      const spec = tokens[j].lit === 'string' && (t.text === 'import' || tokens[j - 1]?.text === 'from');
+      if (spec) { spans.push([t.start, tokens[j].end]); return; }
+      if (t.text === 'export' && !['{', '*'].includes(tokens[k + 1]?.text ?? '')) return;
     }
-  }
-  return tokens;
+  });
+  return spans;
 }
 
-/**
- * Whether a token ends an operand, so a following `+`/`-` is binary.
- * @param {Token | undefined} t
- */
-const endsOperand = (t) => !!t && (t.kind !== 'punct' || t.text === ')' || t.text === ']' || t.text === '}');
+/** Regex literals longer than this get no Regex mutants, so a hostile file cannot stall the runner. */
+export const MAX_REGEX_LENGTH = 2048;
 
 /**
- * The replacement text for a token, or undefined if it is not mutated.
- * @param {Token[]} tokens @param {number} k
+ * Every single-change mutant of a source text, from the chosen mutators.
+ * @param {string} source @param {{ mutators?: string[], exclude?: string[] }} [pick] @returns {Mutant[]}
  */
-function replacementFor(tokens, k) {
-  const t = tokens[k];
-  if (t.kind === 'literal') return undefined;
-  if (t.text === '!') {
-    const next = tokens[k + 1];
-    return next && (next.kind === 'ident' || next.text === '(') ? '' : undefined;
-  }
-  if (!Object.hasOwn(SWAPS, t.text)) return undefined;
-  if (BINARY_ONLY.has(t.text) && !endsOperand(tokens[k - 1])) return undefined;
-  return SWAPS[t.text];
-}
-
-/**
- * Line numbers (1-based) whose text is an import or export-from specifier.
- * @param {string[]} lines
- */
-function specifierLines(lines) {
-  const skip = new Set();
-  lines.forEach((l, n) => { if (/^\s*(import\s|export\s*\{)/.test(l)) skip.add(n + 1); });
-  return skip;
-}
-
-/**
- * Every single-change mutant of a source text.
- * @param {string} source @returns {Mutant[]}
- */
-export function mutants(source) {
+export function mutants(source, pick) {
+  const keep = selectMutators(pick);
   const lineStarts = [0];
   for (let i = 0; i < source.length; i++) if (source[i] === '\n') lineStarts.push(i + 1);
-  const skip = specifierLines(source.split('\n'));
   const tokens = tokenise(source);
+  const spans = moduleSpans(tokens);
+  const all = [...edits({ tokens, pairs: pairBrackets(tokens) }), ...regexEdits(tokens)]
+    .filter((e) => keep.has(e.mutator) && !spans.some(([a, b]) => e.start >= a && e.start < b))
+    .sort((x, y) => x.start - y.start);
   /** @type {Mutant[]} */
   const out = [];
-  tokens.forEach((t, k) => {
-    const to = replacementFor(tokens, k);
-    if (to === undefined) return;
-    const line = lineStarts.findLastIndex((s) => s <= t.start) + 1;
-    if (skip.has(line)) return;
-    const column = t.start - lineStarts[line - 1] + 1;
-    out.push({ line, column, from: t.text, to, source: source.slice(0, t.start) + to + source.slice(t.end) });
-  });
+  for (const e of all) {
+    const line = lineStarts.findLastIndex((st) => st <= e.start) + 1;
+    const column = e.start - lineStarts[line - 1] + 1;
+    const from = source.slice(e.start, e.end);
+    out.push({ line, column, mutator: e.mutator, from: shorten(from), to: shorten(e.to),
+      source: source.slice(0, e.start) + e.to + source.slice(e.end) });
+  }
   return out;
 }
 
@@ -267,12 +168,19 @@ async function classify(m, dir, o) {
  */
 function report(list, outcomes, lines) {
   const counts = { killed: 0, survived: 0, timedOut: 0, invalid: 0, total: list.length };
-  for (const o of outcomes) counts[/** @type {'killed'} */ (o)]++;
+  /** @type {Record<string, { killed: number, survived: number, timedOut: number, invalid: number }>} */
+  const byMutator = {};
+  outcomes.forEach((o, k) => {
+    const key = /** @type {'killed'} */ (o);
+    counts[key]++;
+    byMutator[list[k].mutator] ??= { killed: 0, survived: 0, timedOut: 0, invalid: 0 };
+    byMutator[list[k].mutator][key]++;
+  });
   const scored = counts.total - counts.invalid;
   const score = scored ? ((100 * (counts.killed + counts.timedOut)) / scored).toFixed(1) : '100.0';
   const survivors = list.filter((_, k) => outcomes[k] === 'survived')
-    .map((m) => `${m.line}:${m.column} ${m.from} -> ${m.to}  ${lines[m.line - 1].trim()}`);
-  return { counts, score, survivors };
+    .map((m) => `${m.line}:${m.column} ${m.mutator} ${m.from} -> ${m.to}  ${lines[m.line - 1].trim()}`);
+  return { counts, score, byMutator, survivors };
 }
 
 /** The shortest per-mutant time limit, in milliseconds. */
@@ -281,14 +189,16 @@ export const MIN_TIMEOUT_MS = 10_000;
 /**
  * Mutates a module and runs its tests against every mutant in temp copies.
  * Throws if the tests fail before any mutation.
- * @param {{ modulePath: string, tests: string[], timeoutMs?: number, jobs?: number, root?: string }} opts
+ * @param {{ modulePath: string, tests: string[], timeoutMs?: number, jobs?: number, root?: string,
+ *   mutators?: string[], exclude?: string[] }} opts
  */
-export async function runMutants({ modulePath, tests, timeoutMs = 60000, jobs = availableParallelism(), root = REPO_ROOT }) {
+export async function runMutants({ modulePath, tests, timeoutMs = 60000, jobs = availableParallelism(), root = REPO_ROOT,
+  mutators, exclude }) {
   for (const p of [modulePath, ...tests]) {
     if (!insideSrc(root, p)) throw new Error(`${p} must be a relative path under src/`);
   }
   const original = await readFile(join(root, modulePath), 'utf8');
-  const list = mutants(original);
+  const list = mutants(original, { mutators, exclude });
   /** @type {string[]} */
   const trees = [];
   try {
@@ -334,7 +244,8 @@ async function findTests(modulePath) {
  * @param {string[]} argv
  */
 function parseArgs(argv) {
-  const opts = { positional: /** @type {string[]} */ ([]), timeoutMs: 60000, jobs: availableParallelism(), json: false };
+  const opts = { positional: /** @type {string[]} */ ([]), timeoutMs: 60000, jobs: availableParallelism(), json: false,
+    mutators: /** @type {string[] | undefined} */ (undefined), exclude: /** @type {string[]} */ ([]) };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') opts.json = true;
@@ -342,6 +253,10 @@ function parseArgs(argv) {
       const n = Number(argv[++i]);
       if (!Number.isInteger(n) || n < 1) return undefined;
       if (a === '--timeout') opts.timeoutMs = n; else opts.jobs = n;
+    } else if (a === '--mutators' || a === '--exclude-mutators') {
+      const names = (argv[++i] ?? '').split(',').filter(Boolean);
+      if (!names.length) return undefined;
+      if (a === '--mutators') opts.mutators = names; else opts.exclude = names;
     } else if (a.startsWith('--')) return undefined;
     else opts.positional.push(a);
   }
@@ -353,6 +268,9 @@ function printText(r) {
   const c = r.counts;
   console.log(`killed ${c.killed}, survived ${c.survived}, timed out ${c.timedOut}, invalid ${c.invalid}, total ${c.total}`);
   console.log(`score ${r.score}%`);
+  for (const [name, m] of Object.entries(r.byMutator).sort()) {
+    console.log(`  ${name}: killed ${m.killed}, survived ${m.survived}, timed out ${m.timedOut}, invalid ${m.invalid}`);
+  }
   for (const s of r.survivors) console.log(`  ${s}`);
 }
 
@@ -360,14 +278,22 @@ function printText(r) {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (!opts) {
-    console.error('usage: mutate.mjs <module-path> [test-file ...] [--timeout ms] [--jobs n] [--json]');
+    console.error('usage: mutate.mjs <module-path> [test-file ...] [--timeout ms] [--jobs n] [--json]'
+      + ' [--mutators A,B] [--exclude-mutators A,B]');
+    return 2;
+  }
+  try {
+    selectMutators({ mutators: opts.mutators, exclude: opts.exclude });
+  } catch (err) {
+    console.error(/** @type {Error} */ (err).message);
     return 2;
   }
   const [modulePath, ...given] = opts.positional;
   const tests = given.length ? given : await findTests(modulePath);
   if (!tests.length) { console.error(`no tests import ${basename(modulePath)}`); return 2; }
   try {
-    const r = await runMutants({ modulePath, tests, timeoutMs: opts.timeoutMs, jobs: opts.jobs });
+    const r = await runMutants({ modulePath, tests, timeoutMs: opts.timeoutMs, jobs: opts.jobs,
+      mutators: opts.mutators, exclude: opts.exclude });
     if (opts.json) console.log(JSON.stringify(r, null, 2)); else printText(r);
     return 0;
   } catch (err) {

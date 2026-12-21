@@ -4,26 +4,66 @@ summary: "How to run the mutation runner, how to read its report, and the scores
 ---
 # Mutation testing
 
-The mutation runner changes one operator in a module at a time and runs the tests again. A mutant that every test passes marks a gap in the tests. [ADR-0092](adr/0092-mutation-testing.md) records the design.
+The mutation runner changes one piece of code in a module at a time and runs the tests again. A mutant that every test passes marks a gap in the tests. [ADR-0092](adr/0092-mutation-testing.md) records the design.
 
 ## Run it
 
 1. Run `npm run mutate -- src/scanner/lib/checks/licence.mjs`.
 2. Optional: name test files after the module. Without them, the runner picks each test that imports the module.
 3. Optional: pass `--jobs n` to limit parallel runs, `--timeout ms` to cap each run, or `--json` for JSON output.
+4. Optional: pass `--mutators A,B` to run only those families, or `--exclude-mutators A,B` to drop them. An unknown name exits 2 and lists the known names.
 
 The runner copies `src/` to a temp folder and never writes to the working tree. It refuses a module or test path outside `src/`. It stops a mutant that runs more than five times as long as the clean run.
+
+## Mutators
+
+The families follow the StrykerJS names, so a report reads the same as a Stryker report. [ADR-0096](adr/0096-stryker-parity-roadmap.md) records the plan.
+
+| Family | Change |
+|--------|--------|
+| EqualityOperator | `===` and `!==`, `<` and `<=`, and the other comparisons swap |
+| ArithmeticOperator | `+` and `-`, `*` and `/`, and `%` to `*` |
+| LogicalOperator | `&&` and `||` swap. `??` becomes `&&` |
+| BooleanLiteral | `true` and `false` swap. A `!` goes |
+| UnaryOperator | `-x` and `+x` swap. A `~` goes |
+| UpdateOperator | `++` and `--` swap |
+| AssignmentOperator | `+=` and `-=`, `&&=` and `||=`, and the other compound forms swap |
+| StringLiteral | A string empties, or an empty one reads `mutated`. Keys and directives stay |
+| ArrayDeclaration | An array literal empties, or an empty one gains an item |
+| ObjectLiteral | An object literal empties |
+| BlockStatement | A function, branch, or loop body empties |
+| ConditionalExpression | An `if` test becomes `true` and `false`. A loop test becomes `false` |
+| MethodExpression | `startsWith` and `endsWith`, `some` and `every`, and other pairs swap. `filter`, `sort`, `slice`, `trim`, and similar calls go |
+| OptionalChaining | `?.` becomes `.` |
+| Regex | A regex loses an anchor or a quantifier, a class flips, or `\d`, `\w`, `\s`, or `\b` swaps case |
+| NumberLiteral | `0` and `1` swap. Stryker has no such family |
+
+The runner reads tokens and not a syntax tree. So it has no ternary or operand ConditionalExpression mutants.
 
 ## Read the report
 
 - Killed: a test failed, so the tests caught the change.
-- Survived: every test passed. The report lists each one with its line and change.
+- Survived: every test passed. The report lists each one with its line, family, and change.
 - Timed out: the run passed its time limit. It counts as killed.
 - Invalid: the mutant failed to parse. The score leaves it out.
 
-A survivor whose behaviour matches the original is an equivalent mutant. No test can kill it.
+A survivor whose behaviour matches the original is an equivalent mutant. No test can kill it. The report also counts each outcome per family.
 
 ## Scores
+
+With every family:
+
+| Module | Score | Mutants |
+|--------|-------|---------|
+| `checks/licence.mjs` | 95.3% | 107 |
+| `checks/name-traps.mjs` | 93.0% | 185 |
+| `checks/registry-identity.mjs` | 92.8% | 500 |
+| `checks/known-vulnerability.mjs` | 89.6% | 423 |
+| `tools/mutate/tokenise.mjs` | 96.3% | 350 |
+| `tools/mutate/mutators.mjs` | 96.7% | 575 |
+| `tools/mutate/regex.mjs` | 91.9% | 222 |
+
+With the classic families only (equality, arithmetic, logic, boolean, number, and assignment):
 
 | Module | Score | Equivalent survivors |
 |--------|-------|----------------------|
