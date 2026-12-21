@@ -12,8 +12,11 @@ The mutation runner changes one piece of code in a module at a time and runs the
 2. Optional: name test files after the module. Without them, the runner picks each test that imports the module.
 3. Optional: pass `--jobs n` to limit parallel runs, `--timeout ms` to cap each run, or `--json` for JSON output.
 4. Optional: pass `--mutators A,B` to run only those families, or `--exclude-mutators A,B` to drop them. An unknown name exits 2 and lists the known names.
+5. Optional: pass `--incremental` to reuse results from the last run. A result stays valid while the mutant, the code near it, and its covering test files stay the same.
 
-The runner copies `src/` to a temp folder and never writes to the working tree. It refuses a module or test path outside `src/`. It stops a mutant that runs more than five times as long as the clean run.
+The runner copies `src/` to a temp folder. It writes to the working tree only with `--incremental`, and only to `.mutate/incremental.json`, which git ignores. It refuses a module or test path outside `src/`.
+
+The clean run starts each test file alone with V8 coverage on. Each mutant then runs only the files that reach it, one at a time, and stops at the first failure. A mutant run stops after five times the clean time of its files.
 
 ## Mutators
 
@@ -46,6 +49,7 @@ The runner reads tokens and not a syntax tree. So it has no ternary or operand C
 - Survived: every test passed. The report lists each one with its line, family, and change.
 - Timed out: the run passed its time limit. It counts as killed.
 - Invalid: the mutant failed to parse. The score leaves it out.
+- No coverage: no test file reaches the mutant, so no test runs. The score counts it as missed. The covered score leaves it out.
 
 A survivor whose behaviour matches the original is an equivalent mutant. No test can kill it. The report also counts each outcome per family.
 
