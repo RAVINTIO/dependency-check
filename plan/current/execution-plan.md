@@ -69,11 +69,11 @@ flowchart LR
 
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
-| U1 | none | src/scanner/tools/mutate/tokenise.mjs, src/scanner/tools/mutate.mjs | 1 | U2 and U3 read the new token fields | none |
+| U1 | none | src/scanner/tools/mutate/tokenise.mjs, src/scanner/tools/mutate.mjs, src/scanner/test/mutate-tokenise.test.mjs | 1 | U2 and U3 read the new token fields | none |
 | U2 | U1 | src/scanner/tools/mutate/mutators.mjs, src/scanner/test/mutate-mutators.test.mjs | 2 | none | none |
 | U3 | U1 | src/scanner/tools/mutate/regex.mjs, src/scanner/test/mutate-regex.test.mjs | 2 | none | none |
 | U4 | U2, U3 | src/scanner/tools/mutate.mjs, src/scanner/test/mutate.test.mjs | 3 | Wires U2 and U3 into the CLI | none |
-| U5 living docs | U4 | docs/mutation-testing.md, docs/manifest/mutation-testing.md.yml, plan/backlog/ | 4 | Records the U4 scores | none |
+| U5 living docs | U4 | docs/mutation-testing.md, docs/manifest/mutation-testing.md.yml, plan/backlog/, plan/roadmap.md | 4 | Records the U4 scores | none |
 
 ## Assumptions
 

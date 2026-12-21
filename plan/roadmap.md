@@ -100,7 +100,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 86 | 0000105-mutation-reports-config | Mutation reports and config | A config file, many modules per run, schema JSON and HTML reports, score thresholds, and disable comments | planned | - |
 | 87 | 0000106-strict-jsdoc-types | Strict JSDoc types | A `jsconfig.json` sets strict `checkJs`, a pinned `tsc` runs through `npx` in CI, and the code passes it | planned | - |
 | 88 | 0000107-action-bumps-codeowners | Action bumps and CODEOWNERS | Apply the checkout v7.0.1 and setup-node v7.2.0 bumps from PRs #93 and #94, close both, and add CODEOWNERS | planned | - |
-| 89 | 0000108-registry-client-mutation | Registry client mutation scores | Re-score pypi-info, cran-info, rubygems, and depsdev-versions with the wider mutators and kill the survivors (backlog 0000102) | planned | - |
+| 89 | 0000108-registry-client-mutation | Registry client mutation scores | Re-score pypi-info, cran-info, rubygems, depsdev-versions, and known-vulnerability with every mutator and kill the survivors (backlog 0000102 and 0000110) | planned | - |
 | 90 | 0000109-young-npm-no-install-script | Young npm malware without install scripts | Close backlog 0000095: flag young npm malware that ships no install script | planned | - |
 
 ## Change log
