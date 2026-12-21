@@ -133,7 +133,7 @@ function runNode(args, cwd, timeoutMs, env = process.env) {
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
-      try { process.platform === 'win32' ? child.kill('SIGKILL') : process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ }
+      try { process.platform === 'win32' ? child.kill('SIGKILL') : process.kill(-(/** @type {number} */ (child.pid)), 'SIGKILL'); } catch { /* already gone */ }
     }, timeoutMs);
     child.on('error', () => { clearTimeout(timer); done('failed'); });
     child.on('exit', (code) => { clearTimeout(timer); done(timedOut ? 'timedOut' : code === 0 ? 'ok' : 'failed'); });

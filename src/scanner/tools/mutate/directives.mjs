@@ -37,7 +37,7 @@ function covers(names, mutator) {
  * Builds a lookup of mutators disabled by Stryker comments.
  * @param {string} source
  * @param {Array<{ start: number, end: number, text: string }>} comments
- * @param {string[]} knownNames
+ * @param {readonly string[]} knownNames
  * @returns {{ ignored: (line: number, mutator: string) => string | undefined, warnings: string[] }}
  */
 export function ignoreMatcher(source, comments, knownNames) {
