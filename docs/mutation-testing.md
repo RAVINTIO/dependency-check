@@ -59,6 +59,9 @@ With every family:
 | `checks/name-traps.mjs` | 93.0% | 185 |
 | `checks/registry-identity.mjs` | 92.8% | 500 |
 | `checks/known-vulnerability.mjs` | 89.6% | 423 |
+| `tools/mutate/tokenise.mjs` | 96.3% | 350 |
+| `tools/mutate/mutators.mjs` | 96.7% | 575 |
+| `tools/mutate/regex.mjs` | 91.9% | 222 |
 
 With the classic families only (equality, arithmetic, logic, boolean, number, and assignment):
 
