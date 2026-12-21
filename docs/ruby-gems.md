@@ -4,7 +4,7 @@ summary: "The Ruby lockfile the scanner reads, how each gem gets its flags and h
 ---
 # Ruby gems
 
-The RubyGems adapter reads each `Gemfile.lock` file. [ADR-0033](adr/0033-ruby-adapter.md) records the design.
+The RubyGems adapter reads each `Gemfile.lock` file. [ADR-0033](adr/0033-ruby-adapter.md) records the design. CI checks the JSDoc types of this code with strict `tsc` ([ADR-0097](adr/0097-strict-jsdoc-type-check.md)).
 
 ## Records
 

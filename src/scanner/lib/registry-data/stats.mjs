@@ -12,7 +12,7 @@ import { DEPSDEV_URL, USER_AGENT, PYPI_STATS_URL, PYPI_NAME, GITHUB_PART, GITHUB
 export function createDepsDevStatsClient({ fetch = globalThis.fetch, url = DEPSDEV_URL, system }) {
   const base = url.replace(/\/$/, '');
   const read = cached((target) => get(fetch, target, { json: true }));
-  const pkgPath = (name) => `systems/${encodeURIComponent(system)}/packages/${encodeURIComponent(name)}`;
+  const pkgPath = (/** @type {string} */ name) => `systems/${encodeURIComponent(system)}/packages/${encodeURIComponent(name)}`;
 
   return {
     source: 'deps.dev',
@@ -28,7 +28,7 @@ export function createDepsDevStatsClient({ fetch = globalThis.fetch, url = DEPSD
       const none = { found: false, created: null, weekly: null, monthly: null, dependents: null };
       if (!pkg.name || pkg.name.length > 256 || !pkg.version || pkg.version.length > 128) return none;
       const body = await read(`${base}/v3/${pkgPath(pkg.name)}`);
-      const times = (Array.isArray(body?.versions) ? body.versions : []).map((v) => Date.parse(v?.publishedAt ?? '')).filter(Number.isFinite);
+      const times = (Array.isArray(body?.versions) ? body.versions : []).map((/** @type {any} */ v) => Date.parse(v?.publishedAt ?? '')).filter(Number.isFinite);
       if (times.length === 0) return none;
       const created = Math.min(...times);
       if (created < youngSince) return { found: true, created, weekly: null, monthly: null, dependents: null };
@@ -75,7 +75,7 @@ export function createGoStatsClient({ fetch = globalThis.fetch, url = DEPSDEV_UR
       const none = { found: false, created: null, weekly: null, monthly: null, dependents: null, stars: null, forks: null };
       if (!pkg.name || pkg.name.length > 256) return none;
       const body = await read(`${base}/v3/systems/go/packages/${encodeURIComponent(pkg.name)}`);
-      const times = (Array.isArray(body?.versions) ? body.versions : []).map((v) => Date.parse(v?.publishedAt ?? '')).filter(Number.isFinite);
+      const times = (Array.isArray(body?.versions) ? body.versions : []).map((/** @type {any} */ v) => Date.parse(v?.publishedAt ?? '')).filter(Number.isFinite);
       if (times.length === 0) return none;
       const created = Math.min(...times);
       const repo = githubRepo(pkg.name);
@@ -107,7 +107,7 @@ export function createSwiftStatsClient({ fetch = globalThis.fetch, apiBase = GIT
    */
   async function depsDevStats(name) {
     const body = await readDeps(`${depsBase}/v3/systems/go/packages/${encodeURIComponent(name)}`);
-    const times = (Array.isArray(body?.versions) ? body.versions : []).map((v) => Date.parse(v?.publishedAt ?? '')).filter(Number.isFinite);
+    const times = (Array.isArray(body?.versions) ? body.versions : []).map((/** @type {any} */ v) => Date.parse(v?.publishedAt ?? '')).filter(Number.isFinite);
     if (times.length === 0) return null;
     const project = await readDeps(`${depsBase}/v3/projects/${encodeURIComponent(name)}`);
     return { created: Math.min(...times), stars: countOrNull(project?.starsCount), forks: countOrNull(project?.forksCount) };

@@ -99,7 +99,7 @@ async function readCapped(response) {
 
 /**
  * Gives the URL of a cacheable read, or null.
- * @param {RequestInfo | URL} input
+ * @param {Request | string | URL} input
  * @param {RequestInit} init
  * @returns {string | null}
  */

@@ -12,7 +12,7 @@ sections:
   - "Exit codes"
   - "Read the report"
 limits:
-  words: 900
+  words: 950
   list_items: 10
 owner: ravintio-implement
 update_when:

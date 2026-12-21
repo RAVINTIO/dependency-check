@@ -61,6 +61,7 @@ const R_LICENCES = new Map([
 export function rLicence(text) {
   if (typeof text !== 'string' || text.trim() === '') return null;
   const parts = text.split('|').map((part) => part.replace(FILE_PART, '').trim().replace(/\s+/g, ' '));
+  /** @type {string[]} */
   const ids = [];
   for (const part of parts) {
     const id = R_LICENCES.get(part.toLowerCase()) ?? (/^[A-Za-z0-9.-]+$/.test(part) && part.includes('-') ? part : null);

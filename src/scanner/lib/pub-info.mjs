@@ -26,6 +26,7 @@ const NOT_FOUND = Object.freeze({ found: false, license: null, homepage: null, y
  * @returns {string | null}
  */
 export function pubLicence(tags) {
+  /** @type {string[]} */
   const ids = [];
   for (const tag of Array.isArray(tags) ? tags : []) {
     if (typeof tag !== 'string' || !tag.startsWith('license:')) continue;

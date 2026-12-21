@@ -43,6 +43,7 @@ export class ExploitDataError extends Error {
  * @param {typeof globalThis.fetch} fetch
  * @param {'EPSS' | 'KEV'} source
  * @param {string} url
+ * @returns {Promise<any>}
  */
 export async function getJson(fetch, source, url) {
   let response;

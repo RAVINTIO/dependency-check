@@ -4,7 +4,7 @@ summary: "The Go files the scanner reads, how each module gets its flags and has
 ---
 # Go modules
 
-The Go adapter reads each `go.mod` file and the `go.sum` beside it. [ADR-0031](adr/0031-go-adapter.md) records the design.
+The Go adapter reads each `go.mod` file and the `go.sum` beside it. [ADR-0031](adr/0031-go-adapter.md) records the design. CI checks the JSDoc types of this code with strict `tsc` ([ADR-0097](adr/0097-strict-jsdoc-type-check.md)).
 
 ## Records
 

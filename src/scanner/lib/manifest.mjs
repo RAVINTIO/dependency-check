@@ -14,6 +14,8 @@ export const MANIFEST_NAME = 'package.json';
  * @property {string[]} peer The names in `peerDependencies`.
  * @property {Record<string, string>} ranges The declared range of each name, from the first field in runtime, optional, dev, and peer order.
  * @property {boolean} workspaces True when the manifest declares at least one workspace.
+ * @property {string | null} name The package name, or null when the manifest has none.
+ * @property {string[]} workspaceGlobs The workspace globs the manifest declares.
  */
 
 /** A package.json that the reader can't use. The message is a short reason for the lockfile note. */

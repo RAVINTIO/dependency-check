@@ -4,7 +4,7 @@ summary: "How the scanner resolves Maven projects, how each package gets its fla
 ---
 # Java with Maven
 
-The Maven adapter resolves each root `pom.xml` with the Maven resolver. [ADR-0037](adr/0037-maven-resolver.md) records the design.
+The Maven adapter resolves each root `pom.xml` with the Maven resolver. [ADR-0037](adr/0037-maven-resolver.md) records the design. CI checks the JSDoc types of this code with strict `tsc` ([ADR-0097](adr/0097-strict-jsdoc-type-check.md)).
 
 ## Resolver
 

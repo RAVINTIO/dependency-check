@@ -76,7 +76,7 @@ export function createDepsDevVersionClient({ fetch = globalThis.fetch, url = DEP
      */
     info(pkg) {
       if (SKIPPED.has(pkg.name)) return Promise.resolve(NOT_FOUND);
-      const bad = (text) => text.split('/').some((part) => part === '..' || part === '.');
+      const bad = (/** @type {string} */ text) => text.split('/').some((part) => part === '..' || part === '.');
       if (!NAME.test(pkg.name) || !VERSION.test(pkg.version) || bad(pkg.name) || pkg.version.includes('..')) return Promise.resolve(null);
       return read(`${pkg.name}@${pkg.version}`);
     },

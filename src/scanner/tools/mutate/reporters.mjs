@@ -4,7 +4,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 /** @typedef {{ line: number, column: number }} Pos */
 /** @typedef {{ id: string, mutator: string, replacement: string, start: Pos, end: Pos, outcome: 'killed'|'survived'|'timedOut'|'invalid'|'noCoverage'|'ignored', coveredBy: string[], killedBy: string[], reason?: string }} Mutant */
-/** @typedef {{ thresholds: { high: number, low: number, break?: number }, files: Array<{ path: string, source: string, mutants: Mutant[] }> }} Result */
+/** @typedef {{ thresholds: { high: number, low: number, break?: number | null }, files: Array<{ path: string, source: string, mutants: Mutant[] }> }} Result */
 
 const STATUS = Object.freeze({
   killed: 'Killed', survived: 'Survived', timedOut: 'Timeout',
@@ -120,7 +120,7 @@ export function toHtml(result) {
       list.push(m);
       byLine.set(line, list);
     }
-    const lines = file.source.split('\n').map((text, i) => {
+    const lines = file.source.split('\n').map((/** @type {string} */ text, /** @type {number} */ i) => {
       const hits = byLine.get(i + 1);
       const code = `<pre>${e(i + 1)}: ${e(text)}</pre>`;
       if (!hits) return `<div>${code}</div>`;

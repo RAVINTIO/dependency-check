@@ -19,3 +19,4 @@ plan/.orchestrator-loaded
 
 # Mutation runner reports (0000105). Written on each run, never committed.
 reports/mutation/
+node_modules/

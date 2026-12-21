@@ -9,7 +9,7 @@ export const CROSS_ORIGIN = 'redirect to another origin refused';
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
 /**
- * @param {typeof fetch} fetch
+ * @param {typeof globalThis.fetch} fetch
  * @param {string} url
  * @param {RequestInit} init
  * @returns {Promise<Response>}

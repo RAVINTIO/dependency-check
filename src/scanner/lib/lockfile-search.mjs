@@ -60,7 +60,7 @@ export function findLockfiles(paths) {
  * The walk reports itself incomplete when it passes the entry limit or can't open a folder.
  * @param {string} dir
  * @param {{ maxEntries?: number }} [options]
- * @returns {Promise<LockfileList & { complete: boolean }>}
+ * @returns {Promise<LockfileList & { manifests: string[], complete: boolean }>}
  */
 export async function walkLockfiles(dir, { maxEntries = MAX_WALK_ENTRIES } = {}) {
   /** @type {string[]} */

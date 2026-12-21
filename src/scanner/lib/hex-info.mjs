@@ -27,6 +27,7 @@ const isMap = (value) => typeof value === 'object' && value !== null && !Array.i
  * @returns {string | null}
  */
 export function hexLicence(licenses) {
+  /** @type {string[]} */
   const ids = [];
   for (const item of Array.isArray(licenses) ? licenses : []) {
     const id = cleanLicence(item);

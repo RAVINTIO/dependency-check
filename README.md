@@ -45,3 +45,12 @@ To scan one local folder with no token, run `node src/scanner/bin/dependency-che
 ## Test
 
 Run `npm test`.
+
+## Type check
+
+The code is JavaScript with JSDoc types. CI checks them with strict `tsc` through `jsconfig.json`. To run the same check locally, install the pinned versions without saving them:
+
+```sh
+npm install --no-save --ignore-scripts typescript@7.1.2 @types/node@22.20.8
+npx --no-install tsc -p jsconfig.json
+```

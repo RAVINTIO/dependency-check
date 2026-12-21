@@ -35,6 +35,9 @@
  * @property {boolean} [inBundle] True for a bundled dependency.
  * @property {true} [copiesDiffer] Set when two lockfile copies carry different hashes or tarball URLs.
  * @property {string} [ecosystem] The adapter id, such as `npm`.
+ * @property {boolean} [dev] True for a dev-only dependency.
+ * @property {boolean} [direct] True for a dependency the root manifest names.
+ * @property {unknown} [license] The licence field from the lockfile.
  */
 /**
  * @typedef {object} Check

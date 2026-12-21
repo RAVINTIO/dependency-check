@@ -4,7 +4,7 @@ summary: "How to run the mutation runner, how to read its report, and the scores
 ---
 # Mutation testing
 
-The mutation runner changes one piece of code in a module at a time and runs the tests again. A mutant that every test passes marks a gap in the tests. [ADR-0092](adr/0092-mutation-testing.md) records the design.
+The mutation runner changes one piece of code in a module at a time and runs the tests again. A mutant that every test passes marks a gap in the tests. [ADR-0092](adr/0092-mutation-testing.md) records the design. CI checks the JSDoc types of this code with strict `tsc` ([ADR-0097](adr/0097-strict-jsdoc-type-check.md)).
 
 ## Run it
 

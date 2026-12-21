@@ -50,7 +50,7 @@ function finding(severity, points, reason) {
   return { checkId: CHECK_ID, severity, points, reason };
 }
 
-/** Names an error kind for a reason. Only a short lower-case word passes. */
+/** Names an error kind for a reason. Only a short lower-case word passes. @param {unknown} error */
 const kindOf = (error) => {
   const kind = /** @type {any} */ (error)?.kind;
   return typeof kind === 'string' && /^[a-z-]+$/.test(kind) ? kind : 'error';
@@ -101,10 +101,11 @@ export function reputationFindings(stats, ageDays, standalone = false) {
  *   search: import('../npmsearch.mjs').NpmSearchClient,
  *   now?: () => Date,
  *   enabled?: boolean,
+ *   stats?: Map<string, any>,
  * }} options
  */
 export function createReputationCheck({ registry, search, now = () => new Date(), enabled = true, stats = new Map() }) {
-  /** Gives the ecosystem of a record. A record with none is an npm record. */
+  /** Gives the ecosystem of a record. A record with none is an npm record. @param {LockPackage} pkg @returns {string} */
   const ecosystemOf = (pkg) => /** @type {any} */ (pkg).ecosystem ?? 'npm';
 
   /**

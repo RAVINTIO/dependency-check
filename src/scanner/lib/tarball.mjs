@@ -247,7 +247,7 @@ export function summariseTar(tar) {
   const entries = new Map();
   walkTar(tar, (path, body) => {
     entries.delete(path);
-    entries.set(path, isCodeFile(path) ? body : null);
+    entries.set(path, isCodeFile(path) ? /** @type {Buffer} */ (body) : null);
   });
   /** @type {Set<import('./capabilities.mjs').Capability>} */
   const found = new Set();

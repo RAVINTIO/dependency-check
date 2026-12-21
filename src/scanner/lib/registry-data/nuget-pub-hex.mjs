@@ -55,7 +55,7 @@ export function createPubDataClient({ fetch = globalThis.fetch, url = PUB_URL } 
     async hashes(pkg) {
       if (!PUB_NAME.test(pkg.name)) return { found: false, integrity: null };
       const body = await read(pkg.name);
-      const entry = Array.isArray(body?.versions) ? body.versions.find((v) => v?.version === pkg.version) : undefined;
+      const entry = Array.isArray(body?.versions) ? body.versions.find((/** @type {any} */ v) => v?.version === pkg.version) : undefined;
       if (!entry) return { found: false, integrity: null };
       const hash = entry.archive_sha256;
       return { found: true, integrity: typeof hash === 'string' && SHA256.test(hash) ? sriOf(hash) : null };

@@ -95,7 +95,7 @@ function resolvedOf(entry) {
  */
 export function parseComposerLock(text, manifest) {
   const doc = readObject(text, 'composer.lock');
-  /** @type {Map<string, { name: string, version: string, dev: boolean, resolved: string | null, license: string | null, deps: string[] }>} */
+  /** @type {Map<string, { name: string, version: string, dev: boolean, resolved: string | null, registry: string | null, license: string | null, deps: string[] }>} */
   const byKey = new Map();
   for (const [section, dev] of /** @type {const} */ ([['packages', false], ['packages-dev', true]])) {
     const list = doc[section] ?? [];
