@@ -41,6 +41,7 @@ flowchart LR
 | CISA KEV catalogue on GitHub | file feed | scanner |
 | npm registry | API | scanner |
 | npm-high-impact file on GitHub | file feed | scanner |
+| `tsc` in CI | type checker | scanner |
 
 ## Key Architectural Decisions
 

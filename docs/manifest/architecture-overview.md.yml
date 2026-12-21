@@ -12,7 +12,7 @@ sections:
   - "External Dependencies"
   - "Key Architectural Decisions"
 limits:
-  words: 600
+  words: 650
   list_items: 10
 owner: ravintio-implement
 update_when:

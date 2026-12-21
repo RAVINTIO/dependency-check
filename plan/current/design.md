@@ -48,6 +48,7 @@
 - docs/
 - .github/workflows/
 - jsconfig.json
+- README.md
 - product.yml
 
 ## Scope

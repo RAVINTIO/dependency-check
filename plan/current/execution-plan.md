@@ -58,7 +58,7 @@ flowchart LR
 | .github/workflows/test.yml | HEAD | U1 |
 | src/scanner/lib | HEAD | U2 |
 | src/scanner/tools | HEAD | U3 |
-| docs/mutation-testing.md | HEAD | U4 |
+| README.md | HEAD | U4 |
 
 ## Concurrency plan
 
@@ -67,7 +67,7 @@ flowchart LR
 | U1 | none | jsconfig.json, .github/workflows/test.yml, src/scanner/test/typecheck-config.test.mjs | 1 | U2 and U3 need the config | none |
 | U2 | U1 | src/scanner/lib | 2 | Needs the config | none |
 | U3 | U1 | src/scanner/tools | 2 | Needs the config | none |
-| U4 living docs | U2, U3 | docs/mutation-testing.md, README.md | 3 | Documents U1 | none |
+| U4 living docs | U2, U3 | README.md, docs/architecture-overview.md | 3 | Documents U1 | none |
 
 ## Assumptions
 
