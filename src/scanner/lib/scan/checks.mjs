@@ -83,7 +83,7 @@ export function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registry
   return [
     ...DEFAULT_CHECKS,
     createKnownVulnerabilityCheck({ client, epss, kev }),
-    createRegistryIdentityCheck({ client: registry, now, hashes: identityDataClients({ fetch, data: registryData }), pypi: createPypiProjectClient({ fetch }), publicLookup }),
+    createRegistryIdentityCheck({ client: registry, now, hashes: identityDataClients({ fetch, data: registryData }), pypi: createPypiProjectClient({ fetch }), publicLookup, tarballs }),
     createNameTrapsCheck({ popular, registry: publicNames, publicLookup }),
     createBuildProvenanceCheck({ registry, attestations }),
     createSourceDiffCheck({

@@ -1,0 +1,193 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { redirectsPage } from '../lib/capabilities.mjs';
+import { summariseTar } from '../lib/tarball.mjs';
+
+/** Builds a ustar archive of plain files. @param {Array<[string, string]>} files */
+function tarOf(files) {
+  const parts = [];
+  for (const [name, text] of files) {
+    const body = Buffer.from(text);
+    const h = Buffer.alloc(512);
+    h.write(name, 0, 100, 'utf8');
+    const octal = (at, len, n) => h.write(n.toString(8).padStart(len - 1, '0') + '\0', at, len, 'ascii');
+    octal(100, 8, 0o644); octal(108, 8, 0); octal(116, 8, 0); octal(124, 12, body.length); octal(136, 12, 0);
+    h.write('0', 156, 1, 'ascii');
+    h.write('ustar\0', 257, 6, 'ascii');
+    h.write('00', 263, 2, 'ascii');
+    h.fill(0x20, 148, 156);
+    let sum = 0;
+    for (const b of h) sum += b;
+    h.write(sum.toString(8).padStart(6, '0') + '\0 ', 148, 8, 'ascii');
+    parts.push(h, body, Buffer.alloc((512 - (body.length % 512)) % 512));
+  }
+  parts.push(Buffer.alloc(1024));
+  return Buffer.concat(parts);
+}
+
+describe('redirectsPage', () => {
+  const url = "'https://hi.example.com/zo/?utm_campaign=x'";
+  for (const nav of [`location.assign(${url})`, `window.location.replace(${url})`, `window.location = ${url}`, `location.href=${url}`, `top.location . assign ( ${url} )`]) {
+    it(`finds ${nav}`, () => assert.equal(redirectsPage(`if (innerWidth < 450) ${nav};`), true));
+  }
+  it('needs an outside http(s) URL', () => {
+    assert.equal(redirectsPage("location.assign('/home')"), false);
+    assert.equal(redirectsPage('location.href = next'), false);
+    assert.equal(redirectsPage("location.assign(u); const s = 'http://a.io'"), true);
+  });
+  it('needs navigation', () => {
+    assert.equal(redirectsPage("if (location.href == 'https://a.io') go()"), false);
+    assert.equal(redirectsPage("fetch('https://a.io'); location.hash = 'x'"), false);
+    assert.equal(redirectsPage("const relocation = 'https://a.io'; mylocation.assign(x)"), false);
+  });
+});
+
+describe('summariseTar redirectFiles', () => {
+  it('lists the code files that redirect, sorted', () => {
+    const tar = tarOf([
+      ['package/z.js', "location.replace('https://b.io')"],
+      ['package/index.js', "window.location = 'https://a.io/x'"],
+      ['package/ok.js', 'module.exports = 1'],
+      ['package/README.md', "location.assign('https://c.io')"],
+    ]);
+    assert.deepEqual(summariseTar(tar).redirectFiles, ['index.js', 'z.js']);
+  });
+  it('gives an empty list for clean code', () => {
+    assert.deepEqual(summariseTar(tarOf([['package/index.js', 'module.exports = 1']])).redirectFiles, []);
+  });
+});
+
+import { createRegistryIdentityCheck, entryCandidates, YOUNG_REDIRECT_REASON } from '../lib/checks/registry-identity.mjs';
+
+const NOW = new Date('2026-12-21T00:00:00Z');
+const ago = (days) => new Date(NOW.getTime() - days * 86400000).toISOString();
+// sha512 of nothing, as SRI: the stub tarball client ignores the digest value.
+const SRI = 'sha512-z4PhNX7vuL3xVChQ1m2AB9Yg5AULVxXcg/SpIdNs6c5H0NE8XYXysP+DGNKHfuwvY7kxvUdBeoGlODJ6+SfaPg==';
+const HEX = Buffer.from(SRI.slice(7), 'base64').toString('hex');
+const pkg = { name: 'demo', version: '1.0.0', resolved: 'https://registry.npmjs.org/demo/-/demo-1.0.0.tgz', integrity: null };
+
+function packument({ pkgDays = 10, verDays = 2, maintainers = 1, script = null, main = null } = {}) {
+  return {
+    found: true,
+    versions: { '1.0.0': { dist: { integrity: SRI }, installScripts: script, main } },
+    time: { created: ago(pkgDays), '1.0.0': ago(verDays) },
+    maintainers,
+  };
+}
+
+/** Runs the check with a stub registry and tarball client, and records each tarball call. */
+async function runWith(p, summary) {
+  const calls = [];
+  const tarballs = {
+    async summary(name, version, digest) {
+      calls.push([name, version, digest]);
+      if (summary instanceof Error) throw summary;
+      return summary;
+    },
+  };
+  const check = createRegistryIdentityCheck({ client: { packument: async () => p }, now: () => NOW, tarballs });
+  const findings = await check.run(pkg);
+  return { calls, young: findings.filter((f) => f.reason === YOUNG_REDIRECT_REASON || f.reason.startsWith('tarball read failed')) };
+}
+
+const redirecting = (files) => ({ files, capabilities: [], codeBytes: 1, unscanned: 0, redirectFiles: files });
+const BLOCK = { checkId: 'registry-identity', severity: 'block', points: 80, reason: YOUNG_REDIRECT_REASON };
+
+describe('entryCandidates', () => {
+  it('defaults to index.js', () => assert.deepEqual(entryCandidates(null), ['index.js']));
+  it('strips ./ and adds the Node lookups', () => {
+    assert.deepEqual(entryCandidates('./lib/main'), ['lib/main', 'lib/main.js', 'lib/main/index.js']);
+    assert.deepEqual(entryCandidates('dist/x.js'), ['dist/x.js', 'dist/x.js.js', 'dist/x.js/index.js']);
+  });
+});
+
+describe('young redirect block (REQ-175)', () => {
+  it('blocks when the entry file redirects, and reads the tarball by its digest', async () => {
+    const { calls, young } = await runWith(packument(), redirecting(['index.js']));
+    assert.deepEqual(young, [BLOCK]);
+    assert.deepEqual(calls, [['demo', '1.0.0', HEX]]);
+  });
+  it('follows main to its file', async () => {
+    assert.deepEqual((await runWith(packument({ main: './lib/a' }), redirecting(['lib/a.js']))).young, [BLOCK]);
+    assert.deepEqual((await runWith(packument({ main: './lib/a' }), redirecting(['index.js']))).young, []);
+  });
+  it('gives no block when only another file redirects', async () => {
+    assert.deepEqual((await runWith(packument(), redirecting(['other.js']))).young, []);
+  });
+  it('gives an info finding when the read fails', async () => {
+    const { young } = await runWith(packument(), new Error('npm tarball request failed with status 500'));
+    assert.deepEqual(young, [{ checkId: 'registry-identity', severity: 'info', points: 0, reason: 'tarball read failed: npm tarball request failed with status 500' }]);
+  });
+  for (const [label, options] of [
+    ['an old package', { pkgDays: 30 }],
+    ['an old version', { verDays: 7 }],
+    ['2 maintainers', { maintainers: 2 }],
+    ['an install script', { script: 'abc' }],
+  ]) {
+    it(`reads no tarball for ${label}`, async () => {
+      const { calls, young } = await runWith(packument(options), redirecting(['index.js']));
+      assert.deepEqual([calls, young], [[], []]);
+    });
+  }
+  it('reads no tarball with no client or no sha512', async () => {
+    const check = createRegistryIdentityCheck({ client: { packument: async () => packument() }, now: () => NOW });
+    assert.deepEqual((await check.run(pkg)).filter((f) => f.reason === YOUNG_REDIRECT_REASON || f.reason.startsWith('tarball')), []);
+    const p = packument();
+    p.versions['1.0.0'].dist = {};
+    assert.deepEqual((await runWith(p, redirecting(['index.js']))).calls, []);
+  });
+});
+
+import { createRegistryClient } from '../lib/registry.mjs';
+
+describe('the slim version keeps main', () => {
+  it('keeps a short string and drops the rest', async () => {
+    const body = { name: 'demo', time: {}, versions: {
+      '1.0.0': { main: './lib/a.js' },
+      '2.0.0': { main: 'x'.repeat(257) },
+      '3.0.0': { main: 7 },
+      '4.0.0': { main: 'y'.repeat(256) },
+    } };
+    const client = createRegistryClient({ fetch: async () => new Response(JSON.stringify(body), { status: 200 }) });
+    const { versions } = await client.packument('demo');
+    assert.deepEqual(['1.0.0', '2.0.0', '3.0.0', '4.0.0'].map((v) => versions[v].main), ['./lib/a.js', null, null, 'y'.repeat(256)]);
+  });
+});
+
+describe('young redirect edge cases', () => {
+  it('reads entry paths as Node does', () => {
+    assert.deepEqual(entryCandidates(''), ['index.js']);
+    assert.deepEqual(entryCandidates('././lib/./a'), ['lib/./a', 'lib/./a.js', 'lib/./a/index.js']);
+    assert.deepEqual(entryCandidates('lib//'), ['lib', 'lib.js', 'lib/index.js']);
+    assert.deepEqual(entryCandidates('lib/./a'), ['lib/./a', 'lib/./a.js', 'lib/./a/index.js']);
+  });
+  it('blocks when the entry is one of several redirect files', async () => {
+    assert.deepEqual((await runWith(packument(), redirecting(['a.js', 'index.js']))).young, [BLOCK]);
+  });
+  it('picks the sha512 token from a list, and only a whole token', async () => {
+    const p = packument();
+    p.versions['1.0.0'].dist.integrity = `sha1-abc ${SRI}`;
+    assert.deepEqual((await runWith(p, redirecting(['index.js']))).calls, [['demo', '1.0.0', HEX]]);
+    for (const bad of [`x${SRI}`, `${SRI}x!`, 5]) {
+      p.versions['1.0.0'].dist.integrity = bad;
+      assert.deepEqual((await runWith(p, redirecting(['index.js']))).calls, [], String(bad));
+    }
+    delete p.versions['1.0.0'].dist;
+    assert.deepEqual((await runWith(p, redirecting(['index.js']))).calls, []);
+  });
+  it('reads no tarball for a missing package or version', async () => {
+    assert.deepEqual((await runWith({ found: false }, redirecting(['index.js']))).calls, []);
+    const p = packument();
+    p.versions = { '2.0.0': p.versions['1.0.0'] };
+    assert.deepEqual((await runWith(p, redirecting(['index.js']))).calls, []);
+  });
+  it('caps the failure message and copes with a bare rejection', async () => {
+    const long = (await runWith(packument(), new Error('e'.repeat(300)))).young[0].reason;
+    assert.equal(long, `tarball read failed: ${'e'.repeat(200)}`);
+    const calls = [];
+    const tarballs = { summary: async () => { calls.push(1); throw undefined; } };
+    const check = createRegistryIdentityCheck({ client: { packument: async () => packument() }, now: () => NOW, tarballs });
+    const findings = await check.run(pkg);
+    assert.equal(findings.at(-1).reason, 'tarball read failed: undefined');
+  });
+});
