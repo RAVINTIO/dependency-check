@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { coveredAt, coveredByAny, readCoverage } from '../tools/mutate/coverage.mjs';
+import { coveredAt, coveredByAny, loadedFiles, readCoverage } from '../tools/mutate/coverage.mjs';
 
 const MODULE = '/repo/src/m.mjs';
 const URL_OF = pathToFileURL(MODULE).href;
@@ -107,6 +107,23 @@ test('real V8 coverage marks an unused branch uncovered', async () => {
     assert.equal(coveredByAny(ranges, src.indexOf('return 1')), true);
     assert.equal(coveredByAny(ranges, src.indexOf('return 2')), false);
     assert.equal(coveredByAny(ranges, src.indexOf('f(true)')), true);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('loadedFiles lists source files under the tree, decoded and sorted', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'mutate-loaded-'));
+  try {
+    const tree = '/t/r';
+    const u = (/** @type {string} */ p) => pathToFileURL(p).href;
+    await writeFile(join(dir, 'c1.json'), JSON.stringify({ result: [{ url: u('/t/r/src/b.mjs') }, { url: u('/t/r/src/a b.mjs') }, { url: 'node:fs' }, null] }));
+    await writeFile(join(dir, 'c2.json'), JSON.stringify({ result: [{ url: u('/t/r/src/b.mjs') }, { url: u('/t/r/srcx/c.mjs') }, { url: u('/t/r/package.json') }] }));
+    await writeFile(join(dir, 'c3.txt'), JSON.stringify({ result: [{ url: u('/t/r/src/z.mjs') }] }));
+    await writeFile(join(dir, 'c4.json'), '{');
+    await writeFile(join(dir, 'c5.json'), '{"result":1}');
+    assert.deepEqual(await loadedFiles(dir, tree), ['src/a b.mjs', 'src/b.mjs']);
+    assert.deepEqual(await loadedFiles(join(dir, 'missing'), tree), []);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

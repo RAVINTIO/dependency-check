@@ -42,7 +42,7 @@
 |-----------|---------|
 | The innermost V8 range holding the mutant start has count 0, in every test file | NoCoverage, no test run |
 | Some test files cover the mutant | Run only those files |
-| `--incremental`, same mutant key, same hashes of its covering test files | Reuse the stored outcome |
+| `--incremental`, same mutant key, same Node version, same hashes of every file its covering tests load | Reuse the stored outcome |
 | Cache missing, unreadable, symlinked, or another version | Treat as empty |
 | Score | Killed and timed out over all valid mutants. A second score leaves NoCoverage out |
 
@@ -62,7 +62,7 @@
 
 ## Risks
 - A test reads the module at load time in a way V8 does not record. Likelihood low, impact medium. Module-level code counts as covered by every file that imports it.
-- A stale cache hides a change in a helper module. Likelihood medium, impact low. The key covers the mutant context and test files. `--incremental` stays opt-in.
+- A stale cache hides a change in a helper module. Likelihood low, impact low. The stored hashes cover every source file the covering tests load.
 
 ## Dependencies
 - Upstream: row 0000103.

@@ -36,6 +36,31 @@ export async function readCoverage(dir, modulePath) {
 }
 
 /**
+ * Files under a tree's `src/` that any process loaded, relative to the tree, as V8 coverage lists them.
+ * @param {string} dir coverage folder @param {string} tree real path of the temp tree
+ * @returns {Promise<string[]>}
+ */
+export async function loadedFiles(dir, tree) {
+  const prefix = pathToFileURL(join(tree, 'src')).href + '/';
+  /** @type {Set<string>} */
+  const out = new Set();
+  /** @type {import('node:fs').Dirent[]} */
+  let entries;
+  try { entries = await readdir(dir, { withFileTypes: true }); } catch { return []; }
+  for (const e of entries) {
+    if (!e.isFile() || !e.name.endsWith('.json')) continue;
+    let data;
+    try { data = JSON.parse(await readFile(join(dir, e.name), 'utf8')); } catch { continue; }
+    if (!Array.isArray(data?.result)) continue;
+    for (const script of data.result) {
+      const url = script?.url;
+      if (typeof url === 'string' && url.startsWith(prefix)) out.add(`src/${decodeURIComponent(url.slice(prefix.length))}`);
+    }
+  }
+  return [...out].sort();
+}
+
+/**
  * Whether an offset runs in one process, judged by the innermost range that holds it.
  * V8 lists a nested block after its parent, so a later range of equal size wins.
  * @param {Range[]} ranges @param {number} offset

@@ -12,7 +12,7 @@ The mutation runner changes one piece of code in a module at a time and runs the
 2. Optional: name test files after the module. Without them, the runner picks each test that imports the module.
 3. Optional: pass `--jobs n` to limit parallel runs, `--timeout ms` to cap each run, or `--json` for JSON output.
 4. Optional: pass `--mutators A,B` to run only those families, or `--exclude-mutators A,B` to drop them. An unknown name exits 2 and lists the known names.
-5. Optional: pass `--incremental` to reuse results from the last run. A result stays valid while the mutant, the code near it, and its covering test files stay the same.
+5. Optional: pass `--incremental` to reuse results from the last run. A result stays valid while the Node version and every source file its covering tests load stay the same. The module is one of those files.
 
 The runner copies `src/` to a temp folder. It writes to the working tree only with `--incremental`, and only to `.mutate/incremental.json`, which git ignores. It refuses a module or test path outside `src/`.
 

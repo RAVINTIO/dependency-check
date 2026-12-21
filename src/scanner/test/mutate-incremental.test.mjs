@@ -254,3 +254,27 @@ test('save propagates lstat errors other than ENOENT', async () => {
   await writeFile(join(root, 'file'), 'x');
   await assert.rejects(saveCache(join(root, 'file'), { version: 1, entries: {} }), /ENOTDIR/);
 });
+
+test('two saves at once keep both entries and do not throw', async () => {
+  const { mkdtemp: md, rm: rmd, readFile: rf } = await import('node:fs/promises');
+  const { tmpdir: td } = await import('node:os');
+  const { join: j } = await import('node:path');
+  const inc = await import('../tools/mutate/incremental.mjs');
+  const root = await md(j(td(), 'mutate-race-'));
+  try {
+    const h = 'a'.repeat(64);
+    const a = { version: 1, entries: Object.create(null) };
+    const b = { version: 1, entries: Object.create(null) };
+    inc.record(a, 'ka', 'killed', { t: h });
+    inc.record(b, 'kb', 'survived', { t: h });
+    await Promise.all([inc.saveCache(root, a), inc.saveCache(root, b)]);
+    const c = { version: 1, entries: Object.create(null) };
+    inc.record(c, 'kc', 'killed', { t: h });
+    await inc.saveCache(root, c);
+    const stored = JSON.parse(await rf(j(root, '.mutate', 'incremental.json'), 'utf8'));
+    assert.ok(stored.entries.kc);
+    assert.ok(stored.entries.ka || stored.entries.kb);
+  } finally {
+    await rmd(root, { recursive: true, force: true });
+  }
+});

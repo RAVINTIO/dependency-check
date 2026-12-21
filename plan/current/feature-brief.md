@@ -113,4 +113,4 @@ The human asked for the flexibility of StrykerJS. Stryker runs only the tests th
 
 - [ ] AC-1: The clean run records V8 coverage per test file. Each mutant runs only the files that cover its position.
 - [ ] AC-2: A mutant no test covers gets the NoCoverage outcome with no test run. The report counts it and gives a score over covered mutants too.
-- [ ] AC-3: `--incremental` reuses a stored result while the mutant's text and context and its covering test files stay unchanged.
+- [ ] AC-3: `--incremental` reuses a stored result while the Node version and every source file its covering tests load stay unchanged.

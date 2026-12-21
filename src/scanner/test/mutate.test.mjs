@@ -283,6 +283,45 @@ describe('mutate.mjs: coverage test selection and incremental runs', () => {
     });
   });
 
+  it('reruns every mutant after an edit far away in the module', async () => {
+    await withFixture(async (root) => {
+      await runMutants(opts(root, true));
+      await writeFile(join(root, 'src/m.mjs'), `${MODULE}${'// padding\n'.repeat(20)}export const later = 1;\n`);
+      const again = await runMutants(opts(root, true));
+      assert.strictEqual(again.counts.reused, 0);
+      assert.strictEqual(again.counts.killed, 2);
+    });
+  });
+
+  it('finds coverage when the temp folder is a symlink', async () => {
+    await withFixture(async (root) => {
+      const real = await mkdtemp(join(tmpdir(), 'mutate-real-tmp-'));
+      const link = `${real}-link`;
+      const { symlink } = await import('node:fs/promises');
+      await symlink(real, link);
+      const before = process.env.TMPDIR;
+      process.env.TMPDIR = link;
+      try {
+        const r = await runMutants(opts(root));
+        assert.strictEqual(r.counts.killed, 2);
+        assert.strictEqual(r.counts.noCoverage, 1);
+      } finally {
+        if (before === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = before;
+        await rm(link, { force: true });
+        await rm(real, { recursive: true, force: true });
+      }
+    });
+  });
+
+  it('refuses a symlinked cache folder before any mutant runs', async () => {
+    await withFixture(async (root, log) => {
+      const { symlink } = await import('node:fs/promises');
+      await symlink(tmpdir(), join(root, '.mutate'));
+      await assert.rejects(runMutants(opts(root, true)), /is a symlink/);
+      assert.deepStrictEqual(await runs(log), {});
+    });
+  });
+
   it('stops a mutant at its first failing test file', async () => {
     await withFixture(async (root, log) => {
       await writeFile(join(root, 'src/t3.test.mjs'), testFile('t3', 'assert.ok(m.gt(3, 1));'));

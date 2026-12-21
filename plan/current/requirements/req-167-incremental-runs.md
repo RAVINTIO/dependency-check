@@ -20,10 +20,10 @@ As a maintainer, a rerun reuses results for unchanged mutants and tests.
 ## Acceptance Criteria
 - [ ] AC-1: Reuse
   - Given a stored result for a mutant
-  - When the mutant key and the hashes of its covering test files match
+  - When the mutant key, the Node version, and the hashes of every file its covering tests load all match
   - Then the runner reuses the outcome with no test run, and the report counts the reuse
 - [ ] AC-2: Invalidation
-  - Given a changed covering test file, or a change in the mutant's text or nearby code
+  - Given a change to the module, a covering test file, or any source file those tests load
   - When the runner meets that mutant
   - Then it runs the tests again and stores the new result
 - [ ] AC-3: Safe cache

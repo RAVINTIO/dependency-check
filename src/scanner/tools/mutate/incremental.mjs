@@ -162,19 +162,19 @@ async function lstatOrNone(path) {
  */
 export async function saveCache(root, cache) {
   const dir = join(root, CACHE_DIR);
-  let st = await lstatOrNone(dir);
-  if (!st) {
-    await mkdir(dir);
-    st = await lstat(dir);
-  }
+  // `recursive` lets two runs create the folder at once without EEXIST.
+  if (!(await lstatOrNone(dir))) await mkdir(dir, { recursive: true });
+  const st = await lstat(dir);
   if (st.isSymbolicLink()) throw new Error(`Refusing to write cache: ${dir} is a symlink`);
   if (!st.isDirectory()) throw new Error(`Refusing to write cache: ${dir} is not a directory`);
   const target = join(dir, CACHE_FILE);
   const tst = await lstatOrNone(target);
   if (tst?.isSymbolicLink()) throw new Error(`Refusing to write cache: ${target} is a symlink`);
-  const tmp = join(dir, `${CACHE_FILE}.${process.pid}.${Date.now()}.tmp`);
+  const tmp = join(dir, `${CACHE_FILE}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`);
+  // Merge what another run saved since this one loaded, so parallel runs keep each other's entries.
+  const entries = Object.assign(Object.create(null), (await loadCache(root)).entries, cache.entries);
   try {
-    await writeFile(tmp, JSON.stringify({ version: CACHE_VERSION, entries: cache.entries }), { flag: 'wx' });
+    await writeFile(tmp, JSON.stringify({ version: CACHE_VERSION, entries }), { flag: 'wx' });
     await rename(tmp, target);
   } catch (err) {
     await rm(tmp, { force: true });

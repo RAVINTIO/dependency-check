@@ -5,14 +5,15 @@
  * changes the tests failed to notice. Never writes to the real working tree.
  */
 import { spawn } from 'node:child_process';
-import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { availableParallelism, tmpdir } from 'node:os';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pairBrackets, tokenise } from './mutate/tokenise.mjs';
 import { FAMILIES, edits } from './mutate/mutators.mjs';
 import { regexMutants } from './mutate/regex.mjs';
-import { coveredByAny, readCoverage } from './mutate/coverage.mjs';
+import { coveredByAny, loadedFiles, readCoverage } from './mutate/coverage.mjs';
+import { createHash } from 'node:crypto';
 import { hashFiles, loadCache, lookup, mutantKey, record, saveCache } from './mutate/incremental.mjs';
 
 export { tokenise };
@@ -131,7 +132,8 @@ function runNode(args, cwd, timeoutMs, env = process.env) {
  * @param {string} root @returns {Promise<string>}
  */
 async function makeTree(root) {
-  const dir = await mkdtemp(join(tmpdir(), 'mutate-'));
+  // V8 records script URLs by real path, so a symlinked temp folder would match no coverage.
+  const dir = await realpath(await mkdtemp(join(tmpdir(), 'mutate-')));
   try {
     await cp(join(root, 'src'), join(dir, 'src'), { recursive: true });
     await cp(join(root, 'package.json'), join(dir, 'package.json'));
@@ -211,10 +213,10 @@ export const MIN_TIMEOUT_MS = 10_000;
  * Runs each test file alone in the tree with V8 coverage on, and reads its coverage of the module.
  * Throws if any file fails before mutation.
  * @param {string} dir @param {string} modulePath @param {string[]} tests @param {number} timeoutMs @param {number} jobs
- * @returns {Promise<Map<string, { ms: number, ranges: import('./mutate/coverage.mjs').Range[][] }>>}
+ * @returns {Promise<Map<string, { ms: number, ranges: import('./mutate/coverage.mjs').Range[][], loaded: string[] }>>}
  */
 async function cleanRun(dir, modulePath, tests, timeoutMs, jobs) {
-  /** @type {Map<string, { ms: number, ranges: import('./mutate/coverage.mjs').Range[][] }>} */
+  /** @type {Map<string, { ms: number, ranges: import('./mutate/coverage.mjs').Range[][], loaded: string[] }>} */
   const out = new Map();
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(jobs, tests.length) }, async () => {
@@ -224,7 +226,8 @@ async function cleanRun(dir, modulePath, tests, timeoutMs, jobs) {
       const started = Date.now();
       const r = await runNode(['--test', tests[k]], dir, timeoutMs, { ...process.env, NODE_V8_COVERAGE: covDir });
       if (r !== 'ok') throw new Error(`Tests fail before mutation; fix ${tests[k]} first.`);
-      out.set(tests[k], { ms: Date.now() - started, ranges: await readCoverage(covDir, join(dir, modulePath)) });
+      out.set(tests[k], { ms: Date.now() - started, ranges: await readCoverage(covDir, join(dir, modulePath)),
+        loaded: await loadedFiles(covDir, dir) });
     }
   }));
   return out;
@@ -244,12 +247,18 @@ export async function runMutants({ modulePath, tests, timeoutMs = 60000, jobs = 
   const original = await readFile(join(root, modulePath), 'utf8');
   const list = mutants(original, { mutators, exclude });
   const cache = incremental ? await loadCache(root) : undefined;
-  const hashes = incremental ? await hashFiles(root, tests) : {};
+  // An unsafe cache folder fails here, before any mutant runs.
+  if (cache) await saveCache(root, cache);
+  /** @type {Record<string, string>} */
+  let hashes = {};
   /** @type {string[]} */
   const trees = [];
   try {
     trees.push(await makeTree(root));
     const clean = await cleanRun(trees[0], modulePath, tests, timeoutMs, jobs);
+    // A stored result holds while every source file its tests loaded, the module included, and Node stay the same.
+    if (cache) hashes = await hashFiles(root, [...new Set([...tests, ...[...clean.values()].flatMap((c) => c.loaded)])]);
+    const node = createHash('sha256').update(process.version).digest('hex');
     while (trees.length < Math.min(jobs, list.length)) trees.push(await makeTree(root));
     /** @type {Outcome[]} */
     const outcomes = [];
@@ -261,7 +270,8 @@ export async function runMutants({ modulePath, tests, timeoutMs = 60000, jobs = 
         const m = list[k];
         const covering = tests.filter((t) => coveredByAny(clean.get(t)?.ranges ?? [], m.start));
         if (!covering.length) { outcomes[k] = 'noCoverage'; continue; }
-        const testHashes = Object.fromEntries(covering.map((t) => [t, hashes[t]]));
+        const files = [...new Set(covering.flatMap((t) => [t, ...(clean.get(t)?.loaded ?? [])]))];
+        const testHashes = { node, ...Object.fromEntries(files.map((f) => [f, hashes[f]])) };
         const key = mutantKey(modulePath, original, m.start, m.end, m.replacement, m.mutator);
         const hit = cache && lookup(cache, key, testHashes);
         if (hit) { outcomes[k] = /** @type {Outcome} */ (hit); reused++; continue; }
