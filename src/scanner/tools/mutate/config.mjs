@@ -2,9 +2,9 @@
  * Loads and checks the mutation runner config, and expands its module globs under `src/`.
  * The config is untrusted JSON, so only known keys pass.
  */
-import { glob, readFile, stat } from 'node:fs/promises';
+import { glob, readFile, realpath, stat } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
-import { isAbsolute } from 'node:path';
+import { isAbsolute, sep } from 'node:path';
 
 /**
  * @typedef {{ mutate: string[], tests: Record<string, string[]>, mutators: string[] | undefined,
@@ -119,5 +119,11 @@ export async function expandModules(root, patterns) {
       if (/\.(m?js)$/.test(rel) && underSrc(rel)) out.add(rel);
     }
   }
-  return [...out].sort();
+  const files = [...out].sort();
+  const real = await realpath(`${root}/src`);
+  for (const f of files) {
+    const at = await realpath(`${root}/${f}`);
+    if (at !== `${real}${sep}${f.slice(4).split('/').join(sep)}`) throw new Error(`${f} goes through a symbolic link`);
+  }
+  return files;
 }

@@ -114,3 +114,22 @@ test('loadConfig reads and checks a file', async () => {
     await assert.rejects(loadConfig(join(root, 'bad.json')), /mutate must/);
   });
 });
+
+test('expandModules refuses a module reached through a symbolic link', async () => {
+  const { mkdtemp, mkdir, writeFile, symlink, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const root = await mkdtemp(`${tmpdir()}/mutate-link-`);
+  try {
+    await mkdir(`${root}/src/a`, { recursive: true });
+    await mkdir(`${root}/out`);
+    await writeFile(`${root}/out/v.mjs`, 'export const v = 1;\n');
+    await writeFile(`${root}/src/a/ok.mjs`, 'export const v = 1;\n');
+    await symlink('../out/v.mjs', `${root}/src/f.mjs`);
+    await symlink('../out', `${root}/src/link`);
+    assert.deepStrictEqual(await expandModules(root, ['src/a/*.mjs']), ['src/a/ok.mjs']);
+    await assert.rejects(expandModules(root, ['src/f.mjs']), /symbolic link/);
+    await assert.rejects(expandModules(root, ['src/{link,a}/*.mjs']), /symbolic link/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

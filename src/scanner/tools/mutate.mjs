@@ -353,7 +353,7 @@ export async function runConfig(config, root = REPO_ROOT, warn = (line) => conso
   for (const f of files) for (const k of /** @type {Array<keyof typeof total>} */ (Object.keys(total))) total[k] += f.report.counts[k];
   const valid = total.total - total.invalid - total.ignored;
   const score = percent(total.killed + total.timedOut, valid);
-  const broken = config.thresholds.break !== null && Number(score) < config.thresholds.break;
+  const broken = config.thresholds.break !== null && (total.killed + total.timedOut) * 100 < config.thresholds.break * valid;
   return { files, total, score, broken, thresholds: config.thresholds };
 }
 
@@ -424,8 +424,8 @@ async function mainConfig(file) {
 /** Command-line entry point. */
 async function main() {
   const argv = process.argv.slice(2);
-  // With no arguments, a mutate.config.json in the working folder runs.
-  const opts = argv.length === 0 ? (await readFile('mutate.config.json').then(() => ({ config: 'mutate.config.json' }), () => undefined))
+  // With no arguments, a mutate.config.json at the repo root runs.
+  const opts = argv.length === 0 ? (await readFile(join(REPO_ROOT, 'mutate.config.json')).then(() => ({ config: join(REPO_ROOT, 'mutate.config.json') }), () => undefined))
     : parseArgs(argv);
   if (!opts) {
     console.error('usage: mutate.mjs <module-path> [test-file ...] [--timeout ms] [--jobs n] [--json]'
