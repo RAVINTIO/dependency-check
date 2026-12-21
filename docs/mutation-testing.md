@@ -18,6 +18,30 @@ The runner copies `src/` to a temp folder. It writes to the working tree only wi
 
 The clean run starts each test file alone with V8 coverage on. Each mutant then runs only the files that reach it, one at a time, and stops at the first failure. A mutant run stops after five times the clean time of its files.
 
+## Config and reports
+
+`npm run mutate -- --config mutate.config.json` runs every module the config names. With no arguments, the runner reads `mutate.config.json` from the working folder.
+
+```json
+{
+  "mutate": ["src/scanner/lib/checks/*.mjs"],
+  "tests": { "src/scanner/lib/checks/licence.mjs": ["src/scanner/test/licence.test.mjs"] },
+  "excludeMutators": ["NumberLiteral"],
+  "thresholds": { "high": 90, "low": 75, "break": 85 },
+  "reporters": ["text", "json", "html"],
+  "incremental": true
+}
+```
+
+- `mutate` takes paths and globs under `src/`. The runner skips a module with no test file and warns.
+- `tests` names test files per module. Without it, the runner picks each `*.test.mjs` under `src/` that imports the module.
+- `mutators`, `excludeMutators`, `timeoutMs`, `jobs`, and `incremental` match the flags.
+- A total score below `thresholds.break` exits 1. `high` and `low` colour the HTML report.
+- `json` writes `reports/mutation/mutation.json` in the mutation-testing-report-schema version 2 format. `html` writes `mutation.html`, a page with no scripts or outside links. `reportDir` moves both. Git ignores the folder.
+- An unknown key, a wrong type, or a path outside `src/` exits 2.
+
+To mark an equivalent mutant, use a Stryker comment. `// Stryker disable next-line EqualityOperator: reason` covers the next line. `// Stryker disable all` covers every line until `// Stryker restore all`. The report counts these as Ignored and leaves them out of the score.
+
 ## Mutators
 
 The families follow the StrykerJS names, so a report reads the same as a Stryker report. [ADR-0096](adr/0096-stryker-parity-roadmap.md) records the plan.
@@ -50,6 +74,7 @@ The runner reads tokens and not a syntax tree. So it has no ternary or operand C
 - Timed out: the run passed its time limit. It counts as killed.
 - Invalid: the mutant failed to parse. The score leaves it out.
 - No coverage: no test file reaches the mutant, so no test runs. The score counts it as missed. The covered score leaves it out.
+- Ignored: a disable comment covers the mutant. No test runs, and both scores leave it out.
 
 A survivor whose behaviour matches the original is an equivalent mutant. No test can kill it. The report also counts each outcome per family.
 
