@@ -101,6 +101,7 @@
 | [ADR-0093](adr/0093-shared-http-client.md) | Shared registry GET and promise cache | accepted |
 | [ADR-0094](adr/0094-module-split.md) | Split scan and registry data into focused modules | accepted |
 | [ADR-0095](adr/0095-ci-hardening.md) | CI hardening from the code audit | accepted |
+| [ADR-0096](adr/0096-stryker-parity-roadmap.md) | Stryker parity roadmap | accepted |
 
 ## Status key
 

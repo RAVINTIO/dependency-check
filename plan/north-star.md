@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -8,6 +8,16 @@ speed: "standard"
 > The human writes this file. A few loose lines are enough. The agent plans, builds, and merges features towards it without a human gate. The agent stops only for a real risk or a north-star conflict.
 
 ## Current priority
+
+> The human set this priority on 2026-12-21, after the code improvement goal closed. The human kept the zero-dependency runner: "No, you made a good call. However, I do want you to improve the mutation testing to match the flexibility of Stryker."
+
+Bring the zero-dependency mutation runner to the flexibility of StrykerJS, with no new dependency. The goal closes when each item below ships or closes with a recorded reason.
+
+1. Mutator breadth: the Stryker mutator families, each named and selectable.
+2. Speed: run only the tests that cover each mutant, report uncovered mutants, and reuse results from an unchanged earlier run.
+3. Reports and control: a config file, many modules per run, the mutation-testing-report JSON schema, an HTML report, score thresholds, and disable comments.
+
+## Earlier priority (code improvement)
 
 > The human set this priority on 2026-12-20, after the malware detection goal closed. The human's words: "Go on a code improvement exercise for your next north star. Ensure engineering excellence and unit test coverage and pay attention to great security throughout. Use as many subagents as possible."
 

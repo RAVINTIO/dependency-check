@@ -95,8 +95,13 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 81 | 0000099-shared-http-client | Shared HTTP client | One shared GET and promise cache replace nine copies in the registry clients | shipped | [#90](https://github.com/RAVINTIO/dependency-check/pull/90) |
 | 82 | 0000100-module-split | Module split | Split registry-data and scan into single-purpose modules behind re-exports | shipped | [#91](https://github.com/RAVINTIO/dependency-check/pull/91) |
 | 83 | 0000101-ci-hardening | CI hardening | Dependabot, CODEOWNERS, a pinned Node in pack tests, and env-passed workflow inputs | shipped | [#92](https://github.com/RAVINTIO/dependency-check/pull/92) |
+| 84 | 0000103-mutator-breadth | Mutator breadth | The runner gains the Stryker mutator families: strings, arrays, objects, methods, optional chaining, blocks, regex, update, assignment, unary, and conditions | planned | - |
+| 85 | 0000104-coverage-test-selection | Coverage test selection | Per-test-file coverage picks the tests for each mutant, marks uncovered mutants, and an incremental cache skips unchanged work | planned | - |
+| 86 | 0000105-mutation-reports-config | Mutation reports and config | A config file, many modules per run, schema JSON and HTML reports, score thresholds, and disable comments | planned | - |
 
 ## Change log
+
+- 2026-12-21T04:00:17Z: rows 0000103 to 0000105 added at orders 84 to 86 (the human asked for Stryker-level flexibility, ADR-0096).
 
 One line per change to the table after the first commit: `{ISO-8601 time}: {change} ({reason})`.
 
