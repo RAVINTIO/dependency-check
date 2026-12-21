@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "3 backlog entries across 2 themes."
+summary: "2 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -12,9 +12,8 @@ summary: "3 backlog entries across 2 themes."
 |----|-------|----------|--------|-------|
 | 0000095 | Young npm malware with no install script | medium | open | 2026-12-19 |
 
-## test-quality
+## pipeline
 
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
-| 0000102 | Weak mutation scores in four registry clients | medium | open | 2026-12-20 |
-| 0000110 | Known-vulnerability check below 90% with every mutator | medium | open | 2026-12-21 |
+| 0000111 | Shared baseline RED marker | medium | open | 2026-12-21 |

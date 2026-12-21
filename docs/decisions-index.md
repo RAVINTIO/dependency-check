@@ -103,6 +103,7 @@
 | [ADR-0095](adr/0095-ci-hardening.md) | CI hardening from the code audit | accepted |
 | [ADR-0096](adr/0096-stryker-parity-roadmap.md) | Stryker parity roadmap | accepted |
 | [ADR-0097](adr/0097-strict-jsdoc-type-check.md) | Strict JSDoc type check | accepted |
+| [ADR-0098](adr/0098-mutation-score-bar.md) | Mutation score bar for registry clients | accepted |
 
 ## Status key
 

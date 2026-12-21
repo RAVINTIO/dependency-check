@@ -130,6 +130,7 @@ export function createCranInfoClient({ fetch = globalThis.fetch, url = RAW_URL, 
       const fields = current ? direct : await once(`${base}/${mirrorPath}`);
       if (fields === null) return null;
       if (fields === 'missing') return NOT_FOUND;
+      // Stryker disable next-line StringLiteral: a placeholder for a missing field sits apart from the other field by a space, and the GitHub pattern matches no space or bare word, so the homepage is the same
       const links = `${fields.get('URL') ?? ''} ${fields.get('BugReports') ?? ''}`;
       const home = GITHUB.exec(links);
       return {

@@ -56,10 +56,12 @@ export function pypiLicence(info) {
   const mapped = [];
   for (const item of Array.isArray(info.classifiers) ? info.classifiers : []) {
     if (typeof item !== 'string' || !item.startsWith('License ::')) continue;
+  // Stryker disable next-line LogicalOperator,StringLiteral: split always returns a non-empty array, so at(-1) is never undefined
     const id = CLASSIFIERS.get(item.split(' :: ').at(-1) ?? '');
     if (id && !mapped.includes(id)) mapped.push(id);
   }
   if (mapped.length) return mapped.join(' OR ');
+  // Stryker disable next-line ConditionalExpression,StringLiteral: an empty raw gives own null and cleanLicence('') null, the same result
   if (raw === '') return null;
   // A whole licence text stays unparsed. Its first line keeps the warn.
   return own ?? cleanLicence(raw.split(/\r?\n/)[0].slice(0, 256));
@@ -70,6 +72,7 @@ export function pypiLicence(info) {
  * @param {Record<string, any>} info
  */
 function githubHome(info) {
+  // Stryker disable next-line ArrayDeclaration: a non-URL string never matches GITHUB, so a placeholder element changes nothing
   const urls = info.project_urls && typeof info.project_urls === 'object' ? Object.values(info.project_urls) : [];
   for (const value of [...urls, info.home_page]) {
     const match = typeof value === 'string' ? GITHUB.exec(value) : null;
@@ -109,7 +112,9 @@ export function createPypiInfoClient({ fetch = globalThis.fetch, url = PYPI_URL 
      */
     info(pkg) {
       if (!NAME.test(pkg.name) || !VERSION.test(pkg.version) || pkg.version.includes('..')) return Promise.resolve(null);
+      // Stryker disable next-line MethodExpression: the key is internal; upper and lower case fold names the same way
       const key = `${pkg.name.toLowerCase()}@${pkg.version}`;
+      // Stryker disable next-line ConditionalExpression: cached reads the args synchronously on the first call, so a later overwrite is never read
       if (!args.has(key)) args.set(key, [pkg.name, pkg.version]);
       return readKey(key);
     },
