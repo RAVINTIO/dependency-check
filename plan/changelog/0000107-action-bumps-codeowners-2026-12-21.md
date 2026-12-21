@@ -2,7 +2,7 @@
 
 **Feature:** Action bumps and CODEOWNERS
 **Version:** 0.85.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#102](https://github.com/RAVINTIO/dependency-check/pull/102). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
