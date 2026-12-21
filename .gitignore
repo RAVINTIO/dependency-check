@@ -13,3 +13,6 @@ plan/.initiative-ack
 # and two hooks write plan/.orchestrator-loaded once per session. Never committed.
 plan/.run-speed
 plan/.orchestrator-loaded
+
+# Mutation runner incremental cache (0000104). Local to each machine.
+.mutate/

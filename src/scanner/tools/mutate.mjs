@@ -5,19 +5,26 @@
  * changes the tests failed to notice. Never writes to the real working tree.
  */
 import { spawn } from 'node:child_process';
-import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { availableParallelism, tmpdir } from 'node:os';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pairBrackets, tokenise } from './mutate/tokenise.mjs';
 import { FAMILIES, edits } from './mutate/mutators.mjs';
 import { regexMutants } from './mutate/regex.mjs';
+import { coveredByAny, loadedFiles, readCoverage } from './mutate/coverage.mjs';
+import { createHash } from 'node:crypto';
+import { hashFiles, loadCache, lookup, mutantKey, record, saveCache } from './mutate/incremental.mjs';
 
 export { tokenise };
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 
-/** @typedef {{ line: number, column: number, mutator: string, from: string, to: string, source: string }} Mutant */
+/**
+ * @typedef {{ line: number, column: number, mutator: string, from: string, to: string, source: string,
+ *   start: number, end: number, replacement: string }} Mutant
+ * `start` and `end` give the replaced span in the original source, and `replacement` its full new text.
+ */
 
 /** Every mutator name the runner knows, Regex included. */
 export const MUTATOR_NAMES = Object.freeze([...Object.keys(FAMILIES), 'Regex']);
@@ -94,20 +101,22 @@ export function mutants(source, pick) {
     const column = e.start - lineStarts[line - 1] + 1;
     const from = source.slice(e.start, e.end);
     out.push({ line, column, mutator: e.mutator, from: shorten(from), to: shorten(e.to),
-      source: source.slice(0, e.start) + e.to + source.slice(e.end) });
+      source: source.slice(0, e.start) + e.to + source.slice(e.end), start: e.start, end: e.end, replacement: e.to });
   }
   return out;
 }
 
 /**
  * Runs node with arguments in a directory.
- * @param {string[]} args @param {string} cwd @param {number} timeoutMs
+ * @param {string[]} args @param {string} cwd @param {number} timeoutMs @param {NodeJS.ProcessEnv} [env]
  * @returns {Promise<'ok'|'failed'|'timedOut'>}
  */
-function runNode(args, cwd, timeoutMs) {
+function runNode(args, cwd, timeoutMs, env = process.env) {
+  // A parent `node --test` sets NODE_TEST_CONTEXT, which turns a nested run into a reporter child.
+  const { NODE_TEST_CONTEXT: _, ...clean } = env;
   return new Promise((done) => {
     // A process group of its own lets a timeout stop the test files that `node --test` starts too.
-    const child = spawn(process.execPath, args, { cwd, stdio: 'ignore', detached: process.platform !== 'win32' });
+    const child = spawn(process.execPath, args, { cwd, env: clean, stdio: 'ignore', detached: process.platform !== 'win32' });
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
@@ -123,7 +132,8 @@ function runNode(args, cwd, timeoutMs) {
  * @param {string} root @returns {Promise<string>}
  */
 async function makeTree(root) {
-  const dir = await mkdtemp(join(tmpdir(), 'mutate-'));
+  // V8 records script URLs by real path, so a symlinked temp folder would match no coverage.
+  const dir = await realpath(await mkdtemp(join(tmpdir(), 'mutate-')));
   try {
     await cp(join(root, 'src'), join(dir, 'src'), { recursive: true });
     await cp(join(root, 'package.json'), join(dir, 'package.json'));
@@ -148,76 +158,132 @@ export function insideSrc(root, path) {
 /**
  * Classifies one mutant inside a tree, restoring the original afterwards.
  * @param {Mutant} m @param {string} dir @param {{ modulePath: string, tests: string[], timeoutMs: number, original: string }} o
- * @returns {Promise<'killed'|'survived'|'timedOut'|'invalid'>}
+ * @returns {Promise<Outcome>}
  */
 async function classify(m, dir, o) {
   const file = join(dir, o.modulePath);
   await writeFile(file, m.source);
   try {
     if (await runNode(['--check', file], dir, o.timeoutMs) !== 'ok') return 'invalid';
-    const r = await runNode(['--test', ...o.tests], dir, o.timeoutMs);
-    return r === 'ok' ? 'survived' : r === 'timedOut' ? 'timedOut' : 'killed';
+    // Each test file runs alone, with no `--test` runner process between, and the first failure ends the mutant.
+    for (const t of o.tests) {
+      const r = await runNode([t], dir, o.timeoutMs);
+      if (r !== 'ok') return r === 'timedOut' ? 'timedOut' : 'killed';
+    }
+    return 'survived';
   } finally {
     await writeFile(file, o.original);
   }
 }
 
+/** @typedef {'killed'|'survived'|'timedOut'|'invalid'|'noCoverage'} Outcome */
+
+/** @returns {{ killed: number, survived: number, timedOut: number, invalid: number, noCoverage: number }} */
+const zero = () => ({ killed: 0, survived: 0, timedOut: 0, invalid: 0, noCoverage: 0 });
+
+/** @param {number} part @param {number} whole */
+const percent = (part, whole) => (whole ? ((100 * part) / whole).toFixed(1) : '100.0');
+
 /**
  * Builds the report from per-mutant outcomes.
- * @param {Mutant[]} list @param {string[]} outcomes @param {string[]} lines
+ * The score counts uncovered mutants as missed. The covered score leaves them out, as Stryker does.
+ * @param {Mutant[]} list @param {Outcome[]} outcomes @param {string[]} lines @param {number} reused
  */
-function report(list, outcomes, lines) {
-  const counts = { killed: 0, survived: 0, timedOut: 0, invalid: 0, total: list.length };
-  /** @type {Record<string, { killed: number, survived: number, timedOut: number, invalid: number }>} */
+function report(list, outcomes, lines, reused = 0) {
+  const counts = { ...zero(), total: list.length, reused };
+  /** @type {Record<string, ReturnType<typeof zero>>} */
   const byMutator = {};
   outcomes.forEach((o, k) => {
-    const key = /** @type {'killed'} */ (o);
-    counts[key]++;
-    byMutator[list[k].mutator] ??= { killed: 0, survived: 0, timedOut: 0, invalid: 0 };
-    byMutator[list[k].mutator][key]++;
+    counts[o]++;
+    (byMutator[list[k].mutator] ??= zero())[o]++;
   });
-  const scored = counts.total - counts.invalid;
-  const score = scored ? ((100 * (counts.killed + counts.timedOut)) / scored).toFixed(1) : '100.0';
-  const survivors = list.filter((_, k) => outcomes[k] === 'survived')
+  const detected = counts.killed + counts.timedOut;
+  const valid = counts.total - counts.invalid;
+  /** @param {Outcome} kind */
+  const linesOf = (kind) => list.filter((_, k) => outcomes[k] === kind)
     .map((m) => `${m.line}:${m.column} ${m.mutator} ${m.from} -> ${m.to}  ${lines[m.line - 1].trim()}`);
-  return { counts, score, byMutator, survivors };
+  return { counts, score: percent(detected, valid), coveredScore: percent(detected, valid - counts.noCoverage),
+    byMutator, survivors: linesOf('survived'), uncovered: linesOf('noCoverage') };
 }
 
 /** The shortest per-mutant time limit, in milliseconds. */
 export const MIN_TIMEOUT_MS = 10_000;
 
 /**
- * Mutates a module and runs its tests against every mutant in temp copies.
+ * Runs each test file alone in the tree with V8 coverage on, and reads its coverage of the module.
+ * Throws if any file fails before mutation.
+ * @param {string} dir @param {string} modulePath @param {string[]} tests @param {number} timeoutMs @param {number} jobs
+ * @returns {Promise<Map<string, { ms: number, ranges: import('./mutate/coverage.mjs').Range[][], loaded: string[] }>>}
+ */
+async function cleanRun(dir, modulePath, tests, timeoutMs, jobs) {
+  /** @type {Map<string, { ms: number, ranges: import('./mutate/coverage.mjs').Range[][], loaded: string[] }>} */
+  const out = new Map();
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(jobs, tests.length) }, async () => {
+    while (next < tests.length) {
+      const k = next++;
+      const covDir = join(dir, '.coverage', String(k));
+      const started = Date.now();
+      const r = await runNode(['--test', tests[k]], dir, timeoutMs, { ...process.env, NODE_V8_COVERAGE: covDir });
+      if (r !== 'ok') throw new Error(`Tests fail before mutation; fix ${tests[k]} first.`);
+      out.set(tests[k], { ms: Date.now() - started, ranges: await readCoverage(covDir, join(dir, modulePath)),
+        loaded: await loadedFiles(covDir, dir) });
+    }
+  }));
+  return out;
+}
+
+/**
+ * Mutates a module and runs the covering tests against each mutant in temp copies.
  * Throws if the tests fail before any mutation.
  * @param {{ modulePath: string, tests: string[], timeoutMs?: number, jobs?: number, root?: string,
- *   mutators?: string[], exclude?: string[] }} opts
+ *   mutators?: string[], exclude?: string[], incremental?: boolean }} opts
  */
 export async function runMutants({ modulePath, tests, timeoutMs = 60000, jobs = availableParallelism(), root = REPO_ROOT,
-  mutators, exclude }) {
+  mutators, exclude, incremental = false }) {
   for (const p of [modulePath, ...tests]) {
     if (!insideSrc(root, p)) throw new Error(`${p} must be a relative path under src/`);
   }
   const original = await readFile(join(root, modulePath), 'utf8');
   const list = mutants(original, { mutators, exclude });
+  const cache = incremental ? await loadCache(root) : undefined;
+  // An unsafe cache folder fails here, before any mutant runs.
+  if (cache) await saveCache(root, cache);
+  /** @type {Record<string, string>} */
+  let hashes = {};
   /** @type {string[]} */
   const trees = [];
   try {
     trees.push(await makeTree(root));
-    const started = Date.now();
-    if (await runNode(['--test', ...tests], trees[0], timeoutMs) !== 'ok') {
-      throw new Error('Tests fail before mutation; fix them first.');
-    }
-    // A mutant that runs far longer than the clean run is stuck, so cap each run near five times it.
-    timeoutMs = Math.min(timeoutMs, Math.max(MIN_TIMEOUT_MS, 5 * (Date.now() - started)));
+    const clean = await cleanRun(trees[0], modulePath, tests, timeoutMs, jobs);
+    // A stored result holds while every source file its tests loaded, the module included, and Node stay the same.
+    if (cache) hashes = await hashFiles(root, [...new Set([...tests, ...[...clean.values()].flatMap((c) => c.loaded)])]);
+    const node = createHash('sha256').update(process.version).digest('hex');
     while (trees.length < Math.min(jobs, list.length)) trees.push(await makeTree(root));
-    /** @type {string[]} */
+    /** @type {Outcome[]} */
     const outcomes = [];
+    let reused = 0;
     let next = 0;
-    const o = { modulePath, tests, timeoutMs, original };
     await Promise.all(trees.map(async (dir) => {
-      while (next < list.length) { const k = next++; outcomes[k] = await classify(list[k], dir, o); }
+      while (next < list.length) {
+        const k = next++;
+        const m = list[k];
+        const covering = tests.filter((t) => coveredByAny(clean.get(t)?.ranges ?? [], m.start));
+        if (!covering.length) { outcomes[k] = 'noCoverage'; continue; }
+        const files = [...new Set(covering.flatMap((t) => [t, ...(clean.get(t)?.loaded ?? [])]))];
+        const testHashes = { node, ...Object.fromEntries(files.map((f) => [f, hashes[f]])) };
+        const key = mutantKey(modulePath, original, m.start, m.end, m.replacement, m.mutator);
+        const hit = cache && lookup(cache, key, testHashes);
+        if (hit) { outcomes[k] = /** @type {Outcome} */ (hit); reused++; continue; }
+        // A mutant that runs far longer than its clean tests is stuck, so cap each run near five times them.
+        const cleanMs = covering.reduce((sum, t) => sum + (clean.get(t)?.ms ?? 0), 0);
+        const limit = Math.min(timeoutMs, Math.max(MIN_TIMEOUT_MS, 5 * cleanMs));
+        outcomes[k] = await classify(m, dir, { modulePath, tests: covering, timeoutMs: limit, original });
+        if (cache) record(cache, key, outcomes[k], testHashes);
+      }
     }));
-    return report(list, outcomes, original.split('\n'));
+    if (cache) await saveCache(root, cache);
+    return report(list, outcomes, original.split('\n'), reused);
   } finally {
     await Promise.all(trees.map((d) => rm(d, { recursive: true, force: true })));
   }
@@ -244,11 +310,12 @@ async function findTests(modulePath) {
  * @param {string[]} argv
  */
 function parseArgs(argv) {
-  const opts = { positional: /** @type {string[]} */ ([]), timeoutMs: 60000, jobs: availableParallelism(), json: false,
+  const opts = { positional: /** @type {string[]} */ ([]), timeoutMs: 60000, jobs: availableParallelism(), json: false, incremental: false,
     mutators: /** @type {string[] | undefined} */ (undefined), exclude: /** @type {string[]} */ ([]) };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') opts.json = true;
+    else if (a === '--incremental') opts.incremental = true;
     else if (a === '--timeout' || a === '--jobs') {
       const n = Number(argv[++i]);
       if (!Number.isInteger(n) || n < 1) return undefined;
@@ -266,12 +333,14 @@ function parseArgs(argv) {
 /** @param {ReturnType<typeof report>} r */
 function printText(r) {
   const c = r.counts;
-  console.log(`killed ${c.killed}, survived ${c.survived}, timed out ${c.timedOut}, invalid ${c.invalid}, total ${c.total}`);
-  console.log(`score ${r.score}%`);
+  console.log(`killed ${c.killed}, survived ${c.survived}, timed out ${c.timedOut}, no coverage ${c.noCoverage}, `
+    + `invalid ${c.invalid}, total ${c.total}, reused ${c.reused}`);
+  console.log(`score ${r.score}%, covered score ${r.coveredScore}%`);
   for (const [name, m] of Object.entries(r.byMutator).sort()) {
-    console.log(`  ${name}: killed ${m.killed}, survived ${m.survived}, timed out ${m.timedOut}, invalid ${m.invalid}`);
+    console.log(`  ${name}: killed ${m.killed}, survived ${m.survived}, timed out ${m.timedOut}, no coverage ${m.noCoverage}, invalid ${m.invalid}`);
   }
-  for (const s of r.survivors) console.log(`  ${s}`);
+  for (const s of r.survivors) console.log(`  survived ${s}`);
+  for (const s of r.uncovered) console.log(`  no coverage ${s}`);
 }
 
 /** Command-line entry point. */
@@ -279,11 +348,11 @@ async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (!opts) {
     console.error('usage: mutate.mjs <module-path> [test-file ...] [--timeout ms] [--jobs n] [--json]'
-      + ' [--mutators A,B] [--exclude-mutators A,B]');
+      + ' [--mutators A,B] [--exclude-mutators A,B] [--incremental]');
     return 2;
   }
   try {
-    selectMutators({ mutators: opts.mutators, exclude: opts.exclude });
+    selectMutators({ mutators: opts.mutators, exclude: opts.exclude, incremental: opts.incremental });
   } catch (err) {
     console.error(/** @type {Error} */ (err).message);
     return 2;
@@ -293,7 +362,7 @@ async function main() {
   if (!tests.length) { console.error(`no tests import ${basename(modulePath)}`); return 2; }
   try {
     const r = await runMutants({ modulePath, tests, timeoutMs: opts.timeoutMs, jobs: opts.jobs,
-      mutators: opts.mutators, exclude: opts.exclude });
+      mutators: opts.mutators, exclude: opts.exclude, incremental: opts.incremental });
     if (opts.json) console.log(JSON.stringify(r, null, 2)); else printText(r);
     return 0;
   } catch (err) {
