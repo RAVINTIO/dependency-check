@@ -52,3 +52,17 @@ export function findCapabilities(text) {
   }
   return found;
 }
+
+/** A call that sends the page elsewhere: `location.assign(`, `location.replace(`, or an assignment to `location` or `location.href` (ADR-0099). */
+const NAVIGATION = /(?<![\w$])location\s*(?:\.\s*(?:assign|replace)\s*\(|(?:\.\s*href\s*)?=(?!=))/;
+
+/** A hard-coded http(s) URL with a host. */
+const OUTSIDE_URL = /\bhttps?:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+/i;
+
+/**
+ * Tells whether a file's text sends the browser to a hard-coded outside URL (ADR-0099).
+ * @param {string} text
+ */
+export function redirectsPage(text) {
+  return NAVIGATION.test(text) && OUTSIDE_URL.test(text);
+}

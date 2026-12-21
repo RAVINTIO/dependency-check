@@ -420,6 +420,7 @@ describe('REQ-048 tarball capabilities: summary', () => {
       capabilities: ['network'],
       codeBytes: Buffer.byteLength(index),
       unscanned: 0,
+      redirectFiles: [],
     });
   });
 

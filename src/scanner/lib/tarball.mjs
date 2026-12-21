@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 
 import { discardBody } from './body.mjs';
-import { CAPABILITIES, findCapabilities, isCodeFile } from './capabilities.mjs';
+import { CAPABILITIES, findCapabilities, isCodeFile, redirectsPage } from './capabilities.mjs';
 import { REGISTRY_URL } from './registry.mjs';
 
 /** The time a tarball download may take, in milliseconds. */
@@ -232,7 +232,7 @@ export function walkTar(tar, visit) {
 }
 
 /**
- * @typedef {{ files: string[], capabilities: import('./capabilities.mjs').Capability[], codeBytes: number, unscanned: number }} TarballSummary
+ * @typedef {{ files: string[], capabilities: import('./capabilities.mjs').Capability[], codeBytes: number, unscanned: number, redirectFiles: string[] }} TarballSummary
  */
 
 /**
@@ -253,22 +253,25 @@ export function summariseTar(tar) {
   const found = new Set();
   let codeBytes = 0;
   let unscanned = 0;
-  for (const body of entries.values()) {
+  /** @type {string[]} */
+  const redirectFiles = [];
+  for (const [path, body] of entries) {
     if (body === null) continue;
     codeBytes += body.length;
     if (body.length > MAX_SCANNED_FILE_BYTES) {
       unscanned += 1;
       continue;
     }
-    for (const capability of findCapabilities(Buffer.from(body.buffer, body.byteOffset, body.length).toString('latin1'))) {
-      found.add(capability);
-    }
+    const text = Buffer.from(body.buffer, body.byteOffset, body.length).toString('latin1');
+    for (const capability of findCapabilities(text)) found.add(capability);
+    if (redirectsPage(text)) redirectFiles.push(path);
   }
   return {
     files: [...entries.keys()].sort(),
     capabilities: CAPABILITIES.filter((capability) => found.has(capability)),
     codeBytes,
     unscanned,
+    redirectFiles: redirectFiles.sort(),
   };
 }
 
