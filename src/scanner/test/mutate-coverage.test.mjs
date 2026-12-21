@@ -76,6 +76,19 @@ test('readCoverage skips non-JSON files, malformed files, and subfolders', async
   assert.deepEqual([...ranges].sort((x, y) => x.length - y.length), [[], [{ start: 1, end: 2, count: 1 }]]);
 });
 
+test('a larger range listed later never overrides a smaller one', () => {
+  assert.equal(coveredAt([{ start: 50, end: 60, count: 0 }, { start: 0, end: 100, count: 1 }], 55), false);
+  assert.equal(coveredAt([{ start: 50, end: 60, count: 1 }, { start: 0, end: 100, count: 0 }], 55), true);
+});
+
+test('readCoverage reads only .json files and skips null scripts and functions', async () => {
+  const ranges = await withDir(async (dir) => {
+    await writeFile(join(dir, 'coverage.txt'), JSON.stringify({ result: [script([[[0, 9, 1]]])] }));
+    await writeFile(join(dir, 'coverage-n.json'), JSON.stringify({ result: [null, { url: URL_OF, functions: [null, { ranges: [{ startOffset: 3, endOffset: 4, count: 1 }] }] }] }));
+  });
+  assert.deepEqual(ranges, [[{ start: 3, end: 4, count: 1 }]]);
+});
+
 test('readCoverage of an empty or missing folder covers nothing', async () => {
   assert.deepEqual(await withDir(async () => {}), []);
   assert.deepEqual(await readCoverage(join(tmpdir(), 'mutate-cov-missing-xyz'), MODULE), []);
