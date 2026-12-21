@@ -9,16 +9,15 @@ import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { availableParallelism, tmpdir } from 'node:os';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tokenise } from './mutate/tokenise.mjs';
+
+export { tokenise };
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 
-/** @typedef {{ start: number, end: number, text: string, kind: 'ident'|'num'|'punct'|'literal' }} Token */
+/** @typedef {import('./mutate/tokenise.mjs').Token} Token */
 /** @typedef {{ line: number, column: number, from: string, to: string, source: string }} Mutant */
 
-const PUNCTUATORS = ['>>>=', '===', '!==', '**=', '...', '>>>', '<<=', '>>=', '&&=', '||=', '??=',
-  '==', '!=', '<=', '>=', '&&', '||', '??', '++', '--', '+=', '-=', '*=', '/=', '%=', '=>', '**',
-  '?.', '<<', '>>', '&=', '|=', '^='];
-const REGEX_AFTER_WORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new']);
 /** @type {Record<string, string>} */
 const SWAPS = {
   '===': '!==', '!==': '===', '==': '!=', '!=': '==', '<': '<=', '<=': '<', '>': '>=', '>=': '>',
@@ -26,123 +25,6 @@ const SWAPS = {
   true: 'false', false: 'true', 0: '1', 1: '0',
 };
 const BINARY_ONLY = new Set(['+', '-']);
-const DIVIDE_AFTER = new Set([')', ']', '}', '++', '--']);
-
-/**
- * Whether a `/` at this point starts a regex literal, judged by the previous significant token.
- * @param {Token | undefined} prev
- */
-function regexAllowed(prev) {
-  if (!prev) return true;
-  // After `)`, `]`, `}`, `++`, or `--` a `/` divides. A regex there is rare, and the cost is only odd mutants.
-  if (prev.kind === 'punct') return !DIVIDE_AFTER.has(prev.text);
-  return prev.kind === 'ident' && REGEX_AFTER_WORDS.has(prev.text);
-}
-
-/**
- * End index (exclusive) of a quoted string starting at i.
- * @param {string} s @param {number} i
- */
-function skipQuoted(s, i) {
-  const q = s[i];
-  for (i++; i < s.length && s[i] !== q && s[i] !== '\n'; i++) if (s[i] === '\\') i++;
-  return i + 1;
-}
-
-/**
- * End index (exclusive) of a regex literal, flags included.
- * @param {string} s @param {number} i
- */
-function skipRegex(s, i) {
-  let inClass = false;
-  for (i++; i < s.length && s[i] !== '\n'; i++) {
-    if (s[i] === '\\') i++;
-    else if (s[i] === '[') inClass = true;
-    else if (s[i] === ']') inClass = false;
-    else if (s[i] === '/' && !inClass) break;
-  }
-  for (i++; /[a-z]/i.test(s[i] ?? ''); i++);
-  return i;
-}
-
-/**
- * Scans template text from i until the closing backtick or a `${`.
- * @param {string} s @param {number} i
- * @returns {{ end: number, opensExpr: boolean }}
- */
-function skipTemplateText(s, i) {
-  for (; i < s.length; i++) {
-    if (s[i] === '\\') i++;
-    else if (s[i] === '`') return { end: i + 1, opensExpr: false };
-    else if (s[i] === '$' && s[i + 1] === '{') return { end: i + 2, opensExpr: true };
-  }
-  return { end: i, opensExpr: false };
-}
-
-/**
- * End index of a comment at i, or -1 if none starts there.
- * @param {string} s @param {number} i
- */
-function commentEnd(s, i) {
-  if (s.startsWith('//', i)) { const n = s.indexOf('\n', i); return n < 0 ? s.length : n; }
-  if (s.startsWith('/*', i)) { const n = s.indexOf('*/', i + 2); return n < 0 ? s.length : n + 2; }
-  return -1;
-}
-
-/**
- * Reads one identifier, number or punctuator token at i.
- * @param {string} s @param {number} i @returns {Token}
- */
-function readCode(s, i) {
-  const word = /^[A-Za-z_$][\w$]*/.exec(s.slice(i, i + 256));
-  if (word) return { start: i, end: i + word[0].length, text: word[0], kind: 'ident' };
-  const num = /^(?:0[xXoObB][\da-fA-F_]+|\d[\d_]*(?:\.\d*)?(?:[eE][+-]?\d+)?n?|\.\d+)/.exec(s.slice(i, i + 64));
-  if (num) return { start: i, end: i + num[0].length, text: num[0], kind: 'num' };
-  // `?.5` is a conditional and a number, not optional chaining.
-  const p = PUNCTUATORS.find((op) => s.startsWith(op, i) && !(op === '?.' && /\d/.test(s[i + 2] ?? ''))) ?? s[i];
-  return { start: i, end: i + p.length, text: p, kind: 'punct' };
-}
-
-/**
- * Splits source into code tokens, skipping strings, comments, regex literals
- * and the literal parts of template strings. String-like literals are kept as
- * opaque `literal` tokens so later context checks can see them.
- * @param {string} source @returns {Token[]}
- */
-export function tokenise(source) {
-  /** @type {Token[]} */
-  const tokens = [];
-  /** @type {number[]} brace depth at which each open `${` resumes its template */
-  const templates = [];
-  let depth = 0;
-  let i = 0;
-  /** @param {number} start @param {number} end */
-  const literal = (start, end) => { tokens.push({ start, end, text: '', kind: 'literal' }); return end; };
-  /** @param {number} start */
-  const template = (start) => {
-    const { end, opensExpr } = skipTemplateText(source, start);
-    if (opensExpr) templates.push(depth);
-    return literal(start, end);
-  };
-  while (i < source.length) {
-    const c = source[i];
-    const cEnd = commentEnd(source, i);
-    if (/\s/.test(c)) i++;
-    else if (cEnd >= 0) i = cEnd;
-    else if (c === '"' || c === "'") i = literal(i, skipQuoted(source, i));
-    else if (c === '`') i = template(i + 1);
-    else if (c === '/' && regexAllowed(tokens.at(-1))) i = literal(i, skipRegex(source, i));
-    else if (c === '}' && templates.at(-1) === depth) { templates.pop(); i = template(i + 1); }
-    else {
-      const t = readCode(source, i);
-      if (t.text === '{') depth++;
-      if (t.text === '}') depth--;
-      tokens.push(t);
-      i = t.end;
-    }
-  }
-  return tokens;
-}
 
 /**
  * Whether a token ends an operand, so a following `+`/`-` is binary.
