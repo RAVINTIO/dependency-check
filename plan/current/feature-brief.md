@@ -1,6 +1,6 @@
 ---
 title: "Feature Brief - mutator-breadth"
-summary: "A zero-dependency mutation runner, and tests that kill the surviving mutants in four core checks."
+summary: "The mutation runner gains the Stryker mutator families, each named and selectable."
 status: "approved"
 version: "0.79.0"
 ---
@@ -10,20 +10,20 @@ version: "0.79.0"
 
 ## Business Goal
 
-The human asked: "Mutate tests to ensure they are testing real functionality." Line coverage shows which code runs, not which faults a test catches. A mutation runner changes one operator at a time and reruns the tests. A mutant that no test fails marks a weak test.
+The human asked for the flexibility of StrykerJS with no new dependency. The runner swaps six kinds of token. Stryker mutates strings, arrays, objects, method calls, optional chaining, blocks, conditions, and regex too. A narrow mutator set inflates the score.
 
 ## Features
 
 | Feature | User Stories | Priority | Wave |
 |---------|-------------|----------|------|
-| Mutation runner | As a maintainer, I see which code changes no test catches, so that I can trust the suite | must-have | 1 |
-| Kill survivors | As a scanner user, I rely on checks whose tests fail when the check breaks | must-have | 1 |
+| Mutator families | As a maintainer, I see the faults Stryker would inject, so the score means the same | must-have | 1 |
+| Mutator selection | As a maintainer, I pick or drop mutator families per run, and see counts per family | must-have | 1 |
 
 ## Waves
 
 | Wave | Features Included | Ships When |
 |------|-------------------|------------|
-| 1 | Mutation runner, kill survivors | Every acceptance criterion passes |
+| 1 | Mutator families, mutator selection | Every acceptance criterion passes |
 
 ## Target Architecture
 
@@ -31,7 +31,7 @@ The human asked: "Mutate tests to ensure they are testing real functionality." L
 
 | Component | Type | New or Existing | Responsibility |
 |-----------|------|-----------------|---------------|
-| scanner | component-pack (CLI) | existing | Gains a developer tool, `src/scanner/tools/mutate.mjs`, outside the shipped bin |
+| scanner | component-pack (CLI) | existing | The developer tool under `src/scanner/tools/` gains mutator modules |
 
 ### Data Ownership
 
@@ -65,12 +65,13 @@ The human asked: "Mutate tests to ensure they are testing real functionality." L
 ## Scope Boundaries
 
 ### In Scope
-- A mutation runner with no dependencies, run by `npm run mutate -- <module>`.
-- New tests that kill the survivors in `registry-identity`, `known-vulnerability`, `name-traps`, and `licence`.
+- Mutators with Stryker's names: EqualityOperator, ArithmeticOperator, LogicalOperator, BooleanLiteral, UnaryOperator, UpdateOperator, AssignmentOperator, StringLiteral, ArrayDeclaration, ObjectLiteral, MethodExpression, OptionalChaining, BlockStatement, ConditionalExpression, and Regex.
+- `--mutators` and `--exclude-mutators` flags, and counts per mutator in the report.
+- Re-scoring the four core checks, with any gap filed to the backlog.
 
 ### Out of Scope
-- A CI gate on mutation score. A full run takes minutes per module.
-- Other modules. Row 0000098 uses the runner on its coverage batches.
+- Test selection by coverage (row 0000104).
+- Config file, schema reports, thresholds, and disable comments (row 0000105).
 
 ### Deferred
 - None.
@@ -79,8 +80,8 @@ The human asked: "Mutate tests to ensure they are testing real functionality." L
 
 | NFR | Target | Measurement |
 |-----|--------|-------------|
-| Isolation | A run never changes the working tree | Test compares file hashes before and after |
-| Score | Each of the four checks kills at least 90% of its mutants | Runner report |
+| Validity | At most 10% of mutants in a core check fail to load | Runner report |
+| Isolation | A run never changes the working tree | Existing hash test |
 
 ## Constraints and Assumptions
 
@@ -88,13 +89,13 @@ The human asked: "Mutate tests to ensure they are testing real functionality." L
 - Zero dependencies, runtime or dev (ADR-0002).
 
 ### Assumptions
-- A token-level mutator gives enough signal without a full parser. Impact if wrong: some mutants fail to parse and count as killed by syntax, which the report lists apart.
+- Tokens plus bracket matching find each family without a full parser. Impact if wrong: more invalid mutants, which the report lists apart.
 
 ## Scenario Paths
 
 **Happy path:**
 
-> The maintainer runs the runner on one module. It copies the tree to a temp folder, mutates one operator at a time, and lists the survivors.
+> The maintainer runs the runner on one module. The report lists survivors with their mutator name and counts per mutator.
 
 **First-run path:**
 
@@ -102,7 +103,7 @@ The human asked: "Mutate tests to ensure they are testing real functionality." L
 
 **Error / sad path:**
 
-> A mutant makes a test hang. The runner stops it at the time limit and counts it as killed by timeout.
+> The maintainer names an unknown mutator. The runner prints the known names and exits 2.
 
 **Cross-session continuity:**
 
@@ -110,6 +111,6 @@ The human asked: "Mutate tests to ensure they are testing real functionality." L
 
 ## Acceptance Criteria
 
-- [ ] AC-1: The runner mutates comparison, logic, arithmetic, boolean, and negation tokens outside strings, comments, and regex literals. It runs the given tests per mutant in a temp copy, and never touches the working tree.
-- [ ] AC-2: The report gives killed, survived, timed-out, and invalid counts, the score, and each survivor with its line and change. A stuck mutant stops at the time limit.
-- [ ] AC-3: Each of `registry-identity`, `known-vulnerability`, `name-traps`, and `licence` scores at least 90%. Each surviving mutant left is equivalent, with the reason recorded.
+- [ ] AC-1: The runner emits StringLiteral, ArrayDeclaration, ObjectLiteral, BlockStatement, and ConditionalExpression mutants in code, never in import specifiers or object keys.
+- [ ] AC-2: The runner emits UnaryOperator, UpdateOperator, AssignmentOperator, OptionalChaining, MethodExpression, and Regex mutants.
+- [ ] AC-3: Each mutant carries its mutator name. `--mutators` and `--exclude-mutators` filter by name, and the report counts each mutator.

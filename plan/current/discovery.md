@@ -19,13 +19,13 @@ summary: "Raw discovery-pass findings: what the orchestrator knew before coachin
 ### Standard Iterative
 
 - Current version: `product.yml` reads `0.78.0`.
-- Constraining ADRs: ADR-0002 (zero dependencies), ADR-0090 (code improvement roadmap).
-- Baseline: clean-clone `npm test`, 1652 passed, 0 failed.
+- Constraining ADRs: ADR-0002 (zero dependencies), ADR-0092 (mutation runner), ADR-0096 (Stryker parity roadmap).
+- Baseline: clean-clone `npm test`, 1924 passed, 0 failed.
 - Backlog: open entries 0000095, 0000102. Decide each one.
 - Repo instructions: none (`ravintio-overrides/instructions/` absent).
 
-### Test quality
+### Runner gaps
 
-- Coverage: 99.44% lines, 94.37% branches.
-- The test audit found membership-only and prefix-only asserts, and `.every` inside `assert.ok`.
-- No mutation tool runs in the repo. ADR-0002 rules out dependencies, so Stryker is out.
+- `mutate.mjs` has 381 lines and swaps comparison, logic, arithmetic, boolean, negation, and 0/1 tokens.
+- Mutants carry no mutator name, and no flag selects them.
+- The tokeniser keeps strings and regex as opaque literals with no text, so no mutator can reach them.

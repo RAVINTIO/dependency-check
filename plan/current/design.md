@@ -1,24 +1,24 @@
 # Design - 0000103-mutator-breadth
 
 ## Feature
-- Problem: the suite has 99% line coverage, but nothing shows whether its tests fail when the code breaks.
-- Adoption mode: standard-iterative (signal: `plan/_archive/0000093-young-npm-malware-block-2026-12-19/` and code in `src/scanner/`)
+- Problem: the runner swaps six kinds of token, so its score overstates test strength against Stryker's mutator set.
+- Adoption mode: standard-iterative (signal: `plan/_archive/0000101-ci-hardening-2026-12-20/` and code in `src/scanner/`)
 - Feature ID: 0000103-mutator-breadth
 - Discovery: see `plan/current/discovery.md`
 
 ## Product Layer
 - User stories:
-  - US-153: As a maintainer, I see which code changes no test catches.
-  - US-154: As a scanner user, I rely on checks whose tests fail when the check breaks.
+  - US-159: As a maintainer, I see the faults Stryker would inject.
+  - US-160: As a maintainer, I pick mutator families per run and see counts per family.
 - Acceptance criteria confirmed: 3 (AC-1 to AC-3 in `feature-brief.md`)
 - Constraints: zero dependencies.
 - Integrations: `node --test` as a child process.
 
 ## Architecture Layer
-- Latency target: not constrained. A run takes minutes per module.
-- Availability target: not applicable to a developer tool. Recorded in scope.
+- Latency target: not constrained. More mutants make a run longer, and row 0000104 cuts the cost.
+- Availability target: not applicable to a developer tool.
 - Scalability target: mutants run in parallel up to the CPU count.
-- Security: `execFile` with no shell. The temp copy sits under `os.tmpdir()` and the runner removes it.
+- Security: `spawn` with no shell. Mutated text never leaves the temp copy.
 - Auth: none.
 - Data classification: source code only.
 - Observability: the runner report.
@@ -26,9 +26,13 @@
 
 ## Engineering Layer
 - Stack: Node.js 22 / JavaScript ESM with JSDoc / no database / no ORM / no IaC / no cloud / local CLI / GitHub Actions CI / Build target: local
-- Components: `src/scanner/tools/mutate.mjs` holds the tokeniser, the operators, and the run loop. `package.json` gains a `mutate` script.
-- Tests: `mutate.test.mjs` for the runner. New tests for the four checks.
-- Data ownership: `scanner` owns the scan report files.
+- Components:
+  - `src/scanner/tools/mutate/tokenise.mjs`: the tokeniser, now with literal text, literal kind, and bracket pairs.
+  - `src/scanner/tools/mutate/mutators.mjs`: one function per Stryker family over the token list.
+  - `src/scanner/tools/mutate/regex.mjs`: Regex mutants from a regex literal's text.
+  - `src/scanner/tools/mutate.mjs`: run loop and CLI. It re-exports `tokenise` and `mutants`.
+- Tests: `mutate.test.mjs` keeps its cases. `mutate-mutators.test.mjs` covers each family and the filters.
+- Data ownership: unchanged.
 - Deployment: unchanged.
 - API versioning: no schema change.
 - Version: 0.78.0 to 0.79.0
@@ -37,10 +41,13 @@
 
 | Condition | Outcome |
 |-----------|---------|
-| Tests exit non-zero | Killed |
-| Tests exit 0 | Survived |
-| Tests pass the time limit | Timed out, counts as killed |
-| Mutant fails to load | Invalid, left out of the score |
+| Non-empty string in code | StringLiteral to `""`. Empty string to `"mutated"` |
+| Import specifier, object key, or `'use strict'` | No StringLiteral mutant |
+| `[` that starts an operand | ArrayDeclaration to `[]`, or `["mutated"]` if empty |
+| `{` in expression position with content | ObjectLiteral to `{}` |
+| `{` after `)`, `=>`, `else`, `try`, `finally`, or `do`, with content | BlockStatement to `{}` |
+| `if (c)`, `while (c)`, or the middle part of a `for` header | ConditionalExpression to `true` and `false` |
+| Unknown name in `--mutators` | Print the known names, exit 2 |
 
 ## Component Paths
 - src/scanner/
@@ -49,20 +56,20 @@
 - product.yml
 
 ## Scope
-- In: the runner and the four check modules.
-- Out: a CI gate, and other modules.
+- In: the mutator families, the filters, and a re-score of the four core checks.
+- Out: coverage selection, config, schema reports, and thresholds.
 - Deferred: none.
 
 ## Assumptions
-- A token-level mutator gives enough signal. Impact if wrong: more invalid mutants.
+- Tokens and bracket pairs locate each family. Impact if wrong: more invalid mutants.
 
 ## Risks
-- A test reads a fixture by a path relative to the repo. Likelihood medium, impact low. The temp copy keeps the full tree layout.
-- Equivalent mutants hold the score below 90%. Likelihood medium, impact low. The report records each one with a reason.
+- BlockStatement and ObjectLiteral confuse a block with an object. Likelihood medium, impact low. A wrong guess gives an invalid mutant, left out of the score.
+- The four core scores fall below 90%. Likelihood high, impact low. The agent records each score and files a backlog entry for the gap.
 
 ## Dependencies
 - Upstream: none.
-- Downstream: none.
+- Downstream: rows 0000104, 0000105, and 0000108.
 - Approved dependencies: none.
 
 ## Active Skills
@@ -71,9 +78,8 @@ None
 ## Skill Map
 | Requirement | Best-fit Skill | Rationale |
 |-------------|----------------|-----------|
-| REQ-158 - Mutation runner | ravintio-implement | Tool and its tests |
-| REQ-159 - Kill survivors | ravintio-implement | New tests per check |
+| REQ-164 - Mutator families | ravintio-implement | Tokeniser and mutator modules with tests |
+| REQ-165 - Mutator selection | ravintio-implement | Flags, report counts, and the re-score |
 
 ## Repo Instructions
 None
-
