@@ -14,7 +14,7 @@ version: "0.85.0"
 
 | ID | Category | Description | Likelihood | Impact | Mitigation | Status |
 |----|----------|------------|------------|--------|-----------|--------|
-| R-248 | operational | A major bump changes action inputs | low | medium | Green CI on the PR proves the jobs | open |
+| R-248 | operational | A major bump changes action inputs | low | medium | Green CI on the PR proves the jobs | mitigated |
 
 ## Assumptions Logged as Risks
 
