@@ -2,7 +2,7 @@
 
 **Feature:** Young npm malware without install scripts
 **Version:** 0.84.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#101](https://github.com/RAVINTIO/dependency-check/pull/101). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
