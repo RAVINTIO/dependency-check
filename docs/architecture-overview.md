@@ -42,6 +42,7 @@ flowchart LR
 | npm registry | API | scanner |
 | npm-high-impact file on GitHub | file feed | scanner |
 | `tsc` in CI | type checker | scanner |
+| `.github/CODEOWNERS` | code owner review | repo |
 
 ## Key Architectural Decisions
 

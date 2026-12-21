@@ -60,7 +60,7 @@ flowchart LR
 | Unit | Depends on | Writes | Batch | Sequential reason | Shared resources |
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | .github/workflows/ravintio.yml, .github/workflows/test.yml, .github/CODEOWNERS, src/scanner/test/repo-ci.test.mjs | 1 | U2 documents it | none |
-| U2 living docs | U1 | docs/architecture-overview.md | 2 | Documents U1 | none |
+| U2 living docs | U1 | docs/architecture-overview.md, docs/decisions-index.md | 2 | Documents U1 | none |
 
 ## Assumptions
 
