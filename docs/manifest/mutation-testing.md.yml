@@ -6,12 +6,13 @@ out_of_scope:
   - "Design reasons belong in docs/adr/."
 sections:
   - "Run it"
+  - "Config and reports"
   - "Mutators"
   - "Read the report"
   - "Scores"
 limits:
-  words: 800
-  list_items: 14
+  words: 1200
+  list_items: 22
 owner: ravintio-implement
 update_when:
   - "src/scanner/tools/mutate.mjs"

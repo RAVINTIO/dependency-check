@@ -2,7 +2,7 @@
 
 **Feature:** Coverage test selection
 **Version:** 0.80.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#97](https://github.com/RAVINTIO/dependency-check/pull/97). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 

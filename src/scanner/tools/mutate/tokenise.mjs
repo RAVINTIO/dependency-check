@@ -98,9 +98,10 @@ function readCode(s, i) {
 /**
  * Splits source into code tokens, skipping comments. Strings, regex literals,
  * and the literal parts of template strings become `literal` tokens with their text.
- * @param {string} source @returns {Token[]}
+ * Comments go to `comments` when given, with their text.
+ * @param {string} source @param {Array<{ start: number, end: number, text: string }>} [comments] @returns {Token[]}
  */
-export function tokenise(source) {
+export function tokenise(source, comments) {
   /** @type {Token[]} */
   const tokens = [];
   /** @type {number[]} brace depth at which each open `${` resumes its template */
@@ -127,7 +128,7 @@ export function tokenise(source) {
     const c = source[i];
     const cEnd = commentEnd(source, i);
     if (/\s/.test(c)) i++;
-    else if (cEnd >= 0) i = cEnd;
+    else if (cEnd >= 0) { comments?.push({ start: i, end: cEnd, text: source.slice(i, cEnd) }); i = cEnd; }
     else if (c === '"' || c === "'") i = literal(i, skipQuoted(source, i), 'string');
     else if (c === '`') i = template(i + 1, true);
     else if (c === '/' && regexAllowed(tokens.at(-1), tokens.at(-2))) i = literal(i, skipRegex(source, i), 'regex');

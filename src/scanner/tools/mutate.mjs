@@ -14,6 +14,9 @@ import { FAMILIES, edits } from './mutate/mutators.mjs';
 import { regexMutants } from './mutate/regex.mjs';
 import { coveredByAny, loadedFiles, readCoverage } from './mutate/coverage.mjs';
 import { createHash } from 'node:crypto';
+import { ignoreMatcher } from './mutate/directives.mjs';
+import { expandModules, loadConfig } from './mutate/config.mjs';
+import { writeReports } from './mutate/reporters.mjs';
 import { hashFiles, loadCache, lookup, mutantKey, record, saveCache } from './mutate/incremental.mjs';
 
 export { tokenise };
@@ -22,8 +25,9 @@ const REPO_ROOT = resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 
 /**
  * @typedef {{ line: number, column: number, mutator: string, from: string, to: string, source: string,
- *   start: number, end: number, replacement: string }} Mutant
+ *   start: number, end: number, replacement: string, endLine: number, endColumn: number, ignored?: string }} Mutant
  * `start` and `end` give the replaced span in the original source, and `replacement` its full new text.
+ * `ignored` holds the reason when a Stryker disable comment covers the mutant.
  */
 
 /** Every mutator name the runner knows, Regex included. */
@@ -89,7 +93,10 @@ export function mutants(source, pick) {
   const keep = selectMutators(pick);
   const lineStarts = [0];
   for (let i = 0; i < source.length; i++) if (source[i] === '\n') lineStarts.push(i + 1);
-  const tokens = tokenise(source);
+  /** @type {Array<{ start: number, end: number, text: string }>} */
+  const comments = [];
+  const tokens = tokenise(source, comments);
+  const { ignored } = ignoreMatcher(source, comments, MUTATOR_NAMES);
   const spans = moduleSpans(tokens);
   const all = [...edits({ tokens, pairs: pairBrackets(tokens) }), ...regexEdits(tokens)]
     .filter((e) => keep.has(e.mutator) && !spans.some(([a, b]) => e.start >= a && e.start < b))
@@ -99,9 +106,15 @@ export function mutants(source, pick) {
   for (const e of all) {
     const line = lineStarts.findLastIndex((st) => st <= e.start) + 1;
     const column = e.start - lineStarts[line - 1] + 1;
+    const endLine = lineStarts.findLastIndex((st) => st <= e.end) + 1;
     const from = source.slice(e.start, e.end);
-    out.push({ line, column, mutator: e.mutator, from: shorten(from), to: shorten(e.to),
-      source: source.slice(0, e.start) + e.to + source.slice(e.end), start: e.start, end: e.end, replacement: e.to });
+    /** @type {Mutant} */
+    const m = { line, column, mutator: e.mutator, from: shorten(from), to: shorten(e.to),
+      source: source.slice(0, e.start) + e.to + source.slice(e.end), start: e.start, end: e.end, replacement: e.to,
+      endLine, endColumn: e.end - lineStarts[endLine - 1] + 1 };
+    const reason = ignored(line, e.mutator);
+    if (reason !== undefined) m.ignored = reason;
+    out.push(m);
   }
   return out;
 }
@@ -158,28 +171,28 @@ export function insideSrc(root, path) {
 /**
  * Classifies one mutant inside a tree, restoring the original afterwards.
  * @param {Mutant} m @param {string} dir @param {{ modulePath: string, tests: string[], timeoutMs: number, original: string }} o
- * @returns {Promise<Outcome>}
+ * @returns {Promise<{ outcome: Outcome, by?: string }>} `by` names the test file that killed the mutant
  */
 async function classify(m, dir, o) {
   const file = join(dir, o.modulePath);
   await writeFile(file, m.source);
   try {
-    if (await runNode(['--check', file], dir, o.timeoutMs) !== 'ok') return 'invalid';
+    if (await runNode(['--check', file], dir, o.timeoutMs) !== 'ok') return { outcome: 'invalid' };
     // Each test file runs alone, with no `--test` runner process between, and the first failure ends the mutant.
     for (const t of o.tests) {
       const r = await runNode([t], dir, o.timeoutMs);
-      if (r !== 'ok') return r === 'timedOut' ? 'timedOut' : 'killed';
+      if (r !== 'ok') return { outcome: r === 'timedOut' ? 'timedOut' : 'killed', by: t };
     }
-    return 'survived';
+    return { outcome: 'survived' };
   } finally {
     await writeFile(file, o.original);
   }
 }
 
-/** @typedef {'killed'|'survived'|'timedOut'|'invalid'|'noCoverage'} Outcome */
+/** @typedef {'killed'|'survived'|'timedOut'|'invalid'|'noCoverage'|'ignored'} Outcome */
 
-/** @returns {{ killed: number, survived: number, timedOut: number, invalid: number, noCoverage: number }} */
-const zero = () => ({ killed: 0, survived: 0, timedOut: 0, invalid: 0, noCoverage: 0 });
+/** @returns {{ killed: number, survived: number, timedOut: number, invalid: number, noCoverage: number, ignored: number }} */
+const zero = () => ({ killed: 0, survived: 0, timedOut: 0, invalid: 0, noCoverage: 0, ignored: 0 });
 
 /** @param {number} part @param {number} whole */
 const percent = (part, whole) => (whole ? ((100 * part) / whole).toFixed(1) : '100.0');
@@ -187,9 +200,11 @@ const percent = (part, whole) => (whole ? ((100 * part) / whole).toFixed(1) : '1
 /**
  * Builds the report from per-mutant outcomes.
  * The score counts uncovered mutants as missed. The covered score leaves them out, as Stryker does.
+ * Ignored and invalid mutants leave both scores. `details` feeds the JSON and HTML reporters.
  * @param {Mutant[]} list @param {Outcome[]} outcomes @param {string[]} lines @param {number} reused
+ * @param {Array<{ coveredBy: string[], killedBy: string[] }>} [extra]
  */
-function report(list, outcomes, lines, reused = 0) {
+function report(list, outcomes, lines, reused = 0, extra = []) {
   const counts = { ...zero(), total: list.length, reused };
   /** @type {Record<string, ReturnType<typeof zero>>} */
   const byMutator = {};
@@ -198,12 +213,15 @@ function report(list, outcomes, lines, reused = 0) {
     (byMutator[list[k].mutator] ??= zero())[o]++;
   });
   const detected = counts.killed + counts.timedOut;
-  const valid = counts.total - counts.invalid;
+  const valid = counts.total - counts.invalid - counts.ignored;
   /** @param {Outcome} kind */
   const linesOf = (kind) => list.filter((_, k) => outcomes[k] === kind)
     .map((m) => `${m.line}:${m.column} ${m.mutator} ${m.from} -> ${m.to}  ${lines[m.line - 1].trim()}`);
   return { counts, score: percent(detected, valid), coveredScore: percent(detected, valid - counts.noCoverage),
-    byMutator, survivors: linesOf('survived'), uncovered: linesOf('noCoverage') };
+    byMutator, survivors: linesOf('survived'), uncovered: linesOf('noCoverage'),
+    details: list.map((m, k) => ({ id: String(k + 1), mutator: m.mutator, replacement: m.replacement,
+      start: { line: m.line, column: m.column }, end: { line: m.endLine, column: m.endColumn }, outcome: outcomes[k],
+      coveredBy: extra[k]?.coveredBy ?? [], killedBy: extra[k]?.killedBy ?? [], ...(m.ignored ? { reason: m.ignored } : {}) })) };
 }
 
 /** The shortest per-mutant time limit, in milliseconds. */
@@ -262,13 +280,17 @@ export async function runMutants({ modulePath, tests, timeoutMs = 60000, jobs = 
     while (trees.length < Math.min(jobs, list.length)) trees.push(await makeTree(root));
     /** @type {Outcome[]} */
     const outcomes = [];
+    /** @type {Array<{ coveredBy: string[], killedBy: string[] }>} */
+    const extra = [];
     let reused = 0;
     let next = 0;
     await Promise.all(trees.map(async (dir) => {
       while (next < list.length) {
         const k = next++;
         const m = list[k];
+        if (m.ignored !== undefined) { outcomes[k] = 'ignored'; continue; }
         const covering = tests.filter((t) => coveredByAny(clean.get(t)?.ranges ?? [], m.start));
+        extra[k] = { coveredBy: covering, killedBy: [] };
         if (!covering.length) { outcomes[k] = 'noCoverage'; continue; }
         const files = [...new Set(covering.flatMap((t) => [t, ...(clean.get(t)?.loaded ?? [])]))];
         const testHashes = { node, ...Object.fromEntries(files.map((f) => [f, hashes[f]])) };
@@ -278,31 +300,61 @@ export async function runMutants({ modulePath, tests, timeoutMs = 60000, jobs = 
         // A mutant that runs far longer than its clean tests is stuck, so cap each run near five times them.
         const cleanMs = covering.reduce((sum, t) => sum + (clean.get(t)?.ms ?? 0), 0);
         const limit = Math.min(timeoutMs, Math.max(MIN_TIMEOUT_MS, 5 * cleanMs));
-        outcomes[k] = await classify(m, dir, { modulePath, tests: covering, timeoutMs: limit, original });
+        const c = await classify(m, dir, { modulePath, tests: covering, timeoutMs: limit, original });
+        outcomes[k] = c.outcome;
+        if (c.by) extra[k].killedBy = [c.by];
         if (cache) record(cache, key, outcomes[k], testHashes);
       }
     }));
     if (cache) await saveCache(root, cache);
-    return report(list, outcomes, original.split('\n'), reused);
+    return report(list, outcomes, original.split('\n'), reused, extra);
   } finally {
     await Promise.all(trees.map((d) => rm(d, { recursive: true, force: true })));
   }
 }
 
 /**
- * Test files in src/scanner/test whose text imports the module's basename.
- * @param {string} modulePath
+ * Test files under `src/` that import the module's basename in an import or export-from statement, sorted.
+ * A file that only names the module in a string does not count.
+ * @param {string} modulePath @param {string} [root]
  */
-async function findTests(modulePath) {
-  const dir = 'src/scanner/test';
-  const needles = ["'", '"'].map((q) => `/${basename(modulePath)}${q}`);
-  const names = (await readdir(join(REPO_ROOT, dir))).filter((n) => n.endsWith('.mjs'));
+export async function findTests(modulePath, root = REPO_ROOT) {
+  const name = basename(modulePath).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const imports = new RegExp(`(?:\\bfrom\\s*|\\bimport\\s*\\(?\\s*)['"][^'"\\n]*/${name}['"]`);
+  const names = (await readdir(join(root, 'src'), { recursive: true })).map((n) => n.split('\\').join('/'))
+    .filter((n) => n.endsWith('.test.mjs')).sort();
   const hits = [];
   for (const n of names) {
-    const text = await readFile(join(REPO_ROOT, dir, n), 'utf8');
-    if (needles.some((needle) => text.includes(needle))) hits.push(`${dir}/${n}`);
+    const text = await readFile(join(root, 'src', n), 'utf8');
+    if (imports.test(text)) hits.push(`src/${n}`);
   }
   return hits;
+}
+
+/**
+ * Runs every module a config names and builds one result for the reporters.
+ * A module with no test file is skipped with a warning.
+ * @param {import('./mutate/config.mjs').Config} config @param {string} [root]
+ * @param {(line: string) => void} [warn]
+ */
+export async function runConfig(config, root = REPO_ROOT, warn = (line) => console.error(line)) {
+  selectMutators({ mutators: config.mutators, exclude: config.excludeMutators });
+  const modules = await expandModules(root, config.mutate);
+  /** @type {Array<{ path: string, source: string, mutants: ReturnType<typeof report>['details'], report: ReturnType<typeof report> }>} */
+  const files = [];
+  for (const modulePath of modules) {
+    const tests = config.tests[modulePath] ?? await findTests(modulePath, root);
+    if (!tests.length) { warn(`skipped ${modulePath}: no test file imports it`); continue; }
+    const r = await runMutants({ modulePath, tests, root, timeoutMs: config.timeoutMs, jobs: config.jobs,
+      mutators: config.mutators, exclude: config.excludeMutators, incremental: config.incremental });
+    files.push({ path: modulePath, source: await readFile(join(root, modulePath), 'utf8'), mutants: r.details, report: r });
+  }
+  const total = { ...zero(), total: 0 };
+  for (const f of files) for (const k of /** @type {Array<keyof typeof total>} */ (Object.keys(total))) total[k] += f.report.counts[k];
+  const valid = total.total - total.invalid - total.ignored;
+  const score = percent(total.killed + total.timedOut, valid);
+  const broken = config.thresholds.break !== null && (total.killed + total.timedOut) * 100 < config.thresholds.break * valid;
+  return { files, total, score, broken, thresholds: config.thresholds };
 }
 
 /**
@@ -310,12 +362,13 @@ async function findTests(modulePath) {
  * @param {string[]} argv
  */
 function parseArgs(argv) {
-  const opts = { positional: /** @type {string[]} */ ([]), timeoutMs: 60000, jobs: availableParallelism(), json: false, incremental: false,
+  const opts = { positional: /** @type {string[]} */ ([]), timeoutMs: 60000, jobs: availableParallelism(), json: false, incremental: false, config: '',
     mutators: /** @type {string[] | undefined} */ (undefined), exclude: /** @type {string[]} */ ([]) };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') opts.json = true;
     else if (a === '--incremental') opts.incremental = true;
+    else if (a === '--config') { opts.config = argv[++i] ?? ''; if (!opts.config) return undefined; }
     else if (a === '--timeout' || a === '--jobs') {
       const n = Number(argv[++i]);
       if (!Number.isInteger(n) || n < 1) return undefined;
@@ -327,7 +380,7 @@ function parseArgs(argv) {
     } else if (a.startsWith('--')) return undefined;
     else opts.positional.push(a);
   }
-  return opts.positional.length ? opts : undefined;
+  return opts.positional.length || opts.config ? opts : undefined;
 }
 
 /** @param {ReturnType<typeof report>} r */
@@ -341,29 +394,59 @@ function printText(r) {
   }
   for (const s of r.survivors) console.log(`  survived ${s}`);
   for (const s of r.uncovered) console.log(`  no coverage ${s}`);
+  if (r.counts.ignored) console.log(`  ignored ${r.counts.ignored}`);
+}
+
+/**
+ * Runs a config, prints a summary, and writes the chosen reports.
+ * Returns 2 on a config or report problem, 1 below the break threshold, else 0.
+ * @param {string} file
+ */
+async function mainConfig(file) {
+  let config;
+  try { config = await loadConfig(file); } catch (err) { console.error(/** @type {Error} */ (err).message); return 2; }
+  let run;
+  try { run = await runConfig(config); } catch (err) { console.error(/** @type {Error} */ (err).message); return 2; }
+  if (config.reporters.includes('text')) {
+    for (const f of run.files) console.log(`${f.path}: score ${f.report.score}%, survived ${f.report.counts.survived}, no coverage ${f.report.counts.noCoverage}`);
+    const t = run.total;
+    console.log(`total: score ${run.score}%, killed ${t.killed}, survived ${t.survived}, timed out ${t.timedOut}, `
+      + `no coverage ${t.noCoverage}, ignored ${t.ignored}, invalid ${t.invalid}, total ${t.total}`);
+  }
+  try {
+    const written = await writeReports(REPO_ROOT, config.reportDir, { thresholds: config.thresholds, files: run.files }, config.reporters);
+    for (const w of written) console.log(`wrote ${w}`);
+  } catch (err) { console.error(/** @type {Error} */ (err).message); return 2; }
+  if (run.broken) { console.error(`score ${run.score}% is below the break threshold ${config.thresholds.break}%`); return 1; }
+  return 0;
 }
 
 /** Command-line entry point. */
 async function main() {
-  const opts = parseArgs(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  // With no arguments, a mutate.config.json at the repo root runs.
+  const opts = argv.length === 0 ? (await readFile(join(REPO_ROOT, 'mutate.config.json')).then(() => ({ config: join(REPO_ROOT, 'mutate.config.json') }), () => undefined))
+    : parseArgs(argv);
   if (!opts) {
     console.error('usage: mutate.mjs <module-path> [test-file ...] [--timeout ms] [--jobs n] [--json]'
-      + ' [--mutators A,B] [--exclude-mutators A,B] [--incremental]');
+      + ' [--mutators A,B] [--exclude-mutators A,B] [--incremental]\n       mutate.mjs --config <file>');
     return 2;
   }
+  if (opts.config) return mainConfig(opts.config);
+  const o = /** @type {NonNullable<ReturnType<typeof parseArgs>>} */ (opts);
   try {
-    selectMutators({ mutators: opts.mutators, exclude: opts.exclude, incremental: opts.incremental });
+    selectMutators({ mutators: o.mutators, exclude: o.exclude });
   } catch (err) {
     console.error(/** @type {Error} */ (err).message);
     return 2;
   }
-  const [modulePath, ...given] = opts.positional;
+  const [modulePath, ...given] = o.positional;
   const tests = given.length ? given : await findTests(modulePath);
   if (!tests.length) { console.error(`no tests import ${basename(modulePath)}`); return 2; }
   try {
-    const r = await runMutants({ modulePath, tests, timeoutMs: opts.timeoutMs, jobs: opts.jobs,
-      mutators: opts.mutators, exclude: opts.exclude, incremental: opts.incremental });
-    if (opts.json) console.log(JSON.stringify(r, null, 2)); else printText(r);
+    const r = await runMutants({ modulePath, tests, timeoutMs: o.timeoutMs, jobs: o.jobs,
+      mutators: o.mutators, exclude: o.exclude, incremental: o.incremental });
+    if (o.json) console.log(JSON.stringify(r, null, 2)); else printText(r);
     return 0;
   } catch (err) {
     console.error(/** @type {Error} */ (err).message);

@@ -5,7 +5,8 @@ import { mkdtemp, writeFile, readFile, readdir, mkdir, rm } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { MUTATOR_NAMES, insideSrc, mutants, runMutants, selectMutators } from '../tools/mutate.mjs';
+import { MUTATOR_NAMES, findTests, insideSrc, mutants, runConfig, runMutants, selectMutators } from '../tools/mutate.mjs';
+import { parseConfig } from '../tools/mutate/config.mjs';
 
 /** The families the runner had before 0000103, so these cases keep their focus. */
 const CLASSIC = ['EqualityOperator', 'ArithmeticOperator', 'LogicalOperator', 'BooleanLiteral', 'NumberLiteral', 'AssignmentOperator'];
@@ -73,10 +74,10 @@ test('end-to-end run gives exact counts and leaves the repo untouched', async ()
     await writeFile(join(root, 'src/m.test.mjs'),
       "import assert from 'node:assert';\nimport { gt } from './m.mjs';\nassert.strictEqual(gt(2, 1), true);\n");
     const report = await runMutants({ root, modulePath: 'src/m.mjs', tests: ['src/m.test.mjs'], jobs: 2, mutators: ['EqualityOperator'] });
-    assert.deepStrictEqual(report.counts, { killed: 0, survived: 1, timedOut: 0, invalid: 0, noCoverage: 0, total: 1, reused: 0 });
+    assert.deepStrictEqual(report.counts, { killed: 0, survived: 1, timedOut: 0, invalid: 0, noCoverage: 0, ignored: 0, total: 1, reused: 0 });
     assert.strictEqual(report.score, '0.0');
     assert.deepStrictEqual(report.survivors, ['2:12 EqualityOperator > -> >=  return a > b;']);
-    assert.deepStrictEqual(report.byMutator, { EqualityOperator: { killed: 0, survived: 1, timedOut: 0, invalid: 0, noCoverage: 0 } });
+    assert.deepStrictEqual(report.byMutator, { EqualityOperator: { killed: 0, survived: 1, timedOut: 0, invalid: 0, noCoverage: 0, ignored: 0 } });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -253,11 +254,11 @@ describe('mutate.mjs: coverage test selection and incremental runs', () => {
   it('runs only covering test files and marks uncovered mutants', async () => {
     await withFixture(async (root, log) => {
       const r = await runMutants(opts(root));
-      assert.deepStrictEqual(r.counts, { killed: 2, survived: 0, timedOut: 0, invalid: 0, noCoverage: 1, total: 3, reused: 0 });
+      assert.deepStrictEqual(r.counts, { killed: 2, survived: 0, timedOut: 0, invalid: 0, noCoverage: 1, ignored: 0, total: 3, reused: 0 });
       assert.strictEqual(r.score, '66.7');
       assert.strictEqual(r.coveredScore, '100.0');
       assert.deepStrictEqual(r.uncovered, ['8:12 ArithmeticOperator + -> -  return y + 1;']);
-      assert.deepStrictEqual(r.byMutator.ArithmeticOperator, { killed: 0, survived: 0, timedOut: 0, invalid: 0, noCoverage: 1 });
+      assert.deepStrictEqual(r.byMutator.ArithmeticOperator, { killed: 0, survived: 0, timedOut: 0, invalid: 0, noCoverage: 1, ignored: 0 });
       // One clean run per file, then t1 for the gt mutant and t2 for the neg mutant. t3 covers neither.
       assert.deepStrictEqual(await runs(log), { t1: 2, t2: 2, t3: 1 });
       await assert.rejects(readFile(join(root, '.mutate/incremental.json')), { code: 'ENOENT' });
@@ -343,4 +344,101 @@ describe('mutate.mjs: coverage test selection and incremental runs', () => {
     const ignore = await readFile(new URL('../../../.gitignore', import.meta.url), 'utf8');
     assert.match(ignore, /^\.mutate\/$/m);
   });
+});
+
+describe('mutate.mjs: config runs, reports, and disable comments', () => {
+  /** @param {(root: string) => Promise<void>} body */
+  async function withProject(body) {
+    const root = await mkdtemp(join(tmpdir(), 'mutate-config-run-'));
+    try {
+      await mkdir(join(root, 'src/test'), { recursive: true });
+      await writeFile(join(root, 'package.json'), '{"type":"module"}');
+      await writeFile(join(root, 'src/a.mjs'),
+        'export function gt(a, b) {\n  return a > b;\n}\n// Stryker disable next-line EqualityOperator: same as gt\nexport const ge = (a, b) => a >= b;\n');
+      await writeFile(join(root, 'src/b.mjs'), 'export const neg = (x) => -x;\n');
+      await writeFile(join(root, 'src/c.mjs'), 'export const lonely = 1 + 1;\n');
+      await writeFile(join(root, 'src/test/a.test.mjs'),
+        "import assert from 'node:assert';\nimport { gt, ge } from '../a.mjs';\nassert.strictEqual(gt(2, 1), true);\nassert.strictEqual(ge(1, 1), true);\n");
+      await writeFile(join(root, 'src/test/b.test.mjs'), "import assert from 'node:assert';\nimport { neg } from '../b.mjs';\nassert.ok(neg(2) < 0);\n");
+      await body(root);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }
+
+  it('runs every module from a config, skips untested ones, and totals the score', async () => {
+    await withProject(async (root) => {
+      const config = parseConfig(JSON.stringify({ mutate: ['src/*.mjs'], mutators: ['EqualityOperator', 'UnaryOperator', 'ArithmeticOperator'],
+        tests: { 'src/b.mjs': ['src/test/b.test.mjs'] }, jobs: 2, thresholds: { break: 50 } }));
+      /** @type {string[]} */
+      const warnings = [];
+      const run = await runConfig(config, root, (w) => warnings.push(w));
+      assert.deepStrictEqual(warnings, ['skipped src/c.mjs: no test file imports it']);
+      assert.deepStrictEqual(run.files.map((f) => f.path), ['src/a.mjs', 'src/b.mjs']);
+      assert.deepStrictEqual(run.total, { killed: 1, survived: 1, timedOut: 0, invalid: 0, noCoverage: 0, ignored: 1, total: 3 });
+      assert.strictEqual(run.score, '50.0');
+      assert.strictEqual(run.broken, false);
+      const [gt, ge] = run.files[0].mutants;
+      assert.deepStrictEqual(gt, { id: '1', mutator: 'EqualityOperator', replacement: '>=', start: { line: 2, column: 12 },
+        end: { line: 2, column: 13 }, outcome: 'survived', coveredBy: ['src/test/a.test.mjs'], killedBy: [] });
+      assert.deepStrictEqual(ge, { id: '2', mutator: 'EqualityOperator', replacement: '>', start: { line: 5, column: 31 },
+        end: { line: 5, column: 33 }, outcome: 'ignored', coveredBy: [], killedBy: [], reason: 'same as gt' });
+      assert.deepStrictEqual(run.files[1].mutants[0].killedBy, ['src/test/b.test.mjs']);
+      assert.strictEqual(run.files[0].source.includes('Stryker disable'), true);
+    });
+  });
+
+  it('marks a run broken when the score falls below break', async () => {
+    await withProject(async (root) => {
+      const config = parseConfig(JSON.stringify({ mutate: ['src/a.mjs'], mutators: ['EqualityOperator'], jobs: 1, thresholds: { break: 50 } }));
+      const run = await runConfig(config, root, () => {});
+      assert.strictEqual(run.score, '0.0');
+      assert.strictEqual(run.broken, true);
+      const none = await runConfig(parseConfig('{"mutate":["src/a.mjs"],"mutators":["EqualityOperator"],"jobs":1}'), root, () => {});
+      assert.strictEqual(none.broken, false);
+    });
+  });
+
+  it('refuses an unknown mutator name in a config', async () => {
+    await withProject(async (root) => {
+      await assert.rejects(runConfig(parseConfig('{"mutate":["src/a.mjs"],"mutators":["Nope"]}'), root), /unknown mutator Nope/);
+    });
+  });
+
+  it('exits 2 on a bad config file and lists the problem', async () => {
+    const cli = new URL('../tools/mutate.mjs', import.meta.url).pathname;
+    const dir = await mkdtemp(join(tmpdir(), 'mutate-cli-config-'));
+    try {
+      await writeFile(join(dir, 'c.json'), '{"mutate":["src/x.mjs"],"colour":1}');
+      const r = spawnSync(process.execPath, [cli, '--config', join(dir, 'c.json')], { encoding: 'utf8' });
+      assert.strictEqual(r.status, 2);
+      assert.match(r.stderr, /unknown key colour/);
+      const missing = spawnSync(process.execPath, [cli, '--config'], { encoding: 'utf8' });
+      assert.strictEqual(missing.status, 2);
+      assert.match(missing.stderr, /--config <file>/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+test('git ignores the mutation report folder', async () => {
+  const ignore = await readFile(new URL('../../../.gitignore', import.meta.url), 'utf8');
+  assert.match(ignore, /^reports\/mutation\/$/m);
+});
+
+test('findTests counts imports, not a module name in a string', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'mutate-find-'));
+  try {
+    await mkdir(join(root, 'src/t/deep'), { recursive: true });
+    await writeFile(join(root, 'src/t/a.test.mjs'), "import { x } from '../m.mjs';\n");
+    await writeFile(join(root, 'src/t/deep/b.test.mjs'), 'const m = await import("../../m.mjs");\n');
+    await writeFile(join(root, 'src/t/c.test.mjs'), "run('src/m.mjs');\n");
+    await writeFile(join(root, 'src/t/d.test.mjs'), "export { y } from './xm.mjs';\nimport z from './m.mjsx';\n");
+    await writeFile(join(root, 'src/t/e.mjs'), "import { x } from '../m.mjs';\n");
+    assert.deepStrictEqual(await findTests('src/m.mjs', root), ['src/t/a.test.mjs', 'src/t/deep/b.test.mjs']);
+    assert.deepStrictEqual(await findTests('src/x(1).mjs', root), []);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
