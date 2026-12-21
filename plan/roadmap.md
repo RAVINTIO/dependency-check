@@ -101,7 +101,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 87 | 0000106-strict-jsdoc-types | Strict JSDoc types | A `jsconfig.json` sets strict `checkJs`, a pinned `tsc` runs through `npx` in CI, and the code passes it | shipped | [#99](https://github.com/RAVINTIO/dependency-check/pull/99) |
 | 88 | 0000108-registry-client-mutation | Registry client mutation scores | Re-score pypi-info, cran-info, rubygems, depsdev-versions, and known-vulnerability with every mutator and kill the survivors (backlog 0000102 and 0000110) | shipped | [#100](https://github.com/RAVINTIO/dependency-check/pull/100) |
 | 89 | 0000109-young-npm-no-install-script | Young npm malware without install scripts | Close backlog 0000095: flag young npm malware that ships no install script | shipped | [#101](https://github.com/RAVINTIO/dependency-check/pull/101) |
-| 90 | 0000107-action-bumps-codeowners | Action bumps and CODEOWNERS | Apply the checkout v7.0.1 and setup-node v7.2.0 bumps from PRs #93 and #94, close both, and add CODEOWNERS | active | - |
+| 90 | 0000107-action-bumps-codeowners | Action bumps and CODEOWNERS | Apply the checkout v7.0.1 and setup-node v7.2.0 bumps from PRs #93 and #94, close both, and add CODEOWNERS | shipped | [#102](https://github.com/RAVINTIO/dependency-check/pull/102) |
 
 ## Change log
 
@@ -305,3 +305,5 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-21T08:19:01Z: 0000109-young-npm-no-install-script set to active (first planned row).
 - 2026-12-21T09:32:59Z: 0000109-young-npm-no-install-script set to shipped (PR 101 squashed into main).
 - 2026-12-21T09:33:04Z: 0000107-action-bumps-codeowners set to active (first planned row).
+- 2026-12-21T09:37:17Z: 0000107-action-bumps-codeowners set to shipped (PR 102 squashed into main).
+- 2026-12-21T09:40:07Z: the report PR #103 failed the attribution check because its body held a session link. The agent removed the link.
