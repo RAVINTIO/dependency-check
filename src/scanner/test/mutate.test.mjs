@@ -4,10 +4,14 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, writeFile, readFile, readdir, mkdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { insideSrc, mutants, runMutants } from '../tools/mutate.mjs';
+import { spawnSync } from 'node:child_process';
+import { MUTATOR_NAMES, insideSrc, mutants, runMutants, selectMutators } from '../tools/mutate.mjs';
+
+/** The families the runner had before 0000103, so these cases keep their focus. */
+const CLASSIC = ['EqualityOperator', 'ArithmeticOperator', 'LogicalOperator', 'BooleanLiteral', 'NumberLiteral', 'AssignmentOperator'];
 
 /** @param {string} src */
-const brief = (src) => mutants(src).map(({ line, column, from, to }) => ({ line, column, from, to }));
+const brief = (src) => mutants(src, { mutators: CLASSIC }).map(({ line, column, from, to }) => ({ line, column, from, to }));
 
 test('skips strings, comments, regex and template text', () => {
   const src = 'const a = "x === y"; // a && b\nconst r = /a+b/; if (a === b && c) {}';
@@ -21,7 +25,7 @@ test('skips strings, comments, regex and template text', () => {
 });
 
 test('mutant source carries exactly one change', () => {
-  assert.deepStrictEqual(mutants('a === b').map((m) => m.source), ['a !== b']);
+  assert.deepStrictEqual(mutants('a === b', { mutators: CLASSIC }).map((m) => m.source), ['a !== b']);
 });
 
 test('!= and !== are not unary removal; unary ! is', () => {
@@ -33,7 +37,7 @@ test('!= and !== are not unary removal; unary ! is', () => {
   ]);
 });
 
-test('increment, decrement and import lines are untouched', () => {
+test('classic families leave increments alone, and import lines stay untouched', () => {
   assert.deepStrictEqual(brief("i++; j--;\nimport { a } from './x.mjs';"), []);
   assert.deepStrictEqual(brief('a += b'), [{ line: 1, column: 3, from: '+=', to: '-=' }]);
 });
@@ -68,10 +72,11 @@ test('end-to-end run gives exact counts and leaves the repo untouched', async ()
       'export function gt(a, b) {\n  return a > b;\n}\n');
     await writeFile(join(root, 'src/m.test.mjs'),
       "import assert from 'node:assert';\nimport { gt } from './m.mjs';\nassert.strictEqual(gt(2, 1), true);\n");
-    const report = await runMutants({ root, modulePath: 'src/m.mjs', tests: ['src/m.test.mjs'], jobs: 2 });
+    const report = await runMutants({ root, modulePath: 'src/m.mjs', tests: ['src/m.test.mjs'], jobs: 2, mutators: ['EqualityOperator'] });
     assert.deepStrictEqual(report.counts, { killed: 0, survived: 1, timedOut: 0, invalid: 0, total: 1 });
     assert.strictEqual(report.score, '0.0');
-    assert.deepStrictEqual(report.survivors, ['2:12 > -> >=  return a > b;']);
+    assert.deepStrictEqual(report.survivors, ['2:12 EqualityOperator > -> >=  return a > b;']);
+    assert.deepStrictEqual(report.byMutator, { EqualityOperator: { killed: 0, survived: 1, timedOut: 0, invalid: 0 } });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -80,12 +85,12 @@ test('end-to-end run gives exact counts and leaves the repo untouched', async ()
 
 describe('mutate.mjs: review fixes', () => {
   it('reads `/` after `++` and `}` as division, so it mutates', () => {
-    const got = mutants('x = a++ / 2;\nf = () => {} / 3;').filter((m) => m.from === '/').map((m) => [m.line, m.column]);
+    const got = mutants('x = a++ / 2;\nf = () => {} / 3;', { mutators: CLASSIC }).filter((m) => m.from === '/').map((m) => [m.line, m.column]);
     assert.deepStrictEqual(got, [[1, 9], [2, 14]]);
   });
 
   it('reads `?.5` as a conditional and keeps the number', () => {
-    const got = mutants('y = a?.5:1;').map((m) => `${m.from}->${m.to}`);
+    const got = mutants('y = a?.5:1;', { mutators: CLASSIC }).map((m) => `${m.from}->${m.to}`);
     assert.deepStrictEqual(got, ['1->0']);
   });
 
@@ -100,5 +105,60 @@ describe('mutate.mjs: review fixes', () => {
   it('refuses a module path outside src/ before it writes anything', async () => {
     await assert.rejects(runMutants({ modulePath: '../outside.mjs', tests: ['src/t.test.mjs'] }), { message: '../outside.mjs must be a relative path under src/' });
     await assert.rejects(runMutants({ modulePath: 'src/a.mjs', tests: ['/abs/t.test.mjs'] }), { message: '/abs/t.test.mjs must be a relative path under src/' });
+  });
+});
+
+describe('mutate.mjs: mutator names and filters', () => {
+  it('names every mutant and covers every family by default', () => {
+    const src = "if (a?.b === 'x') { f([1], { c }, -d, i++, s.trim(), /^e$/); x += 1; }";
+    const names = new Set(mutants(src).map((m) => m.mutator));
+    assert.deepStrictEqual([...names].sort(), ['ArrayDeclaration', 'AssignmentOperator', 'BlockStatement',
+      'ConditionalExpression', 'EqualityOperator', 'MethodExpression', 'NumberLiteral', 'ObjectLiteral',
+      'OptionalChaining', 'Regex', 'StringLiteral', 'UnaryOperator', 'UpdateOperator']);
+  });
+
+  it('lists the known names, Regex included', () => {
+    assert.strictEqual(MUTATOR_NAMES.length, 16);
+    assert.ok(MUTATOR_NAMES.includes('Regex'));
+    assert.ok(Object.isFrozen(MUTATOR_NAMES));
+  });
+
+  it('keeps chosen families and drops excluded ones', () => {
+    assert.deepStrictEqual([...selectMutators({ mutators: ['Regex', 'StringLiteral'] })], ['Regex', 'StringLiteral']);
+    const without = selectMutators({ exclude: ['Regex'] });
+    assert.strictEqual(without.size, 15);
+    assert.ok(!without.has('Regex'));
+    assert.deepStrictEqual([...selectMutators({ mutators: ['Regex', 'StringLiteral'], exclude: ['Regex'] })], ['StringLiteral']);
+    assert.strictEqual(selectMutators().size, 16);
+    assert.strictEqual(selectMutators({ mutators: [] }).size, 16);
+  });
+
+  it('refuses an unknown name and lists the known ones', () => {
+    assert.throws(() => selectMutators({ mutators: ['Nope'] }), /^Error: unknown mutator Nope\. Known: EqualityOperator, /);
+    assert.throws(() => selectMutators({ exclude: ['Nope'] }), /unknown mutator Nope/);
+  });
+
+  it('filters the mutants of a source', () => {
+    const got = mutants("x = 'a' === b;", { mutators: ['StringLiteral'] }).map((m) => `${m.mutator} ${m.from}->${m.to}`);
+    assert.deepStrictEqual(got, ["StringLiteral 'a'->''"]);
+  });
+
+  it('shortens long spans in from and to', () => {
+    const body = 'a; '.repeat(20);
+    const [m] = mutants(`function f() {\n${body}\n}`, { mutators: ['BlockStatement'] });
+    assert.strictEqual(m.from.length, 40);
+    assert.ok(m.from.endsWith('...'));
+    assert.ok(!m.from.includes('\n'));
+    assert.strictEqual(m.to, '{}');
+  });
+
+  it('exits 2 with the known names on an unknown mutator flag', () => {
+    const cli = new URL('../tools/mutate.mjs', import.meta.url).pathname;
+    const r = spawnSync(process.execPath, [cli, 'src/scanner/lib/limit.mjs', '--mutators', 'Nope'], { encoding: 'utf8' });
+    assert.strictEqual(r.status, 2);
+    assert.match(r.stderr, /unknown mutator Nope\. Known: /);
+    const empty = spawnSync(process.execPath, [cli, 'src/scanner/lib/limit.mjs', '--exclude-mutators'], { encoding: 'utf8' });
+    assert.strictEqual(empty.status, 2);
+    assert.match(empty.stderr, /--exclude-mutators A,B/);
   });
 });

@@ -36,7 +36,9 @@ function swapFamily(mutator, table, when = () => true) {
   };
 }
 
-const binary = (/** @type {Context} */ c, /** @type {number} */ k) => endsOperand(c.tokens[k - 1]);
+/** `*`, `/`, and `%` are always binary in code. A `+` or `-` is binary only after an operand. */
+const binary = (/** @type {Context} */ c, /** @type {number} */ k) =>
+  !['+', '-'].includes(c.tokens[k].text) || endsOperand(c.tokens[k - 1]);
 
 const EqualityOperator = swapFamily('EqualityOperator',
   { '===': '!==', '!==': '===', '==': '!=', '!=': '==', '<': '<=', '<=': '<', '>': '>=', '>=': '>' });

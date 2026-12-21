@@ -43,6 +43,10 @@ test('ArithmeticOperator swaps binary operators only', () => {
     [['+', '-'], ['-', '+'], ['*', '/'], ['/', '*'], ['%', '*']]);
 });
 
+test('ArithmeticOperator divides after a postfix increment', () => {
+  assert.deepEqual(of('x = a++ / 2; y = b-- * 3;', 'ArithmeticOperator'), [['/', '*'], ['*', '/']]);
+});
+
 test('LogicalOperator swaps and, or, and nullish', () => {
   assert.deepEqual(of('a && b || c ?? d', 'LogicalOperator'), [['&&', '||'], ['||', '&&'], ['??', '&&']]);
 });
