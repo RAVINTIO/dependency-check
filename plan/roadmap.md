@@ -95,7 +95,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 81 | 0000099-shared-http-client | Shared HTTP client | One shared GET and promise cache replace nine copies in the registry clients | shipped | [#90](https://github.com/RAVINTIO/dependency-check/pull/90) |
 | 82 | 0000100-module-split | Module split | Split registry-data and scan into single-purpose modules behind re-exports | shipped | [#91](https://github.com/RAVINTIO/dependency-check/pull/91) |
 | 83 | 0000101-ci-hardening | CI hardening | Dependabot, CODEOWNERS, a pinned Node in pack tests, and env-passed workflow inputs | shipped | [#92](https://github.com/RAVINTIO/dependency-check/pull/92) |
-| 84 | 0000103-mutator-breadth | Mutator breadth | The runner gains the Stryker mutator families: strings, arrays, objects, methods, optional chaining, blocks, regex, update, assignment, unary, and conditions | active | - |
+| 84 | 0000103-mutator-breadth | Mutator breadth | The runner gains the Stryker mutator families: strings, arrays, objects, methods, optional chaining, blocks, regex, update, assignment, unary, and conditions | shipped | [#96](https://github.com/RAVINTIO/dependency-check/pull/96) |
 | 85 | 0000104-coverage-test-selection | Coverage test selection | Per-test-file coverage picks the tests for each mutant, marks uncovered mutants, and an incremental cache skips unchanged work | planned | - |
 | 86 | 0000105-mutation-reports-config | Mutation reports and config | A config file, many modules per run, schema JSON and HTML reports, score thresholds, and disable comments | planned | - |
 | 87 | 0000106-strict-jsdoc-types | Strict JSDoc types | A `jsconfig.json` sets strict `checkJs`, a pinned `tsc` runs through `npx` in CI, and the code passes it | planned | - |
@@ -292,3 +292,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-20T20:12:14Z: 0000101-ci-hardening set to active (first planned row).
 - 2026-12-20T20:17:18Z: 0000101-ci-hardening set to shipped (PR 92 squashed into main).
 - 2026-12-21T04:00:29Z: 0000103-mutator-breadth set to active (first planned row).
+- 2026-12-21T05:14:14Z: 0000103-mutator-breadth set to shipped (PR 96 squashed into main).
