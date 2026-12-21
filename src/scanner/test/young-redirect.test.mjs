@@ -131,7 +131,7 @@ describe('young redirect block (REQ-175)', () => {
   }
   it('reads no tarball with no client or no sha512', async () => {
     const check = createRegistryIdentityCheck({ client: { packument: async () => packument() }, now: () => NOW });
-    assert.equal((await check.run(pkg)).some((f) => f.reason === YOUNG_REDIRECT_REASON), false);
+    assert.deepEqual((await check.run(pkg)).filter((f) => f.reason === YOUNG_REDIRECT_REASON || f.reason.startsWith('tarball')), []);
     const p = packument();
     p.versions['1.0.0'].dist = {};
     assert.deepEqual((await runWith(p, redirecting(['index.js']))).calls, []);
@@ -151,5 +151,43 @@ describe('the slim version keeps main', () => {
     const client = createRegistryClient({ fetch: async () => new Response(JSON.stringify(body), { status: 200 }) });
     const { versions } = await client.packument('demo');
     assert.deepEqual(['1.0.0', '2.0.0', '3.0.0', '4.0.0'].map((v) => versions[v].main), ['./lib/a.js', null, null, 'y'.repeat(256)]);
+  });
+});
+
+describe('young redirect edge cases', () => {
+  it('reads entry paths as Node does', () => {
+    assert.deepEqual(entryCandidates(''), ['index.js']);
+    assert.deepEqual(entryCandidates('././lib/./a'), ['lib/./a', 'lib/./a.js', 'lib/./a/index.js']);
+    assert.deepEqual(entryCandidates('lib//'), ['lib', 'lib.js', 'lib/index.js']);
+    assert.deepEqual(entryCandidates('lib/./a'), ['lib/./a', 'lib/./a.js', 'lib/./a/index.js']);
+  });
+  it('blocks when the entry is one of several redirect files', async () => {
+    assert.deepEqual((await runWith(packument(), redirecting(['a.js', 'index.js']))).young, [BLOCK]);
+  });
+  it('picks the sha512 token from a list, and only a whole token', async () => {
+    const p = packument();
+    p.versions['1.0.0'].dist.integrity = `sha1-abc ${SRI}`;
+    assert.deepEqual((await runWith(p, redirecting(['index.js']))).calls, [['demo', '1.0.0', HEX]]);
+    for (const bad of [`x${SRI}`, `${SRI}x!`, 5]) {
+      p.versions['1.0.0'].dist.integrity = bad;
+      assert.deepEqual((await runWith(p, redirecting(['index.js']))).calls, [], String(bad));
+    }
+    delete p.versions['1.0.0'].dist;
+    assert.deepEqual((await runWith(p, redirecting(['index.js']))).calls, []);
+  });
+  it('reads no tarball for a missing package or version', async () => {
+    assert.deepEqual((await runWith({ found: false }, redirecting(['index.js']))).calls, []);
+    const p = packument();
+    p.versions = { '2.0.0': p.versions['1.0.0'] };
+    assert.deepEqual((await runWith(p, redirecting(['index.js']))).calls, []);
+  });
+  it('caps the failure message and copes with a bare rejection', async () => {
+    const long = (await runWith(packument(), new Error('e'.repeat(300)))).young[0].reason;
+    assert.equal(long, `tarball read failed: ${'e'.repeat(200)}`);
+    const calls = [];
+    const tarballs = { summary: async () => { calls.push(1); throw undefined; } };
+    const check = createRegistryIdentityCheck({ client: { packument: async () => packument() }, now: () => NOW, tarballs });
+    const findings = await check.run(pkg);
+    assert.equal(findings.at(-1).reason, 'tarball read failed: undefined');
   });
 });
