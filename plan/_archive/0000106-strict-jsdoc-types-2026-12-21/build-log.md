@@ -59,14 +59,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-21T05:40:25Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-21T05:45:28Z` |
+| Wall clock | `5` |
+| Wall clock (s) | `303` |
 | Model tier | primary |
 | Skills loaded | ravintio-implement |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
-| Parallel task batches | `0` |
+| Parallel task batches | `1` |
 | Notes | `none` |
 - RED: U1 (2026-12-21T05:40:35Z)
 - GREEN: U1 (2026-12-21T05:40:48Z)
@@ -80,3 +80,53 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-21T05:45:27Z)
 - GREEN: U2 (2026-12-21T05:45:28Z)
 - Done: U2 (code, subagent, medium, 2026-12-21T05:45:28Z)
+- Complete: P2 (2026-12-21T05:45:28Z)
+
+### P3: Validate and Accept
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-21T05:45:28Z` |
+| End | `2026-12-21T05:46:23Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `55` |
+| Model tier | primary |
+| Skills loaded | ravintio-validate-and-accept |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P3 (2026-12-21T05:46:23Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-21T05:46:23Z` |
+| End | `2026-12-21T05:46:31Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `8` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P4 (2026-12-21T05:46:31Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `7` |
+| Total wall clock (s) | `468` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `2` |
+| Phases skipped | `none` |
