@@ -100,7 +100,7 @@
 | [ADR-0092](adr/0092-mutation-testing.md) | Mutation testing with a zero-dependency runner | accepted |
 | [ADR-0093](adr/0093-shared-http-client.md) | Shared registry GET and promise cache | accepted |
 | [ADR-0094](adr/0094-module-split.md) | Split scan and registry data into focused modules | accepted |
-| [ADR-0095](adr/0095-ci-hardening.md) | CI hardening from the code audit | accepted |
+| [ADR-0095](adr/0095-ci-hardening.md) | CI hardening from the code audit, revised for CODEOWNERS and the v7 actions | accepted |
 | [ADR-0096](adr/0096-stryker-parity-roadmap.md) | Stryker parity roadmap | accepted |
 | [ADR-0097](adr/0097-strict-jsdoc-type-check.md) | Strict JSDoc type check | accepted |
 | [ADR-0098](adr/0098-mutation-score-bar.md) | Mutation score bar for registry clients | accepted |

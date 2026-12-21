@@ -28,3 +28,7 @@ The agent rejected option 3 item by item:
 
 - Dependabot opens action update PRs, which run the normal pipeline.
 - npm needs no Dependabot entry while ADR-0002 stands.
+
+## Revision
+
+Row 0000107 adds `.github/CODEOWNERS` with `* @martinjmayer`, the owner the human named. It also applies the Dependabot bumps to `actions/checkout` v7.0.1 and `actions/setup-node` v7.2.0, each pinned to its tag commit.
