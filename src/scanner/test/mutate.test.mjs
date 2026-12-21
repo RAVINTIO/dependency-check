@@ -73,10 +73,10 @@ test('end-to-end run gives exact counts and leaves the repo untouched', async ()
     await writeFile(join(root, 'src/m.test.mjs'),
       "import assert from 'node:assert';\nimport { gt } from './m.mjs';\nassert.strictEqual(gt(2, 1), true);\n");
     const report = await runMutants({ root, modulePath: 'src/m.mjs', tests: ['src/m.test.mjs'], jobs: 2, mutators: ['EqualityOperator'] });
-    assert.deepStrictEqual(report.counts, { killed: 0, survived: 1, timedOut: 0, invalid: 0, total: 1 });
+    assert.deepStrictEqual(report.counts, { killed: 0, survived: 1, timedOut: 0, invalid: 0, noCoverage: 0, total: 1, reused: 0 });
     assert.strictEqual(report.score, '0.0');
     assert.deepStrictEqual(report.survivors, ['2:12 EqualityOperator > -> >=  return a > b;']);
-    assert.deepStrictEqual(report.byMutator, { EqualityOperator: { killed: 0, survived: 1, timedOut: 0, invalid: 0 } });
+    assert.deepStrictEqual(report.byMutator, { EqualityOperator: { killed: 0, survived: 1, timedOut: 0, invalid: 0, noCoverage: 0 } });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -209,5 +209,89 @@ describe('mutate.mjs: P3 review fixes', () => {
     const atCap = `/${'a'.repeat(2045)}+/`;
     assert.strictEqual(atCap.length, 2048);
     assert.strictEqual(list(`r = ${atCap};`, ['Regex']).length, 1);
+  });
+});
+
+describe('mutate.mjs: coverage test selection and incremental runs', () => {
+  const MODULE = 'export function gt(a, b) {\n  return a > b;\n}\nexport function neg(x) {\n  return -x;\n}\nexport function unused(y) {\n  return y + 1;\n}\n';
+  /** @param {string} name @param {string} body */
+  const testFile = (name, body) => "import assert from 'node:assert';\nimport { appendFileSync } from 'node:fs';\n"
+    + `import * as m from './m.mjs';\nif (process.env.MUTATE_LOG) appendFileSync(process.env.MUTATE_LOG, '${name}\\n');\n${body}\n`;
+
+  /** @param {(root: string, log: string) => Promise<void>} body */
+  async function withFixture(body) {
+    const root = await mkdtemp(join(tmpdir(), 'mutate-cov-fixture-'));
+    const log = join(root, 'runs.log');
+    const before = process.env.MUTATE_LOG;
+    process.env.MUTATE_LOG = log;
+    try {
+      await mkdir(join(root, 'src'));
+      await writeFile(join(root, 'package.json'), '{"type":"module"}');
+      await writeFile(join(root, 'src/m.mjs'), MODULE);
+      await writeFile(join(root, 'src/t1.test.mjs'), testFile('t1', 'assert.strictEqual(m.gt(2, 1), true);\nassert.strictEqual(m.gt(1, 1), false);'));
+      await writeFile(join(root, 'src/t2.test.mjs'), testFile('t2', 'assert.strictEqual(m.neg(2), -2);'));
+      await writeFile(join(root, 'src/t3.test.mjs'), testFile('t3', 'assert.ok(m);'));
+      await writeFile(log, '');
+      await body(root, log);
+    } finally {
+      if (before === undefined) delete process.env.MUTATE_LOG; else process.env.MUTATE_LOG = before;
+      await rm(root, { recursive: true, force: true });
+    }
+  }
+
+  /** @param {string} log */
+  const runs = async (log) => {
+    const tally = /** @type {Record<string, number>} */ ({});
+    for (const n of (await readFile(log, 'utf8')).split('\n').filter(Boolean)) tally[n] = (tally[n] ?? 0) + 1;
+    await writeFile(log, '');
+    return tally;
+  };
+
+  const opts = (/** @type {string} */ root, incremental = false) => ({ root, modulePath: 'src/m.mjs', jobs: 2, incremental,
+    tests: ['src/t1.test.mjs', 'src/t2.test.mjs', 'src/t3.test.mjs'], mutators: ['EqualityOperator', 'UnaryOperator', 'ArithmeticOperator'] });
+
+  it('runs only covering test files and marks uncovered mutants', async () => {
+    await withFixture(async (root, log) => {
+      const r = await runMutants(opts(root));
+      assert.deepStrictEqual(r.counts, { killed: 2, survived: 0, timedOut: 0, invalid: 0, noCoverage: 1, total: 3, reused: 0 });
+      assert.strictEqual(r.score, '66.7');
+      assert.strictEqual(r.coveredScore, '100.0');
+      assert.deepStrictEqual(r.uncovered, ['8:12 ArithmeticOperator + -> -  return y + 1;']);
+      assert.deepStrictEqual(r.byMutator.ArithmeticOperator, { killed: 0, survived: 0, timedOut: 0, invalid: 0, noCoverage: 1 });
+      // One clean run per file, then t1 for the gt mutant and t2 for the neg mutant. t3 covers neither.
+      assert.deepStrictEqual(await runs(log), { t1: 2, t2: 2, t3: 1 });
+      await assert.rejects(readFile(join(root, '.mutate/incremental.json')), { code: 'ENOENT' });
+    });
+  });
+
+  it('reuses unchanged results and reruns mutants whose tests changed', async () => {
+    await withFixture(async (root, log) => {
+      const first = await runMutants(opts(root, true));
+      assert.strictEqual(first.counts.reused, 0);
+      await runs(log);
+      const second = await runMutants(opts(root, true));
+      assert.deepStrictEqual(second.counts, first.counts.reused === 0 ? { ...first.counts, reused: 2 } : first.counts);
+      assert.deepStrictEqual(await runs(log), { t1: 1, t2: 1, t3: 1 });
+      await writeFile(join(root, 'src/t1.test.mjs'), `${await readFile(join(root, 'src/t1.test.mjs'), 'utf8')}// changed\n`);
+      const third = await runMutants(opts(root, true));
+      assert.strictEqual(third.counts.reused, 1);
+      assert.strictEqual(third.counts.killed, 2);
+      assert.deepStrictEqual(await runs(log), { t1: 2, t2: 1, t3: 1 });
+      const stored = JSON.parse(await readFile(join(root, '.mutate/incremental.json'), 'utf8'));
+      assert.strictEqual(stored.version, 1);
+      assert.strictEqual(Object.keys(stored.entries).length, 2);
+    });
+  });
+
+  it('names a failing test file before mutation', async () => {
+    await withFixture(async (root) => {
+      await writeFile(join(root, 'src/t2.test.mjs'), "import assert from 'node:assert';\nassert.fail('no');\n");
+      await assert.rejects(runMutants(opts(root)), { message: 'Tests fail before mutation; fix src/t2.test.mjs first.' });
+    });
+  });
+
+  it('git ignores the cache folder', async () => {
+    const ignore = await readFile(new URL('../../../.gitignore', import.meta.url), 'utf8');
+    assert.match(ignore, /^\.mutate\/$/m);
   });
 });
