@@ -1,6 +1,6 @@
 ---
 title: "Backlog index"
-summary: "1 backlog entries across 1 themes."
+summary: "2 backlog entries across 2 themes."
 ---
 # Backlog index
 
@@ -11,3 +11,9 @@ summary: "1 backlog entries across 1 themes."
 | Id | Entry | Priority | Status | Filed |
 |----|-------|----------|--------|-------|
 | 0000095 | Young npm malware with no install script | medium | open | 2026-12-19 |
+
+## pipeline
+
+| Id | Entry | Priority | Status | Filed |
+|----|-------|----------|--------|-------|
+| 0000111 | Shared baseline RED marker | medium | open | 2026-12-21 |

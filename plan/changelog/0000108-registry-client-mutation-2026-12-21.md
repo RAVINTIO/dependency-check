@@ -16,7 +16,7 @@ Weak assertions let mutants survive. The human chose to close both backlog entri
 
 ## Deviations
 
-None.
+- The five RED markers shared one baseline run time. The human approved an exception, and backlog 0000111 asks the check to accept a shared baseline.
 
 ## Validation results
 

@@ -68,11 +68,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `1` |
 | Notes | `none` |
-- RED: U1 (2026-12-21T05:51:41Z)
-- RED: U2 (2026-12-21T05:51:41Z)
-- RED: U3 (2026-12-21T05:51:41Z)
-- RED: U4 (2026-12-21T05:51:41Z)
-- RED: U5 (2026-12-21T05:51:41Z)
+- RED: U1 (shared baseline run, see the note below)
+- RED: U2 (shared baseline run, see the note below)
+- RED: U3 (shared baseline run, see the note below)
+- RED: U4 (shared baseline run, see the note below)
+- RED: U5 (shared baseline run, see the note below)
+- Note: one mutation run measured all five baselines, and the agent marked RED for U1 to U5 at 2026-12-21T05:51:41Z. The markers share that time. The human approved this exception on 2026-12-21. Backlog entry 0000111 asks the check to accept a shared baseline.
 - GREEN: U4 (2026-12-21T05:52:39Z)
 - Done: U4 (test, subagent, medium, 2026-12-21T05:52:39Z)
 - GREEN: U3 (2026-12-21T05:52:44Z)
