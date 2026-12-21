@@ -14,8 +14,8 @@ version: "0.84.0"
 
 | ID | Category | Description | Likelihood | Impact | Mitigation | Status |
 |----|----------|------------|------------|--------|-----------|--------|
-| R-246 | accuracy | A benign young package redirects to an outside site | low | medium | The study found 0 in 396, and the block lasts 7 days at most | open |
-| R-247 | accuracy | An attacker moves the redirect out of the entry file | medium | medium | The advisory path stays, and the rule raises the cost | open |
+| R-246 | accuracy | A benign young package redirects to an outside site | low | medium | The study found 0 in 396, and the block lasts 7 days at most | mitigated |
+| R-247 | accuracy | An attacker moves the redirect out of the entry file | medium | medium | The advisory path stays, and the rule raises the cost | accepted |
 
 ## Assumptions Logged as Risks
 
