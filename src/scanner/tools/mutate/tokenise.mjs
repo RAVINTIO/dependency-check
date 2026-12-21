@@ -35,7 +35,8 @@ function regexAllowed(prev, before) {
 function skipQuoted(s, i) {
   const q = s[i];
   for (i++; i < s.length && s[i] !== q && s[i] !== '\n'; i++) if (s[i] === '\\') i++;
-  return i + 1;
+  // An unterminated string stops before the newline or at the end of input.
+  return s[i] === q ? i + 1 : Math.min(i, s.length);
 }
 
 /**
@@ -50,6 +51,8 @@ function skipRegex(s, i) {
     else if (s[i] === ']') inClass = false;
     else if (s[i] === '/' && !inClass) break;
   }
+  // An unterminated regex has no flags, so the next line stays code.
+  if (s[i] !== '/') return Math.min(i, s.length);
   for (i++; /[a-z]/i.test(s[i] ?? ''); i++);
   return i;
 }
