@@ -306,3 +306,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-21T09:32:59Z: 0000109-young-npm-no-install-script set to shipped (PR 101 squashed into main).
 - 2026-12-21T09:33:04Z: 0000107-action-bumps-codeowners set to active (first planned row).
 - 2026-12-21T09:37:17Z: 0000107-action-bumps-codeowners set to shipped (PR 102 squashed into main).
+- 2026-12-21T09:40:07Z: the report PR #103 failed the attribution check because its body held a session link. The agent removed the link.
