@@ -99,7 +99,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 85 | 0000104-coverage-test-selection | Coverage test selection | Per-test-file coverage picks the tests for each mutant, marks uncovered mutants, and an incremental cache skips unchanged work | shipped | [#97](https://github.com/RAVINTIO/dependency-check/pull/97) |
 | 86 | 0000105-mutation-reports-config | Mutation reports and config | A config file, many modules per run, schema JSON and HTML reports, score thresholds, and disable comments | shipped | [#98](https://github.com/RAVINTIO/dependency-check/pull/98) |
 | 87 | 0000106-strict-jsdoc-types | Strict JSDoc types | A `jsconfig.json` sets strict `checkJs`, a pinned `tsc` runs through `npx` in CI, and the code passes it | shipped | [#99](https://github.com/RAVINTIO/dependency-check/pull/99) |
-| 88 | 0000108-registry-client-mutation | Registry client mutation scores | Re-score pypi-info, cran-info, rubygems, depsdev-versions, and known-vulnerability with every mutator and kill the survivors (backlog 0000102 and 0000110) | active | - |
+| 88 | 0000108-registry-client-mutation | Registry client mutation scores | Re-score pypi-info, cran-info, rubygems, depsdev-versions, and known-vulnerability with every mutator and kill the survivors (backlog 0000102 and 0000110) | shipped | [#100](https://github.com/RAVINTIO/dependency-check/pull/100) |
 | 89 | 0000109-young-npm-no-install-script | Young npm malware without install scripts | Close backlog 0000095: flag young npm malware that ships no install script | planned | - |
 | 90 | 0000107-action-bumps-codeowners | Action bumps and CODEOWNERS | Apply the checkout v7.0.1 and setup-node v7.2.0 bumps from PRs #93 and #94, close both, and add CODEOWNERS | planned | - |
 
@@ -301,3 +301,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-21T05:48:51Z: 0000106-strict-jsdoc-types set to shipped (PR 99 squashed into main).
 - 2026-12-21T05:49:04Z: row 0000107 moved to order 90, after 0000108 and 0000109 (its CODEOWNERS handles wait on the human).
 - 2026-12-21T05:49:05Z: 0000108-registry-client-mutation set to active (first planned row).
+- 2026-12-21T08:18:56Z: 0000108-registry-client-mutation set to shipped (PR 100 squashed into main).

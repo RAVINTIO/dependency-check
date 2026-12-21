@@ -2,7 +2,7 @@
 
 **Feature:** Registry client mutation scores
 **Version:** 0.83.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#100](https://github.com/RAVINTIO/dependency-check/pull/100). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
