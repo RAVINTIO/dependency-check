@@ -283,6 +283,16 @@ describe('mutate.mjs: coverage test selection and incremental runs', () => {
     });
   });
 
+  it('stops a mutant at its first failing test file', async () => {
+    await withFixture(async (root, log) => {
+      await writeFile(join(root, 'src/t3.test.mjs'), testFile('t3', 'assert.ok(m.gt(3, 1));'));
+      const r = await runMutants(opts(root));
+      assert.strictEqual(r.counts.killed, 2);
+      // t1 kills the gt mutant first, so t3 runs only in the clean run.
+      assert.deepStrictEqual(await runs(log), { t1: 2, t2: 2, t3: 1 });
+    });
+  });
+
   it('names a failing test file before mutation', async () => {
     await withFixture(async (root) => {
       await writeFile(join(root, 'src/t2.test.mjs'), "import assert from 'node:assert';\nassert.fail('no');\n");

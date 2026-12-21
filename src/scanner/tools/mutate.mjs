@@ -163,8 +163,12 @@ async function classify(m, dir, o) {
   await writeFile(file, m.source);
   try {
     if (await runNode(['--check', file], dir, o.timeoutMs) !== 'ok') return 'invalid';
-    const r = await runNode(['--test', ...o.tests], dir, o.timeoutMs);
-    return r === 'ok' ? 'survived' : r === 'timedOut' ? 'timedOut' : 'killed';
+    // Each test file runs alone, with no `--test` runner process between, and the first failure ends the mutant.
+    for (const t of o.tests) {
+      const r = await runNode([t], dir, o.timeoutMs);
+      if (r !== 'ok') return r === 'timedOut' ? 'timedOut' : 'killed';
+    }
+    return 'survived';
   } finally {
     await writeFile(file, o.original);
   }
