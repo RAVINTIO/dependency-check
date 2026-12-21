@@ -24,3 +24,5 @@ Option 2. Mutators come first because they change what the score means. Coverage
 - The human then approved strict JSDoc type checking as row 0000106. `tsc` runs through `npx` in CI only, so `package.json` keeps no dependency.
 - The runner stays under `src/scanner/tools/` and adds no dependency (ADR-0002).
 - Mutator names follow Stryker's names, so the reports read the same.
+- The human added rows 0000107 to 0000109. They cover the Dependabot bumps with CODEOWNERS, backlog 0000102, and backlog 0000095.
+- Row 0000108 follows 0000105, so the clients get scored once against the full mutator set.

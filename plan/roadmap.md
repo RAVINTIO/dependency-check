@@ -99,9 +99,13 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 85 | 0000104-coverage-test-selection | Coverage test selection | Per-test-file coverage picks the tests for each mutant, marks uncovered mutants, and an incremental cache skips unchanged work | planned | - |
 | 86 | 0000105-mutation-reports-config | Mutation reports and config | A config file, many modules per run, schema JSON and HTML reports, score thresholds, and disable comments | planned | - |
 | 87 | 0000106-strict-jsdoc-types | Strict JSDoc types | A `jsconfig.json` sets strict `checkJs`, a pinned `tsc` runs through `npx` in CI, and the code passes it | planned | - |
+| 88 | 0000107-action-bumps-codeowners | Action bumps and CODEOWNERS | Apply the checkout v7.0.1 and setup-node v7.2.0 bumps from PRs #93 and #94, close both, and add CODEOWNERS | planned | - |
+| 89 | 0000108-registry-client-mutation | Registry client mutation scores | Re-score pypi-info, cran-info, rubygems, and depsdev-versions with the wider mutators and kill the survivors (backlog 0000102) | planned | - |
+| 90 | 0000109-young-npm-no-install-script | Young npm malware without install scripts | Close backlog 0000095: flag young npm malware that ships no install script | planned | - |
 
 ## Change log
 
+- 2026-12-21T04:41:15Z: rows 0000107 to 0000109 added at orders 88 to 90 (the human chose the Dependabot route, CODEOWNERS, and both backlog entries, ADR-0096).
 - 2026-12-21T04:03:50Z: row 0000106 added at order 87 (the human approved strict JSDoc type checking through npx, ADR-0096).
 - 2026-12-21T04:00:17Z: rows 0000103 to 0000105 added at orders 84 to 86 (the human asked for Stryker-level flexibility, ADR-0096).
 

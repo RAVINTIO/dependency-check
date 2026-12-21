@@ -17,6 +17,9 @@ Bring the zero-dependency mutation runner to the flexibility of StrykerJS, with 
 2. Speed: run only the tests that cover each mutant, report uncovered mutants, and reuse results from an unchanged earlier run.
 3. Reports and control: a config file, many modules per run, the mutation-testing-report JSON schema, an HTML report, score thresholds, and disable comments.
 4. Strict types: `tsc` checks the JSDoc types in strict mode, run through `npx` in CI only, with no dependency in `package.json`. The human approved this on 2026-12-21.
+5. Action bumps and CODEOWNERS: apply Dependabot PRs #93 and #94 through the pipeline, then close them. Add CODEOWNERS with the handles the human names.
+6. Registry client mutation scores: re-score the clients in backlog 0000102 with the wider mutators, and kill the survivors.
+7. Young npm malware: close backlog 0000095. The human added items 5 to 7 on 2026-12-21.
 
 ## Earlier priority (code improvement)
 
