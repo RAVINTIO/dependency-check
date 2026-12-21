@@ -17,7 +17,7 @@ sections:
   - "Registry identity"
   - "Name traps"
 limits:
-  words: 1250
+  words: 1300
   list_items: 10
 owner: ravintio-implement
 update_when:
