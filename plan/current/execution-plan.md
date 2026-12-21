@@ -65,7 +65,7 @@ flowchart LR
 |------|-----------|--------|-------|-------------------|------------------|
 | U1 | none | src/scanner/lib/capabilities.mjs, src/scanner/lib/tarball.mjs, src/scanner/test/young-redirect.test.mjs | 1 | U2 reads its summary field | none |
 | U2 | U1 | src/scanner/lib/checks/registry-identity.mjs, src/scanner/lib/registry.mjs, src/scanner/lib/scan/checks.mjs, src/scanner/test/young-redirect.test.mjs, src/scanner/test/registry.test.mjs, src/scanner/test/fixtures/corpus/young-tarball-study.mjs | 2 | Needs U1 | none |
-| U3 living docs | U2 | docs/checks.md, docs/adr/0088-young-npm-malware-block.md | 3 | Documents U2 | none |
+| U3 living docs | U2 | docs/checks.md, docs/capability-checks.md, docs/provenance-checks.md, docs/usage.md | 3 | Documents U2 | none |
 
 ## Assumptions
 
