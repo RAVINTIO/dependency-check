@@ -86,7 +86,7 @@ With every family:
 |--------|-------|---------|
 | `checks/licence.mjs` | 95.3% | 107 |
 | `checks/name-traps.mjs` | 93.0% | 185 |
-| `checks/registry-identity.mjs` | 92.5% | 616 |
+| `checks/registry-identity.mjs` | 92.5% | 574 |
 | `checks/known-vulnerability.mjs` | 94.3% | 423 |
 | `pypi-info.mjs` | 100% | 188 |
 | `cran-info.mjs` | 100% | 218 |
