@@ -17,7 +17,7 @@ The human asked whether the kit used strict TypeScript, then approved strict che
 ## Deviations
 
 - The plan split units by `lib` and `tools`. The `bin` folder held 2 more errors, fixed with the library unit.
-- The living docs unit updated `README.md` and `architecture-overview.md`, not `mutation-testing.md`.
+- The living docs unit updated `README.md` and `architecture-overview.md`. Type edits also triggered 14 reference docs, which each gained one line about the check.
 
 ## Validation results
 
