@@ -14,8 +14,8 @@ version: "0.81.0"
 
 | ID | Category | Description | Likelihood | Impact | Mitigation | Status |
 |----|----------|------------|------------|--------|-----------|--------|
-| R-240 | security | Source text in the HTML injects script | medium | medium | Escape every value and set a strict CSP | open |
-| R-241 | security | A config path or report folder escapes the repo | low | medium | Check every path, and refuse symlinks | open |
+| R-240 | security | Source text in the HTML injects script | medium | medium | Escape every value and set a strict CSP | mitigated |
+| R-241 | security | A config path or report folder escapes the repo | low | medium | Check every path, and refuse symlinks | mitigated |
 
 ## Assumptions Logged as Risks
 
