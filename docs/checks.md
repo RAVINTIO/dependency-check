@@ -48,13 +48,13 @@ The `registry-identity` check compares each package version with the npm registr
 | The version is under 7 days old | `warn` | 20 |
 | The package is under 30 days old | `warn` | 20 |
 | Both age cases, 1 maintainer, and an install script ([ADR-0088](adr/0088-young-npm-malware-block.md)) | `block` | 80 |
-| Both age cases, 1 maintainer, no install script, and an entry file that sends the browser to an outside URL ([ADR-0099](adr/0099-young-npm-redirect-block.md)) | `block` | 80 |
+| Package under 30 days, any version age, 1 maintainer, no install script, entry file sends the browser to an outside URL ([ADR-0099](adr/0099-young-npm-redirect-block.md)) | `block` | 80 |
 
 - The check compares hashes only where the lockfile and the registry share an algorithm. The registry must hold every lockfile digest of that algorithm. With no shared algorithm, the package version gets an `info` finding.
 - Git, `file:`, `link:`, bundled, and Yarn 2+ packages get an `info` finding and no registry call. So does a package with no `resolved` URL, as most pnpm packages have.
 - A scoped package that the registry does not know gets an `info` finding. The registry answers 404 to a private package when the call has no token.
 - A package that resolves to any host but `registry.npmjs.org` or `registry.yarnpkg.com` gets an `info` finding and no call from this check. The name traps check can look up that name on the public registry.
-- For the redirect case, the check reads the version tarball as bytes and runs none of its code. The entry file is `main`, or `index.js` with no `main`. A failed read gives an `info` finding that starts with `tarball read failed`.
+- For the redirect case, the check reads the version tarball as bytes and runs none of its code. The version age plays no part, as a one-version package keeps its signal. The entry file is `main`, or `index.js` with no `main`. A failed read gives an `info` finding that starts with `tarball read failed`.
 - After a network failure, a timeout, a 429, or a 5xx answer, the scanner sends no more registry calls in that run. Packages fetched before the failure keep their findings. Each affected package version gets an `info` finding that starts with `npm registry lookup failed`.
 
 For a PyPI package, the check reads `pypi.org/pypi/{name}/json` once per name per run ([ADR-0087](adr/0087-pypi-registry-identity.md)).

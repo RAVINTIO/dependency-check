@@ -40,3 +40,12 @@ Option 1. It matched 0 of 396 and catches the case. Option 2 also matched 0, but
 ## Revision
 
 Row 0000113 ran `redirect-sibling-study.mjs` on 2026-12-25 over the 44 packages of the `stonebrook-amber` account. The signal matched all 44, so the catch rate on that account is 44 of 44 within the gate. On that date 8 sat inside the version age gate and 36 sat past it. Backlog entry 0000114 weighs a block past that gate.
+
+## Revision (version age gate)
+
+Row 0000115 drops the version age test from the redirect block. A package under 30 days old with 1 maintainer now blocks at any version age.
+
+- A first study with the package gate matched 14 of 818 benign packages. `redirectsPage` took a variable named `location`, as in `const location =`, for navigation.
+- The pattern now needs `location.assign(`, `location.replace(`, `location.href =`, or `location =` on a global such as `window`. A `www.w3.org` XML namespace no longer counts as an outside URL.
+- The rerun matched 1 of 819 packages, with 0 `MAL-` records. The match, `@temenosjs/better-auth`, has no `main`, so the production check does not block it. Backlog entry 0000116 tightens the rule.
+- All 44 siblings still match. On 2026-12-25 the check blocks the 35 under 30 days old.

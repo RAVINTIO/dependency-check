@@ -2,7 +2,7 @@
 
 > This doc lists the check that compares the code in each version with its previous release. The [release check reference](release-checks.md) covers the packument fields.
 
-The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)). The same tarball read also lists files that send the browser to an outside URL. That list feeds the young redirect block in `registry-identity`, not this check ([ADR-0099](adr/0099-young-npm-redirect-block.md)).
+The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)). The same tarball read also lists files that send the browser to an outside URL. A file counts when it calls `location.assign(` or `location.replace(`, sets `location.href`, or sets `location` on a global such as `window`. It also needs a hard-coded http(s) URL other than a `www.w3.org` XML namespace. A variable named `location` does not count. That list feeds the young redirect block in `registry-identity`, not this check ([ADR-0099](adr/0099-young-npm-redirect-block.md)).
 
 ## Capability diff
 

@@ -2,7 +2,7 @@
 
 > This doc lists the checks that tie a package version to the source that built it. The [check reference](checks.md) covers the other network checks. CI checks the JSDoc types of this code with strict `tsc` ([ADR-0097](adr/0097-strict-jsdoc-type-check.md)).
 
-The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)). The tarball summary also lists the code files that redirect the page, for the young redirect block ([ADR-0099](adr/0099-young-npm-redirect-block.md)). `redirect-sibling-study.mjs` measures the rule over every package of one npm account. ADR-0099 records its result.
+The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)). The tarball summary also lists the code files that redirect the page, for the young redirect block ([ADR-0099](adr/0099-young-npm-redirect-block.md)). `redirect-sibling-study.mjs` measures the rule over every package of one npm account. `young-tarball-study.mjs --package-gate` measures false positives at any version age. ADR-0099 records both results.
 
 ## Build provenance
 
