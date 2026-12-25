@@ -14,7 +14,7 @@ version: "0.86.0"
 
 | ID | Category | Description | Likelihood | Impact | Mitigation | Status |
 |----|----------|------------|------------|--------|-----------|--------|
-| R-249 | integrity | The marker hides bulk stamping | low | medium | Only subagent units in one batch may share it | open |
+| R-249 | integrity | The marker hides bulk stamping | low | medium | Only subagent units in one batch may share it | mitigated |
 
 ## Assumptions Logged as Risks
 
