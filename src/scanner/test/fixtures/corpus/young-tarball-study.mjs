@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Measures tarball signals on young single-maintainer npm packages, live (ADR-0099).
-// Run: node src/scanner/test/fixtures/corpus/young-tarball-study.mjs [maxPackages]
+// Run: node src/scanner/test/fixtures/corpus/young-tarball-study.mjs [maxPackages] [--package-gate]
+// --package-gate samples packages under the package age gate at any version age, as the redirect block does.
 // It samples like young-study.mjs, reads each latest tarball as bytes in memory, and runs no package code.
 import { createHash } from 'node:crypto';
 import { NEW_PACKAGE_DAYS, NEW_VERSION_DAYS } from '../../../lib/checks/registry-identity.mjs';
 import { gunzip, walkTar, readBytes, MAX_TARBALL_BYTES, MAX_UNPACKED_BYTES, MAX_SCANNED_FILE_BYTES } from '../../../lib/tarball.mjs';
-import { findCapabilities, isCodeFile } from '../../../lib/capabilities.mjs';
+import { findCapabilities, isCodeFile, redirectsPage } from '../../../lib/capabilities.mjs';
 
 const DAY_MS = 86_400_000;
 const SEARCH = 'https://registry.npmjs.org/-/v1/search';
@@ -17,7 +18,10 @@ const TERMS = [
   'tool', 'auth', 'ui', 'test', 'server', 'bot', 'chat', 'data', 'http', 'json', 'types', 'svelte', 'claude',
   'openai', 'wallet', 'crypto', 'discord', 'whatsapp', 'telegram', 'solana', 'token', 'hook', 'core', 'lib', 'kit', 'app',
 ];
-const LIMIT = Number(process.argv[2] ?? 600);
+const PACKAGE_GATE = process.argv.includes('--package-gate');
+const LIMIT = Number(process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 600);
+const WINDOW_DAYS = PACKAGE_GATE ? NEW_PACKAGE_DAYS : NEW_VERSION_DAYS;
+const PARALLEL = 8;
 const KNOWN = [['stonebrook-amber', '1.0.0']];
 
 const NAV = /\b(?:window\.|document\.|top\.)?location\s*\.\s*(?:replace|assign)\s*\(|\b(?:window|document|top)\.location(?:\.href)?\s*=(?!=)/;
@@ -30,6 +34,7 @@ const hexShare = (text) => ((text.match(/\\x[0-9a-fA-F]{2}/g) ?? []).length * 4)
 const longLine = (text) => text.split('\n').some((line) => line.length > 5000);
 
 const SIGNALS = {
+  'entry redirectsPage (production rule)': (s) => redirectsPage(s.entry),
   'entry child-process': (s) => s.entryCaps.has('child-process'),
   'entry network': (s) => s.entryCaps.has('network'),
   'entry dynamic-code': (s) => s.entryCaps.has('dynamic-code'),
@@ -65,7 +70,7 @@ async function recentNames(nowMs) {
     for (const from of [0, 250, 500, 750]) {
       const body = await getJson(`${SEARCH}?text=${term}&size=250&from=${from}&popularity=0.0&quality=0.0&maintenance=1.0`);
       for (const item of body?.objects ?? []) {
-        if (nowMs - Date.parse(item.package.date) < NEW_VERSION_DAYS * DAY_MS) names.add(item.package.name);
+        if (nowMs - Date.parse(item.package.date) < WINDOW_DAYS * DAY_MS) names.add(item.package.name);
       }
     }
   }
@@ -125,32 +130,43 @@ const names = await recentNames(nowMs);
 console.log(`search names ${names.length}`);
 const rows = [];
 let unread = 0;
-for (const name of names) {
-  if (rows.length >= LIMIT) break;
+let missed = 0;
+/** Reads one name and returns its row, 'unread', or null when it falls outside the gate. */
+async function study(name) {
   const body = await getJson(`${REGISTRY}/${name.replace('/', '%2F')}`, 150);
+  if (!body) return 'missed';
   const version = body?.['dist-tags']?.latest;
   const manifest = body?.versions?.[version];
-  if (!manifest?.dist?.tarball || !body.time?.created) continue;
-  const young = (nowMs - Date.parse(body.time.created)) / DAY_MS < NEW_PACKAGE_DAYS && (nowMs - Date.parse(body.time[version])) / DAY_MS < NEW_VERSION_DAYS;
-  if (!young || !Array.isArray(body.maintainers) || body.maintainers.length !== 1) continue;
+  if (!manifest?.dist?.tarball || !body.time?.created) return null;
+  const packageYoung = (nowMs - Date.parse(body.time.created)) / DAY_MS < NEW_PACKAGE_DAYS;
+  const versionYoung = (nowMs - Date.parse(body.time[version])) / DAY_MS < NEW_VERSION_DAYS;
+  if (!packageYoung || !(PACKAGE_GATE || versionYoung)) return null;
+  if (!Array.isArray(body.maintainers) || body.maintainers.length !== 1) return null;
   const s = await sample(manifest).catch(() => null);
-  if (!s) {
-    unread += 1;
-    continue;
-  }
+  if (!s) return 'unread';
   const scripts = manifest.scripts ?? {};
   const script = INSTALL_SCRIPTS.some((k) => typeof scripts[k] === 'string' && scripts[k].trim() !== '');
   const hits = Object.entries(SIGNALS).filter(([, test]) => test(s)).map(([label]) => label);
-  rows.push({ name, version, script, hits, mal: await malware(name, version) });
+  return { name, version, script, hits, mal: await malware(name, version) };
 }
 
+for (let i = 0; i < names.length && rows.length < LIMIT; i += PARALLEL) {
+  for (const row of await Promise.all(names.slice(i, i + PARALLEL).map(study))) {
+    if (row === 'unread') unread += 1;
+    else if (row === 'missed') missed += 1;
+    else if (row && rows.length < LIMIT) rows.push(row);
+  }
+  if (i % (PARALLEL * 50) === 0) process.stderr.write(`read ${i + PARALLEL} of ${names.length}, rows ${rows.length}, packuments missed ${missed}\n`);
+}
+
+console.log(`gate ${PACKAGE_GATE ? 'package' : 'package and version'}, names ${names.length}, packuments missed ${missed}`);
 console.log(`young, 1 maintainer, tarball read: ${rows.length} (unreadable ${unread}); with MAL- record: ${rows.filter((r) => r.mal).length}`);
 console.log('signal | matches | MAL- matches | matches without install script');
 for (const label of Object.keys(SIGNALS)) {
   const hit = rows.filter((r) => r.hits.includes(label));
   console.log(`${label} | ${hit.length} | ${hit.filter((r) => r.mal).length} | ${hit.filter((r) => !r.script).length}`);
 }
-for (const label of ['entry location nav + external URL', 'entry nav + external URL + viewport/UA']) {
+for (const label of ['entry redirectsPage (production rule)', 'entry location nav + external URL']) {
   for (const r of rows.filter((row) => row.hits.includes(label))) console.log(`  [${label}] ${r.name}@${r.version}${r.mal ? ' MAL' : ''}`);
 }
 for (const r of rows.filter((row) => row.mal)) console.log(`  MAL ${r.name}@${r.version}: ${r.hits.join('; ') || 'no signal'}`);
