@@ -2,6 +2,9 @@
 // Appends a RED, GREEN, or Done marker line to the build log (0000575 ADR-0348).
 //
 // Usage: node build-log-mark.mjs <RED|GREEN|Done> <unit> [--class C --tier T --effort E] [--log path]
+//        node build-log-mark.mjs RED <U1,U2,...> --shared [--log path]
+// --shared writes one RED line for parallel subagent units that one baseline run proves (0000111):
+//   RED: U1, U2 (shared baseline, {time}). It needs 2 or more distinct units.
 // RED and GREEN take an optional --class. A unit with no executable check logs class docs (0000580).
 //
 // The script reads the clock and writes the time itself, so no session types one.
@@ -31,7 +34,9 @@ const positional = [];
 const flags = {};
 const args = process.argv.slice(2);
 for (let i = 0; i < args.length; i++) {
-  if (args[i].startsWith('--')) {
+  if (args[i] === '--shared') {
+    flags.shared = true;
+  } else if (args[i].startsWith('--')) {
     const name = args[i].slice(2);
     if (!['class', 'tier', 'effort', 'log'].includes(name)) refuse(`unknown flag ${args[i]}`);
     if (i + 1 >= args.length) refuse(`${args[i]} needs a value`);
@@ -65,6 +70,13 @@ if (kind === 'Done') {
   }
   if (!CLASSES.includes(flags.class)) refuse(`the class ${flags.class} is not one of ${CLASSES.join(', ')}`);
   line = `- Done: ${unit} (${flags.class}, ${flags.tier}, ${flags.effort}, ${time})`;
+} else if (flags.shared) {
+  if (kind !== 'RED') refuse('--shared marks RED only');
+  if (flags.class !== undefined) refuse('--shared takes no --class');
+  const units = unit.split(',').map((u) => u.trim());
+  if (units.some((u) => u === '' || /[\s()]/.test(u))) refuse('--shared needs units such as U1,U2');
+  if (new Set(units).size !== units.length || units.length < 2) refuse('--shared needs 2 or more distinct units');
+  line = `- RED: ${units.join(', ')} (shared baseline, ${time})`;
 } else {
   line = `- ${kind}: ${unit} (${flags.class ? `${flags.class}, ` : ''}${time})`;
 }

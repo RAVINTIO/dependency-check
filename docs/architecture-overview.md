@@ -43,6 +43,7 @@ flowchart LR
 | npm-high-impact file on GitHub | file feed | scanner |
 | `tsc` in CI | type checker | scanner |
 | `.github/CODEOWNERS` | code owner review | repo |
+| `build-log-check.mjs` shared RED rule | pipeline check | pack |
 
 ## Key Architectural Decisions
 
@@ -77,4 +78,4 @@ flowchart LR
 | ADR-0027 | npm 6 and Yarn 1 take flags from `package.json`. |
 | ADR-0028 | A YAML reader reads pnpm and Yarn 2+ lockfiles. |
 | ADR-0029 | pnpm 11 maps onto pnpm 9 rules. |
-| ADR-0030 to ADR-0099 | Yarn workspaces, adapters and checks for PyPI, Go, crates.io, RubyGems, Packagist, NuGet, Maven, sbt, Swift, Pub, Actions, Hex, CRAN, Bioconductor, Hackage, Conan, vcpkg. |
+| ADR-0030 to ADR-0100 | Yarn workspaces, adapters and checks for PyPI, Go, crates.io, RubyGems, Packagist, NuGet, Maven, sbt, Swift, Pub, Actions, Hex, CRAN, Bioconductor, Hackage, Conan, vcpkg. |

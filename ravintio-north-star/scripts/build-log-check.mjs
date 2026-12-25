@@ -60,6 +60,8 @@ try {
   process.exit(1);
 }
 
+/** A shared baseline RED line: RED: U1, U2 (shared baseline, {time}) (0000111). */
+const SHARED_RED = /^\s*(?:[-*]\s*)?RED:\s*(U\d+(?:\s*,\s*U\d+)+)\s+\(shared baseline,\s*[^)]+\)\s*$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?Z$/;
 
 /** Value of a "| Field | `value` |" row, with backticks removed. Null if absent. */
@@ -179,6 +181,8 @@ function commitTimes(path) {
     const f = /^\s*(```|~~~)/.exec(row);
     if (f) { fence = fence === null ? f[1] : fence === f[1] ? null : fence; continue; }
     if (fence !== null) continue;
+    const shared = SHARED_RED.exec(row);
+    if (shared) { for (const u of shared[1].split(",")) red.add(u.trim()); continue; }
     const r = marker(row, "RED");
     if (r !== null) { red.add(r); continue; }
     const g = marker(row, "GREEN");
@@ -199,6 +203,36 @@ function commitTimes(path) {
     if (d && (std.includes("inline") || std.includes("docs"))) {
       if (!red.has(d[1])) flag(`Unit ${d[1]}: inline "Done:" line has no "RED: ${d[1]}" line`);
       if (!green.has(d[1])) flag(`Unit ${d[1]}: inline "Done:" line has no "GREEN: ${d[1]}" line`);
+    }
+  }
+}
+
+// Check 11b: a shared baseline RED marker covers subagent units of one plan batch only (0000111).
+{
+  /** @type {Map<string, string>} */
+  const tiers = new Map();
+  for (const d of text.matchAll(/^\s*(?:[-*]\s*)?Done:\s*(.+?)\s+\(([^)]*)\)/gm)) {
+    tiers.set(d[1], (d[2].split(",")[1] ?? "").trim());
+  }
+  const planPath = join(dirname(file), "execution-plan.md");
+  const planText = existsSync(planPath) ? readFileSync(planPath, "utf-8") : "";
+  /** @type {Map<string, string>} */
+  const batches = new Map();
+  for (const row of planText.split("\n")) {
+    const cells = row.split("|").map((c) => c.trim());
+    if (cells.length < 7 || !/^U\d+\b/.test(cells[1])) continue;
+    batches.set(cells[1].split(/\s+/)[0], cells[4]);
+  }
+  for (const row of text.split("\n")) {
+    const shared = SHARED_RED.exec(row);
+    if (!shared) continue;
+    const units = shared[1].split(",").map((u) => u.trim());
+    for (const u of units) {
+      if (tiers.get(u) !== "subagent") findings.push(`Unit ${u}: a shared baseline RED marker needs a "subagent" Done line`);
+    }
+    const seen = [...new Set(units.map((u) => batches.get(u) ?? "none"))];
+    if (seen.length > 1 || seen[0] === "none") {
+      findings.push(`Shared baseline ${units.join(", ")}: the units sit in batches ${seen.join(", ")} of the concurrency plan`);
     }
   }
 }
