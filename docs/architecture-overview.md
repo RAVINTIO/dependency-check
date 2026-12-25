@@ -43,6 +43,7 @@ flowchart LR
 | npm-high-impact file on GitHub | file feed | scanner |
 | `tsc` in CI | type checker | scanner |
 | `.github/CODEOWNERS` | code owner review | repo |
+| `build-log-check.mjs` shared RED rule | pipeline check | pack |
 
 ## Key Architectural Decisions
 

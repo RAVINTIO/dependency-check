@@ -30,8 +30,11 @@ Read this file when you write a marker line or read a workflow governance sectio
 - <!-- rule: oa-improve-marker-early --> `Improve: REQ-{nnn}: cycle {n}: no change worth making ({ISO-8601 timestamp})`
 - `RED: {unit} ({ISO-8601 timestamp})`
 - `GREEN: {unit} ({ISO-8601 timestamp})`
+- `RED: {unit}, {unit} (shared baseline, {ISO-8601 timestamp})`
 
 The implement skill writes the `RED:` and `GREEN:` markers for an inline unit. It runs `ravintio-north-star/scripts/build-log-mark.mjs`, which reads the clock and appends the line. `workflow-metrics.mjs` does not count them. `build-log-check.mjs` checks that each `GREEN:` follows a `RED:` for the same unit.
+
+One baseline run can prove RED for several parallel subagent units. Run `build-log-mark.mjs RED U1,U2 --shared` to log one shared line for them. `build-log-check.mjs` accepts it only when each unit logs a `subagent` Done line and the concurrency plan puts every unit in one batch. Three or more separate RED lines with one time still fail.
 
 <!-- rule: oa-improve-script-ignores --> The implement skill writes the `Improve:` markers, one per improvement cycle. `workflow-metrics.mjs` does not count them, and no threshold applies. They record the gain for a human to read.
 
