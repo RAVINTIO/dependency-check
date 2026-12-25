@@ -36,3 +36,7 @@ Option 1. It matched 0 of 396 and catches the case. Option 2 also matched 0, but
 - The check reads one tarball for each gated package with no install script.
 - A failed read gives an info finding, not a block.
 - The study shows the false-positive rate only. One `MAL-` package cannot show the catch rate.
+
+## Revision
+
+Row 0000113 ran `redirect-sibling-study.mjs` on 2026-12-25 over the 44 packages of the `stonebrook-amber` account. The signal matched all 44, so the catch rate on that account is 44 of 44 within the gate. On that date 8 sat inside the version age gate and 36 sat past it. Backlog entry 0000114 weighs a block past that gate.
