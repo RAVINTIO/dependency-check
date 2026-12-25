@@ -22,3 +22,7 @@ Option 1. The two items touch unrelated code. The check change is small and land
 
 - Rows 0000112 and 0000113 at orders 91 and 92.
 - The sibling check reads live npm data and runs no package code.
+
+## Revision
+
+Row 0000112 sets the marker form to `RED: U1, U2 (shared baseline, {time})`. Only units with a `subagent` Done line in one plan batch may share it.
