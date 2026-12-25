@@ -103,7 +103,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 89 | 0000109-young-npm-no-install-script | Young npm malware without install scripts | Close backlog 0000095: flag young npm malware that ships no install script | shipped | [#101](https://github.com/RAVINTIO/dependency-check/pull/101) |
 | 90 | 0000107-action-bumps-codeowners | Action bumps and CODEOWNERS | Apply the checkout v7.0.1 and setup-node v7.2.0 bumps from PRs #93 and #94, close both, and add CODEOWNERS | shipped | [#102](https://github.com/RAVINTIO/dependency-check/pull/102) |
 | 91 | 0000112-shared-baseline-red-marker | Shared baseline RED marker | `build-log-check` accepts one RED marker for parallel subagent units that share a baseline run (backlog 0000111) | shipped | [#104](https://github.com/RAVINTIO/dependency-check/pull/104) |
-| 92 | 0000113-redirect-sibling-check | Redirect sibling check | Run the young redirect rule against the sibling packages of `stonebrook-amber` and record the result | planned | - |
+| 92 | 0000113-redirect-sibling-check | Redirect sibling check | Run the young redirect rule against the sibling packages of `stonebrook-amber` and record the result | active | - |
 
 ## Change log
 
@@ -312,3 +312,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-25T02:13:47Z: rows 0000112 and 0000113 added at orders 91 and 92 (the human asked to close 0000111 and check the stonebrook-amber siblings).
 - 2026-12-25T02:14:02Z: 0000112-shared-baseline-red-marker set to active (first planned row).
 - 2026-12-25T02:19:33Z: 0000112-shared-baseline-red-marker set to shipped (PR 104 squashed into main).
+- 2026-12-25T02:19:39Z: 0000113-redirect-sibling-check set to active (first planned row).
