@@ -104,7 +104,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 90 | 0000107-action-bumps-codeowners | Action bumps and CODEOWNERS | Apply the checkout v7.0.1 and setup-node v7.2.0 bumps from PRs #93 and #94, close both, and add CODEOWNERS | shipped | [#102](https://github.com/RAVINTIO/dependency-check/pull/102) |
 | 91 | 0000112-shared-baseline-red-marker | Shared baseline RED marker | `build-log-check` accepts one RED marker for parallel subagent units that share a baseline run (backlog 0000111) | shipped | [#104](https://github.com/RAVINTIO/dependency-check/pull/104) |
 | 92 | 0000113-redirect-sibling-check | Redirect sibling check | Run the young redirect rule against the sibling packages of `stonebrook-amber` and record the result | shipped | [#105](https://github.com/RAVINTIO/dependency-check/pull/105) |
-| 93 | 0000115-redirect-version-gate | Wider redirect gate | Block the redirect signal for packages under 30 days with 1 maintainer, whatever the version age (backlog 0000114) | planned | - |
+| 93 | 0000115-redirect-version-gate | Wider redirect gate | Block the redirect signal for packages under 30 days with 1 maintainer, whatever the version age (backlog 0000114) | active | - |
 
 ## Change log
 
@@ -316,3 +316,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-25T02:19:39Z: 0000113-redirect-sibling-check set to active (first planned row).
 - 2026-12-25T02:23:33Z: 0000113-redirect-sibling-check set to shipped (PR 105 squashed into main).
 - 2026-12-25T09:00:55Z: row 0000115 added at order 93 (the human chose backlog 0000114 as the next goal).
+- 2026-12-25T09:01:05Z: 0000115-redirect-version-gate set to active (first planned row).
