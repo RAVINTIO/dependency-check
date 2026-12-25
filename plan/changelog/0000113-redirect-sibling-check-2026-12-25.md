@@ -2,7 +2,7 @@
 
 **Feature:** Redirect sibling check
 **Version:** 0.87.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#105](https://github.com/RAVINTIO/dependency-check/pull/105). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
