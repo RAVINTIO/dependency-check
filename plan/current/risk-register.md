@@ -14,7 +14,7 @@ version: "0.88.0"
 
 | ID | Category | Description | Likelihood | Impact | Mitigation | Status |
 |----|----------|------------|------------|--------|-----------|--------|
-| R-251 | precision | A benign young redirect package gets a block | low | medium | The live study gates the change | open |
+| R-251 | precision | A benign young redirect package gets a block | low | medium | The live study gates the change | mitigated |
 
 ## Assumptions Logged as Risks
 

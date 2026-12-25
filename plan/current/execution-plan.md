@@ -63,7 +63,7 @@ flowchart LR
 | U1 | none | src/scanner/lib/checks/registry-identity.mjs, src/scanner/test/young-redirect.test.mjs, src/scanner/test/fixtures/corpus/redirect-sibling-study.mjs, src/scanner/test/redirect-sibling-study.test.mjs | 1 | none | none |
 | U2 | none | src/scanner/test/fixtures/corpus/young-tarball-study.mjs | 1 | none | none |
 | U4 | none | src/scanner/lib/capabilities.mjs, src/scanner/test/young-redirect.test.mjs | 2 | The study in U2 found the false positives | none |
-| U3 living docs | U1, U2, U4 | docs/provenance-checks.md, docs/checks.md, docs/adr/0099-young-npm-redirect-block.md | 2 | Records U1 and U2 | none |
+| U3 living docs | U1, U2, U4 | docs/provenance-checks.md, docs/checks.md, docs/adr/0099-young-npm-redirect-block.md | 3 | Records U1, U2, and U4 | none |
 
 ## Assumptions
 
