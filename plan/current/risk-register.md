@@ -14,7 +14,7 @@ version: "0.87.0"
 
 | ID | Category | Description | Likelihood | Impact | Mitigation | Status |
 |----|----------|------------|------------|--------|-----------|--------|
-| R-250 | security | A sibling holds hostile bytes | high | low | The study never writes or runs them | open |
+| R-250 | security | A sibling holds hostile bytes | high | low | The study never writes or runs them | mitigated |
 
 ## Assumptions Logged as Risks
 
