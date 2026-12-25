@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -8,6 +8,14 @@ speed: "standard"
 > The human writes this file. A few loose lines are enough. The agent plans, builds, and merges features towards it without a human gate. The agent stops only for a real risk or a north-star conflict.
 
 ## Current priority
+
+> The human set this priority on 2026-12-25, after the backlog close goal ended. The agent asked whether to take backlog 0000114 next. The human's words: "Yes".
+
+Block the young redirect signal past the version age gate. The goal closes when the item below ships or closes with a recorded reason.
+
+1. Wider redirect gate: block on the redirect signal for an npm package under 30 days old with 1 maintainer, whatever the version age. A live study of the false-positive rate comes first (backlog 0000114).
+
+## Earlier priority (backlog close and sibling check)
 
 > The human set this priority on 2026-12-25, after the Stryker parity goal closed. The human's words: "Close 0000111 and check the stonebrook-amber siblings next".
 

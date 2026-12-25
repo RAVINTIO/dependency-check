@@ -39,6 +39,17 @@ describe('redirectsPage', () => {
     assert.equal(redirectsPage("if (location.href == 'https://a.io') go()"), false);
     assert.equal(redirectsPage("fetch('https://a.io'); location.hash = 'x'"), false);
     assert.equal(redirectsPage("const relocation = 'https://a.io'; mylocation.assign(x)"), false);
+    // A variable or property named location is not navigation (REQ-179).
+    const url = "'https://a.io'";
+    assert.equal(redirectsPage(`const location = { u: ${url} }`), false);
+    assert.equal(redirectsPage(`body.location = location; post(${url})`), false);
+    assert.equal(redirectsPage(`let location = ''; location = ${url}`), false);
+    assert.equal(redirectsPage(`res.location.replace(/a/, ${url})`), false);
+    assert.equal(redirectsPage(`self.location = ${url}`), true);
+    assert.equal(redirectsPage(`document.location.href = ${url}`), true);
+    // An XML namespace is not an outside URL.
+    assert.equal(redirectsPage("window.location.assign(item.href); const ns = 'http://www.w3.org/2000/svg'"), false);
+    assert.equal(redirectsPage("window.location.assign('https://www.w3.org.evil.io/x')"), true);
   });
 });
 
@@ -120,7 +131,6 @@ describe('young redirect block (REQ-175)', () => {
   });
   for (const [label, options] of [
     ['an old package', { pkgDays: 30 }],
-    ['an old version', { verDays: 7 }],
     ['2 maintainers', { maintainers: 2 }],
     ['an install script', { script: 'abc' }],
   ]) {
@@ -129,6 +139,22 @@ describe('young redirect block (REQ-175)', () => {
       assert.deepEqual([calls, young], [[], []]);
     });
   }
+  it('blocks at any version age while the package is under 30 days old (REQ-179)', async () => {
+    for (const verDays of [7, 20, 29]) {
+      assert.deepEqual((await runWith(packument({ pkgDays: 29, verDays }), redirecting(['index.js']))).young, [BLOCK]);
+    }
+    const p = packument();
+    delete p.time['1.0.0'];
+    assert.deepEqual((await runWith(p, redirecting(['index.js']))).young, [BLOCK]);
+  });
+  it('names no version age in the reason', () => {
+    assert.equal(YOUNG_REDIRECT_REASON, 'package under 30 days old with 1 maintainer sends the browser to an outside URL from its entry file');
+  });
+  it('reads no tarball with no created time', async () => {
+    const p = packument();
+    delete p.time.created;
+    assert.deepEqual((await runWith(p, redirecting(['index.js']))).calls, []);
+  });
   it('reads no tarball with no client or no sha512', async () => {
     const check = createRegistryIdentityCheck({ client: { packument: async () => packument() }, now: () => NOW });
     assert.deepEqual((await check.run(pkg)).filter((f) => f.reason === YOUNG_REDIRECT_REASON || f.reason.startsWith('tarball')), []);

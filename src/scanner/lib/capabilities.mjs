@@ -53,11 +53,21 @@ export function findCapabilities(text) {
   return found;
 }
 
-/** A call that sends the page elsewhere: `location.assign(`, `location.replace(`, or an assignment to `location` or `location.href` (ADR-0099). */
-const NAVIGATION = /(?<![\w$])location\s*(?:\.\s*(?:assign|replace)\s*\(|(?:\.\s*href\s*)?=(?!=))/;
+/** A browser global that owns `location`. */
+const GLOBAL = '(?:window|self|top|parent|document|globalThis)';
 
-/** A hard-coded http(s) URL with a host. */
-const OUTSIDE_URL = /\bhttps?:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+/i;
+/**
+ * A call that sends the page elsewhere (ADR-0099): `location.assign(`, `location.replace(`, an assignment to
+ * `location.href`, or an assignment to `location` on a browser global. A variable or another object's property
+ * named `location` does not count, so `const location =` and `body.location =` are not navigation.
+ */
+const NAVIGATION = new RegExp(
+  `(?<![\\w$.])(?:${GLOBAL}\\s*\\.\\s*)?location\\s*\\.\\s*(?:(?:assign|replace)\\s*\\(|href\\s*=(?!=))` +
+    `|(?<![\\w$.])${GLOBAL}\\s*\\.\\s*location\\s*=(?!=)`,
+);
+
+/** A hard-coded http(s) URL with a host. The `www.w3.org` XML namespaces, such as the SVG one, do not count. */
+const OUTSIDE_URL = /\bhttps?:\/\/(?!www\.w3\.org[/'"`])[a-z0-9-]+(?:\.[a-z0-9-]+)+/i;
 
 /**
  * Tells whether a file's text sends the browser to a hard-coded outside URL (ADR-0099).
