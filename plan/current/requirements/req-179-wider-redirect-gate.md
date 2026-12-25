@@ -17,6 +17,7 @@ As a developer, I get a block for a redirecting package under 30 days old with 1
 ## Functional Requirements
 - The redirect block reads the tarball when the package is under 30 days old with 1 maintainer and no install script.
 - The version age plays no part in the redirect block.
+- `redirectsPage` ignores a variable named `location`. A plain assignment counts only with a receiver such as `window`.
 - `young-tarball-study.mjs --package-gate` samples by package age and reports the production redirect rule.
 
 ## Acceptance Criteria

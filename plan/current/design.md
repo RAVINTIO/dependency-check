@@ -27,6 +27,7 @@
 - Stack: Node.js 22 / JavaScript ESM with JSDoc / no database / no ORM / no IaC / no cloud / local CLI / GitHub Actions CI / Build target: local
 - Components:
   - `src/scanner/lib/checks/registry-identity.mjs`: the redirect block drops the version age test.
+  - `src/scanner/lib/capabilities.mjs`: `redirectsPage` stops counting a variable named `location`. A plain assignment needs a global receiver such as `window`.
   - `src/scanner/test/young-redirect.test.mjs`: tests for the new gate edges.
   - `src/scanner/test/fixtures/corpus/young-tarball-study.mjs`: a `--package-gate` mode and the production redirect rule.
   - `docs/provenance-checks.md`, `docs/checks.md`, and ADR-0099: the new gate.
@@ -44,6 +45,7 @@
 | Package 30 days or older | No redirect block |
 | Version 7 days or older, package under 30 days | Block 80 |
 | Install script present | The install script block applies instead |
+| `const location =` or `obj.location =` | Not navigation |
 
 ## Component Paths
 - src/scanner/
@@ -51,7 +53,7 @@
 - product.yml
 
 ## Scope
-- In: the gate, tests, the study mode, and docs.
+- In: the gate, the navigation pattern, tests, the study mode, and docs.
 - Out: the install script block keeps its gate.
 - Deferred: none.
 
