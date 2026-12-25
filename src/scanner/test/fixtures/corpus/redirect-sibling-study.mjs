@@ -3,7 +3,7 @@
 // Run: node src/scanner/test/fixtures/corpus/redirect-sibling-study.mjs <account>
 // It reads each latest tarball as bytes in memory, checks its sha512 digest, and runs no package code.
 import { pathToFileURL } from 'node:url';
-import { NEW_PACKAGE_DAYS, NEW_VERSION_DAYS, entryCandidates } from '../../../lib/checks/registry-identity.mjs';
+import { NEW_PACKAGE_DAYS, entryCandidates } from '../../../lib/checks/registry-identity.mjs';
 import { createTarballClient } from '../../../lib/tarball.mjs';
 
 const DAY_MS = 86_400_000;
@@ -25,7 +25,7 @@ const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall'];
 const days = (iso, nowMs) => (iso ? Math.floor(Math.max(0, nowMs - Date.parse(iso)) / DAY_MS) : Infinity);
 
 /**
- * Returns the verdict of one record: error, miss, match (the signal), or blocks-now (signal and age gate).
+ * Returns the verdict of one record: error, miss, match (the signal), or blocks-now (signal and package age gate).
  * @param {SiblingRecord} record
  * @param {number} nowMs
  * @returns {'error' | 'miss' | 'match' | 'blocks-now'}
@@ -35,7 +35,7 @@ export function classify(record, nowMs) {
   const entry = entryCandidates(record.main);
   const signal = record.maintainers === 1 && record.installScripts.length === 0 && record.redirectFiles.some((f) => entry.includes(f));
   if (!signal) return 'miss';
-  const young = days(record.published, nowMs) < NEW_VERSION_DAYS && days(record.created, nowMs) < NEW_PACKAGE_DAYS;
+  const young = days(record.created, nowMs) < NEW_PACKAGE_DAYS;
   return young ? 'blocks-now' : 'match';
 }
 

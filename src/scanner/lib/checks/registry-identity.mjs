@@ -48,7 +48,7 @@ const SHASUM = /^[0-9a-f]{40}$/i;
 export const OTHER_HOST_REASON = 'resolved from another registry host: identity not checked';
 const NO_URL_REASON = 'no resolved URL: identity not checked, as the registry is unknown';
 /** The reason of the young npm redirect block (ADR-0099). */
-export const YOUNG_REDIRECT_REASON = `package under ${NEW_PACKAGE_DAYS} days old with 1 maintainer sends the browser to an outside URL from its entry file in a version under ${NEW_VERSION_DAYS} days old`;
+export const YOUNG_REDIRECT_REASON = `package under ${NEW_PACKAGE_DAYS} days old with 1 maintainer sends the browser to an outside URL from its entry file`;
 
 /** The reason of the young npm malware block (ADR-0088). */
 export const YOUNG_MALWARE_REASON = `package under ${NEW_PACKAGE_DAYS} days old with 1 maintainer runs an install script in a version under ${NEW_VERSION_DAYS} days old`;
@@ -285,6 +285,18 @@ function youngSoleMaintainer(pkg, packument, nowMs) {
 }
 
 /**
+ * Tells whether an npm package is under the package age gate with 1 maintainer, at any version age (ADR-0099).
+ * A one-version malicious package keeps its signal after the version gate of ADR-0088 ends.
+ * @param {any} packument
+ * @param {number} nowMs
+ */
+function youngSolePackage(packument, nowMs) {
+  if (packument.maintainers !== 1) return false;
+  const packageAge = ageInDays(packument.time, 'created', nowMs);
+  return packageAge !== null && packageAge < NEW_PACKAGE_DAYS;
+}
+
+/**
  * Returns the tarball paths Node may load for a `main` value, or `index.js` with none (ADR-0099).
  * @param {string | null | undefined} main
  * @returns {string[]}
@@ -468,7 +480,7 @@ export function createRegistryIdentityCheck({ client, now = () => new Date(), ha
     if (!tarballs || !packument.found || !packument.versions || !Object.hasOwn(packument.versions, pkg.version)) return [];
     const manifest = /** @type {any} */ (packument.versions)[pkg.version];
     if (!manifest || typeof manifest !== 'object' || manifest.installScripts) return [];
-    if (!youngSoleMaintainer(pkg, packument, nowMs)) return [];
+    if (!youngSolePackage(packument, nowMs)) return [];
     const digest = firstSha512Hex(manifest.dist?.integrity);
     if (!digest) return [];
     try {

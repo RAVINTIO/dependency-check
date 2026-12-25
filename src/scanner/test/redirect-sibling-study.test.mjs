@@ -10,9 +10,8 @@ test('a young entry redirect blocks now', () => {
   assert.equal(classify(base, NOW), 'blocks-now');
 });
 
-test('an old version still matches the signal', () => {
-  assert.equal(classify({ ...base, published: '2026-12-18T00:00:00Z' }, NOW), 'match');
-  assert.equal(classify({ ...base, published: '2026-12-18T00:00:01Z' }, NOW), 'blocks-now');
+test('an old package still matches the signal, at any version age', () => {
+  assert.equal(classify({ ...base, published: '2026-12-01T00:00:00Z' }, NOW), 'blocks-now');
   assert.equal(classify({ ...base, created: '2026-11-25T00:00:00Z' }, NOW), 'match');
   assert.equal(classify({ ...base, created: '2026-11-25T00:00:01Z' }, NOW), 'blocks-now');
 });
