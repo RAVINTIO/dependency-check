@@ -74,3 +74,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - RED: U2 (2026-12-25T09:22:19Z)
 - GREEN: U2 (2026-12-25T09:49:17Z)
 - Done: U2 (test, inline, low, 2026-12-25T09:49:17Z)
+- RED: U4 (2026-12-25T09:49:18Z)
+- GREEN: U4 (2026-12-25T09:51:22Z)
+- Done: U4 (code, inline, low, 2026-12-25T09:51:22Z)

@@ -39,6 +39,17 @@ describe('redirectsPage', () => {
     assert.equal(redirectsPage("if (location.href == 'https://a.io') go()"), false);
     assert.equal(redirectsPage("fetch('https://a.io'); location.hash = 'x'"), false);
     assert.equal(redirectsPage("const relocation = 'https://a.io'; mylocation.assign(x)"), false);
+    // A variable or property named location is not navigation (REQ-179).
+    const url = "'https://a.io'";
+    assert.equal(redirectsPage(`const location = { u: ${url} }`), false);
+    assert.equal(redirectsPage(`body.location = location; post(${url})`), false);
+    assert.equal(redirectsPage(`let location = ''; location = ${url}`), false);
+    assert.equal(redirectsPage(`res.location.replace(/a/, ${url})`), false);
+    assert.equal(redirectsPage(`self.location = ${url}`), true);
+    assert.equal(redirectsPage(`document.location.href = ${url}`), true);
+    // An XML namespace is not an outside URL.
+    assert.equal(redirectsPage("window.location.assign(item.href); const ns = 'http://www.w3.org/2000/svg'"), false);
+    assert.equal(redirectsPage("window.location.assign('https://www.w3.org.evil.io/x')"), true);
   });
 });
 
