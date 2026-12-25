@@ -2,7 +2,7 @@
 
 **Feature:** Wider redirect gate
 **Version:** 0.88.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#107](https://github.com/RAVINTIO/dependency-check/pull/107). The north-star skill sets the link in its post-merge commit
 
 ## What changed
 
