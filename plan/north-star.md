@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -8,6 +8,15 @@ speed: "standard"
 > The human writes this file. A few loose lines are enough. The agent plans, builds, and merges features towards it without a human gate. The agent stops only for a real risk or a north-star conflict.
 
 ## Current priority
+
+> The human set this priority on 2026-12-25, after the Stryker parity goal closed. The human's words: "Close 0000111 and check the stonebrook-amber siblings next".
+
+Close the open backlog entry and measure the young redirect block on the account behind `stonebrook-amber`. The goal closes when each item below ships or closes with a recorded reason.
+
+1. Shared baseline RED marker: `build-log-check` accepts one RED marker for parallel subagent units that share a baseline run (backlog 0000111).
+2. Sibling check: run the young redirect rule against the other packages that the publisher of `stonebrook-amber` released, and record which ones it catches.
+
+## Earlier priority (Stryker parity)
 
 > The human set this priority on 2026-12-21, after the code improvement goal closed. The human kept the zero-dependency runner: "No, you made a good call. However, I do want you to improve the mutation testing to match the flexibility of Stryker."
 

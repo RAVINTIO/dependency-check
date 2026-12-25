@@ -105,6 +105,7 @@
 | [ADR-0097](adr/0097-strict-jsdoc-type-check.md) | Strict JSDoc type check | accepted |
 | [ADR-0098](adr/0098-mutation-score-bar.md) | Mutation score bar for registry clients | accepted |
 | [ADR-0099](adr/0099-young-npm-redirect-block.md) | Young npm redirect block | accepted |
+| [ADR-0100](adr/0100-backlog-close-roadmap.md) | Backlog close and sibling check roadmap | accepted |
 
 ## Status key
 
