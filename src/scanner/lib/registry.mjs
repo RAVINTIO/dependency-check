@@ -259,17 +259,11 @@ export function exportsEntries(exports) {
     }
     if (!isPlainObject(target) || depth >= MAX_EXPORT_DEPTH) return;
     const record = /** @type {Record<string, unknown>} */ (target);
-    for (const condition of EXPORT_CONDITIONS) {
-      if (Object.hasOwn(record, condition)) visit(record[condition], depth + 1);
-    }
+    for (const condition of EXPORT_CONDITIONS) visit(record[condition], depth + 1);
   };
-  if (typeof exports === 'string') visit(exports, 0);
-  else if (isPlainObject(exports)) {
-    const record = /** @type {Record<string, unknown>} */ (exports);
-    const keys = Object.keys(record);
-    if (Object.hasOwn(record, '.')) visit(record['.'], 0);
-    else if (keys.length > 0 && keys.every((key) => !key.startsWith('.'))) visit(record, 0);
-  }
+  // The root export sits under `.`, or the whole object is a list of conditions. Subpath keys hold no condition.
+  const root = isPlainObject(exports) && Object.hasOwn(/** @type {object} */ (exports), '.') ? /** @type {any} */ (exports)['.'] : exports;
+  visit(root, 0);
   return out;
 }
 

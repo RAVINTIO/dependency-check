@@ -46,6 +46,10 @@ describe('redirectsPage', () => {
     assert.equal(redirectsPage("const d = '/home'; location.replace(d); fetch('https://a.io')"), false);
     assert.equal(redirectsPage("const dd = 'https://a.io'; location.replace(d)"), false);
     assert.equal(redirectsPage("const url = 'https://a.io'; location.href = I.url"), false);
+    // The check looks up the first 50 distinct names only, which bounds its work on a large bundle.
+    const calls = (n) => Array.from({ length: n }, (_, i) => `location.replace(n${i});`).join('\n');
+    assert.equal(redirectsPage(`${calls(50)}\nconst n49 = 'https://a.io';`), true);
+    assert.equal(redirectsPage(`${calls(51)}\nconst n50 = 'https://a.io';`), false);
   });
   it('needs navigation', () => {
     assert.equal(redirectsPage("if (location.href == 'https://a.io') go()"), false);

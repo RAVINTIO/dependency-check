@@ -486,6 +486,19 @@ describe('exportsEntries (REQ-180)', () => {
     assert.deepEqual(await entriesOf(exports), ['b.js', 'm.mjs', 'm.js', 'c.cjs']);
   });
   it('reads conditions with no subpath keys', async () => assert.deepEqual(await entriesOf({ import: './i.js', require: './r.js' }), ['i.js', 'r.js']));
+  it('keeps at most 4 paths', async () => {
+    const exports = { browser: './1.js', import: './2.js', require: './3.js', node: './4.js', default: './5.js' };
+    assert.deepEqual(await entriesOf(exports), ['1.js', '2.js', '3.js', '4.js']);
+  });
+  it('follows conditions 4 levels deep, and no deeper', async () => {
+    assert.deepEqual(await entriesOf({ '.': { import: { node: { default: { browser: './d4.js' } } } } }), ['d4.js']);
+    assert.deepEqual(await entriesOf({ '.': { import: { node: { default: { browser: { import: './d5.js' } } } } } }), []);
+    assert.deepEqual(await entriesOf({ import: { node: { default: { browser: './s4.js' } } } }), ['s4.js']);
+    assert.deepEqual(await entriesOf({ import: { node: { default: { browser: { import: './s5.js' } } } } }), []);
+  });
+  it('skips an array target among the conditions', async () => {
+    assert.deepEqual(await entriesOf({ '.': { import: ['./a.js'], default: './b.js' } }), ['b.js']);
+  });
   it('keeps nothing for a bad shape, a long path, or a path outside the package', async () => {
     assert.deepEqual(await entriesOf(null), []);
     assert.deepEqual(await entriesOf({ './x': './x.js' }), []);
