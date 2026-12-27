@@ -16,6 +16,7 @@ As a developer, I get a redirect block only when the entry file sends the page t
 
 ## Functional Requirements
 - `redirectsPage` matches a navigation call whose argument, or assigned value, starts with a quoted http(s) URL with a host.
+- A plain name target counts when the file declares it with `const`, `let`, or `var` and such a URL. The check looks up at most 50 names per file.
 - A `www.w3.org` URL does not count.
 - The slim registry version keeps `exportsMain`, the string target of the `.` export, at 256 characters or fewer.
 - `entryCandidates` returns the `main` paths and the `exportsMain` paths.

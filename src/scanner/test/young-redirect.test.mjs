@@ -33,7 +33,19 @@ describe('redirectsPage', () => {
   it('needs an outside http(s) URL', () => {
     assert.equal(redirectsPage("location.assign('/home')"), false);
     assert.equal(redirectsPage('location.href = next'), false);
-    assert.equal(redirectsPage("location.assign(u); const s = 'http://a.io'"), true);
+    // The URL is the target of the call or the assignment, not elsewhere in the file (REQ-180).
+    assert.equal(redirectsPage("location.assign(u); const s = 'http://a.io'"), false);
+    assert.equal(redirectsPage("location.href = I.url; fetch('https://react.dev')"), false);
+    assert.equal(redirectsPage("window.location.assign(`https://a.io/${q}`)"), true);
+    assert.equal(redirectsPage('location.href = "https://a.io/" + q'), true);
+    assert.equal(redirectsPage("location.replace(\n  'https://a.io')"), true);
+    assert.equal(redirectsPage("location.assign('/x'); location.assign('https://a.io')"), true);
+    // A plain name declared in the file with a quoted outside URL also counts, as in the earliest siblings.
+    assert.equal(redirectsPage("const destination = 'https://a.io/zo';\nwindow.location.replace(destination);"), true);
+    assert.equal(redirectsPage("let $d='https://a.io'; location.href = $d\n"), true);
+    assert.equal(redirectsPage("const d = '/home'; location.replace(d); fetch('https://a.io')"), false);
+    assert.equal(redirectsPage("const dd = 'https://a.io'; location.replace(d)"), false);
+    assert.equal(redirectsPage("const url = 'https://a.io'; location.href = I.url"), false);
   });
   it('needs navigation', () => {
     assert.equal(redirectsPage("if (location.href == 'https://a.io') go()"), false);
@@ -49,6 +61,7 @@ describe('redirectsPage', () => {
     assert.equal(redirectsPage(`document.location.href = ${url}`), true);
     // An XML namespace is not an outside URL.
     assert.equal(redirectsPage("window.location.assign(item.href); const ns = 'http://www.w3.org/2000/svg'"), false);
+    assert.equal(redirectsPage("window.location.assign('http://www.w3.org/2000/svg')"), false);
     assert.equal(redirectsPage("window.location.assign('https://www.w3.org.evil.io/x')"), true);
   });
 });

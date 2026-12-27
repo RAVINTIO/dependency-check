@@ -26,7 +26,7 @@
 ## Engineering Layer
 - Stack: Node.js 22 / JavaScript ESM with JSDoc / no database / no ORM / no IaC / no cloud / local CLI / GitHub Actions CI / Build target: local
 - Components:
-  - `src/scanner/lib/capabilities.mjs`: `redirectsPage` needs a quoted outside URL as the call argument or the assigned value.
+  - `src/scanner/lib/capabilities.mjs`: `redirectsPage` needs a quoted outside URL as the call argument or the assigned value. A plain name also counts when the file declares it with such a URL, as the 9 oldest siblings do.
   - `src/scanner/lib/registry.mjs`: the slim version keeps `exportsMain`, the string target of the `.` export.
   - `src/scanner/lib/checks/registry-identity.mjs`: `entryCandidates` adds the `exportsMain` paths.
   - `src/scanner/test/young-redirect.test.mjs` and registry tests.
@@ -44,7 +44,8 @@
 |-----------|---------|
 | `window.location.assign('https://x.io/a')` | Redirect |
 | `location.href = "https://x.io"` | Redirect |
-| `location.href = url` with an outside URL elsewhere | No redirect |
+| `const d = 'https://x.io'; location.replace(d)` | Redirect |
+| `location.href = I.url` with an outside URL elsewhere | No redirect |
 | `exports` `.` names `dist/index.js`, and that file redirects | Entry match |
 
 ## Component Paths
