@@ -78,6 +78,12 @@ const MAX_NAMED_TARGETS = 50;
 /** Navigation to a plain name, such as `location.replace(destination)`. Group 1 holds the name. */
 const NAMED_TARGET = new RegExp(`(?:${NAVIGATION.source})\\s*([A-Za-z_$][\\w$]*)\\s*(?=[),;}\\n]|$)`, 'g');
 
+/**
+ * Tells whether a file's text sends the browser to a hard-coded outside URL (ADR-0099). The URL is the target
+ * itself, or a name that the file declares with that URL. A URL elsewhere in the file does not count (REQ-180).
+ * @param {string} text
+ * @returns {boolean}
+ */
 export function redirectsPage(text) {
   if (REDIRECT.test(text)) return true;
   // A name counts when the file declares it with a quoted outside URL, as the earliest siblings do.

@@ -68,7 +68,8 @@ export const SLSA_PREDICATE_TYPES = ['https://slsa.dev/provenance/v1', 'https://
 /**
  * @typedef {{ dist: { integrity?: string, shasum?: string }, provenance: boolean, repository: string | null,
  *   directory: string | null, deprecated: boolean, installScripts: string | null, publisher: string | null,
- *   unpackedSize: number | null, dependencies: string[], standalone: boolean, license: string | null, main: string | null }} SlimVersion
+ *   unpackedSize: number | null, dependencies: string[], standalone: boolean, license: string | null, main: string | null,
+ *   exportsEntries: string[] }} SlimVersion
  */
 
 /**
@@ -197,6 +198,7 @@ function slimVersions(versions) {
       standalone: isStandalone(/** @type {any} */ (manifest)),
       license: cleanLicence(/** @type {any} */ (manifest).license),
       main: entryPath(/** @type {any} */ (manifest).main),
+      exportsEntries: exportsEntries(/** @type {any} */ (manifest).exports),
     };
     Object.defineProperty(slim, version, { value, enumerable: true, writable: true, configurable: true });
   }
@@ -226,6 +228,49 @@ const MAX_MAIN_LENGTH = 256;
  */
 function entryPath(main) {
   return typeof main === 'string' && main !== '' && main.length <= MAX_MAIN_LENGTH ? main : null;
+}
+
+/** The conditions the root export is read through, in order. A browser redirect most often sits under `browser`. */
+const EXPORT_CONDITIONS = ['browser', 'import', 'require', 'node', 'default'];
+
+/** The most entry paths the slim record keeps from `exports`. */
+const MAX_EXPORT_ENTRIES = 4;
+
+/** The deepest nesting of conditions the read follows. */
+const MAX_EXPORT_DEPTH = 4;
+
+/**
+ * Lists the files of a manifest's root export, for the young redirect block (REQ-180).
+ * Each path is short, starts `./`, and stays inside the package. The list drops `./` and repeats.
+ * @param {unknown} exports
+ * @returns {string[]}
+ */
+export function exportsEntries(exports) {
+  /** @type {string[]} */
+  const out = [];
+  /** @param {unknown} target @param {number} depth */
+  const visit = (target, depth) => {
+    if (out.length >= MAX_EXPORT_ENTRIES) return;
+    if (typeof target === 'string') {
+      const path = target.replace(/^\.\//, '');
+      const inside = target.startsWith('./') && !path.split('/').includes('..') && path !== '';
+      if (inside && target.length <= MAX_MAIN_LENGTH && !out.includes(path)) out.push(path);
+      return;
+    }
+    if (!isPlainObject(target) || depth >= MAX_EXPORT_DEPTH) return;
+    const record = /** @type {Record<string, unknown>} */ (target);
+    for (const condition of EXPORT_CONDITIONS) {
+      if (Object.hasOwn(record, condition)) visit(record[condition], depth + 1);
+    }
+  };
+  if (typeof exports === 'string') visit(exports, 0);
+  else if (isPlainObject(exports)) {
+    const record = /** @type {Record<string, unknown>} */ (exports);
+    const keys = Object.keys(record);
+    if (Object.hasOwn(record, '.')) visit(record['.'], 0);
+    else if (keys.length > 0 && keys.every((key) => !key.startsWith('.'))) visit(record, 0);
+  }
+  return out;
 }
 
 /**

@@ -90,10 +90,10 @@ const SRI = 'sha512-z4PhNX7vuL3xVChQ1m2AB9Yg5AULVxXcg/SpIdNs6c5H0NE8XYXysP+DGNKH
 const HEX = Buffer.from(SRI.slice(7), 'base64').toString('hex');
 const pkg = { name: 'demo', version: '1.0.0', resolved: 'https://registry.npmjs.org/demo/-/demo-1.0.0.tgz', integrity: null };
 
-function packument({ pkgDays = 10, verDays = 2, maintainers = 1, script = null, main = null } = {}) {
+function packument({ pkgDays = 10, verDays = 2, maintainers = 1, script = null, main = null, exportsEntries = [] } = {}) {
   return {
     found: true,
-    versions: { '1.0.0': { dist: { integrity: SRI }, installScripts: script, main } },
+    versions: { '1.0.0': { dist: { integrity: SRI }, installScripts: script, main, exportsEntries } },
     time: { created: ago(pkgDays), '1.0.0': ago(verDays) },
     maintainers,
   };
@@ -118,6 +118,11 @@ const redirecting = (files) => ({ files, capabilities: [], codeBytes: 1, unscann
 const BLOCK = { checkId: 'registry-identity', severity: 'block', points: 80, reason: YOUNG_REDIRECT_REASON };
 
 describe('entryCandidates', () => {
+  it('adds the exports entries as exact paths (REQ-180)', () => {
+    assert.deepEqual(entryCandidates(null, ['dist/a.js', 'index.js']), ['index.js', 'dist/a.js']);
+    assert.deepEqual(entryCandidates('lib', ['lib.js']), ['lib', 'lib.js', 'lib/index.js']);
+    assert.deepEqual(entryCandidates(null, undefined), ['index.js']);
+  });
   it('defaults to index.js', () => assert.deepEqual(entryCandidates(null), ['index.js']));
   it('strips ./ and adds the Node lookups', () => {
     assert.deepEqual(entryCandidates('./lib/main'), ['lib/main', 'lib/main.js', 'lib/main/index.js']);
@@ -134,6 +139,10 @@ describe('young redirect block (REQ-175)', () => {
   it('follows main to its file', async () => {
     assert.deepEqual((await runWith(packument({ main: './lib/a' }), redirecting(['lib/a.js']))).young, [BLOCK]);
     assert.deepEqual((await runWith(packument({ main: './lib/a' }), redirecting(['index.js']))).young, []);
+  });
+  it('follows the exports entry to its file (REQ-180)', async () => {
+    assert.deepEqual((await runWith(packument({ exportsEntries: ['dist/index.js'] }), redirecting(['dist/index.js']))).young, [BLOCK]);
+    assert.deepEqual((await runWith(packument({ exportsEntries: ['dist/index.js'] }), redirecting(['dist/other.js']))).young, []);
   });
   it('gives no block when only another file redirects', async () => {
     assert.deepEqual((await runWith(packument(), redirecting(['other.js']))).young, []);
