@@ -14,7 +14,7 @@ version: "0.89.0"
 
 | ID | Category | Description | Likelihood | Impact | Mitigation | Status |
 |----|----------|------------|------------|--------|-----------|--------|
-| R-252 | detection | An attacker moves the URL into a variable | medium | medium | The rule trades this for precision | open |
+| R-252 | detection | An attacker moves the URL into a variable | medium | medium | The rule trades this for precision | accepted |
 
 ## Assumptions Logged as Risks
 
