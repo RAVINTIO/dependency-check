@@ -1,6 +1,6 @@
 ---
 title: "North Star"
-status: "achieved"
+status: "active"
 speed: "standard"
 ---
 # North Star
@@ -8,6 +8,14 @@ speed: "standard"
 > The human writes this file. A few loose lines are enough. The agent plans, builds, and merges features towards it without a human gate. The agent stops only for a real risk or a north-star conflict.
 
 ## Current priority
+
+> The human set this priority on 2026-12-27, after the wider redirect gate goal ended. The agent asked whether to take backlog 0000116 next. The human's words: "Yes".
+
+Tie the redirect signal to the URL that the page goes to. The goal closes when the item below ships or closes with a recorded reason.
+
+1. Literal redirect URL: `redirectsPage` needs the outside URL as the target of the navigation call. Then the agent weighs reading `exports` for the entry file (backlog 0000116).
+
+## Earlier priority (wider redirect gate)
 
 > The human set this priority on 2026-12-25, after the backlog close goal ended. The agent asked whether to take backlog 0000114 next. The human's words: "Yes".
 

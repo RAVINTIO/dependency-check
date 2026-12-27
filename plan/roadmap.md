@@ -105,6 +105,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 91 | 0000112-shared-baseline-red-marker | Shared baseline RED marker | `build-log-check` accepts one RED marker for parallel subagent units that share a baseline run (backlog 0000111) | shipped | [#104](https://github.com/RAVINTIO/dependency-check/pull/104) |
 | 92 | 0000113-redirect-sibling-check | Redirect sibling check | Run the young redirect rule against the sibling packages of `stonebrook-amber` and record the result | shipped | [#105](https://github.com/RAVINTIO/dependency-check/pull/105) |
 | 93 | 0000115-redirect-version-gate | Wider redirect gate | Block the redirect signal for packages under 30 days with 1 maintainer, whatever the version age (backlog 0000114) | shipped | [#107](https://github.com/RAVINTIO/dependency-check/pull/107) |
+| 94 | 0000117-redirect-literal-url | Literal redirect URL | `redirectsPage` needs the outside URL at the navigation call, then weigh `exports` for the entry file (backlog 0000116) | planned | - |
 
 ## Change log
 
@@ -318,3 +319,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-25T09:00:55Z: row 0000115 added at order 93 (the human chose backlog 0000114 as the next goal).
 - 2026-12-25T09:01:05Z: 0000115-redirect-version-gate set to active (first planned row).
 - 2026-12-25T10:13:23Z: 0000115-redirect-version-gate set to shipped (PR 107 squashed into main).
+- 2026-12-27T21:05:13Z: row 0000117 added at order 94 (the human chose backlog 0000116 as the next goal).

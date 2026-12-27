@@ -107,6 +107,7 @@
 | [ADR-0099](adr/0099-young-npm-redirect-block.md) | Young npm redirect block | accepted |
 | [ADR-0100](adr/0100-backlog-close-roadmap.md) | Backlog close and sibling check roadmap | accepted |
 | [ADR-0101](adr/0101-redirect-gate-roadmap.md) | Wider redirect gate roadmap | accepted |
+| [ADR-0102](adr/0102-literal-redirect-roadmap.md) | Literal redirect URL roadmap | accepted |
 
 ## Status key
 
