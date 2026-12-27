@@ -49,3 +49,13 @@ Row 0000115 drops the version age test from the redirect block. A package under 
 - The pattern now needs `location.assign(`, `location.replace(`, `location.href =`, or `location =` on a global such as `window`. A `www.w3.org` XML namespace no longer counts as an outside URL.
 - The rerun matched 1 of 819 packages, with 0 `MAL-` records. The match, `@temenosjs/better-auth`, has no `main`, so the production check does not block it. Backlog entry 0000116 tightens the rule.
 - All 44 siblings still match. On 2026-12-25 the check blocks the 35 under 30 days old.
+
+## Revision (literal target and exports)
+
+Row 0000117 ties the signal to the navigation target. The target must be a quoted outside URL, or a plain name that the file declares with one. The check also reads up to 4 files of the root export.
+
+- The 9 oldest siblings store the URL in a `const` and pass the name to `window.location.replace(`. The declared-name rule keeps them.
+- On 2026-12-27 all 46 packages of the account match.
+- The package gate study matched 0 of 829 young single-maintainer packages, with 11 `MAL-` records among them.
+- `@temenosjs/better-auth` and `@plugmatica/ui-kit` no longer match.
+- A redirect whose URL a function builds at run time passes with a warning. The rule trades that case for precision.

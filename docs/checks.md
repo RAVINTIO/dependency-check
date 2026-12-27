@@ -54,7 +54,7 @@ The `registry-identity` check compares each package version with the npm registr
 - Git, `file:`, `link:`, bundled, and Yarn 2+ packages get an `info` finding and no registry call. So does a package with no `resolved` URL, as most pnpm packages have.
 - A scoped package that the registry does not know gets an `info` finding. The registry answers 404 to a private package when the call has no token.
 - A package that resolves to any host but `registry.npmjs.org` or `registry.yarnpkg.com` gets an `info` finding and no call from this check. The name traps check can look up that name on the public registry.
-- For the redirect case, the check reads the version tarball as bytes and runs none of its code. The version age plays no part, as a one-version package keeps its signal. The entry file is `main`, or `index.js` with no `main`. A failed read gives an `info` finding that starts with `tarball read failed`.
+- For the redirect case, the check reads the version tarball as bytes and runs none of its code. The version age plays no part, as a one-version package keeps its signal. The entry files are `main`, or `index.js` with no `main`, plus up to 4 files of the root export in `exports`. A failed read gives an `info` finding that starts with `tarball read failed`.
 - After a network failure, a timeout, a 429, or a 5xx answer, the scanner sends no more registry calls in that run. Packages fetched before the failure keep their findings. Each affected package version gets an `info` finding that starts with `npm registry lookup failed`.
 
 For a PyPI package, the check reads `pypi.org/pypi/{name}/json` once per name per run ([ADR-0087](adr/0087-pypi-registry-identity.md)).
