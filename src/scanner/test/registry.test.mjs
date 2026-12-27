@@ -73,7 +73,7 @@ describe('REQ-025 registry client', () => {
       calls.map((call) => call.url.pathname),
       ['/a', '/@s%2Fb'],
     );
-    assert.deepEqual(first, { found: true, versions: { '1.0.0': { dist: {}, provenance: false, repository: null, directory: null, deprecated: false, installScripts: null, publisher: null, unpackedSize: null, dependencies: [], standalone: false, license: null, main: null } }, time: packumentBody.time, maintainers: null });
+    assert.deepEqual(first, { found: true, versions: { '1.0.0': { dist: {}, provenance: false, repository: null, directory: null, deprecated: false, installScripts: null, publisher: null, unpackedSize: null, dependencies: [], standalone: false, license: null, main: null, exportsEntries: [] } }, time: packumentBody.time, maintainers: null });
     assert.equal(second, first);
     assert.equal(later, first);
     assert.equal(scoped.found, true);
@@ -277,8 +277,8 @@ describe('REQ-025 registry client review fixes', () => {
     assert.deepEqual(await client.packument('a'), {
       found: true,
       versions: {
-        '1.0.0': { dist: { integrity: 'sha512-AA==', shasum: 'ab'.repeat(20) }, provenance: false, repository: null, directory: null, deprecated: false, installScripts: null, publisher: null, unpackedSize: null, dependencies: [], standalone: false, license: null, main: null },
-        '2.0.0': { dist: {}, provenance: false, repository: null, directory: null, deprecated: false, installScripts: null, publisher: null, unpackedSize: null, dependencies: [], standalone: false, license: null, main: null },
+        '1.0.0': { dist: { integrity: 'sha512-AA==', shasum: 'ab'.repeat(20) }, provenance: false, repository: null, directory: null, deprecated: false, installScripts: null, publisher: null, unpackedSize: null, dependencies: [], standalone: false, license: null, main: null, exportsEntries: [] },
+        '2.0.0': { dist: {}, provenance: false, repository: null, directory: null, deprecated: false, installScripts: null, publisher: null, unpackedSize: null, dependencies: [], standalone: false, license: null, main: null, exportsEntries: [] },
       },
       time: { created: '2020-01-01T00:00:00.000Z', '1.0.0': '2020-01-02T00:00:00.000Z' },
       maintainers: null,
@@ -470,5 +470,40 @@ describe('REQ-054 licence data: registry slim licence', () => {
       '1.0.3': { license: 7 },
     });
     assert.deepEqual(Object.values(versions).map((slim) => slim.license), ['MIT', 'BSD-3-Clause', null, null]);
+  });
+});
+
+describe('exportsEntries (REQ-180)', () => {
+  /** Reads one version's exportsEntries through a stub fetch. */
+  async function entriesOf(exports) {
+    const body = { versions: { '1.0.0': { exports } } };
+    const client = createRegistryClient({ fetch: async () => new Response(JSON.stringify(body), { status: 200 }) });
+    return (await client.packument('demo')).versions['1.0.0'].exportsEntries;
+  }
+  it('reads a string export', async () => assert.deepEqual(await entriesOf('./dist/a.js'), ['dist/a.js']));
+  it('reads the root conditions in order, nested, with no repeats', async () => {
+    const exports = { '.': { types: './a.d.ts', browser: './b.js', import: { node: './m.mjs', default: './m.js' }, require: './c.cjs', default: './b.js' }, './x': './x.js' };
+    assert.deepEqual(await entriesOf(exports), ['b.js', 'm.mjs', 'm.js', 'c.cjs']);
+  });
+  it('reads conditions with no subpath keys', async () => assert.deepEqual(await entriesOf({ import: './i.js', require: './r.js' }), ['i.js', 'r.js']));
+  it('keeps at most 4 paths', async () => {
+    const exports = { browser: './1.js', import: './2.js', require: './3.js', node: './4.js', default: './5.js' };
+    assert.deepEqual(await entriesOf(exports), ['1.js', '2.js', '3.js', '4.js']);
+  });
+  it('follows conditions 4 levels deep, and no deeper', async () => {
+    assert.deepEqual(await entriesOf({ '.': { import: { node: { default: { browser: './d4.js' } } } } }), ['d4.js']);
+    assert.deepEqual(await entriesOf({ '.': { import: { node: { default: { browser: { import: './d5.js' } } } } } }), []);
+    assert.deepEqual(await entriesOf({ import: { node: { default: { browser: './s4.js' } } } }), ['s4.js']);
+    assert.deepEqual(await entriesOf({ import: { node: { default: { browser: { import: './s5.js' } } } } }), []);
+  });
+  it('skips an array target among the conditions', async () => {
+    assert.deepEqual(await entriesOf({ '.': { import: ['./a.js'], default: './b.js' } }), ['b.js']);
+  });
+  it('keeps nothing for a bad shape, a long path, or a path outside the package', async () => {
+    assert.deepEqual(await entriesOf(null), []);
+    assert.deepEqual(await entriesOf({ './x': './x.js' }), []);
+    assert.deepEqual(await entriesOf('./' + 'a'.repeat(300)), []);
+    assert.deepEqual(await entriesOf('../up.js'), []);
+    assert.deepEqual(await entriesOf(['./a.js']), []);
   });
 });

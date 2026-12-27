@@ -297,14 +297,20 @@ function youngSolePackage(packument, nowMs) {
 }
 
 /**
- * Returns the tarball paths Node may load for a `main` value, or `index.js` with none (ADR-0099).
+ * Returns the tarball paths Node may load for a `main` value, or `index.js` with none, then the exact
+ * paths of the root export (ADR-0099, REQ-180).
  * @param {string | null | undefined} main
+ * @param {string[] | undefined} [exportsEntries]
  * @returns {string[]}
  */
-export function entryCandidates(main) {
-  if (typeof main !== 'string' || main === '') return ['index.js'];
-  const path = main.replace(/^(?:\.\/)+/, '').replace(/\/+$/, '');
-  return [path, `${path}.js`, `${path}/index.js`];
+export function entryCandidates(main, exportsEntries = []) {
+  let paths = ['index.js'];
+  if (typeof main === 'string' && main !== '') {
+    const path = main.replace(/^(?:\.\/)+/, '').replace(/\/+$/, '');
+    paths = [path, `${path}.js`, `${path}/index.js`];
+  }
+  const extra = Array.isArray(exportsEntries) ? exportsEntries : [];
+  return [...new Set([...paths, ...extra])];
 }
 
 /**
@@ -485,7 +491,7 @@ export function createRegistryIdentityCheck({ client, now = () => new Date(), ha
     if (!digest) return [];
     try {
       const { redirectFiles } = await tarballs.summary(pkg.name, pkg.version, digest);
-      const entry = entryCandidates(manifest.main);
+      const entry = entryCandidates(manifest.main, manifest.exportsEntries);
       return redirectFiles.some((file) => entry.includes(file)) ? [finding('block', 80, YOUNG_REDIRECT_REASON)] : [];
     } catch (error) {
       const message = String(/** @type {any} */ (error)?.message ?? error).slice(0, MAX_ERROR_LENGTH);

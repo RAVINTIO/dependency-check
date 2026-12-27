@@ -66,13 +66,31 @@ const NAVIGATION = new RegExp(
     `|(?<![\\w$.])${GLOBAL}\\s*\\.\\s*location\\s*=(?!=)`,
 );
 
-/** A hard-coded http(s) URL with a host. The `www.w3.org` XML namespaces, such as the SVG one, do not count. */
-const OUTSIDE_URL = /\bhttps?:\/\/(?!www\.w3\.org[/'"`])[a-z0-9-]+(?:\.[a-z0-9-]+)+/i;
+/** A quoted http(s) URL with a host. The `www.w3.org` XML namespaces, such as the SVG one, do not count. */
+const QUOTED_URL = `['"\`]https?:\\/\\/(?!www\\.w3\\.org[/'"\`])[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+`;
+
+/** Navigation whose target starts with a quoted outside URL (REQ-180). */
+const REDIRECT = new RegExp(`(?:${NAVIGATION.source})\\s*${QUOTED_URL}`);
+
+/** The most distinct names one file's check looks up, which bounds the work on a large bundle. */
+const MAX_NAMED_TARGETS = 50;
+
+/** Navigation to a plain name, such as `location.replace(destination)`. Group 1 holds the name. */
+const NAMED_TARGET = new RegExp(`(?:${NAVIGATION.source})\\s*([A-Za-z_$][\\w$]*)\\s*(?=[),;}\\n]|$)`, 'g');
 
 /**
- * Tells whether a file's text sends the browser to a hard-coded outside URL (ADR-0099).
+ * Tells whether a file's text sends the browser to a hard-coded outside URL (ADR-0099). The URL is the target
+ * itself, or a name that the file declares with that URL. A URL elsewhere in the file does not count (REQ-180).
  * @param {string} text
+ * @returns {boolean}
  */
 export function redirectsPage(text) {
-  return NAVIGATION.test(text) && OUTSIDE_URL.test(text);
+  if (REDIRECT.test(text)) return true;
+  // A name counts when the file declares it with a quoted outside URL, as the earliest siblings do.
+  const names = new Set([...text.matchAll(NAMED_TARGET)].map((m) => m[1]));
+  for (const name of [...names].slice(0, MAX_NAMED_TARGETS)) {
+    const escaped = name.replace(/\$/g, '\\$');
+    if (new RegExp(`(?<![\\w$])(?:const|let|var)\\s+${escaped}\\s*=\\s*${QUOTED_URL}`).test(text)) return true;
+  }
+  return false;
 }

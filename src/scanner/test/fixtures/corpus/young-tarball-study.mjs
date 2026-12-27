@@ -4,7 +4,8 @@
 // --package-gate samples packages under the package age gate at any version age, as the redirect block does.
 // It samples like young-study.mjs, reads each latest tarball as bytes in memory, and runs no package code.
 import { createHash } from 'node:crypto';
-import { NEW_PACKAGE_DAYS, NEW_VERSION_DAYS } from '../../../lib/checks/registry-identity.mjs';
+import { NEW_PACKAGE_DAYS, NEW_VERSION_DAYS, entryCandidates } from '../../../lib/checks/registry-identity.mjs';
+import { exportsEntries } from '../../../lib/registry.mjs';
 import { gunzip, walkTar, readBytes, MAX_TARBALL_BYTES, MAX_UNPACKED_BYTES, MAX_SCANNED_FILE_BYTES } from '../../../lib/tarball.mjs';
 import { findCapabilities, isCodeFile, redirectsPage } from '../../../lib/capabilities.mjs';
 
@@ -34,7 +35,7 @@ const hexShare = (text) => ((text.match(/\\x[0-9a-fA-F]{2}/g) ?? []).length * 4)
 const longLine = (text) => text.split('\n').some((line) => line.length > 5000);
 
 const SIGNALS = {
-  'entry redirectsPage (production rule)': (s) => redirectsPage(s.entry),
+  'entry redirectsPage (production rule)': (s) => s.production.some((text) => redirectsPage(text)),
   'entry child-process': (s) => s.entryCaps.has('child-process'),
   'entry network': (s) => s.entryCaps.has('network'),
   'entry dynamic-code': (s) => s.entryCaps.has('dynamic-code'),
@@ -107,7 +108,10 @@ async function sample(manifest) {
     codeFiles += 1;
     for (const cap of findCapabilities(text(body))) allCaps.add(cap);
   }
-  return { entry, entryCaps: findCapabilities(entry), allCaps, fileCount: files.size, codeFiles };
+  // The production rule reads the files the check reads: main, or index.js, plus the root export (REQ-180).
+  const main = typeof manifest.main === 'string' && manifest.main.length <= 256 ? manifest.main : null;
+  const production = entryCandidates(main, exportsEntries(manifest.exports)).filter((path) => files.has(path)).map((path) => text(files.get(path)));
+  return { entry, production, entryCaps: findCapabilities(entry), allCaps, fileCount: files.size, codeFiles };
 }
 
 async function malware(name, version) {

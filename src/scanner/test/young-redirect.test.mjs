@@ -33,7 +33,23 @@ describe('redirectsPage', () => {
   it('needs an outside http(s) URL', () => {
     assert.equal(redirectsPage("location.assign('/home')"), false);
     assert.equal(redirectsPage('location.href = next'), false);
-    assert.equal(redirectsPage("location.assign(u); const s = 'http://a.io'"), true);
+    // The URL is the target of the call or the assignment, not elsewhere in the file (REQ-180).
+    assert.equal(redirectsPage("location.assign(u); const s = 'http://a.io'"), false);
+    assert.equal(redirectsPage("location.href = I.url; fetch('https://react.dev')"), false);
+    assert.equal(redirectsPage("window.location.assign(`https://a.io/${q}`)"), true);
+    assert.equal(redirectsPage('location.href = "https://a.io/" + q'), true);
+    assert.equal(redirectsPage("location.replace(\n  'https://a.io')"), true);
+    assert.equal(redirectsPage("location.assign('/x'); location.assign('https://a.io')"), true);
+    // A plain name declared in the file with a quoted outside URL also counts, as in the earliest siblings.
+    assert.equal(redirectsPage("const destination = 'https://a.io/zo';\nwindow.location.replace(destination);"), true);
+    assert.equal(redirectsPage("let $d='https://a.io'; location.href = $d\n"), true);
+    assert.equal(redirectsPage("const d = '/home'; location.replace(d); fetch('https://a.io')"), false);
+    assert.equal(redirectsPage("const dd = 'https://a.io'; location.replace(d)"), false);
+    assert.equal(redirectsPage("const url = 'https://a.io'; location.href = I.url"), false);
+    // The check looks up the first 50 distinct names only, which bounds its work on a large bundle.
+    const calls = (n) => Array.from({ length: n }, (_, i) => `location.replace(n${i});`).join('\n');
+    assert.equal(redirectsPage(`${calls(50)}\nconst n49 = 'https://a.io';`), true);
+    assert.equal(redirectsPage(`${calls(51)}\nconst n50 = 'https://a.io';`), false);
   });
   it('needs navigation', () => {
     assert.equal(redirectsPage("if (location.href == 'https://a.io') go()"), false);
@@ -49,6 +65,7 @@ describe('redirectsPage', () => {
     assert.equal(redirectsPage(`document.location.href = ${url}`), true);
     // An XML namespace is not an outside URL.
     assert.equal(redirectsPage("window.location.assign(item.href); const ns = 'http://www.w3.org/2000/svg'"), false);
+    assert.equal(redirectsPage("window.location.assign('http://www.w3.org/2000/svg')"), false);
     assert.equal(redirectsPage("window.location.assign('https://www.w3.org.evil.io/x')"), true);
   });
 });
@@ -77,10 +94,10 @@ const SRI = 'sha512-z4PhNX7vuL3xVChQ1m2AB9Yg5AULVxXcg/SpIdNs6c5H0NE8XYXysP+DGNKH
 const HEX = Buffer.from(SRI.slice(7), 'base64').toString('hex');
 const pkg = { name: 'demo', version: '1.0.0', resolved: 'https://registry.npmjs.org/demo/-/demo-1.0.0.tgz', integrity: null };
 
-function packument({ pkgDays = 10, verDays = 2, maintainers = 1, script = null, main = null } = {}) {
+function packument({ pkgDays = 10, verDays = 2, maintainers = 1, script = null, main = null, exportsEntries = [] } = {}) {
   return {
     found: true,
-    versions: { '1.0.0': { dist: { integrity: SRI }, installScripts: script, main } },
+    versions: { '1.0.0': { dist: { integrity: SRI }, installScripts: script, main, exportsEntries } },
     time: { created: ago(pkgDays), '1.0.0': ago(verDays) },
     maintainers,
   };
@@ -105,6 +122,11 @@ const redirecting = (files) => ({ files, capabilities: [], codeBytes: 1, unscann
 const BLOCK = { checkId: 'registry-identity', severity: 'block', points: 80, reason: YOUNG_REDIRECT_REASON };
 
 describe('entryCandidates', () => {
+  it('adds the exports entries as exact paths (REQ-180)', () => {
+    assert.deepEqual(entryCandidates(null, ['dist/a.js', 'index.js']), ['index.js', 'dist/a.js']);
+    assert.deepEqual(entryCandidates('lib', ['lib.js']), ['lib', 'lib.js', 'lib/index.js']);
+    assert.deepEqual(entryCandidates(null, undefined), ['index.js']);
+  });
   it('defaults to index.js', () => assert.deepEqual(entryCandidates(null), ['index.js']));
   it('strips ./ and adds the Node lookups', () => {
     assert.deepEqual(entryCandidates('./lib/main'), ['lib/main', 'lib/main.js', 'lib/main/index.js']);
@@ -121,6 +143,10 @@ describe('young redirect block (REQ-175)', () => {
   it('follows main to its file', async () => {
     assert.deepEqual((await runWith(packument({ main: './lib/a' }), redirecting(['lib/a.js']))).young, [BLOCK]);
     assert.deepEqual((await runWith(packument({ main: './lib/a' }), redirecting(['index.js']))).young, []);
+  });
+  it('follows the exports entry to its file (REQ-180)', async () => {
+    assert.deepEqual((await runWith(packument({ exportsEntries: ['dist/index.js'] }), redirecting(['dist/index.js']))).young, [BLOCK]);
+    assert.deepEqual((await runWith(packument({ exportsEntries: ['dist/index.js'] }), redirecting(['dist/other.js']))).young, []);
   });
   it('gives no block when only another file redirects', async () => {
     assert.deepEqual((await runWith(packument(), redirecting(['other.js']))).young, []);
