@@ -35,7 +35,7 @@ The `known-vulnerability` check also weighs each advisory by how likely an attac
 
 ## Registry identity
 
-The `registry-identity` check compares each package version with the npm registry. It fetches each package name once per run, with at most 8 calls at once. Across all checks, the scan keeps at most 8 requests in flight per host, and scores up to 8 packages at once (ADR-0083).
+The `registry-identity` check compares each package version with the npm registry. It fetches each name once per run, at most 8 at once. Across all checks, the scan keeps at most 8 requests in flight per host, and scores up to 8 packages at once (ADR-0083).
 
 | Case | Decision | Points |
 |------|----------|--------|
@@ -48,7 +48,7 @@ The `registry-identity` check compares each package version with the npm registr
 | The version is under 7 days old | `warn` | 20 |
 | The package is under 30 days old | `warn` | 20 |
 | Both age cases, 1 maintainer, and an install script ([ADR-0088](adr/0088-young-npm-malware-block.md)) | `block` | 80 |
-| Install script hides a [payload](capability-checks.md#hidden-install-payloads) | `block` | 100 |
+| Install script hides a [payload](capability-checks.md#hidden-install-payloads) or [sends secrets](capability-checks.md#exfiltration) | `block` | 100 |
 | Package under 30 days, any version age, 1 maintainer, no install script, entry file sends the browser to an outside URL ([ADR-0099](adr/0099-young-npm-redirect-block.md)) | `block` | 80 |
 
 - The check compares hashes only where the lockfile and the registry share an algorithm. The registry must hold every lockfile digest of that algorithm. With no shared algorithm, the package version gets an `info` finding.
