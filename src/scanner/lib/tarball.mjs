@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 
 import { discardBody } from './body.mjs';
-import { CAPABILITIES, findCapabilities, hidesPayload, isCodeFile, redirectsPage } from './capabilities.mjs';
+import { CAPABILITIES, findCapabilities, hidesPayload, isCodeFile, redirectsPage, sendsSecrets } from './capabilities.mjs';
 import { REGISTRY_URL } from './registry.mjs';
 
 /** The time a tarball download may take, in milliseconds. */
@@ -232,7 +232,7 @@ export function walkTar(tar, visit) {
 }
 
 /**
- * @typedef {{ files: string[], capabilities: import('./capabilities.mjs').Capability[], codeBytes: number, unscanned: number, redirectFiles: string[], hiddenInstallFiles: string[] }} TarballSummary
+ * @typedef {{ files: string[], capabilities: import('./capabilities.mjs').Capability[], codeBytes: number, unscanned: number, redirectFiles: string[], hiddenInstallFiles: string[], exfiltratingInstallFiles: string[] }} TarballSummary
  */
 
 /**
@@ -272,7 +272,7 @@ export function summariseTar(tar) {
     codeBytes,
     unscanned,
     redirectFiles: redirectFiles.sort(),
-    hiddenInstallFiles: hiddenInstallFiles(entries),
+    ...installFindings(entries),
   };
 }
 
@@ -295,12 +295,12 @@ function textOf(body) {
 }
 
 /**
- * Lists the install files that hide a payload (REQ-184): each file that an install script in `package.json` runs
- * with `node`, and `package.json` itself for inline `node -e` code. No script runs.
+ * Returns the code that the install scripts in `package.json` run, keyed by file: each file that a script runs with
+ * `node`, and `package.json` itself for inline `node -e` code. No script runs.
  * @param {Map<string, Buffer | null>} entries
- * @returns {string[]}
+ * @returns {Array<[string, string]>}
  */
-function hiddenInstallFiles(entries) {
+function installCode(entries) {
   const manifestText = textOf(entries.get('package.json'));
   if (manifestText === null) return [];
   let scripts;
@@ -310,22 +310,32 @@ function hiddenInstallFiles(entries) {
     return [];
   }
   if (!scripts || typeof scripts !== 'object') return [];
-  /** @type {Set<string>} */
-  const out = new Set();
+  /** @type {Array<[string, string]>} */
+  const out = [];
   for (const name of INSTALL_SCRIPTS) {
     const script = Object.hasOwn(scripts, name) ? scripts[name] : undefined;
     if (typeof script !== 'string') continue;
-    for (const m of script.matchAll(INLINE_CODE)) {
-      if (hidesPayload((m[1] ?? m[2]).replace(/\\(.)/g, '$1'))) out.add('package.json');
-    }
+    for (const m of script.matchAll(INLINE_CODE)) out.push(['package.json', (m[1] ?? m[2]).replace(/\\(.)/g, '$1')]);
     for (const m of script.matchAll(NODE_FILE)) {
       const path = m[1].replace(/^(?:\.\/)+/, '');
       const file = [path, `${path}.js`, `${path}/index.js`].find((p) => isCodeFile(p) && entries.get(p));
       const text = file === undefined ? null : textOf(entries.get(file));
-      if (file !== undefined && text !== null && hidesPayload(text)) out.add(file);
+      if (file !== undefined && text !== null) out.push([file, text]);
     }
   }
-  return [...out].sort();
+  return out;
+}
+
+/**
+ * Lists the install files that hide a payload (REQ-184) and those that send secrets (REQ-185).
+ * @param {Map<string, Buffer | null>} entries
+ * @returns {{ hiddenInstallFiles: string[], exfiltratingInstallFiles: string[] }}
+ */
+function installFindings(entries) {
+  const code = installCode(entries);
+  /** @param {(text: string) => boolean} rule */
+  const filesFor = (rule) => [...new Set(code.filter(([, text]) => rule(text)).map(([file]) => file))].sort();
+  return { hiddenInstallFiles: filesFor((text) => hidesPayload(text)), exfiltratingInstallFiles: filesFor(sendsSecrets) };
 }
 
 /**

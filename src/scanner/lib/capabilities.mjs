@@ -192,3 +192,46 @@ export function hidesPayload(text, depth = 1) {
   }
   return false;
 }
+
+/** The whole environment passed to a serialiser, such as `JSON.stringify(process.env)` (ADR-0105). */
+const SERIAL_ENV = /(?:\bJSON\s*\.\s*stringify|\bObject\s*\.\s*(?:entries|keys|values)|\bnew\s+URLSearchParams|\bquerystring\s*\.\s*stringify)\s*\(\s*process\s*\.\s*env\s*[),]/;
+
+/** The `child_process` calls whose first argument names a command or a program. */
+const CHILD_CALLS = new Set(['exec', 'execSync', 'execFile', 'execFileSync', 'spawn', 'spawnSync']);
+
+/** A recon command at the start of a shell segment, or a read of a credential file. */
+const RECON = /(?:^|[;&|]\s*)(?:whoami|hostname|printenv|env|id|uname|ifconfig|ipconfig)(?![\w.-])|\b(?:cat|type|more)\s+\S*(?:\.npmrc|\.ssh[/\\]|\.aws[/\\]|\.git-credentials)/;
+
+/** A string that names a credential file or folder, alone or at the end of a path. */
+const CREDENTIAL_PATH = /(?:^|[/\\~])(?:\.npmrc|\.ssh|id_rsa|id_ed25519|\.git-credentials|\.aws[/\\]credentials|\.docker[/\\]config\.json)$/;
+
+/**
+ * Tells whether a file sends secrets to the network (REQ-185). The file needs the network capability and a secret
+ * source: the whole `process.env` in serial form, a recon command in a `child_process` call, or a credential path.
+ * The rule folds string literals, so a joined or decoded command or path counts. It tracks no data flow (ADR-0105).
+ * @param {string} text
+ * @returns {boolean}
+ */
+export function sendsSecrets(text) {
+  const found = findCapabilities(text);
+  if (!found.has('network')) return false;
+  if (SERIAL_ENV.test(text)) return true;
+  const tokens = tokenize(text);
+  const names = constants(tokens);
+  const shell = found.has('child-process');
+  let calls = 0;
+  for (let i = 0; i < tokens.length && calls < MAX_RUN_CODES; i += 1) {
+    const tok = tokens[i];
+    if (tok.type === 'str' && CREDENTIAL_PATH.test(tok.value)) return true;
+    if (!shell || tok.type !== 'name' || !CHILD_CALLS.has(tok.value) || !isToken(tokens[i + 1], '(')) continue;
+    calls += 1;
+    const start = callArguments(tokens, i + 1)[0];
+    const command = start === undefined ? null : foldAt(tokens, start, names);
+    if (command !== null && (RECON.test(command) || CREDENTIAL_PATH.test(command))) return true;
+  }
+  // A credential path that the file builds, such as `'/.' + 'npmrc'`, counts once folded.
+  for (const value of names.values()) {
+    if (typeof value === 'string' && CREDENTIAL_PATH.test(value)) return true;
+  }
+  return false;
+}

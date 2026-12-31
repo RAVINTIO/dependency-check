@@ -422,6 +422,7 @@ describe('REQ-048 tarball capabilities: summary', () => {
       unscanned: 0,
       redirectFiles: [],
       hiddenInstallFiles: [],
+      exfiltratingInstallFiles: [],
     });
   });
 
