@@ -91,9 +91,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T07:40:22Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T07:41:41Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `79` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
 | Agents spawned | `0` |
@@ -102,3 +102,38 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Rework: REQ-186 (U1): the setuptools .pth shim matched the __import__ pattern in a live run (2026-12-31T07:41:02Z)
 - Docs edit pass: inline (23 added lines), 1 cycle, 0 edits, prose-check exit 0 (2026-12-31T07:41:40Z)
+- Complete: P3 (2026-12-31T07:41:41Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T07:41:41Z` |
+| End | `2026-12-31T07:42:05Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `24` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 1 (2026-12-31T07:42:05Z)
+- Complete: P4 (2026-12-31T07:42:05Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `7` |
+| Total wall clock (s) | `471` |
+| Total agents spawned | `0` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `0` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `1` |
+| Phases skipped | `none` |
