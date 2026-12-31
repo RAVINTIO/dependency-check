@@ -1,6 +1,6 @@
 ---
 title: "Feature Brief - pypi-content"
-summary: "The scanner flags code that sends environment data, command output, or credential files to the network."
+summary: "The scanner reads setup.py and .pth files of young PyPI packages and blocks install downloads and hidden code."
 status: "approved"
 version: "0.95.0"
 ---
@@ -16,7 +16,7 @@ Behaviour-based malware detection, item 6: PyPI content (ADR-0103, ADR-0106).
 
 | Feature | User Stories | Priority | Wave |
 |---------|-------------|----------|------|
-| PyPI content signals | As a maintainer, I see a block when a young PyPI package downloads and runs code at install or hides code in a `.pth` file, so that it never runs. | must-have | 1 |
+| PyPI content signals | As a maintainer, I see a block when a young PyPI package hides code in `setup.py` or `.pth`, so it never runs. | must-have | 1 |
 
 ## Waves
 

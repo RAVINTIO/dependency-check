@@ -36,3 +36,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: clean-clone npm test at the PR 112 head, whose code main holds, 2317 passed, 0 failed. (2026-12-31T07:34:21Z)
+
+- Scope Lock (happy): a 3-day-old PyPI package whose `setup.py` pipes `curl` to `sh` blocks [source: agent]
+- Scope Lock (first-run): no setup changes, the check reads the release files on the first scan [source: agent]
+- Scope Lock (error): a failed download or a hash mismatch gives an info finding and no block [source: agent]
+- Scope Lock (continuity): the docs and ADR-0106 record the rules and their scores [source: agent]
+- Scope Lock complete. All four scenario paths captured.
