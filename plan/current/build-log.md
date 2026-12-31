@@ -35,3 +35,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean-clone npm test at the 0000121 archive code, 2309 passed, 0 failed. No code changed since that run. (2026-12-31T07:27:07Z)
+- Backlog 0000127: left. It serves test stability, not this row. (2026-12-31T07:27:07Z)
