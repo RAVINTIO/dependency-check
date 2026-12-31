@@ -42,3 +42,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error): a failed download or a hash mismatch gives an info finding and no block [source: agent]
 - Scope Lock (continuity): the docs and ADR-0106 record the rules and their scores [source: agent]
 - Scope Lock complete. All four scenario paths captured.
+- Design confirmed: agent (2026-12-31T07:35:52Z)
+- Run speed: fast (2026-12-31T07:35:52Z)
