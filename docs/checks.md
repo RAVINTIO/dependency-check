@@ -66,10 +66,11 @@ For a PyPI package, the check reads `pypi.org/pypi/{name}/json` once per name pe
 | PyPI lists no such version, or lists it with no files | `block` | 80 |
 | The first file of the version is under 7 days old | `warn` | 20 |
 | The first file of the package is under 30 days old | `warn` | 20 |
+| A young package's `setup.py` or `.pth` runs [install code](capability-checks.md#pypi-content) | `block` | 100 |
 
-- The check reads a package with no `resolved` URL or one on `pypi.org` or `files.pythonhosted.org`. A git URL or any other host gets an `info` finding and no call.
-- A private package with no `resolved` URL blocks, as PyPI does not know it. Pass `--no-public-lookup` to send no such name to PyPI. Each one then gets an `info` finding.
-- If a PyPI read fails, the package version gets an `info` finding that starts with `PyPI lookup failed`.
+- The check reads a package with no `resolved` URL or one on `pypi.org` or `files.pythonhosted.org`. Any other host gets an `info` finding and no call.
+- A private package with no `resolved` URL blocks, as PyPI does not know it. With `--no-public-lookup`, each such name gets an `info` finding and no call.
+- A failed PyPI read gives an `info` finding that starts with `PyPI lookup failed`.
 
 ## Name traps
 

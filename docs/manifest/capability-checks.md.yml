@@ -10,6 +10,7 @@ sections:
   - "Behaviour analyser"
   - "Hidden install payloads"
   - "Exfiltration"
+  - "PyPI content"
 limits:
   words: 1200
   list_items: 10
