@@ -101,3 +101,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Rework: REQ-188 (U1): a live sweep matched 41 of 50 siblings, so the seed list gains a third live shape (2026-12-31T07:58:18Z)
+- Docs edit pass: subagent (51 added lines), 2 cycles, 1 edit, prose-check exit 0 (2026-12-31T08:00:08Z)
