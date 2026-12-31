@@ -1,6 +1,6 @@
 # ADR-0108: Campaign fingerprints
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-31
 **Decided by:** agent
 

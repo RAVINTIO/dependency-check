@@ -113,7 +113,7 @@
 | [ADR-0105](adr/0105-exfiltration-rule.md) | Exfiltration rule | accepted |
 | [ADR-0106](adr/0106-pypi-content-signals.md) | PyPI content signals | accepted |
 | [ADR-0107](adr/0107-rubygems-content-signals.md) | RubyGems content signals | accepted |
-| [ADR-0108](adr/0108-campaign-fingerprints.md) | Campaign fingerprints | proposed |
+| [ADR-0108](adr/0108-campaign-fingerprints.md) | Campaign fingerprints | accepted |
 
 ## Status key
 
