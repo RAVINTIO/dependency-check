@@ -113,7 +113,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 99 | 0000122-exfiltration | Exfiltration | Flag environment or command output sent to the network | shipped | [#112](https://github.com/RAVINTIO/dependency-check/pull/112) |
 | 100 | 0000123-pypi-content | PyPI content signals | Young PyPI packages: `setup.py` and `.pth` signals | shipped | [#113](https://github.com/RAVINTIO/dependency-check/pull/113) |
 | 101 | 0000124-rubygems-content | RubyGems content signals | Young gems: `extconf.rb` and install hook signals | shipped | [#113](https://github.com/RAVINTIO/dependency-check/pull/113) |
-| 102 | 0000125-campaign-fingerprints | Campaign detection | Block a package that shares a known campaign fingerprint | planned | - |
+| 102 | 0000125-campaign-fingerprints | Campaign detection | Block a package that shares a known campaign fingerprint | active | - |
 | 103 | 0000126-malware-remeasure | Malware re-measure | Rerun the benchmark and the live studies over every rule | planned | - |
 
 ## Change log
@@ -350,3 +350,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-31T07:42:18Z: 0000124-rubygems-content set to active (first planned row).
 - 2026-12-31T07:49:00Z: 0000123-pypi-content set to shipped (PR 113 squashed into main).
 - 2026-12-31T07:49:01Z: 0000124-rubygems-content set to shipped (PR 113 squashed into main).
+- 2026-12-31T07:50:57Z: 0000125-campaign-fingerprints set to active (first planned row).
