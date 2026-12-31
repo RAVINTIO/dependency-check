@@ -28,8 +28,8 @@ The behaviour-based malware goal is met. The scanner now folds JavaScript consta
 
 ## Speed
 
-Goal to merge: 1.4 hours across 8 runs
-Active: 2.0 hours. Ship share: 45%
+Goal to merge: 5.6 hours across 9 runs
+Active: 2.2 hours. Ship share: 43%
 
 ## Decisions
 
