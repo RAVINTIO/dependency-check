@@ -16,7 +16,7 @@ Behaviour-based malware detection, item 7: campaign fingerprints (ADR-0103, ADR-
 
 | Feature | User Stories | Priority | Wave |
 |---------|-------------|----------|------|
-| Campaign fingerprints | As a maintainer, I see a block when a young npm package copies the code of a known campaign, so a new copy fails on day 0. | must-have | 1 |
+| Campaign fingerprints | As a maintainer, I see a block when a young npm package copies known campaign code, so a new copy fails on day 0. | must-have | 1 |
 
 ## Waves
 

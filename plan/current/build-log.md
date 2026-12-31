@@ -35,3 +35,12 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean-clone npm test at the batch 3 merge code, 2340 passed, 0 failed. (2026-12-31T07:52:16Z)
+- Scope Lock (happy): a 2-day-old npm copy of the seeded redirect file under a new name and host blocks [source: agent]
+- Scope Lock (first-run): no setup changes, the seed list ships with the scanner [source: agent]
+- Scope Lock (error): a failed tarball read gives an info finding and no block [source: agent]
+- Scope Lock (continuity): the docs and ADR-0108 record the rule and its score [source: agent]
+- Scope Lock complete. All four scenario paths captured.
+- Design confirmed: agent (2026-12-31T07:52:22Z)
+- Run speed: fast (2026-12-31T07:52:31Z)
+- Complete: P0 (2026-12-31T07:52:31Z)
