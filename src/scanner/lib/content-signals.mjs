@@ -8,7 +8,7 @@ const PIPED_DOWNLOAD = /\b(?:curl|wget)\b[^|\n'"`]*\|\s*(?:sudo\s+)?(?:sh|bash|z
 const RUN_FETCHED = /\b(?:exec|eval)\s*\(\s*(?:[\w.]*\.)?(?:urlopen|get)\s*\([^()]*\)\s*\.\s*(?:read\s*\(|text\b|content\b)/;
 
 /** A call in a `.pth` line that runs code or a shell. */
-const PTH_RUN = /\b(?:exec|eval|__import__)\s*\(|\bos\s*\.\s*(?:system|popen)\s*\(|\bsubprocess\s*\.\s*\w+\s*\(/;
+const PTH_RUN = /\b(?:exec|eval)\s*\(|\bos\s*\.\s*(?:system|popen)\s*\(|\bsubprocess\s*\.\s*\w+\s*\(/;
 
 /**
  * Tells whether install code downloads and runs code (REQ-186): a download piped to a shell, or a fetched body run.
@@ -21,7 +21,8 @@ export function downloadsAndRuns(text) {
 
 /**
  * Tells whether a `.pth` file runs code (REQ-186). Python runs each line that starts with `import` at every start.
- * A plain import does not count. The line must also call `exec`, `eval`, `os.system`, or `subprocess`.
+ * A plain import, or `__import__` of a module as in the setuptools shim, does not count. The line must call
+ * `exec`, `eval`, `os.system`, or `subprocess`.
  * @param {string} text
  * @returns {boolean}
  */

@@ -33,6 +33,8 @@ describe('pthRunsHiddenCode', () => {
   it('gives false for path lines and plain imports', () => {
     assert.equal(pthRunsHiddenCode('/opt/lib/python3/site-packages\n./src'), false);
     assert.equal(pthRunsHiddenCode("import _virtualenv"), false);
+    // The setuptools shim line imports a module by name and runs no hidden code.
+    assert.equal(pthRunsHiddenCode("import os; var = 'X'; enabled = os.environ.get(var, 'local') == 'local'; enabled and __import__('_distutils_hack').add_shim(); "), false);
     assert.equal(pthRunsHiddenCode("x = 1; exec(code)"), false);
   });
 });
