@@ -67,4 +67,4 @@ The tarball read lists the install files that hide a payload. It reads the `prei
 - a recon command, such as `whoami` or `cat ~/.npmrc`, as the first argument of a `child_process` call
 - a string that names a credential file, such as `.npmrc`, `.ssh`, `id_rsa`, or `.aws/credentials`
 
-The rule folds string literals, so a joined or decoded command counts. A single variable such as `process.env.PORT` does not count, and neither does `env: process.env`. The rule tracks no data flow. The tarball read lists the install files that send secrets. The `registry-identity` check blocks such a version at 100 points, in the same way as a hidden payload.
+The rule folds string literals, so a joined or decoded command counts. A single variable such as `process.env.PORT` does not count, and neither does `env: process.env`. The rule tracks no data flow. The tarball read lists the install files that send secrets. The `registry-identity` check blocks a version with an install script and such a file at 100 points, as it does for a hidden payload.
