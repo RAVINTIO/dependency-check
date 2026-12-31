@@ -24,3 +24,9 @@ Option 1. The shape is the sha256 of the token sequence from `js-fold.mjs`, with
 - The identity check reads the tarball of every young npm package, not only single-maintainer ones.
 - A campaign that rewrites its code gives a new shape. The list grows by hand from live samples.
 - The benchmark adds a `campaign` rule with one malicious copy and one benign file of the same size.
+
+## Results
+
+- The seed list holds 3 live shapes of the `stonebrook-amber` account and the 2 shapes of corpus samples m01 and m02.
+- A live sweep matched all 50 packages of the account. The first 2 seeds alone matched 41.
+- 20 popular packages with 4522 files gave 0 matches.
