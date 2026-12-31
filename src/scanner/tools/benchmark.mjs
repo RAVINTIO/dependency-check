@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { hidesPayload, redirectsPage, sendsSecrets } from '../lib/capabilities.mjs';
+import { downloadsAndRuns, pthRunsHiddenCode } from '../lib/content-signals.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -18,8 +19,9 @@ export const CORPUS = join(HERE, '..', 'test', 'fixtures', 'malware-corpus', 'co
  */
 export const RULES = {
   redirect: redirectsPage,
-  'obfuscated-install': (text) => hidesPayload(text),
+  'obfuscated-install': (text) => hidesPayload(text) || pthRunsHiddenCode(text),
   exfiltration: sendsSecrets,
+  'install-download': downloadsAndRuns,
 };
 
 /**
