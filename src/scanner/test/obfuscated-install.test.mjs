@@ -48,6 +48,15 @@ describe('hidesPayload', () => {
     const deep = `eval(atob('${b64(`eval(atob('${b64(twice)}'))`)}'))`;
     assert.equal(hidesPayload(deep), false);
   });
+  it('decodes each code string once and at most 50 per file', () => {
+    const big = `const p = '${'x'.repeat(90_000)}';\n${'eval(p);\n'.repeat(5000)}`;
+    const started = Date.now();
+    assert.equal(hidesPayload(big), false);
+    assert.ok(Date.now() - started < 2000);
+    const many = Array.from({ length: 50 }, (_, k) => `eval('${k}');`).join('\n');
+    assert.equal(hidesPayload(`${many}\neval(atob('${b64(SHELL)}'))`), false);
+    assert.equal(hidesPayload(`${many.split('\n').slice(1).join('\n')}\neval(atob('${b64(SHELL)}'))`), true);
+  });
   it('gives false for data, plain code, or code it cannot fold', () => {
     assert.equal(hidesPayload(`eval(atob('${b64('1 + 2')}'))`), false);
     assert.equal(hidesPayload(`const logo = atob('${b64(SHELL)}'); show(logo)`), false);

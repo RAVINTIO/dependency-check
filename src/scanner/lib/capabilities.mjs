@@ -140,6 +140,9 @@ function foldsToOutsideUrl(text) {
 /** The deepest chain of hidden code that `hidesPayload` decodes (ADR-0104). */
 export const MAX_PAYLOAD_DEPTH = 3;
 
+/** The most distinct code strings one file's check decodes, which bounds the work on a crafted file. */
+export const MAX_RUN_CODES = 50;
+
 /** A cheap test for a run call, so a file with none is never tokenized. */
 const RUN_CALL = /(?:\beval|\bFunction|\brunIn(?:This|New)?Context)\s*\(/;
 
@@ -175,11 +178,14 @@ export function hidesPayload(text, depth = 1) {
   if (!RUN_CALL.test(text)) return false;
   const tokens = tokenize(text);
   const names = constants(tokens);
-  for (let i = 0; i < tokens.length; i += 1) {
+  /** @type {Set<string>} */
+  const seen = new Set();
+  for (let i = 0; i < tokens.length && seen.size < MAX_RUN_CODES; i += 1) {
     const start = codeArgument(tokens, i);
     if (start === null) continue;
     const code = foldAt(tokens, start, names);
-    if (code === null) continue;
+    if (code === null || seen.has(code)) continue;
+    seen.add(code);
     const found = findCapabilities(code);
     if (found.has('child-process') || found.has('network')) return true;
     if (depth < MAX_PAYLOAD_DEPTH && hidesPayload(code, depth + 1)) return true;
