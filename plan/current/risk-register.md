@@ -14,7 +14,7 @@ version: "0.91.0"
 
 | ID | Category | Description | Likelihood | Impact | Mitigation | Status |
 |----|----------|------------|------------|--------|-----------|--------|
-| R-254 | availability | A crafted file makes the folder slow | medium | medium | Caps on tokens, depth, and length | open |
+| R-254 | availability | A crafted file makes the folder slow | medium | medium | Caps on tokens, depth, and length | mitigated |
 
 ## Assumptions Logged as Risks
 
