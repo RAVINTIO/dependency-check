@@ -83,3 +83,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Rework: REQ-189 (U1): the campaign set searched the package name, not its account, and read 0 packages (2026-12-31T11:20:15Z) (2026-12-31T11:20:15Z)
 - Tests run: REQ-189: malware-study (2026-12-31T11:21:28Z)
 - Done: U1 (code, inline, medium, 2026-12-31T11:21:28Z)
+- RED: U2 (2026-12-31T11:21:39Z)
+- GREEN: U2 (2026-12-31T11:21:46Z)
+- Done: U2 (content, inline, low, 2026-12-31T11:21:46Z)
