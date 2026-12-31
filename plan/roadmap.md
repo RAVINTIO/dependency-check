@@ -110,7 +110,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 96 | 0000119-js-analyser-core | Behaviour analyser core | Constant, string join, and decode folding over JavaScript, with no code run | shipped | [#111](https://github.com/RAVINTIO/dependency-check/pull/111) |
 | 97 | 0000120-runtime-redirect | Run-time redirect | The redirect rule uses the analyser for built URLs | shipped | [#111](https://github.com/RAVINTIO/dependency-check/pull/111) |
 | 98 | 0000121-obfuscated-install | Obfuscated install scripts | Decode install script payloads and block malicious ones | batched | - |
-| 99 | 0000122-exfiltration | Exfiltration | Flag environment or command output sent to the network | planned | - |
+| 99 | 0000122-exfiltration | Exfiltration | Flag environment or command output sent to the network | active | - |
 | 100 | 0000123-pypi-content | PyPI content signals | Young PyPI packages: `setup.py` and `.pth` signals | planned | - |
 | 101 | 0000124-rubygems-content | RubyGems content signals | Young gems: `extconf.rb` and install hook signals | planned | - |
 | 102 | 0000125-campaign-fingerprints | Campaign detection | Block a package that shares a known campaign fingerprint | planned | - |
@@ -342,3 +342,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-31T07:09:53Z: 0000120-runtime-redirect set to shipped (PR 111 squashed into main).
 - 2026-12-31T07:15:25Z: 0000121-obfuscated-install set to active (first planned row).
 - 2026-12-31T07:26:53Z: 0000121-obfuscated-install set to batched (archived, waits for the batch 2 PR).
+- 2026-12-31T07:26:59Z: 0000122-exfiltration set to active (first planned row).
