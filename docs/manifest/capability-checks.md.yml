@@ -12,6 +12,7 @@ sections:
   - "Exfiltration"
   - "PyPI content"
   - "RubyGems content"
+  - "Campaign shapes"
 limits:
   words: 1200
   list_items: 10
@@ -20,3 +21,4 @@ update_when:
   - "src/scanner/lib/checks/capability-diff.mjs"
   - "src/scanner/lib/capabilities.mjs"
   - "src/scanner/lib/js-fold.mjs"
+  - "src/scanner/lib/campaigns.mjs"
