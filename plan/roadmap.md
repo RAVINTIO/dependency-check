@@ -106,9 +106,9 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 92 | 0000113-redirect-sibling-check | Redirect sibling check | Run the young redirect rule against the sibling packages of `stonebrook-amber` and record the result | shipped | [#105](https://github.com/RAVINTIO/dependency-check/pull/105) |
 | 93 | 0000115-redirect-version-gate | Wider redirect gate | Block the redirect signal for packages under 30 days with 1 maintainer, whatever the version age (backlog 0000114) | shipped | [#107](https://github.com/RAVINTIO/dependency-check/pull/107) |
 | 94 | 0000117-redirect-literal-url | Literal redirect URL | `redirectsPage` needs the outside URL at the navigation call, then weigh `exports` for the entry file (backlog 0000116) | shipped | [#109](https://github.com/RAVINTIO/dependency-check/pull/109) |
-| 95 | 0000118-malware-benchmark | Malware benchmark | Labelled corpus and per-rule precision and recall in CI | batched | - |
-| 96 | 0000119-js-analyser-core | Behaviour analyser core | Constant, string join, and decode folding over JavaScript, with no code run | batched | - |
-| 97 | 0000120-runtime-redirect | Run-time redirect | The redirect rule uses the analyser for built URLs | active | - |
+| 95 | 0000118-malware-benchmark | Malware benchmark | Labelled corpus and per-rule precision and recall in CI | shipped | [#111](https://github.com/RAVINTIO/dependency-check/pull/111) |
+| 96 | 0000119-js-analyser-core | Behaviour analyser core | Constant, string join, and decode folding over JavaScript, with no code run | shipped | [#111](https://github.com/RAVINTIO/dependency-check/pull/111) |
+| 97 | 0000120-runtime-redirect | Run-time redirect | The redirect rule uses the analyser for built URLs | shipped | [#111](https://github.com/RAVINTIO/dependency-check/pull/111) |
 | 98 | 0000121-obfuscated-install | Obfuscated install scripts | Decode install script payloads and block malicious ones | planned | - |
 | 99 | 0000122-exfiltration | Exfiltration | Flag environment or command output sent to the network | planned | - |
 | 100 | 0000123-pypi-content | PyPI content signals | Young PyPI packages: `setup.py` and `.pth` signals | planned | - |
@@ -337,3 +337,6 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-31T06:44:22Z: 0000119-js-analyser-core set to active (first planned row).
 - 2026-12-31T07:03:20Z: 0000119-js-analyser-core set to batched (archived, waits for the batch 1 PR).
 - 2026-12-31T07:03:21Z: 0000120-runtime-redirect set to active (first planned row).
+- 2026-12-31T07:09:51Z: 0000118-malware-benchmark set to shipped (PR 111 squashed into main).
+- 2026-12-31T07:09:52Z: 0000119-js-analyser-core set to shipped (PR 111 squashed into main).
+- 2026-12-31T07:09:53Z: 0000120-runtime-redirect set to shipped (PR 111 squashed into main).
