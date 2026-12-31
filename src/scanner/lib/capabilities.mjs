@@ -1,5 +1,6 @@
 // Text patterns for the capabilities that a JavaScript file uses. See ADR-0021.
 // The scanner parses no JavaScript (ADR-0002), so each pattern reads the text.
+import { tokenize, constants, foldAt } from './js-fold.mjs';
 
 /**
  * @typedef {'obfuscation' | 'child-process' | 'dynamic-code' | 'network' | 'filesystem'} Capability
@@ -91,6 +92,47 @@ export function redirectsPage(text) {
   for (const name of [...names].slice(0, MAX_NAMED_TARGETS)) {
     const escaped = name.replace(/\$/g, '\\$');
     if (new RegExp(`(?<![\\w$])(?:const|let|var)\\s+${escaped}\\s*=\\s*${QUOTED_URL}`).test(text)) return true;
+  }
+  // A target that the file builds or decodes counts when it folds to an outside URL (REQ-183).
+  return NAVIGATION.test(text) && foldsToOutsideUrl(text);
+}
+
+/** An http(s) URL with a host, at the start of a folded string. The `www.w3.org` namespaces do not count. */
+const OUTSIDE_URL = /^https?:\/\/(?!www\.w3\.org(?:\/|$))[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/;
+
+/** @param {import('./js-fold.mjs').Token | undefined} t @param {string} v */
+const isToken = (t, v) => t !== undefined && t.type !== 'str' && t.type !== 'tpl' && t.value === v;
+
+/** @param {import('./js-fold.mjs').Token | undefined} t */
+const isGlobal = (t) => t !== undefined && t.type === 'name' && /^(?:window|self|top|parent|document|globalThis)$/.test(t.value);
+
+/**
+ * Returns the token index where the target of the navigation at `tokens[i]` starts, or null. A `location` that
+ * belongs to another object does not count. A comparison such as `location.href ==` folds to no value.
+ * @param {import('./js-fold.mjs').Token[]} tokens
+ * @param {number} i
+ * @returns {number | null}
+ */
+function targetStart(tokens, i) {
+  if (!isToken(tokens[i], 'location')) return null;
+  const onGlobal = isToken(tokens[i - 1], '.') && isGlobal(tokens[i - 2]);
+  if (isToken(tokens[onGlobal ? i - 3 : i - 1], '.')) return null;
+  if (onGlobal && isToken(tokens[i + 1], '=')) return i + 2;
+  if (!isToken(tokens[i + 1], '.')) return null;
+  if ((isToken(tokens[i + 2], 'assign') || isToken(tokens[i + 2], 'replace')) && isToken(tokens[i + 3], '(')) return i + 4;
+  return isToken(tokens[i + 2], 'href') && isToken(tokens[i + 3], '=') ? i + 4 : null;
+}
+
+/**
+ * Tells whether any navigation target in a file folds to an outside URL (REQ-183).
+ * @param {string} text
+ */
+function foldsToOutsideUrl(text) {
+  const tokens = tokenize(text);
+  const names = constants(tokens);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const start = targetStart(tokens, i);
+    if (start !== null && OUTSIDE_URL.test(foldAt(tokens, start, names) ?? '')) return true;
   }
   return false;
 }
