@@ -12,6 +12,7 @@
 //   6. Writes plan/.orchestrator-active, plan/.orchestrator-ack (the session id, or the time), and plan/.run-speed.
 //   7. Prints the baseline command from baseline-command.mjs and the paths to commit.
 //   8. Prints the P0 facts: version, last archive, backlog, skills inbox, and any like run (ADR-0062).
+//   9. Warns when GitHub may reject the commit email. It never prints the address (ADR-0081).
 //
 // The script never runs a git write. RAVINTIO_MARK_CLOCK replaces the clock for tests.
 // A refusal exits 2 with one stderr line and changes no file.
@@ -127,6 +128,25 @@ if (base.status === 0) {
   console.log(`Baseline: no command. ${base.stderr.trim()}`);
 }
 console.log(`Commit: git add ${ROADMAP} plan/current/build-log.md plan/.orchestrator-active plan/.orchestrator-ack`);
+
+// GitHub rejects a push that exposes a private email. The account setting is not readable here,
+// so any address outside the noreply domain gets a warning and never stops the start.
+function git(...argv) {
+  const r = spawnSync('git', argv, { encoding: 'utf8' });
+  return r.status === 0 ? r.stdout.trim() : '';
+}
+function commitEmail() {
+  if (!/^(https?:\/\/([^/@]*@)?|ssh:\/\/git@|git@)github\.com[:/]/i.test(git('remote', 'get-url', 'origin'))) {
+    return 'not checked, because origin is not on GitHub';
+  }
+  const open = ['author', 'committer'].filter((role) => {
+    const ident = git('var', `GIT_${role.toUpperCase()}_IDENT`);
+    return !/@users\.noreply\.github\.com> \d+ [+-]\d+$/i.test(ident);
+  });
+  if (!open.length) return 'ok';
+  return `warning. The ${open.join(' and ')} email is not a GitHub noreply address, so GitHub may reject the push. Run git config user.email with the noreply address from the GitHub email settings, before the first commit.`;
+}
+console.log(`Commit email: ${commitEmail()}`);
 
 // P0 facts (0000077 REQ-001, ADR-0062). A missing source prints none and never fails the start.
 function dirs(path) {

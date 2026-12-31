@@ -160,13 +160,16 @@ describe('young redirect block (REQ-175)', () => {
   for (const [label, options] of [
     ['an old package', { pkgDays: 30 }],
     ['2 maintainers', { maintainers: 2 }],
-    ['an install script', { script: 'abc' }],
   ]) {
     it(`reads no tarball for ${label}`, async () => {
       const { calls, young } = await runWith(packument(options), redirecting(['index.js']));
       assert.deepEqual([calls, young], [[], []]);
     });
   }
+  it('gives no redirect block with an install script, as the hidden install rule reads that tarball (REQ-184)', async () => {
+    const { calls, young } = await runWith(packument({ script: 'abc' }), redirecting(['index.js']));
+    assert.deepEqual([calls.length, young], [1, []]);
+  });
   it('blocks at any version age while the package is under 30 days old (REQ-179)', async () => {
     for (const verDays of [7, 20, 29]) {
       assert.deepEqual((await runWith(packument({ pkgDays: 29, verDays }), redirecting(['index.js']))).young, [BLOCK]);

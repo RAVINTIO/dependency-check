@@ -213,6 +213,10 @@ I'd organise the checks into seven areas, each answering one question about the 
 - **Use existing data sources rather than building your own:** deps.dev, OSV, OpenSSF Scorecard and the registry APIs already provide most of this.
 - **Keep each decision auditable:** record which checks fired and why the scanner allowed or blocked each package.
 
+## Next goals
+
+None.
+
 ## Limits
 
 None.

@@ -1,6 +1,6 @@
 // Text patterns for the capabilities that a JavaScript file uses. See ADR-0021.
 // The scanner parses no JavaScript (ADR-0002), so each pattern reads the text.
-import { tokenize, constants, foldAt } from './js-fold.mjs';
+import { tokenize, constants, foldAt, callArguments } from './js-fold.mjs';
 
 /**
  * @typedef {'obfuscation' | 'child-process' | 'dynamic-code' | 'network' | 'filesystem'} Capability
@@ -133,6 +133,105 @@ function foldsToOutsideUrl(text) {
   for (let i = 0; i < tokens.length; i += 1) {
     const start = targetStart(tokens, i);
     if (start !== null && OUTSIDE_URL.test(foldAt(tokens, start, names) ?? '')) return true;
+  }
+  return false;
+}
+
+/** The deepest chain of hidden code that `hidesPayload` decodes (ADR-0104). */
+export const MAX_PAYLOAD_DEPTH = 3;
+
+/** The most distinct code strings one file's check decodes, which bounds the work on a crafted file. */
+export const MAX_RUN_CODES = 50;
+
+/** A cheap test for a run call, so a file with none is never tokenized. */
+const RUN_CALL = /(?:\beval|\bFunction|\brunIn(?:This|New)?Context)\s*\(/;
+
+/** The `vm` methods that run a code string as their first argument. */
+const VM_RUNS = new Set(['runInThisContext', 'runInNewContext', 'runInContext']);
+
+/**
+ * Returns the token index of the code argument of the run call at `tokens[i]`, or null. A run call is `eval`,
+ * `Function` with or without `new`, or a `vm` run method. A member such as `obj.eval(` is not a run call.
+ * @param {import('./js-fold.mjs').Token[]} tokens
+ * @param {number} i
+ * @returns {number | null}
+ */
+function codeArgument(tokens, i) {
+  const tok = tokens[i];
+  if (tok.type !== 'name' || !isToken(tokens[i + 1], '(')) return null;
+  const member = isToken(tokens[i - 1], '.');
+  if (tok.value === 'eval' && !member) return callArguments(tokens, i + 1)[0] ?? null;
+  // The body of `Function` is its last argument.
+  if (tok.value === 'Function' && !member) return callArguments(tokens, i + 1).at(-1) ?? null;
+  if (VM_RUNS.has(tok.value) && member) return callArguments(tokens, i + 1)[0] ?? null;
+  return null;
+}
+
+/**
+ * Tells whether a file runs hidden code that loads `child_process` or a network module (REQ-184). The code is the
+ * folded argument of a run call. Decoded code that itself hides such a load counts, up to MAX_PAYLOAD_DEPTH.
+ * @param {string} text
+ * @param {number} [depth]
+ * @returns {boolean}
+ */
+export function hidesPayload(text, depth = 1) {
+  if (!RUN_CALL.test(text)) return false;
+  const tokens = tokenize(text);
+  const names = constants(tokens);
+  /** @type {Set<string>} */
+  const seen = new Set();
+  for (let i = 0; i < tokens.length && seen.size < MAX_RUN_CODES; i += 1) {
+    const start = codeArgument(tokens, i);
+    if (start === null) continue;
+    const code = foldAt(tokens, start, names);
+    if (code === null || seen.has(code)) continue;
+    seen.add(code);
+    const found = findCapabilities(code);
+    if (found.has('child-process') || found.has('network')) return true;
+    if (depth < MAX_PAYLOAD_DEPTH && hidesPayload(code, depth + 1)) return true;
+  }
+  return false;
+}
+
+/** The whole environment passed to a serialiser, such as `JSON.stringify(process.env)` (ADR-0105). */
+const SERIAL_ENV = /(?:\bJSON\s*\.\s*stringify|\bObject\s*\.\s*(?:entries|keys|values)|\bnew\s+URLSearchParams|\bquerystring\s*\.\s*stringify)\s*\(\s*process\s*\.\s*env\s*[),]/;
+
+/** The `child_process` calls whose first argument names a command or a program. */
+const CHILD_CALLS = new Set(['exec', 'execSync', 'execFile', 'execFileSync', 'spawn', 'spawnSync']);
+
+/** A recon command at the start of a shell segment, or a read of a credential file. */
+const RECON = /(?:^|[;&|]\s*)(?:whoami|hostname|printenv|env|id|uname|ifconfig|ipconfig)(?![\w.-])|\b(?:cat|type|more)\s+\S*(?:\.npmrc|\.ssh[/\\]|\.aws[/\\]|\.git-credentials)/;
+
+/** A string that names a credential file or folder, alone or at the end of a path. */
+const CREDENTIAL_PATH = /(?:^|[/\\~])(?:\.npmrc|\.ssh|id_rsa|id_ed25519|\.git-credentials|\.aws[/\\]credentials|\.docker[/\\]config\.json)$/;
+
+/**
+ * Tells whether a file sends secrets to the network (REQ-185). The file needs the network capability and a secret
+ * source: the whole `process.env` in serial form, a recon command in a `child_process` call, or a credential path.
+ * The rule folds string literals, so a joined or decoded command or path counts. It tracks no data flow (ADR-0105).
+ * @param {string} text
+ * @returns {boolean}
+ */
+export function sendsSecrets(text) {
+  const found = findCapabilities(text);
+  if (!found.has('network')) return false;
+  if (SERIAL_ENV.test(text)) return true;
+  const tokens = tokenize(text);
+  const names = constants(tokens);
+  const shell = found.has('child-process');
+  let calls = 0;
+  for (let i = 0; i < tokens.length && calls < MAX_RUN_CODES; i += 1) {
+    const tok = tokens[i];
+    if (tok.type === 'str' && CREDENTIAL_PATH.test(tok.value)) return true;
+    if (!shell || tok.type !== 'name' || !CHILD_CALLS.has(tok.value) || !isToken(tokens[i + 1], '(')) continue;
+    calls += 1;
+    const start = callArguments(tokens, i + 1)[0];
+    const command = start === undefined ? null : foldAt(tokens, start, names);
+    if (command !== null && (RECON.test(command) || CREDENTIAL_PATH.test(command))) return true;
+  }
+  // A credential path that the file builds, such as `'/.' + 'npmrc'`, counts once folded.
+  for (const value of names.values()) {
+    if (typeof value === 'string' && CREDENTIAL_PATH.test(value)) return true;
   }
   return false;
 }

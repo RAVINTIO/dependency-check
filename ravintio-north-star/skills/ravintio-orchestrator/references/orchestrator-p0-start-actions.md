@@ -19,6 +19,7 @@ Perform in order, before the self-check begins:
 4. <!-- rule: p0-start-stale-run-mode --> **Stale sentinels** (fresh starts only): `run-start.mjs` does this step. If `plan/.run-speed` exists with no `plan/current/` artifacts, it is stale from an incomplete ship. Delete it and continue. Delete `plan/.run-mode` wherever it exists. North Star has no run modes.
 
 5. <!-- rule: p0-start-sentinel --> **Write the sentinel**: `run-start.mjs` writes `plan/.orchestrator-active`, `plan/.orchestrator-ack`, and `plan/.run-speed`. It also sets the roadmap row to `active` and appends the change-log line. Commit the paths it prints.
+   - If it prints `Commit email: warning`, set the noreply address in the repo with `git config user.email` before the first commit. If you do not know the address, note the warning in the build log and go on.
    - Write the sentinel in a call of its own, before any `plan/` artifact. The `gate-write` hook checks the sentinel before a command runs, so it blocks a command that also writes an artifact.
    - Write `design.md` in a call of its own before any write outside `plan/` and `docs/`. The `gate-write` hook blocks those writes while no design exists.
    - Write each path from the repo root, never a bare name after `cd`. The hook resolves a bare name against the call's folder, so it reads the name as a path outside the design.

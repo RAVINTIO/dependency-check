@@ -2,6 +2,7 @@
 // archive each run, and the rules name them (feature 0000041).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { PACK, runScript, tempDir } from "./helpers.mjs";
@@ -274,5 +275,40 @@ test("req-002-phase-rules: the plan and validate skills name the phase drafts", 
   for (const [skill, n] of [["ravintio-plan", 1], ["ravintio-validate-and-accept", 3]]) {
     const t = readFileSync(join(PACK, "skills", skill, "SKILL.md"), "utf8");
     assert.match(t, new RegExp(`p0-draft\\.mjs[^\\n]*--phase ${n}`), skill);
+  }
+});
+
+// 0000110 REQ-004: the start warns before GitHub can reject a commit email (ADR-0081).
+function startWithEmail(t, { url, author, committer = author }) {
+  const dir = repo(t);
+  const git = (...args) => assert.equal(spawnSync("git", args, { cwd: dir }).status, 0);
+  git("init", "-q");
+  if (url) git("remote", "add", "origin", url);
+  return runScript("scripts/run-start.mjs", [FID], { cwd: dir, env: {
+    CLAUDE_CODE_SESSION_ID: "", GIT_AUTHOR_NAME: "Demo", GIT_COMMITTER_NAME: "Demo",
+    GIT_AUTHOR_EMAIL: author, GIT_COMMITTER_EMAIL: committer,
+  } });
+}
+const NOREPLY = "1+demo@users.noreply.github.com";
+const PUBLIC = "demo@example.com";
+
+test("req-004-commit-email: a GitHub origin and another address print a warning with no address", (t) => {
+  for (const url of ["https://github.com/acme/app.git", "git@github.com:acme/app.git", "ssh://git@github.com/acme/app"]) {
+    const r = startWithEmail(t, { url, author: PUBLIC });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /^Commit email: warning\. .*author and committer.*git config user\.email/m);
+    assert.doesNotMatch(r.stdout + r.stderr, /example\.com/);
+  }
+  const one = startWithEmail(t, { url: "https://github.com/acme/app", author: NOREPLY, committer: PUBLIC });
+  assert.match(one.stdout, /^Commit email: warning\. The committer /m);
+});
+
+test("req-004-commit-email: a noreply address passes, and another host gets no check", (t) => {
+  const ok = startWithEmail(t, { url: "https://github.com/acme/app", author: NOREPLY });
+  assert.match(ok.stdout, /^Commit email: ok$/m);
+  for (const url of ["https://github.com.example.org/acme/app", "https://gitlab.com/github.com/app", null]) {
+    const r = startWithEmail(t, { url, author: PUBLIC });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /^Commit email: not checked/m);
   }
 });

@@ -52,3 +52,19 @@ To turn the check off, pass `--no-capability-diff`. The [usage guide](usage.md) 
 
 Anything else, such as a function call or a property read, yields no value. The folder stops at 200000 tokens, a nesting depth of 8, or a string of 100000 characters.
 
+
+## Hidden install payloads
+
+`hidesPayload` folds the code argument of each run call ([ADR-0104](adr/0104-obfuscated-install-block.md)). A run call is `eval`, `Function` with or without `new`, or a `vm` run method such as `runInThisContext`. A member call such as `obj.eval(` does not count. The file hides a payload when the folded code loads `child_process` or a network module. Folded code that itself hides a payload also counts, up to 3 levels deep. The check decodes each code string once, and at most 50 per file.
+
+The tarball read lists the install files that hide a payload. It reads the `preinstall`, `install`, and `postinstall` scripts in `package.json`. A listed file is a file that a script runs with `node`. The check resolves its path as Node does. A script with inline `node -e` code lists `package.json`. The `registry-identity` check blocks a version with an install script and a listed file, at 100 points and any age. It reads the tarball only for a version with an install script. A failed read gives an info finding.
+
+## Exfiltration
+
+`sendsSecrets` flags a file that uses the network and reads a secret source ([ADR-0105](adr/0105-exfiltration-rule.md)). A secret source is one of these:
+
+- the whole `process.env` passed to `JSON.stringify`, `Object.entries`, `Object.keys`, `Object.values`, `URLSearchParams`, or `querystring.stringify`
+- a recon command, such as `whoami` or `cat ~/.npmrc`, as the first argument of a `child_process` call
+- a string that names a credential file, such as `.npmrc`, `.ssh`, `id_rsa`, or `.aws/credentials`
+
+The rule folds string literals, so a joined or decoded command counts. A single variable such as `process.env.PORT` does not count, and neither does `env: process.env`. The rule tracks no data flow. The tarball read lists the install files that send secrets. The `registry-identity` check blocks a version with an install script and such a file at 100 points, as it does for a hidden payload.

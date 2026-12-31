@@ -9,6 +9,7 @@
  * A reply whose first non-empty line starts with a status prefix and then
  * Blocked: or Question: lets the stop through. So does stop_hook_active,
  * plan/current/pause.md, and plan/current/park.md. Every path exits 0.
+ * Backticks, asterisks, and underscores in that line do not count (ADR-0076).
  *
  * A launched background subagent with no task notification yet also lets
  * the stop through, so a wait costs no extra response (0000076, ADR-0061).
@@ -145,7 +146,7 @@ try {
 
   const given = input?.last_assistant_message;
   const reply = typeof given === "string" && given.trim() ? given : transcriptReply(input?.transcript_path);
-  const firstLine = (reply.split("\n").find((l) => l.trim() !== "") ?? "").trim();
+  const firstLine = (reply.split("\n").find((l) => l.trim() !== "") ?? "").replace(/[`*_]/g, "").trim();
   if (STOP_LINE.test(firstLine)) process.exit(0);
   if (pendingSubagent(input?.transcript_path)) process.exit(0);
 

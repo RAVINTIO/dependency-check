@@ -1909,6 +1909,7 @@ function Write-RavintioHelp {
     Write-Host "  --doctor                     Check the install and name each problem. Exits 1 on a problem."
     Write-Host "  --update <source>            Copy a newer pack from <source>, commit it, and rerun setup"
     Write-Host "                               with the flags in plan/state/<tool>.md."
+    Write-Host "                               Every setup run checks plan/north-star.md and offers speed fast."
     Write-Host "  --uninstall                  Reverse the setup changes and keep your own files and plan/ records."
     Write-Host "                               Refuses while a run is active."
     Write-Host "  -h, --help                   Print this help and exit 0."
@@ -2030,11 +2031,25 @@ function Initialize-DocManifests {
     Write-Host "  ! Warning: could not write the doc manifests, continuing"
 }
 
+# Adds a missing "## Next goals" section to the north star and offers the fast
+# speed (0000105 ADR-0080).
+function Update-RavintioNorthStar {
+    Write-Host ""
+    Write-Host "  North Star"
+    if (Get-Command node -ErrorAction SilentlyContinue) {
+        # No Out-Host here: a pipe detaches stdout, and the script could not ask.
+        & node (Join-Path (Join-Path $ScriptDir 'scripts') 'north-star-update.mjs') --root $ProjectRoot
+        if ($LASTEXITCODE -eq 0) { return }
+    }
+    Write-Host "  ! Warning: could not update plan/north-star.md, continuing"
+}
+
 Write-Host "RAVINTIO Setup"
 Write-Host ("=" * 40)
 
 Initialize-RavintioRepo
 Initialize-DocManifests
+Update-RavintioNorthStar
 Invoke-RavintioGuardrails
 
 # Write strict-mode sentinel if --strict-orchestrator flag was passed (REQ-008)

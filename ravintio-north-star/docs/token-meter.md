@@ -30,13 +30,17 @@ A re-measure after two pack changes measures them together, so its record names 
 A re-measure after a block of pack changes names the roadmap rows it covers, as 0000086 names rows 28 to 36 (ADR-0060).
 A repeat re-measure with no pack change between shows the spread alone, as 0000087 repeats 0000086 (ADR-0063).
 A re-measure after a context cut measures that cut alone, as 0000089 measures the light-run section from 0000088 (ADR-0072).
+A repeat after a context cut shows the spread at the lower context, as 0000092 repeats 0000089 (ADR-0063).
+A re-measure on a new model or tool layer names both, because each one changes the response count and the mean, as 0000095 does.
+A repeat on that layer shows the spread there, as 0000096 repeats 0000095 (ADR-0063).
 Each re-measure plan names `U1 (living docs)` with `none` in its Writes cell because the run changes no doc (ADR-0053).
+At the loop end, `remeasure-draft.mjs {feature-id} --pr {n} --body {file}` runs the meter with and without `--until` and writes the re-measure section. The section compares the run with the baseline and the last two re-measures (ADR-0073).
 
 ## What the script does
 
 1. It reads the Pipeline start and the Start and End of each phase block from the build log. An End of `pending` reads as now.
 2. It reads every `*.jsonl` file in the transcript folder and in each `{session}/subagents/` folder.
-3. It keeps each `assistant` response with a `message.usage` field, and counts each `message.id` once.
+3. It keeps each `assistant` response with a `message.usage` field, and counts each `message.id` once. It skips each record with the model `<synthetic>`, which the harness writes with zero tokens (ADR-0075).
 4. It skips each response outside the run window. The window runs from the Pipeline start to the latest End.
 5. It places each remaining response in the phase whose Start and End hold its timestamp. A response in the window but in no phase counts under `between phases`.
 6. It prints one row per phase and a `Total` row. The `between phases` row appears only when it holds a response.
@@ -51,7 +55,7 @@ The default folder is `~/.claude/projects/{slug}`. The slug is the working direc
 | Cache read | `cache_read_input_tokens` |
 | Cache write | `cache_creation_input_tokens` |
 | Total | The sum of the three columns before it |
-| Responses | The count of distinct `message.id` values |
+| Responses | The count of distinct `message.id` values, without synthetic records |
 
 ## Limits
 

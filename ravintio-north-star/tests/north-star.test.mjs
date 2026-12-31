@@ -13,7 +13,7 @@ test("req-001-north-star: template holds Goal, Limits, Quality bar, and Status",
     assert.ok(t.includes(h), `missing ${h}`);
   }
   assert.match(t, /^status: "active"$/m);
-  assert.match(t, /^speed: "standard"$/m);
+  assert.match(t, /^speed: "fast"$/m);
 });
 
 test("req-002-roadmap: template holds the feature table and a change log", () => {

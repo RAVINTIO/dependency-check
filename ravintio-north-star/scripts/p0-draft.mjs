@@ -21,7 +21,7 @@ import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSy
 import { basename, dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { archivesByStart, archiveId, prOf, versionOf, openBacklog, roadmapRow } from './run-facts.mjs';
+import { archivesByStart, archiveId, prOf, versionOf, openBacklog, roadmapRow, remeasures } from './run-facts.mjs';
 
 // The files each phase drafts (0000082, ADR-0068). P1 also drafts each requirement file.
 const PHASES = {
@@ -100,6 +100,67 @@ const FACTS = [
 const SET = /^(\| Detection signal \||\| Git pre-flight \||- Current version: |- Prior features: |- Backlog: |- Adoption mode: )/;
 const facts = (text) => FACTS.reduce((t, [re, line]) => (line ? t.replace(re, line) : t), text);
 
+// The comparison runs and the P0 target come from plan/token-baseline.md (0000094, ADR-0074).
+// The like run compared with the last re-measure before its own section. This run
+// compares with the last two re-measures. A swapped list, bullet run, or P0 count skips the Review check.
+const runs = remeasures('.');
+const known = new Map(runs.map((r) => [r.short, r]));
+const likeAt = runs.findIndex((r) => r.id === oldId);
+const priorRun = (likeAt >= 0 ? runs.slice(0, likeAt) : runs.filter((r) => r.short < oldId.slice(0, 7))).at(-1);
+const latest = runs.slice(-2);
+const newest = latest.at(-1);
+const fresh = new Set();
+const ordered = (descending) => (descending ? [...latest].reverse() : latest);
+const ID_LIST = /(?<![\w.-])\d{7}(?![\w-])(?:(?:,? and |, )\d{7}(?![\w-]))+/g;
+const BULLET = /^(\s*)- `(\d{7})-[a-z0-9-]+`: [\d,]+$/;
+function remeasureFacts(text) {
+  // A list or bullet run is a comparison only when it names the like run's comparison run.
+  if (latest.length === 0 || !priorRun) return text;
+  const out = [];
+  const lines = text.split('\n');
+  const bare = (id) => new RegExp(`(?<![\\w.-])${id}(?![\\w-])`, 'g');
+  for (let i = 0; i < lines.length; i++) {
+    const bullet = BULLET.exec(lines[i]);
+    if (bullet && known.has(bullet[2])) {
+      let end = i;
+      while (end + 1 < lines.length && known.has(BULLET.exec(lines[end + 1])?.[2])) end++;
+      const block = lines.slice(i, end + 1).map((l) => BULLET.exec(l)[2]);
+      if (block.includes(priorRun.short)) {
+        for (const r of ordered(block[0] > block.at(-1))) {
+          const line = `${bullet[1]}- \`${r.id}\`: ${r.mean.toLocaleString('en-US')}`;
+          fresh.add(line.trim());
+          out.push(line);
+        }
+        i = end;
+        continue;
+      }
+    }
+    // Each list sits behind a placeholder, so the single swap below skips it.
+    const lists = [];
+    let swapped = 0;
+    let line = lines[i].replace(ID_LIST, (list) => {
+      const ids = list.match(/\d{7}/g);
+      // A list that names a run outside the record, such as a shipped row, stays whole.
+      const swap = ids.every((id) => known.has(id)) && ids.includes(priorRun.short);
+      if (swap) swapped++;
+      lists.push(swap ? ordered(ids[0] > ids[1]).map((r) => r.short).join(' and ') : list);
+      return `\u0000${lists.length - 1}\u0000`;
+    });
+    const named = priorRun.short !== newest.short && bare(priorRun.short).test(line);
+    if (named) {
+      if (/\bP0\b/.test(line) && priorRun.p0 !== null && newest.p0 !== null) {
+        line = line.replace(new RegExp(`(?<![\\w.,])${priorRun.p0}(?![\\w.,]\\d)`, 'g'), String(newest.p0));
+      }
+      line = line.replace(bare(priorRun.short), newest.short);
+    }
+    line = line.replace(/\u0000(\d+)\u0000/g, (_, n) => lists[Number(n)]);
+    // A list or P0 swap is a fresh fact. A lone mention keeps its Review line, because its prose may not hold.
+    if (swapped || (named && /\bP0\b/.test(line))) fresh.add(line.trim());
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
 const reviews = [];
 const written = [];
 for (const f of sources) {
@@ -109,14 +170,14 @@ for (const f of sources) {
     console.log(`kept ${target}`);
     continue;
   }
-  const text = facts(rewrite(readFileSync(join(from, f), 'utf8')));
+  const text = remeasureFacts(facts(rewrite(readFileSync(join(from, f), 'utf8'))));
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, text);
   written.push(target);
   console.log(`wrote ${target}`);
   text.split('\n').forEach((line, i) => {
     const ids = line.match(/(?<!\d)\d{7}(?!\d)/g) ?? [];
-    if (!SET.test(line.trim()) && ids.some((id) => id !== fid.slice(0, 7))) reviews.push(`Review: ${target}:${i + 1}: ${line.trim().slice(0, 120)}`);
+    if (!SET.test(line.trim()) && !fresh.has(line.trim()) && ids.some((id) => id !== fid.slice(0, 7))) reviews.push(`Review: ${target}:${i + 1}: ${line.trim().slice(0, 120)}`);
   });
 }
 if (!versions) console.log('Versions: not swapped. Set the version line by hand');

@@ -9,7 +9,8 @@
 // file in the transcript folder and in each {session}/subagents/ folder. It counts each
 // assistant response once by message id and skips responses outside the window. A response
 // inside the window but outside every phase block counts under "between phases". A response
-// after the latest End counts under "post-merge".
+// after the latest End counts under "post-merge". A record with the model "<synthetic>" is
+// no response, so the script skips it (ADR-0075).
 //
 // Without --transcripts, the default folder is ~/.claude/projects/{slug}. The slug is the
 // working directory with each "/" and "." replaced by "-".
@@ -133,6 +134,8 @@ function tally(files, phases, pipelineStart, windowEnd, latestEnd) {
     const usage = entry?.type === 'assistant' ? entry.message?.usage : undefined;
     const id = entry?.message?.id;
     if (!usage || !id || seen.has(id)) continue;
+    // The harness writes a zero-token record per tool call inside a script (0000098, ADR-0075).
+    if (entry.message.model === '<synthetic>') continue;
     const at = Date.parse(entry.timestamp);
     if (Number.isNaN(at) || at < pipelineStart || at > windowEnd) continue;
     seen.add(id);
