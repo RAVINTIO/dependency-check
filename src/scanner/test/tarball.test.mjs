@@ -421,6 +421,7 @@ describe('REQ-048 tarball capabilities: summary', () => {
       codeBytes: Buffer.byteLength(index),
       unscanned: 0,
       redirectFiles: [],
+      hiddenInstallFiles: [],
     });
   });
 

@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 
 import { discardBody } from './body.mjs';
-import { CAPABILITIES, findCapabilities, isCodeFile, redirectsPage } from './capabilities.mjs';
+import { CAPABILITIES, findCapabilities, hidesPayload, isCodeFile, redirectsPage } from './capabilities.mjs';
 import { REGISTRY_URL } from './registry.mjs';
 
 /** The time a tarball download may take, in milliseconds. */
@@ -232,7 +232,7 @@ export function walkTar(tar, visit) {
 }
 
 /**
- * @typedef {{ files: string[], capabilities: import('./capabilities.mjs').Capability[], codeBytes: number, unscanned: number, redirectFiles: string[] }} TarballSummary
+ * @typedef {{ files: string[], capabilities: import('./capabilities.mjs').Capability[], codeBytes: number, unscanned: number, redirectFiles: string[], hiddenInstallFiles: string[] }} TarballSummary
  */
 
 /**
@@ -247,7 +247,7 @@ export function summariseTar(tar) {
   const entries = new Map();
   walkTar(tar, (path, body) => {
     entries.delete(path);
-    entries.set(path, isCodeFile(path) ? /** @type {Buffer} */ (body) : null);
+    entries.set(path, isCodeFile(path) || path === 'package.json' ? /** @type {Buffer} */ (body) : null);
   });
   /** @type {Set<import('./capabilities.mjs').Capability>} */
   const found = new Set();
@@ -256,7 +256,7 @@ export function summariseTar(tar) {
   /** @type {string[]} */
   const redirectFiles = [];
   for (const [path, body] of entries) {
-    if (body === null) continue;
+    if (body === null || !isCodeFile(path)) continue;
     codeBytes += body.length;
     if (body.length > MAX_SCANNED_FILE_BYTES) {
       unscanned += 1;
@@ -272,7 +272,60 @@ export function summariseTar(tar) {
     codeBytes,
     unscanned,
     redirectFiles: redirectFiles.sort(),
+    hiddenInstallFiles: hiddenInstallFiles(entries),
   };
+}
+
+/** The scripts that npm runs when it installs a package. */
+const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall'];
+
+/** Inline code after `node -e` or `node --eval`, in double or single quotes. */
+const INLINE_CODE = /\bnode\s+(?:-e|--eval)\s+(?:"((?:[^"\\]|\\.)*)"|'([^']*)')/g;
+
+/** The file that `node` runs, as the first word after it that is not a flag. */
+const NODE_FILE = /\bnode\s+(?!-)([^\s;&|'"]+)/g;
+
+/**
+ * Decodes the bytes of a scanned file as text, or returns null for a file that the summary skips.
+ * @param {Buffer | null | undefined} body
+ */
+function textOf(body) {
+  if (!body || body.length > MAX_SCANNED_FILE_BYTES) return null;
+  return Buffer.from(body.buffer, body.byteOffset, body.length).toString('latin1');
+}
+
+/**
+ * Lists the install files that hide a payload (REQ-184): each file that an install script in `package.json` runs
+ * with `node`, and `package.json` itself for inline `node -e` code. No script runs.
+ * @param {Map<string, Buffer | null>} entries
+ * @returns {string[]}
+ */
+function hiddenInstallFiles(entries) {
+  const manifestText = textOf(entries.get('package.json'));
+  if (manifestText === null) return [];
+  let scripts;
+  try {
+    scripts = JSON.parse(manifestText)?.scripts;
+  } catch {
+    return [];
+  }
+  if (!scripts || typeof scripts !== 'object') return [];
+  /** @type {Set<string>} */
+  const out = new Set();
+  for (const name of INSTALL_SCRIPTS) {
+    const script = Object.hasOwn(scripts, name) ? scripts[name] : undefined;
+    if (typeof script !== 'string') continue;
+    for (const m of script.matchAll(INLINE_CODE)) {
+      if (hidesPayload((m[1] ?? m[2]).replace(/\\(.)/g, '$1'))) out.add('package.json');
+    }
+    for (const m of script.matchAll(NODE_FILE)) {
+      const path = m[1].replace(/^(?:\.\/)+/, '');
+      const file = [path, `${path}.js`, `${path}/index.js`].find((p) => isCodeFile(p) && entries.get(p));
+      const text = file === undefined ? null : textOf(entries.get(file));
+      if (file !== undefined && text !== null && hidesPayload(text)) out.add(file);
+    }
+  }
+  return [...out].sort();
 }
 
 /**

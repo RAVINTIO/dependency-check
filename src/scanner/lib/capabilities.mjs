@@ -1,6 +1,6 @@
 // Text patterns for the capabilities that a JavaScript file uses. See ADR-0021.
 // The scanner parses no JavaScript (ADR-0002), so each pattern reads the text.
-import { tokenize, constants, foldAt } from './js-fold.mjs';
+import { tokenize, constants, foldAt, callArguments } from './js-fold.mjs';
 
 /**
  * @typedef {'obfuscation' | 'child-process' | 'dynamic-code' | 'network' | 'filesystem'} Capability
@@ -133,6 +133,56 @@ function foldsToOutsideUrl(text) {
   for (let i = 0; i < tokens.length; i += 1) {
     const start = targetStart(tokens, i);
     if (start !== null && OUTSIDE_URL.test(foldAt(tokens, start, names) ?? '')) return true;
+  }
+  return false;
+}
+
+/** The deepest chain of hidden code that `hidesPayload` decodes (ADR-0104). */
+export const MAX_PAYLOAD_DEPTH = 3;
+
+/** A cheap test for a run call, so a file with none is never tokenized. */
+const RUN_CALL = /(?:\beval|\bFunction|\brunIn(?:This|New)?Context)\s*\(/;
+
+/** The `vm` methods that run a code string as their first argument. */
+const VM_RUNS = new Set(['runInThisContext', 'runInNewContext', 'runInContext']);
+
+/**
+ * Returns the token index of the code argument of the run call at `tokens[i]`, or null. A run call is `eval`,
+ * `Function` with or without `new`, or a `vm` run method. A member such as `obj.eval(` is not a run call.
+ * @param {import('./js-fold.mjs').Token[]} tokens
+ * @param {number} i
+ * @returns {number | null}
+ */
+function codeArgument(tokens, i) {
+  const tok = tokens[i];
+  if (tok.type !== 'name' || !isToken(tokens[i + 1], '(')) return null;
+  const member = isToken(tokens[i - 1], '.');
+  if (tok.value === 'eval' && !member) return callArguments(tokens, i + 1)[0] ?? null;
+  // The body of `Function` is its last argument.
+  if (tok.value === 'Function' && !member) return callArguments(tokens, i + 1).at(-1) ?? null;
+  if (VM_RUNS.has(tok.value) && member) return callArguments(tokens, i + 1)[0] ?? null;
+  return null;
+}
+
+/**
+ * Tells whether a file runs hidden code that loads `child_process` or a network module (REQ-184). The code is the
+ * folded argument of a run call. Decoded code that itself hides such a load counts, up to MAX_PAYLOAD_DEPTH.
+ * @param {string} text
+ * @param {number} [depth]
+ * @returns {boolean}
+ */
+export function hidesPayload(text, depth = 1) {
+  if (!RUN_CALL.test(text)) return false;
+  const tokens = tokenize(text);
+  const names = constants(tokens);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const start = codeArgument(tokens, i);
+    if (start === null) continue;
+    const code = foldAt(tokens, start, names);
+    if (code === null) continue;
+    const found = findCapabilities(code);
+    if (found.has('child-process') || found.has('network')) return true;
+    if (depth < MAX_PAYLOAD_DEPTH && hidesPayload(code, depth + 1)) return true;
   }
   return false;
 }

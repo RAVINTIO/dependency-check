@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T07:15:25Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T07:18:42Z` |
+| Wall clock | `3` |
+| Wall clock (s) | `197` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -43,3 +43,41 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock complete. All four scenario paths captured.
 - Design confirmed: agent (2026-12-31T07:18:30Z)
 - Run speed: fast (2026-12-31T07:18:35Z)
+- Complete: P0 (2026-12-31T07:18:42Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T07:18:42Z` |
+| End | `2026-12-31T07:19:46Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `64` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P1 (2026-12-31T07:19:46Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T07:19:46Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (2026-12-31T07:20:19Z)
+- GREEN: U1 (2026-12-31T07:21:30Z)
+- Rework: REQ-184 (U1): the young redirect test expected no tarball read for an install script (2026-12-31T07:21:41Z)
+- GREEN: U1 (2026-12-31T07:21:59Z)
+- Tests run: REQ-184: obfuscated-install, tarball, young-redirect, benchmark, capabilities (2026-12-31T07:21:59Z)
+- Done: U1 (code, inline, medium, 2026-12-31T07:21:59Z)

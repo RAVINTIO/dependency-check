@@ -47,6 +47,8 @@ const SHASUM = /^[0-9a-f]{40}$/i;
 /** The skip reason for an entry on a host other than the npm registry. */
 export const OTHER_HOST_REASON = 'resolved from another registry host: identity not checked';
 const NO_URL_REASON = 'no resolved URL: identity not checked, as the registry is unknown';
+/** The reason of the hidden install payload block (ADR-0104). */
+export const HIDDEN_INSTALL_REASON = 'install script decodes and runs hidden code that loads child_process or the network';
 /** The reason of the young npm redirect block (ADR-0099). */
 export const YOUNG_REDIRECT_REASON = `package under ${NEW_PACKAGE_DAYS} days old with 1 maintainer sends the browser to an outside URL from its entry file`;
 
@@ -470,10 +472,32 @@ async function registryHashFindings(pkg, data) {
 /**
  * Creates the check. Its prepare step warms the client cache with one call per name.
  * A PyPI record reads the `pypi` project client when one is given (ADR-0087).
- * @param {{ client: RegistryClient, now?: () => Date, hashes?: Map<string, any>, pypi?: { project(name: string): Promise<any> } | null, publicLookup?: boolean, tarballs?: { summary(name: string, version: string, sha512Hex: string): Promise<{ redirectFiles: string[] }> } | null }} options
+ * @param {{ client: RegistryClient, now?: () => Date, hashes?: Map<string, any>, pypi?: { project(name: string): Promise<any> } | null, publicLookup?: boolean, tarballs?: { summary(name: string, version: string, sha512Hex: string): Promise<{ redirectFiles: string[], hiddenInstallFiles?: string[] }> } | null }} options
  * @returns {Check}
  */
 export function createRegistryIdentityCheck({ client, now = () => new Date(), hashes = new Map(), pypi = null, publicLookup = true, tarballs = null }) {
+  /**
+   * Blocks a version whose install script runs a file that hides a payload, at any age (ADR-0104).
+   * It reads the tarball only for a version with an install script, and a failed read gives an info finding.
+   * @param {PackageVersion} pkg
+   * @param {Packument} packument
+   * @returns {Promise<Finding[]>}
+   */
+  async function hiddenInstallFindings(pkg, packument) {
+    if (!tarballs || !packument.found || !packument.versions || !Object.hasOwn(packument.versions, pkg.version)) return [];
+    const manifest = /** @type {any} */ (packument.versions)[pkg.version];
+    if (!manifest || typeof manifest !== 'object' || !manifest.installScripts) return [];
+    const digest = firstSha512Hex(manifest.dist?.integrity);
+    if (!digest) return [];
+    try {
+      const { hiddenInstallFiles = [] } = await tarballs.summary(pkg.name, pkg.version, digest);
+      return hiddenInstallFiles.length > 0 ? [finding('block', 100, HIDDEN_INSTALL_REASON)] : [];
+    } catch (error) {
+      const message = String(/** @type {any} */ (error)?.message ?? error).slice(0, MAX_ERROR_LENGTH);
+      return [finding('info', 0, `tarball read failed: ${message}`)];
+    }
+  }
+
   /**
    * Blocks a young single-maintainer version with no install script whose entry file redirects the page (ADR-0099).
    * It reads the tarball only inside the gate, and a failed read gives an info finding.
@@ -570,7 +594,7 @@ export function createRegistryIdentityCheck({ client, now = () => new Date(), ha
         return [...copies, finding('info', 0, `npm registry lookup failed: ${message}`)];
       }
       const nowMs = now().getTime();
-      return [...copies, ...identityFindings(pkg, result, nowMs), ...(await youngRedirectFindings(pkg, result, nowMs))];
+      return [...copies, ...identityFindings(pkg, result, nowMs), ...(await youngRedirectFindings(pkg, result, nowMs)), ...(await hiddenInstallFindings(pkg, result))];
     },
   };
 }
