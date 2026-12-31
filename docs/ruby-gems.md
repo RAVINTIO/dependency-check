@@ -24,6 +24,6 @@ These checks and outputs serve gems:
 - A `pkg:gem` component in the SBOM, with its SHA-256 hashes.
 - `licence` and `maintenance-health`, from the RubyGems version data. A yanked gem warns ([ADR-0056](adr/0056-ruby-registry-checks.md)).
 
-- `registry-identity`, which blocks a gem whose `CHECKSUMS` hash differs from the RubyGems versions API ([ADR-0070](adr/0070-crates-gems-reputation.md)).
+- `registry-identity`, which blocks a gem whose `CHECKSUMS` hash differs from the RubyGems versions API ([ADR-0070](adr/0070-crates-gems-reputation.md)). It also blocks a gem under 30 days old whose `extconf.rb` or plugin [downloads and runs code](capability-checks.md#rubygems-content) ([ADR-0107](adr/0107-rubygems-content-signals.md)).
 
 RubyGems serves no download time series, so the reputation check skips gems ([ADR-0077](adr/0077-pypi-weekly-downloads.md)). The source checks serve npm only.

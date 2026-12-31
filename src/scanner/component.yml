@@ -61,6 +61,12 @@ contract:
     - name: "deps.dev API"
       type: "http"
       description: "GET api.deps.dev/v3/projects/github.com%2F{owner}%2F{repo}, with no token"
+    - name: "PyPI"
+      type: "http"
+      description: "GET pypi.org/pypi/{name}/json, and the sdist and first wheel of a young version from files.pythonhosted.org, with no token"
+    - name: "RubyGems"
+      type: "http"
+      description: "GET rubygems.org/api/v1/versions/{name}.json, and the .gem of a young version from rubygems.org/gems, with no token"
   outputs:
     - name: "scan report"
       type: "file"

@@ -68,3 +68,16 @@ The tarball read lists the install files that hide a payload. It reads the `prei
 - a string that names a credential file, such as `.npmrc`, `.ssh`, `id_rsa`, or `.aws/credentials`
 
 The rule folds string literals, so a joined or decoded command counts. A single variable such as `process.env.PORT` does not count, and neither does `env: process.env`. The rule tracks no data flow. The tarball read lists the install files that send secrets. The `registry-identity` check blocks a version with an install script and such a file at 100 points, as it does for a hidden payload.
+
+## PyPI content
+
+For a PyPI package under 30 days old, the `registry-identity` check reads the release files of the version ([ADR-0106](adr/0106-pypi-content-signals.md)). It reads the first sdist and the first wheel from `files.pythonhosted.org`. Each file must match its PyPI `sha256`, and no Python runs.
+
+- A top-level `setup.py` counts when it pipes `curl` or `wget` to a shell or Python, or passes a fetched body to `exec`.
+- A `.pth` file at the top of the wheel counts when a line starts with `import` and calls `exec`, `eval`, `os.system`, or `subprocess`.
+
+A hit blocks the version at 100 points. A failed read or a hash mismatch gives an `info` finding that starts with `PyPI file read failed`. An older package reads no file.
+
+## RubyGems content
+
+For a gem under 30 days old, the `registry-identity` check reads the `.gem` file of the version from `rubygems.org` ([ADR-0107](adr/0107-rubygems-content-signals.md)). The file must match its RubyGems `sha256`, and no Ruby runs. The check reads each `extconf.rb` and `lib/rubygems_plugin.rb` inside it. A file counts when it pipes `curl` or `wget` to a shell, or passes a body from `Net::HTTP.get` or `URI.open` to `eval`. A hit blocks the version at 100 points. A failed read gives an `info` finding that starts with `RubyGems file read failed`.
