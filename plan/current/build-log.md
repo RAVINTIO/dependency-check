@@ -37,3 +37,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Baseline: clean-clone npm test at the 0000121 archive code, 2309 passed, 0 failed. No code changed since that run. (2026-12-31T07:27:07Z)
 - Backlog 0000127: left. It serves test stability, not this row. (2026-12-31T07:27:07Z)
+
+- Scope Lock (happy): a `postinstall` file that posts `JSON.stringify(process.env)` blocks the version [source: agent]
+- Scope Lock (first-run): no setup changes, the check reads the tarball on the first scan [source: agent]
+- Scope Lock (error): a file that passes `env: process.env` to a child and calls `fetch` gives no finding [source: agent]
+- Scope Lock (continuity): the docs and ADR-0105 record the rule and its score [source: agent]
+- Scope Lock complete. All four scenario paths captured.
