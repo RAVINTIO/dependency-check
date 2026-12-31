@@ -35,3 +35,14 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Baseline: clean-clone npm test, 2352 passed, 0 failed. (2026-12-31T11:17:03Z) (2026-12-31T11:17:03Z)
+- Backlog: 0000127 left, it serves no malware row. (2026-12-31T11:17:03Z)
+- Human direction: never stop for /clear before a re-measure row (ADR-0109). (2026-12-31T11:17:04Z)
+- Scope Lock (happy): the study prints hits for each rule and set [source: agent] (2026-12-31T11:17:04Z)
+- Scope Lock (first-run): no setup beyond registry network access [source: agent] (2026-12-31T11:17:04Z)
+- Scope Lock (error): a failed fetch counts the package as unread [source: agent] (2026-12-31T11:17:04Z)
+- Scope Lock (continuity): ADR-0110 and docs/malware-benchmark.md record the counts [source: agent] (2026-12-31T11:17:04Z)
+- Scope Lock complete. All four scenario paths captured. (2026-12-31T11:17:04Z)
+- Design confirmed: agent (2026-12-31T11:17:04Z)
+- Run speed: fast (2026-12-31T11:17:04Z) (2026-12-31T11:17:04Z)
+- Complete: P0 (2026-12-31T11:17:04Z) (2026-12-31T11:17:04Z)
