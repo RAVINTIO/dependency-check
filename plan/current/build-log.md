@@ -123,6 +123,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Self-corrections: 1 (2026-12-31T11:23:45Z)
 - Complete: P4 (2026-12-31T11:23:45Z)
+- Blocked: build-log-check counted the Supervise pack edit as a P2 artifact (2026-12-31T12:11:17Z)
+- Human direction: fix check 10 rather than change a commit date (ADR-0111, row 0000128) (2026-12-31T12:11:17Z)
 
 ---
 
