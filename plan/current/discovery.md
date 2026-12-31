@@ -10,7 +10,7 @@ summary: "Raw discovery-pass findings: what the orchestrator knew before coachin
 |-------|-------|
 | Adoption mode detected | `standard-iterative` |
 | Detection signal | `plan/_archive/0000121-obfuscated-install-2026-12-31` beside code in `src/scanner/` |
-| Git pre-flight | `claude/festive-pasteur-kpkwfl` (the host allows one push branch) starts at the batch 1 merge on `origin/main` |
+| Git pre-flight | `claude/festive-pasteur-kpkwfl` (the host allows one push branch) holds batched row 0000121 on top of the batch 1 merge |
 | Skills inbox | `empty` |
 | Track | `full` |
 
