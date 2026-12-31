@@ -43,3 +43,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error): a file that passes `env: process.env` to a child and calls `fetch` gives no finding [source: agent]
 - Scope Lock (continuity): the docs and ADR-0105 record the rule and its score [source: agent]
 - Scope Lock complete. All four scenario paths captured.
+- Design confirmed: agent (2026-12-31T07:28:05Z)
+- Run speed: fast (2026-12-31T07:28:05Z)
