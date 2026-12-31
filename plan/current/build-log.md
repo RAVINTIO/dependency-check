@@ -75,3 +75,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-31T07:54:42Z)
+- GREEN: U1 (2026-12-31T07:55:48Z)
+- Rework: REQ-188 (U1): young-redirect and tarball tests expected fewer tarball calls and no campaignFiles field (2026-12-31T07:55:48Z)
+- Tests run: REQ-188: campaign-fingerprints, tarball, young-redirect, young-npm-malware, registry-identity, benchmark, corpus-audit, obfuscated-install, exfiltration, mutation-registry-identity (2026-12-31T07:55:48Z)
+- Done: U1 (code, inline, medium, 2026-12-31T07:55:48Z)

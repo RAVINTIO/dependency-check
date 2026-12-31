@@ -140,7 +140,8 @@ describe('young redirect block (REQ-175)', () => {
   it('blocks when the entry file redirects, and reads the tarball by its digest', async () => {
     const { calls, young } = await runWith(packument(), redirecting(['index.js']));
     assert.deepEqual(young, [BLOCK]);
-    assert.deepEqual(calls, [['demo', '1.0.0', HEX]]);
+    // The campaign rule asks for the same tarball. The real client reads it once (REQ-188).
+    assert.deepEqual(calls, [['demo', '1.0.0', HEX], ['demo', '1.0.0', HEX]]);
   });
   it('follows main to its file', async () => {
     assert.deepEqual((await runWith(packument({ main: './lib/a' }), redirecting(['lib/a.js']))).young, [BLOCK]);
@@ -157,18 +158,19 @@ describe('young redirect block (REQ-175)', () => {
     const { young } = await runWith(packument(), new Error('npm tarball request failed with status 500'));
     assert.deepEqual(young, [{ checkId: 'registry-identity', severity: 'info', points: 0, reason: 'tarball read failed: npm tarball request failed with status 500' }]);
   });
-  for (const [label, options] of [
-    ['an old package', { pkgDays: 30 }],
-    ['2 maintainers', { maintainers: 2 }],
+  for (const [label, options, reads] of [
+    ['an old package', { pkgDays: 30 }, 0],
+    ['2 maintainers', { maintainers: 2 }, 1],
   ]) {
-    it(`reads no tarball for ${label}`, async () => {
+    it(`gives no redirect block for ${label}`, async () => {
       const { calls, young } = await runWith(packument(options), redirecting(['index.js']));
-      assert.deepEqual([calls, young], [[], []]);
+      // Only the campaign rule reads the tarball of a young package with 2 maintainers (REQ-188).
+      assert.deepEqual([calls.length, young], [reads, []]);
     });
   }
   it('gives no redirect block with an install script, as the hidden install rule reads that tarball (REQ-184)', async () => {
     const { calls, young } = await runWith(packument({ script: 'abc' }), redirecting(['index.js']));
-    assert.deepEqual([calls.length, young], [1, []]);
+    assert.deepEqual([calls.length, young], [2, []]);
   });
   it('blocks at any version age while the package is under 30 days old (REQ-179)', async () => {
     for (const verDays of [7, 20, 29]) {
@@ -224,7 +226,7 @@ describe('young redirect edge cases', () => {
   it('picks the sha512 token from a list, and only a whole token', async () => {
     const p = packument();
     p.versions['1.0.0'].dist.integrity = `sha1-abc ${SRI}`;
-    assert.deepEqual((await runWith(p, redirecting(['index.js']))).calls, [['demo', '1.0.0', HEX]]);
+    assert.deepEqual((await runWith(p, redirecting(['index.js']))).calls, [['demo', '1.0.0', HEX], ['demo', '1.0.0', HEX]]);
     for (const bad of [`x${SRI}`, `${SRI}x!`, 5]) {
       p.versions['1.0.0'].dist.integrity = bad;
       assert.deepEqual((await runWith(p, redirecting(['index.js']))).calls, [], String(bad));

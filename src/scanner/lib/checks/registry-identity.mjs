@@ -55,6 +55,9 @@ export const GEM_CONTENT_REASON = `gem under ${NEW_PACKAGE_DAYS} days old downlo
 export const PYPI_CONTENT_REASON = `package under ${NEW_PACKAGE_DAYS} days old downloads and runs code from setup.py or runs code from a .pth file`;
 /** The reason of the install exfiltration block (ADR-0105). */
 export const EXFILTRATION_REASON = 'install script sends environment data, command output, or a credential file to the network';
+/** The reason of the campaign block (ADR-0108). */
+export const CAMPAIGN_REASON = `package under ${NEW_PACKAGE_DAYS} days old copies the code of a known malware campaign`;
+
 /** The reason of the young npm redirect block (ADR-0099). */
 export const YOUNG_REDIRECT_REASON = `package under ${NEW_PACKAGE_DAYS} days old with 1 maintainer sends the browser to an outside URL from its entry file`;
 
@@ -497,7 +500,7 @@ async function registryHashFindings(pkg, data) {
 /**
  * Creates the check. Its prepare step warms the client cache with one call per name.
  * A PyPI record reads the `pypi` project client when one is given (ADR-0087).
- * @param {{ client: RegistryClient, now?: () => Date, hashes?: Map<string, any>, pypi?: { project(name: string): Promise<any> } | null, publicLookup?: boolean, tarballs?: { summary(name: string, version: string, sha512Hex: string): Promise<{ redirectFiles: string[], hiddenInstallFiles?: string[], exfiltratingInstallFiles?: string[] }> } | null, pypiArchives?: { summary(file: { url: string, filename: string, sha256: string }): Promise<{ installDownloadFiles: string[], hiddenPthFiles: string[] }> } | null, gemArchives?: { content(name: string, version: string): Promise<{ installDownloadFiles: string[] } | null> } | null }} options
+ * @param {{ client: RegistryClient, now?: () => Date, hashes?: Map<string, any>, pypi?: { project(name: string): Promise<any> } | null, publicLookup?: boolean, tarballs?: { summary(name: string, version: string, sha512Hex: string): Promise<{ redirectFiles: string[], campaignFiles?: string[], hiddenInstallFiles?: string[], exfiltratingInstallFiles?: string[] }> } | null, pypiArchives?: { summary(file: { url: string, filename: string, sha256: string }): Promise<{ installDownloadFiles: string[], hiddenPthFiles: string[] }> } | null, gemArchives?: { content(name: string, version: string): Promise<{ installDownloadFiles: string[] } | null> } | null }} options
  * @returns {Check}
  */
 export function createRegistryIdentityCheck({ client, now = () => new Date(), hashes = new Map(), pypi = null, publicLookup = true, tarballs = null, pypiArchives = null, gemArchives = null }) {
@@ -563,6 +566,32 @@ export function createRegistryIdentityCheck({ client, now = () => new Date(), ha
         ...(exfiltratingInstallFiles.length > 0 ? [finding('block', 100, EXFILTRATION_REASON)] : []),
       ];
     } catch (error) {
+      const message = String(/** @type {any} */ (error)?.message ?? error).slice(0, MAX_ERROR_LENGTH);
+      return [finding('info', 0, `tarball read failed: ${message}`)];
+    }
+  }
+
+  /**
+   * Blocks a version of a package under 30 days old whose tarball copies a seeded campaign shape (ADR-0108).
+   * A failed read gives an info finding only when no other tarball rule reads this version, so it shows once.
+   * @param {PackageVersion} pkg
+   * @param {Packument} packument
+   * @param {number} nowMs
+   * @returns {Promise<Finding[]>}
+   */
+  async function campaignFindings(pkg, packument, nowMs) {
+    if (!tarballs || !packument.found || !packument.versions || !Object.hasOwn(packument.versions, pkg.version)) return [];
+    const manifest = /** @type {any} */ (packument.versions)[pkg.version];
+    if (!manifest || typeof manifest !== 'object') return [];
+    const packageAge = ageInDays(packument.time, 'created', nowMs);
+    if (packageAge === null || packageAge >= NEW_PACKAGE_DAYS) return [];
+    const digest = firstSha512Hex(manifest.dist?.integrity);
+    if (!digest) return [];
+    try {
+      const { campaignFiles = [] } = await tarballs.summary(pkg.name, pkg.version, digest);
+      return campaignFiles.length > 0 ? [finding('block', 100, CAMPAIGN_REASON)] : [];
+    } catch (error) {
+      if (manifest.installScripts || youngSolePackage(packument, nowMs)) return [];
       const message = String(/** @type {any} */ (error)?.message ?? error).slice(0, MAX_ERROR_LENGTH);
       return [finding('info', 0, `tarball read failed: ${message}`)];
     }
@@ -669,7 +698,7 @@ export function createRegistryIdentityCheck({ client, now = () => new Date(), ha
         return [...copies, finding('info', 0, `npm registry lookup failed: ${message}`)];
       }
       const nowMs = now().getTime();
-      return [...copies, ...identityFindings(pkg, result, nowMs), ...(await youngRedirectFindings(pkg, result, nowMs)), ...(await hiddenInstallFindings(pkg, result))];
+      return [...copies, ...identityFindings(pkg, result, nowMs), ...(await youngRedirectFindings(pkg, result, nowMs)), ...(await hiddenInstallFindings(pkg, result)), ...(await campaignFindings(pkg, result, nowMs))];
     },
   };
 }
