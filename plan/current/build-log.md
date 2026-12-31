@@ -100,3 +100,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- Rework: REQ-188 (U1): a live sweep matched 41 of 50 siblings, so the seed list gains a third live shape (2026-12-31T07:58:18Z)
