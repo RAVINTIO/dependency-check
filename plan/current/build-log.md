@@ -78,3 +78,8 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+- RED: U1 (2026-12-31T11:18:14Z)
+- GREEN: U1 (2026-12-31T11:18:45Z)
+- Rework: REQ-189 (U1): the campaign set searched the package name, not its account, and read 0 packages (2026-12-31T11:20:15Z) (2026-12-31T11:20:15Z)
+- Tests run: REQ-189: malware-study (2026-12-31T11:21:28Z)
+- Done: U1 (code, inline, medium, 2026-12-31T11:21:28Z)
