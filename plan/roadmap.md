@@ -112,7 +112,7 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 98 | 0000121-obfuscated-install | Obfuscated install scripts | Decode install script payloads and block malicious ones | shipped | [#112](https://github.com/RAVINTIO/dependency-check/pull/112) |
 | 99 | 0000122-exfiltration | Exfiltration | Flag environment or command output sent to the network | shipped | [#112](https://github.com/RAVINTIO/dependency-check/pull/112) |
 | 100 | 0000123-pypi-content | PyPI content signals | Young PyPI packages: `setup.py` and `.pth` signals | batched | - |
-| 101 | 0000124-rubygems-content | RubyGems content signals | Young gems: `extconf.rb` and install hook signals | planned | - |
+| 101 | 0000124-rubygems-content | RubyGems content signals | Young gems: `extconf.rb` and install hook signals | active | - |
 | 102 | 0000125-campaign-fingerprints | Campaign detection | Block a package that shares a known campaign fingerprint | planned | - |
 | 103 | 0000126-malware-remeasure | Malware re-measure | Rerun the benchmark and the live studies over every rule | planned | - |
 
@@ -347,3 +347,4 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-31T07:34:02Z: 0000122-exfiltration set to shipped (PR 112 squashed into main).
 - 2026-12-31T07:34:14Z: 0000123-pypi-content set to active (first planned row).
 - 2026-12-31T07:42:06Z: 0000123-pypi-content set to batched (archived, waits for the batch 3 PR).
+- 2026-12-31T07:42:18Z: 0000124-rubygems-content set to active (first planned row).
