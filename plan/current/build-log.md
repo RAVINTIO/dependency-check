@@ -112,9 +112,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T11:23:21Z` |
-| End | `2026-12-31T11:23:45Z` |
-| Wall clock | `0` |
-| Wall clock (s) | `24` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
 | Model tier | primary |
 | Skills loaded | ravintio-ship |
 | Agents spawned | `0` |
@@ -122,7 +122,6 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Self-corrections: 1 (2026-12-31T11:23:45Z)
-- Complete: P4 (2026-12-31T11:23:45Z)
 - Blocked: build-log-check counted the Supervise pack edit as a P2 artifact (2026-12-31T12:11:17Z)
 - Human direction: fix check 10 rather than change a commit date (ADR-0111, row 0000128) (2026-12-31T12:11:17Z)
 
