@@ -103,3 +103,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Notes | `none` |
 - Rework: REQ-184 (U1): the security review found unbounded decode work over many run calls (2026-12-31T07:25:01Z)
 - Docs edit pass: subagent, 1 cycle, 2 edits in capability-checks.md, prose-check exit 0 (2026-12-31T07:25:51Z)
+- Tests run: full suite: 2309 passed, 0 failed (2026-12-31T07:26:10Z)

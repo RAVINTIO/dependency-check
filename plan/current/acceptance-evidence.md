@@ -6,7 +6,7 @@ summary: "Checks, security, execution, search, and docs evidence for the PR."
 
 ## Checks
 
-- Local `npm test`: 2308 passed, 0 failed. Clean-clone `npm test`: 2308 passed, 0 failed on the second run. Strict `tsc`: 0 errors.
+- Clean-clone `npm test` after the last code change: 2309 passed, 0 failed. Strict `tsc`: 0 errors.
 - The first clean-clone run failed 1 test in `mutate.test.mjs` on an `ENOTEMPTY` temp cleanup. It passed 3 reruns. Backlog 0000127 holds it.
 - Benchmark: redirect precision 1, recall 1. `obfuscated-install` precision 1, recall 0.667. The floors hold.
 - `docs-check.mjs ship` and `prose-check.mjs check`: clean.
