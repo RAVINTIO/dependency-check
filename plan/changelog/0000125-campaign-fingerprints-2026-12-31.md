@@ -2,7 +2,7 @@
 
 **Feature:** Campaign fingerprints
 **Version:** 0.97.0
-**PR:** pending. The north-star skill sets the link in its post-merge commit
+**PR:** [#114](https://github.com/RAVINTIO/dependency-check/pull/114)
 
 ## What changed
 - `codeShape` hashes a code file's tokens with literals masked. `campaigns.json` seeds 5 `stonebrook-amber` shapes.

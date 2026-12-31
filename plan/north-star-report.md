@@ -22,9 +22,9 @@ The behaviour-based malware goal is met. The scanner now folds JavaScript consta
 | 99 | 0000122-exfiltration | Exfiltration | [#112](https://github.com/RAVINTIO/dependency-check/pull/112) | 0.94.0 |
 | 100 | 0000123-pypi-content | PyPI content signals | [#113](https://github.com/RAVINTIO/dependency-check/pull/113) | 0.95.0 |
 | 101 | 0000124-rubygems-content | RubyGems content signals | [#113](https://github.com/RAVINTIO/dependency-check/pull/113) | 0.96.0 |
-| 102 | 0000125-campaign-fingerprints | Campaign detection | batch 4 PR | 0.97.0 |
-| 103 | 0000126-malware-remeasure | Malware re-measure | batch 4 PR | 0.98.0 |
-| 104 | 0000128-supervise-commit-check | Supervise commit check | batch 4 PR | 0.98.0 |
+| 102 | 0000125-campaign-fingerprints | Campaign detection | [#114](https://github.com/RAVINTIO/dependency-check/pull/114) | 0.97.0 |
+| 103 | 0000126-malware-remeasure | Malware re-measure | [#114](https://github.com/RAVINTIO/dependency-check/pull/114) | 0.98.0 |
+| 104 | 0000128-supervise-commit-check | Supervise commit check | [#114](https://github.com/RAVINTIO/dependency-check/pull/114) | 0.98.0 |
 
 ## Speed
 

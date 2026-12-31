@@ -113,9 +113,9 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 99 | 0000122-exfiltration | Exfiltration | Flag environment or command output sent to the network | shipped | [#112](https://github.com/RAVINTIO/dependency-check/pull/112) |
 | 100 | 0000123-pypi-content | PyPI content signals | Young PyPI packages: `setup.py` and `.pth` signals | shipped | [#113](https://github.com/RAVINTIO/dependency-check/pull/113) |
 | 101 | 0000124-rubygems-content | RubyGems content signals | Young gems: `extconf.rb` and install hook signals | shipped | [#113](https://github.com/RAVINTIO/dependency-check/pull/113) |
-| 102 | 0000125-campaign-fingerprints | Campaign detection | Block a package that shares a known campaign fingerprint | batched | - |
-| 103 | 0000126-malware-remeasure | Malware re-measure | Rerun the benchmark and the live studies over every rule | batched | - |
-| 104 | 0000128-supervise-commit-check | Supervise commit check | Check 10 of `build-log-check.mjs` skips `Supervise:` commits (ADR-0111) | batched | - |
+| 102 | 0000125-campaign-fingerprints | Campaign detection | Block a package that shares a known campaign fingerprint | shipped | [#114](https://github.com/RAVINTIO/dependency-check/pull/114) |
+| 103 | 0000126-malware-remeasure | Malware re-measure | Rerun the benchmark and the live studies over every rule | shipped | [#114](https://github.com/RAVINTIO/dependency-check/pull/114) |
+| 104 | 0000128-supervise-commit-check | Supervise commit check | Check 10 of `build-log-check.mjs` skips `Supervise:` commits (ADR-0111) | shipped | [#114](https://github.com/RAVINTIO/dependency-check/pull/114) |
 
 ## Change log
 
@@ -356,3 +356,7 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-31T11:14:47Z: 0000126-malware-remeasure set to active (first planned row).
 - 2026-12-31T12:10:54Z: row 0000128-supervise-commit-check added at order 104 as batched (the human chose a check fix over a commit date change, ADR-0111).
 - 2026-12-31T12:12:12Z: 0000126-malware-remeasure set to batched (archived, ships in the batch 4 PR with 0000125 and 0000128, ADR-0103).
+- 2026-12-31T12:16:00Z: 0000126-malware-remeasure set back to active (post-squash reads the last batch row as active, as in batch 3).
+- 2026-12-31T12:16:00Z: 0000126-malware-remeasure set to shipped (PR 114 squashed into main).
+- 2026-12-31T12:16:14Z: 0000125-campaign-fingerprints set to shipped (PR 114 squashed into main).
+- 2026-12-31T12:16:14Z: 0000128-supervise-commit-check set to shipped (PR 114 squashed into main).
