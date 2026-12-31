@@ -52,3 +52,9 @@ To turn the check off, pass `--no-capability-diff`. The [usage guide](usage.md) 
 
 Anything else, such as a function call or a property read, yields no value. The folder stops at 200000 tokens, a nesting depth of 8, or a string of 100000 characters.
 
+
+## Hidden install payloads
+
+`hidesPayload` folds the code that a run call gets ([ADR-0104](adr/0104-obfuscated-install-block.md)). A run call is `eval`, `Function` with or without `new`, or a `vm` run method such as `runInThisContext`. A member call such as `obj.eval(` does not count. The file hides a payload when the folded code loads `child_process` or a network module. Folded code that itself hides a payload also counts, up to 3 levels deep.
+
+The tarball read lists the install files that hide a payload. It reads the `preinstall`, `install`, and `postinstall` scripts in `package.json`. A listed file is one that a script runs with `node`, found as Node finds it. A script with inline `node -e` code lists `package.json`. The `registry-identity` check blocks a version with an install script and a listed file, at 100 points and any age. It reads the tarball only for a version with an install script. A failed read gives an info finding.

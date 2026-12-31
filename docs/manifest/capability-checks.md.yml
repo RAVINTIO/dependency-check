@@ -8,6 +8,7 @@ out_of_scope:
 sections:
   - "Capability diff"
   - "Behaviour analyser"
+  - "Hidden install payloads"
 limits:
   words: 1200
   list_items: 10
