@@ -58,3 +58,17 @@ export function roadmapRow(root, fid) {
   const cells = row?.split('|').map((c) => c.trim());
   return cells && cells.length > 3 ? { order: cells[1], title: cells[3] } : null;
 }
+
+// Each re-measure section of plan/token-baseline.md in file order (0000094, ADR-0074):
+// { id, short, mean, p0 }. The mean is the Total row's total over its responses, and
+// p0 is the P0 row's response count, or null. A section with no Total row is skipped.
+export function remeasures(root = '.') {
+  return read(join(root, 'plan/token-baseline.md')).split(/^## Re-measure: /m).slice(1).map((part) => {
+    const id = part.slice(0, part.indexOf('\n')).trim();
+    const row = (name) => part.split('\n').find((l) => l.startsWith(`| ${name} |`))?.split('|').map((c) => c.trim());
+    const total = row('Total');
+    const p0 = row('P0');
+    if (!/^\d{7}-/.test(id) || !total || !Number(total[6])) return null;
+    return { id, short: id.slice(0, 7), mean: Math.round(Number(total[5]) / Number(total[6])), p0: p0 ? Number(p0[6]) : null };
+  }).filter(Boolean);
+}

@@ -1326,6 +1326,16 @@ init_doc_manifests() {
   fi
 }
 
+# Adds a missing "## Next goals" section to the north star and offers the fast
+# speed (0000105 ADR-0080). Its output has no pipe, so the prompt sees the terminal.
+update_north_star() {
+  echo ""
+  echo "  North Star"
+  if ! command -v node >/dev/null 2>&1 || ! node "$SCRIPT_DIR/scripts/north-star-update.mjs" --root "$PROJECT_ROOT"; then
+    echo "  ! Warning: could not update plan/north-star.md, continuing" >&2
+  fi
+}
+
 setup_tool() {
   local tool="$1"
   local tool_config="$SETUP_DIR/${tool}.sh"
@@ -1676,6 +1686,7 @@ print_help() {
   echo "  --doctor                     Check the install and name each problem. Exits 1 on a problem."
   echo "  --update <source>            Copy a newer pack from <source>, commit it, and rerun setup"
   echo "                               with the flags in plan/state/<tool>.md."
+  echo "                               Every setup run checks plan/north-star.md and offers speed fast."
   echo "  --uninstall                  Reverse the setup changes and keep your own files and plan/ records."
   echo "                               Refuses while a run is active."
   echo "  -h, --help                   Print this help and exit 0."
@@ -1794,6 +1805,7 @@ echo "========================================"
 
 initialize_repo
 init_doc_manifests
+update_north_star
 activate_guardrails
 
 # Write strict-mode sentinel if --strict-orchestrator flag was passed (REQ-008)

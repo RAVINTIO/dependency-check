@@ -11,7 +11,7 @@ version: "2.0.0"
 ### Choose the light track
 
 <!-- rule: light-offer -->
-If the row describes a fix or a small change, take the light track. Log the choice and its reason in the build log.
+Take the light track unless the row adds a component, changes a schema, or changes sign-in or access rules. Log the choice and its reason in the build log.
 
 ### Light self-check
 
@@ -54,7 +54,7 @@ Record `Track: light` or `Track: full` in the Header table of `discovery.md`. A 
 ### Switch to the full track
 
 <!-- rule: light-switch -->
-If the change grows, switch to the full track. Growth means a new component, a schema change, or a second feature. Change the marker to `Track: full`, then add this line to the build log: `Track switched: light to full ({reason})`. Run the Scope Lock self-check and the full Discovery Gate Checklist before you confirm the design.
+If the change grows, switch to the full track. Growth means a new component, a schema change, or a change to sign-in or access rules. A second feature is not growth. Change the marker to `Track: full`, then add this line to the build log: `Track switched: light to full ({reason})`. Run the Scope Lock self-check and the full Discovery Gate Checklist before you confirm the design.
 
 ## Light run: P1 to P4
 
@@ -65,7 +65,7 @@ A light run follows this section from P1 to P4 in place of the four phase skills
 
 1. If `run-start.mjs` printed a `Like run:` line, run its `p0-draft.mjs` command with `--phase 1`. Fix each `Review:` line and each fact that differs from this run.
 2. Without a like run, write each artifact from its template in `ravintio-north-star/templates/`:
-   - `story-map.md`, `execution-plan.md`, `scope.md`, `risk-register.md`, and `domain-glossary.md`
+   - `execution-plan.md` and `scope.md`. A light run needs no story map, risk register, or glossary.
    - one requirement file per story under `requirements/`, with `Given`, `When`, and `Then` bullets
 3. Fill `## Test impact` in the execution plan from a grep of the test folders for each changed file. Write `none found` for no match.
 4. Fill `## Branch-point reads` from `git log -1 --format=%h origin/main -- {path}`. Write `new` for a new file.
@@ -86,9 +86,8 @@ A light run follows this section from P1 to P4 in place of the four phase skills
 1. Commit, then run the suite in a clean clone: `node ravintio-north-star/scripts/clean-clone-test.mjs -- {suite command}`. Save the output outside the repo.
 2. Run `node ravintio-north-star/scripts/baseline-failures.mjs check {output}` and `node ravintio-north-star/scripts/archetype-gates.mjs`. Stop only on a `new:` suite. Log any `OS gap:` line.
 3. If a like run exists, run its `p0-draft.mjs` command with `--phase 3`. Rewrite each outcome from this run:
-   - `verification-report.md`: per criterion, the method, the outcome, and a `file:line` cite or a command result
    - `security-report.md`: each finding with its file, severity, and mitigation
-   - `acceptance-evidence.md`: checks, security, execution, search, and docs edit pass, with no raw output
+   - `acceptance-evidence.md`: checks, docs edit pass, and one row per criterion with its outcome and a `file:line` cite or a command result
 4. A criterion that needs the merge reads `not-verifiable` with its reason.
 5. For a docs diff under 30 lines, run the docs edit pass inline against `writing-standards.md`. Log its cycles and the final `prose-check.mjs check` exit code.
 6. Commit each report on its own.
@@ -101,6 +100,6 @@ A light run follows this section from P1 to P4 in place of the four phase skills
 4. Run `version-files.mjs set {version}` and `version-files.mjs check`, then commit.
 5. Set each ADR of the run to `accepted`, and add its row to `docs/decisions-index.md`.
 6. Run `node ravintio-north-star/scripts/run-archive.mjs {feature-id}`. Commit the paths it prints, each as a literal.
-7. Check that `git ls-files -ci --exclude-standard` prints nothing.
+7. Check that `git ls-files -ci --exclude-standard` prints nothing. For the last bundle on the roadmap, do `ravintio-north-star` Step 6 now.
 8. Push. Run `ship-draft.mjs {feature-id} --pr {file} --title {summary}`, then `gh api repos/{owner}/{repo}/pulls --input {file}` on its own. Keep the PR number and `head.sha`.
 9. Wait and merge as `ravintio-north-star` Step 5 sets. Its `ci-wait.mjs checks` call runs in the foreground.

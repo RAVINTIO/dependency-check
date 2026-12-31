@@ -1,7 +1,8 @@
 // req-002-p0-draft: p0-draft.mjs drafts the P0 artifacts from a matching earlier run (0000077, ADR-0062).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PACK, runScript, tempDir, SOURCE_ONLY } from "./helpers.mjs";
 
@@ -178,4 +179,77 @@ test("req-001-phase-drafts: a bad phase, or a like run with no file for it, exit
     assert.match(r.stderr, /^p0-draft: /);
     assert.deepEqual(readdirSync(join(dir, "plan/current")), []);
   }
+});
+
+// req-001-fresh-facts (0000094, ADR-0074): the draft takes the comparison runs and the
+// P0 target from plan/token-baseline.md.
+const section = (id, p0, total, responses) => `## Re-measure: ${id}
+
+### Input tokens
+
+| Phase | Uncached | Cache read | Cache write | Total | Responses |
+|-------|----------|------------|-------------|-------|-----------|
+| P0 | 0 | 0 | 0 | 0 | ${p0} |
+| Total | 0 | ${total} | 0 | ${total} | ${responses} |
+`;
+const BASELINE = `# Token baseline
+
+## Input tokens
+
+| Total | 0 | 0 | 0 | 6000 | 60 |
+
+${section("0000001-r-a", 9, 100000, 10)}
+${section("0000002-r-b", 5, 90000, 10)}
+${section(OLD, 7, 80000, 10)}
+${section("0000006-r-d", 4, 70000, 10)}`;
+
+function remeasureRepo(t) {
+  const dir = repo(t);
+  writeFileSync(join(dir, "plan/token-baseline.md"), BASELINE);
+  writeFileSync(join(dir, ARCHIVE, "discovery.md"), `# Discovery - ${OLD}
+
+- It compares with 0000002 and 0000001.
+- Means of the clean runs:
+  - \`0000001-r-a\`: 10,000
+  - \`0000002-r-b\`: 9,000
+- In 0000002, P0 took 5 responses.
+- Rows 0000002 and 0000044 shipped first.
+- Runs 0000006 and 0000001 began elsewhere.
+- It repeats 0000002, and compares with 0000001 and 0000002.
+`);
+  mkdirSync(join(dir, ARCHIVE, "requirements"));
+  writeFileSync(join(dir, ARCHIVE, "requirements/req-001-demo-run-2.md"), "- P0 takes no more than the 5 responses of 0000002.\n");
+  return dir;
+}
+
+test("req-001-fresh-facts: AC-1 remeasures reads each section", async () => {
+  const { remeasures } = await import(join(PACK, "scripts/run-facts.mjs"));
+  const root = mkdtempSync(join(tmpdir(), "rns-facts-"));
+  mkdirSync(join(root, "plan"));
+  writeFileSync(join(root, "plan/token-baseline.md"), BASELINE);
+  assert.deepEqual(remeasures(root).map((r) => [r.id, r.mean, r.p0]), [
+    ["0000001-r-a", 10000, 9],
+    ["0000002-r-b", 9000, 5],
+    [OLD, 8000, 7],
+    ["0000006-r-d", 7000, 4],
+  ]);
+  assert.deepEqual(remeasures(join(root, "none")), []);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("req-001-fresh-facts: AC-2 the drafts name the last two re-measures and the P0 target", (t) => {
+  const dir = remeasureRepo(t);
+  const r = draft(dir);
+  assert.equal(r.status, 0, r.stderr);
+  const text = read(dir, "discovery.md");
+  assert.match(text, /- It compares with 0000006 and 0000004\./);
+  assert.match(text, /  - `0000004-demo-run-2`: 8,000\n  - `0000006-r-d`: 7,000\n- In/);
+  assert.match(text, /- In 0000006, P0 took 4 responses\./);
+  assert.match(text, /- Rows 0000002 and 0000044 shipped first\./, "a list with a non-re-measure id stays");
+  assert.match(text, /- Runs 0000006 and 0000001 began elsewhere\./, "a list without the comparison run stays");
+  assert.match(text, /- It repeats 0000006, and compares with 0000004 and 0000006\./);
+  assert.doesNotMatch(r.stdout, /Review: [^\n]*(compares with|P0 took|`0000006-r-d`)/);
+  const p1 = draft(dir, [NEW, "--from", ARCHIVE, "--phase", "1"]);
+  assert.equal(p1.status, 0, p1.stderr);
+  assert.match(read(dir, "requirements/req-001-demo-run-3.md"), /no more than the 4 responses of 0000006\./);
 });

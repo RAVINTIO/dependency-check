@@ -92,3 +92,36 @@ test("req-003-run-file-ignores: the pack .gitignore and both setup lists ignore 
     assert.ok(ps.includes(`"${l}"`), `setup.ps1 lacks ${l}`);
   }
 });
+
+const HARNESS_PATHS = [
+  ".claude/", ".codex/", ".cursor/", ".agents/", ".agent/", ".gemini/", ".github/skills/",
+  ".windsurf/", ".clinerules/", "CLAUDE.md", "AGENTS.md", "GEMINI.md",
+];
+
+// req-001-ignore-harness-copies: the pack holds the source, so git ignores each generated copy (ADR-0078).
+test("req-001-ignore-harness-copies: git ignores each harness copy and keeps the shared files", (t) => {
+  const dir = tempDir(t);
+  assert.equal(spawnSync("git", ["init", "-q", dir]).status, 0);
+  writeFileSync(join(dir, ".gitignore"), readFileSync(join(PACK, ".gitignore"), "utf8"));
+  const ignored = (p) => spawnSync("git", ["-C", dir, "check-ignore", "-q", p]).status === 0;
+  for (const p of HARNESS_PATHS) {
+    assert.ok(ignored(p.endsWith("/") ? `${p}file.md` : p), `git keeps ${p}`);
+  }
+  for (const p of [".claudeignore", "plan/state/claude-code.md", ".github/workflows/ravintio.yml"]) {
+    assert.ok(!ignored(p), `git ignores ${p}`);
+  }
+});
+
+test("req-001-ignore-harness-copies: the repo .gitignore holds the same list", SOURCE_ONLY, () => {
+  const lines = readFileSync(join(ROOT, ".gitignore"), "utf8").split("\n");
+  for (const p of HARNESS_PATHS) assert.ok(lines.includes(p), `repo .gitignore lacks ${p}`);
+});
+
+test("req-001-ignore-harness-copies: setup adds no harness line to an existing .gitignore", () => {
+  const sh = readFileSync(join(PACK, "setup.sh"), "utf8").match(/required_ignore_lines=\(([^)]*)\)/)[1];
+  const ps = readFileSync(join(PACK, "setup.ps1"), "utf8").match(/\$REQUIRED_IGNORE_LINES = @\(([^)]*)\)/)[1];
+  for (const p of HARNESS_PATHS) {
+    assert.ok(!sh.includes(`"${p}"`), `setup.sh adds ${p}`);
+    assert.ok(!ps.includes(`"${p}"`), `setup.ps1 adds ${p}`);
+  }
+});

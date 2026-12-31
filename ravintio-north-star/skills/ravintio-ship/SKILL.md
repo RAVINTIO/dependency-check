@@ -107,6 +107,8 @@ node ravintio-north-star/scripts/build-log-check.mjs plan/current/build-log.md
 
 Do this before any push.
 
+<!-- rule: ship-loop-end-records --> For the last bundle, do `ravintio-north-star` Step 6 now.
+
 ### Step 9: PR
 
 If a local-git-only override is active, follow `references/ship-pr-exceptions.md`.

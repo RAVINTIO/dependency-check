@@ -102,6 +102,18 @@ At P0, the run records the suites that fail on the base commit in `plan/current/
 
 <!-- rule: shp-ci-duration-target --> The CI duration target is 420 seconds per run. The north-star skill records each run as a `CI duration:` marker after the merge. A later governance report shows the longest one. A run above the target is a breach in the report. It never fails the gate.
 
+<!-- rule: ci-lanes --> **CI lanes.** A PR runs lint, types, unit and integration tests, a build, and the browser tests. Keep it under the target above:
+
+- Run mutation, soak, load, and extra-browser suites in a nightly workflow. Start it from `templates/nightly-workflow.template.yml`.
+- Measure with `scripts/ci-lanes.mjs` and follow the [CI lanes steps](reference/ci-lanes.md) before you move a job. If the saving is small, move nothing.
+- A failed nightly run becomes the first row of the next bundle.
+- Split the slowest suite into parallel jobs, by browser or by shard.
+- Skip the app jobs on a PR that changes only `plan/`, `docs/`, or Markdown files.
+- Set `timeout-minutes` on every job, at two to three times its usual length.
+- Set `concurrency` with `cancel-in-progress`, so a new push stops the old run.
+
+Build the whole bundle before the first push that starts CI.
+
 P3 runs the suite in a clean clone of `HEAD` with `scripts/clean-clone-test.mjs`. Untracked files, ignored caches, and local state then cannot change the result. The script prints an `OS gap:` line when the local OS is not among the `runs-on` values of the CI workflow. After a fix, P3 reruns the failed suites first and then runs the full suite once before acceptance.
 
 ## 9. Scratch files
