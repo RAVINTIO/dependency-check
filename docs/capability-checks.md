@@ -40,3 +40,15 @@ The network modules are `http`, `https`, `http2`, `net`, `tls`, `dns`, and `dgra
 An added network or file system capability alone stays under the default warn threshold of 20.
 
 To turn the check off, pass `--no-capability-diff`. The [usage guide](usage.md) lists every flag.
+
+## Behaviour analyser
+
+`js-fold.mjs` works out the string that a JavaScript expression yields, and it never runs the code ([ADR-0103](adr/0103-behaviour-malware-roadmap.md)). It folds these forms:
+
+- string, template, and number literals joined with `+`
+- array `join`, `split('')`, and `reverse()`
+- `atob`, `Buffer.from(.., 'base64' or 'hex').toString()`, and `String.fromCharCode`
+- names that a `const`, `let`, or `var` in the same file gives a foldable value
+
+Anything else, such as a function call or a property read, yields no value. The folder stops at 200000 tokens, a nesting depth of 8, or a string of 100000 characters.
+
