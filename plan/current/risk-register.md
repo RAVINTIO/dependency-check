@@ -14,7 +14,7 @@ version: "0.90.0"
 
 | ID | Category | Description | Likelihood | Impact | Mitigation | Status |
 |----|----------|------------|------------|--------|-----------|--------|
-| R-253 | security | A sample file gets run | low | medium | Samples are `.txt` and no test runs them | open |
+| R-253 | security | A sample file gets run | low | medium | Samples are `.txt` and no test runs them | mitigated |
 
 ## Assumptions Logged as Risks
 
