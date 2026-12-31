@@ -27,6 +27,7 @@ flowchart LR
 | scanner | npm-high-impact file on GitHub | external file | `GET /wooorm/npm-high-impact/main/lib/top.js` |
 | scanner | deps.dev API | external API | `GET /v3/projects/github.com%2F{owner}%2F{repo}` |
 | scanner | PyPI files | external file | `GET files.pythonhosted.org/packages/...` for the sdist and first wheel of a young version |
+| scanner | RubyGems | external API | `GET /api/v1/versions/{name}.json`, `GET /gems/{name}-{version}.gem` for a young gem |
 
 The release behaviour check reads the npm registry packument and adds no edge. The capability diff check downloads tarballs from the npm registry and adds no edge. The reputation check calls the registry search and adds no edge. The licence check reads the npm registry packument and adds no edge. GitHub redirects the archive request to its archive host. The scanner sends that host no token.
 

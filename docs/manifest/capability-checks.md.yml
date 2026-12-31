@@ -11,6 +11,7 @@ sections:
   - "Hidden install payloads"
   - "Exfiltration"
   - "PyPI content"
+  - "RubyGems content"
 limits:
   words: 1200
   list_items: 10

@@ -77,3 +77,7 @@ For a PyPI package under 30 days old, the `registry-identity` check reads the re
 - A `.pth` file at the top of the wheel counts when a line starts with `import` and calls `exec`, `eval`, `os.system`, or `subprocess`.
 
 A hit blocks the version at 100 points. A failed read or a hash mismatch gives an `info` finding that starts with `PyPI file read failed`. An older package reads no file.
+
+## RubyGems content
+
+For a gem under 30 days old, the `registry-identity` check reads the `.gem` file of the version from `rubygems.org` ([ADR-0107](adr/0107-rubygems-content-signals.md)). The file must match its RubyGems `sha256`, and no Ruby runs. The check reads each `extconf.rb` and `lib/rubygems_plugin.rb` inside it. A file counts when it pipes `curl` or `wget` to a shell, or passes a body from `Net::HTTP.get` or `URI.open` to `eval`. A hit blocks the version at 100 points. A failed read gives an `info` finding that starts with `RubyGems file read failed`.

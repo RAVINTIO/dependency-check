@@ -10,7 +10,7 @@
 - Copy the token with no spaces or line breaks. The scanner rejects any whitespace or control character before it calls GitHub.
 - Allow HTTPS calls to `api.osv.dev`, `api.first.org`, `raw.githubusercontent.com`, `github.com`, `registry.npmjs.org`, `pypi.org`, `files.pythonhosted.org`, `rubygems.org`, `repo.packagist.org`, `packagist.org`, `api.nuget.org`, `pub.dev`, `hex.pm`, `hackage.haskell.org`, `index.crates.io`, `crates.io`, `repo1.maven.org`, `pypistats.org`, and `cran.r-project.org`. It reads advisories, release data, provenance, tarballs, and similar public data. It sends no token.
 - Allow HTTPS calls to `api.deps.dev`. The licence and maintenance checks read Scorecard, project, and version data.
-- Some checks download package files ([ADR-0099](adr/0099-young-npm-redirect-block.md), [ADR-0104](adr/0104-obfuscated-install-block.md), [ADR-0106](adr/0106-pypi-content-signals.md)). They read young npm tarballs, npm tarballs with install scripts, and up to 2 files of a young PyPI version.
+- Some checks download package files ([ADR-0099](adr/0099-young-npm-redirect-block.md), [ADR-0104](adr/0104-obfuscated-install-block.md), [ADR-0106](adr/0106-pypi-content-signals.md), [ADR-0107](adr/0107-rubygems-content-signals.md)). They read young npm tarballs, npm tarballs with install scripts, and young PyPI and gem release files.
 - Allow HTTPS calls to `api.github.com`. Source diffs, Yarn workspaces, and Swift reputation read repos there. Without a token, GitHub allows 60 calls an hour.
 - The scan keeps at most 8 requests in flight per host. If you use an HTTPS proxy, set `NODE_USE_ENV_PROXY=1` with `HTTPS_PROXY`, or every lookup fails.
 

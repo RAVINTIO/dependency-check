@@ -112,6 +112,7 @@
 | [ADR-0104](adr/0104-obfuscated-install-block.md) | Obfuscated install script block | accepted |
 | [ADR-0105](adr/0105-exfiltration-rule.md) | Exfiltration rule | accepted |
 | [ADR-0106](adr/0106-pypi-content-signals.md) | PyPI content signals | accepted |
+| [ADR-0107](adr/0107-rubygems-content-signals.md) | RubyGems content signals | accepted |
 
 ## Status key
 
