@@ -16,7 +16,7 @@ Behaviour-based malware detection, item 4: obfuscated install scripts (ADR-0103,
 
 | Feature | User Stories | Priority | Wave |
 |---------|-------------|----------|------|
-| Obfuscated install block | As a maintainer, I see a block when an install script decodes and runs a hidden shell or network payload, so that the payload never runs on my machines. | must-have | 1 |
+| Obfuscated install block | As a maintainer, I see a block when an install script hides a shell or network payload, so that it never runs. | must-have | 1 |
 
 ## Waves
 

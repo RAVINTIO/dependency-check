@@ -35,3 +35,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
+
+- Scope Lock (happy): a `postinstall` file that evals a base64 `child_process` payload blocks the version [source: agent]
+- Scope Lock (first-run): no setup changes, the check reads the tarball on the first scan [source: agent]
+- Scope Lock (error): a failed tarball read gives an info finding and no block [source: agent]
+- Scope Lock (continuity): the docs and ADR-0104 record the rule and its score [source: agent]
+- Scope Lock complete. All four scenario paths captured.
