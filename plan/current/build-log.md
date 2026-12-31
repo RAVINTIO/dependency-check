@@ -41,3 +41,5 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock (error): a failed tarball read gives an info finding and no block [source: agent]
 - Scope Lock (continuity): the docs and ADR-0104 record the rule and its score [source: agent]
 - Scope Lock complete. All four scenario paths captured.
+- Design confirmed: agent (2026-12-31T07:18:30Z)
+- Run speed: fast (2026-12-31T07:18:35Z)
