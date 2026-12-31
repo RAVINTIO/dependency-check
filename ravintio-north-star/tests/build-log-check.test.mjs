@@ -20,7 +20,7 @@ const LOG = `# Build Log
 `;
 
 // Makes a repo with the log, then one commit of `path` at 10:00, before the P2 Start.
-function repoWithEarlyCommit(t, path) {
+function repoWithEarlyCommit(t, path, message = "early") {
   const dir = tempDir(t);
   const git = (args, date) =>
     execFileSync("git", args, {
@@ -38,7 +38,7 @@ function repoWithEarlyCommit(t, path) {
   mkdirSync(dirname(join(dir, path)), { recursive: true });
   writeFileSync(join(dir, path), "x\n");
   git(["add", path], "2026-01-01T10:00:00Z");
-  git(["commit", "-q", "-m", "early"], "2026-01-01T10:00:00Z");
+  git(["commit", "-q", "-m", message], "2026-01-01T10:00:00Z");
   return join(dir, "plan", "current", "build-log.md");
 }
 
@@ -52,6 +52,12 @@ test("req-009-pack-tests: an early code commit still fails check 10", (t) => {
   const log = repoWithEarlyCommit(t, "src/app.js");
   const r = runScript("scripts/build-log-check.mjs", [log]);
   assert.match(r.stdout + r.stderr, /P2: Start .* is later than the first artifact commit/);
+});
+
+test("req-190-supervise-commits: an early Supervise: pack commit gives no P2 start finding", (t) => {
+  const log = repoWithEarlyCommit(t, "ravintio-north-star/skills/x/SKILL.md", "Supervise: apply a human direction");
+  const r = runScript("scripts/build-log-check.mjs", [log]);
+  assert.doesNotMatch(r.stdout + r.stderr, /P2: Start .* is later than the first artifact commit/);
 });
 
 test("req-001-p2-paths: src/demo/component.yml committed early gives no P2 start finding", (t) => {

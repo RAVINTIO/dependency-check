@@ -116,6 +116,7 @@
 | [ADR-0108](adr/0108-campaign-fingerprints.md) | Campaign fingerprints | accepted |
 | [ADR-0109](adr/0109-no-clear-stop.md) | No stop for a context clear | accepted |
 | [ADR-0110](adr/0110-malware-remeasure.md) | Malware re-measure | proposed |
+| [ADR-0111](adr/0111-supervise-commits-out-of-phase.md) | Supervise commits stay out of phase timing | accepted |
 
 ## Status key
 
