@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { campaignOf } from '../lib/campaigns.mjs';
 import { hidesPayload, redirectsPage, sendsSecrets } from '../lib/capabilities.mjs';
 import { downloadsAndRuns, pthRunsHiddenCode } from '../lib/content-signals.mjs';
 
@@ -22,6 +23,7 @@ export const RULES = {
   'obfuscated-install': (text) => hidesPayload(text) || pthRunsHiddenCode(text),
   exfiltration: sendsSecrets,
   'install-download': downloadsAndRuns,
+  campaign: (text) => campaignOf(text) !== null,
 };
 
 /**

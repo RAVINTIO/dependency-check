@@ -1,0 +1,10 @@
+{
+  "note": "Code shapes of known campaign files (ADR-0108). Add a seed only from a file that hits a malware rule. Print a shape with tools/campaign-shape.mjs.",
+  "seeds": [
+    { "shape": "97c67f41618e6ec1ca5c44c4df5b6b866079ea9056489eea68c67383c0955e14", "campaign": "stonebrook-amber", "source": "index.js of 4 live siblings, 2026-12-31" },
+    { "shape": "4914a61cfb07d3aeff35f4dad3bc642f6ec2ebe923b477bdd10223eccad25beb", "campaign": "stonebrook-amber", "source": "podia.js of a live sibling, 2026-12-31" },
+    { "shape": "ec864f1ac89bbfc73373e47f099e12a7625360064b0fe98bf89d849385133558", "campaign": "stonebrook-amber", "source": "index.js of 9 live siblings with a named destination, 2026-12-31" },
+    { "shape": "d9c8e1847251a7a33312fcf3b0d5deee263c48b7f322465cb8e78d46efbd3c37", "campaign": "stonebrook-amber", "source": "corpus sample m01-literal-redirect" },
+    { "shape": "231a4fe93889ab86638ddffaf1268f94e1e632d1297db7439a7e00d1b7e3ee10", "campaign": "stonebrook-amber", "source": "corpus sample m02-const-redirect" }
+  ]
+}

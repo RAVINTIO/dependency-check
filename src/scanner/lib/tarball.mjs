@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 
 import { discardBody } from './body.mjs';
+import { campaignOf } from './campaigns.mjs';
 import { CAPABILITIES, findCapabilities, hidesPayload, isCodeFile, redirectsPage, sendsSecrets } from './capabilities.mjs';
 import { REGISTRY_URL } from './registry.mjs';
 
@@ -233,7 +234,7 @@ export function walkTar(tar, visit, { keepTop = false } = {}) {
 }
 
 /**
- * @typedef {{ files: string[], capabilities: import('./capabilities.mjs').Capability[], codeBytes: number, unscanned: number, redirectFiles: string[], hiddenInstallFiles: string[], exfiltratingInstallFiles: string[] }} TarballSummary
+ * @typedef {{ files: string[], capabilities: import('./capabilities.mjs').Capability[], codeBytes: number, unscanned: number, redirectFiles: string[], campaignFiles: string[], hiddenInstallFiles: string[], exfiltratingInstallFiles: string[] }} TarballSummary
  */
 
 /**
@@ -256,6 +257,8 @@ export function summariseTar(tar) {
   let unscanned = 0;
   /** @type {string[]} */
   const redirectFiles = [];
+  /** @type {string[]} */
+  const campaignFiles = [];
   for (const [path, body] of entries) {
     if (body === null || !isCodeFile(path)) continue;
     codeBytes += body.length;
@@ -266,6 +269,7 @@ export function summariseTar(tar) {
     const text = Buffer.from(body.buffer, body.byteOffset, body.length).toString('latin1');
     for (const capability of findCapabilities(text)) found.add(capability);
     if (redirectsPage(text)) redirectFiles.push(path);
+    if (campaignOf(text) !== null) campaignFiles.push(path);
   }
   return {
     files: [...entries.keys()].sort(),
@@ -273,6 +277,7 @@ export function summariseTar(tar) {
     codeBytes,
     unscanned,
     redirectFiles: redirectFiles.sort(),
+    campaignFiles: campaignFiles.sort(),
     ...installFindings(entries),
   };
 }

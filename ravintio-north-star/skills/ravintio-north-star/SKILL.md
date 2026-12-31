@@ -49,7 +49,7 @@ Skip this step if `plan/roadmap.md` exists. Otherwise follow `references/north-s
 4. Before the start, check the row against the north star's Limits. If it breaks one, take the north-star conflict stop.
 5. Run `node ravintio-north-star/scripts/run-start.mjs {feature-id}` and commit the paths it prints.
 
-Answer a mid-run message with a status line, then go on in the same turn. The `loop-continue` Stop hook blocks any other stop. Before a re-measure row, end with a `Supervise: Question:` line that asks the human to run `/clear`.
+Answer a mid-run message with a status line, then go on in the same turn. The `loop-continue` Stop hook blocks any other stop. Never stop to ask the human to run `/clear`, also before a re-measure row. Commit every artifact and go on.
 
 ### Step 4: Run the feature
 

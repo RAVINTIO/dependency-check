@@ -301,7 +301,9 @@ const rangeEnd = (git, dir) => {
         if (body === undefined || skipped.has(Number(n))) continue;
         const start = field(body, "Start");
         if (blank(start) || !ISO.test(start)) continue;
-        const first = git(dir, ["log", "--first-parent", "--no-merges", "--reverse", "--format=%ct", `${added}..${end}`, "--", ...paths]).split("\n")[0];
+        // A Supervise: commit is out-of-phase work, such as a pack edit the human asked for (ADR-0111).
+        const first = git(dir, ["log", "--first-parent", "--no-merges", "--reverse", "--format=%ct %s", `${added}..${end}`, "--", ...paths])
+          .split("\n").find((line) => line && !/^\d+ Supervise:/.test(line))?.split(" ")[0];
         if (!first) continue;
         const firstMs = Number(first) * 1000;
         const startMs = Date.parse(start.length === 17 ? start.replace("Z", ":00Z") : start);

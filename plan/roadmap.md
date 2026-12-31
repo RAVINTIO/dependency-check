@@ -111,10 +111,11 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 97 | 0000120-runtime-redirect | Run-time redirect | The redirect rule uses the analyser for built URLs | shipped | [#111](https://github.com/RAVINTIO/dependency-check/pull/111) |
 | 98 | 0000121-obfuscated-install | Obfuscated install scripts | Decode install script payloads and block malicious ones | shipped | [#112](https://github.com/RAVINTIO/dependency-check/pull/112) |
 | 99 | 0000122-exfiltration | Exfiltration | Flag environment or command output sent to the network | shipped | [#112](https://github.com/RAVINTIO/dependency-check/pull/112) |
-| 100 | 0000123-pypi-content | PyPI content signals | Young PyPI packages: `setup.py` and `.pth` signals | batched | - |
-| 101 | 0000124-rubygems-content | RubyGems content signals | Young gems: `extconf.rb` and install hook signals | active | - |
-| 102 | 0000125-campaign-fingerprints | Campaign detection | Block a package that shares a known campaign fingerprint | planned | - |
-| 103 | 0000126-malware-remeasure | Malware re-measure | Rerun the benchmark and the live studies over every rule | planned | - |
+| 100 | 0000123-pypi-content | PyPI content signals | Young PyPI packages: `setup.py` and `.pth` signals | shipped | [#113](https://github.com/RAVINTIO/dependency-check/pull/113) |
+| 101 | 0000124-rubygems-content | RubyGems content signals | Young gems: `extconf.rb` and install hook signals | shipped | [#113](https://github.com/RAVINTIO/dependency-check/pull/113) |
+| 102 | 0000125-campaign-fingerprints | Campaign detection | Block a package that shares a known campaign fingerprint | batched | - |
+| 103 | 0000126-malware-remeasure | Malware re-measure | Rerun the benchmark and the live studies over every rule | batched | - |
+| 104 | 0000128-supervise-commit-check | Supervise commit check | Check 10 of `build-log-check.mjs` skips `Supervise:` commits (ADR-0111) | batched | - |
 
 ## Change log
 
@@ -348,3 +349,10 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-31T07:34:14Z: 0000123-pypi-content set to active (first planned row).
 - 2026-12-31T07:42:06Z: 0000123-pypi-content set to batched (archived, waits for the batch 3 PR).
 - 2026-12-31T07:42:18Z: 0000124-rubygems-content set to active (first planned row).
+- 2026-12-31T07:49:00Z: 0000123-pypi-content set to shipped (PR 113 squashed into main).
+- 2026-12-31T07:49:01Z: 0000124-rubygems-content set to shipped (PR 113 squashed into main).
+- 2026-12-31T07:50:57Z: 0000125-campaign-fingerprints set to active (first planned row).
+- 2026-12-31T08:00:33Z: 0000125-campaign-fingerprints set to batched (batch 4 holds it with 0000126 and the north-star report, ADR-0103).
+- 2026-12-31T11:14:47Z: 0000126-malware-remeasure set to active (first planned row).
+- 2026-12-31T12:10:54Z: row 0000128-supervise-commit-check added at order 104 as batched (the human chose a check fix over a commit date change, ADR-0111).
+- 2026-12-31T12:12:12Z: 0000126-malware-remeasure set to batched (archived, ships in the batch 4 PR with 0000125 and 0000128, ADR-0103).
