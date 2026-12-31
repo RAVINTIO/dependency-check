@@ -2,7 +2,7 @@
 
 > This doc lists the check that compares the code in each version with its previous release. The [release check reference](release-checks.md) covers the packument fields.
 
-The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)). The same tarball read also lists files that send the browser to an outside URL. A file counts when it calls `location.assign(` or `location.replace(`, sets `location.href`, or sets `location` on a global such as `window`. The target must be a quoted http(s) URL, or a plain name that the file declares with one. A `www.w3.org` XML namespace does not count, and neither does a variable named `location`. That list feeds the young redirect block in `registry-identity`, not this check ([ADR-0099](adr/0099-young-npm-redirect-block.md)).
+The checks in this reference serve npm packages only. They skip packages of other ecosystems ([ADR-0026](adr/0026-ecosystem-adapters-and-lockfile-search.md)). The same tarball read also lists files that send the browser to an outside URL. A file counts when it calls `location.assign(` or `location.replace(`, sets `location.href`, or sets `location` on a global such as `window`. The target must be a quoted http(s) URL, or a plain name that the file declares with one. A target that the [behaviour analyser](#behaviour-analyser) folds to an outside URL also counts, such as a joined or base64 URL. A `www.w3.org` XML namespace does not count, and neither does a variable named `location`. That list feeds the young redirect block in `registry-identity`, not this check ([ADR-0099](adr/0099-young-npm-redirect-block.md)).
 
 ## Capability diff
 
@@ -40,3 +40,15 @@ The network modules are `http`, `https`, `http2`, `net`, `tls`, `dns`, and `dgra
 An added network or file system capability alone stays under the default warn threshold of 20.
 
 To turn the check off, pass `--no-capability-diff`. The [usage guide](usage.md) lists every flag.
+
+## Behaviour analyser
+
+`js-fold.mjs` works out the string that a JavaScript expression yields, and it never runs the code ([ADR-0103](adr/0103-behaviour-malware-roadmap.md)). It folds these forms:
+
+- string, template, and number literals joined with `+`
+- array `join`, `split('')`, and `reverse()`
+- `atob`, `Buffer.from(.., 'base64' or 'hex').toString()`, and `String.fromCharCode`
+- names that a `const`, `let`, or `var` in the same file gives a foldable value
+
+Anything else, such as a function call or a property read, yields no value. The folder stops at 200000 tokens, a nesting depth of 8, or a string of 100000 characters.
+

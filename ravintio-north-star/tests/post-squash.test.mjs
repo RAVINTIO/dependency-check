@@ -96,3 +96,10 @@ test("req-003-step-5-calls: Step 5 runs the wait and records scripts in order", 
   assert.ok(close > squash && close < reset, "the close wait comes between the squash and the reset");
   assert.ok(records > reset, "the records follow the reset");
 });
+
+test("ADR-0103: a batched row ships like an active one", () => {
+  const dir = fixture("batched");
+  const r = records(dir, OK);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(files(dir)[0], new RegExp(`\\| ${FID} \\| .* \\| shipped \\| \\[#16\\]`));
+});

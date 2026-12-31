@@ -106,6 +106,15 @@ Status takes `planned`, `active`, `shipped`, or `dropped`. The agent picks the f
 | 92 | 0000113-redirect-sibling-check | Redirect sibling check | Run the young redirect rule against the sibling packages of `stonebrook-amber` and record the result | shipped | [#105](https://github.com/RAVINTIO/dependency-check/pull/105) |
 | 93 | 0000115-redirect-version-gate | Wider redirect gate | Block the redirect signal for packages under 30 days with 1 maintainer, whatever the version age (backlog 0000114) | shipped | [#107](https://github.com/RAVINTIO/dependency-check/pull/107) |
 | 94 | 0000117-redirect-literal-url | Literal redirect URL | `redirectsPage` needs the outside URL at the navigation call, then weigh `exports` for the entry file (backlog 0000116) | shipped | [#109](https://github.com/RAVINTIO/dependency-check/pull/109) |
+| 95 | 0000118-malware-benchmark | Malware benchmark | Labelled corpus and per-rule precision and recall in CI | batched | - |
+| 96 | 0000119-js-analyser-core | Behaviour analyser core | Constant, string join, and decode folding over JavaScript, with no code run | batched | - |
+| 97 | 0000120-runtime-redirect | Run-time redirect | The redirect rule uses the analyser for built URLs | active | - |
+| 98 | 0000121-obfuscated-install | Obfuscated install scripts | Decode install script payloads and block malicious ones | planned | - |
+| 99 | 0000122-exfiltration | Exfiltration | Flag environment or command output sent to the network | planned | - |
+| 100 | 0000123-pypi-content | PyPI content signals | Young PyPI packages: `setup.py` and `.pth` signals | planned | - |
+| 101 | 0000124-rubygems-content | RubyGems content signals | Young gems: `extconf.rb` and install hook signals | planned | - |
+| 102 | 0000125-campaign-fingerprints | Campaign detection | Block a package that shares a known campaign fingerprint | planned | - |
+| 103 | 0000126-malware-remeasure | Malware re-measure | Rerun the benchmark and the live studies over every rule | planned | - |
 
 ## Change log
 
@@ -322,3 +331,9 @@ One line per change to the table after the first commit: `{ISO-8601 time}: {chan
 - 2026-12-27T21:05:13Z: row 0000117 added at order 94 (the human chose backlog 0000116 as the next goal).
 - 2026-12-27T21:05:17Z: 0000117-redirect-literal-url set to active (first planned row).
 - 2026-12-27T21:32:33Z: 0000117-redirect-literal-url set to shipped (PR 109 squashed into main).
+- 2026-12-31T06:38:27Z: rows 0000118 to 0000126 added at orders 95 to 103 (the human chose all four malware options, at fast speed). Rows ship in 4 batched pull requests (ADR-0103).
+- 2026-12-31T06:38:49Z: 0000118-malware-benchmark set to active (first planned row).
+- 2026-12-31T06:44:06Z: 0000118-malware-benchmark set to batched (archived, waits for the batch 1 PR).
+- 2026-12-31T06:44:22Z: 0000119-js-analyser-core set to active (first planned row).
+- 2026-12-31T07:03:20Z: 0000119-js-analyser-core set to batched (archived, waits for the batch 1 PR).
+- 2026-12-31T07:03:21Z: 0000120-runtime-redirect set to active (first planned row).

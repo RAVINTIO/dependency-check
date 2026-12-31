@@ -1,13 +1,27 @@
 ---
 title: "North Star"
-status: "achieved"
-speed: "standard"
+status: "active"
+speed: "fast"
 ---
 # North Star
 
 > The human writes this file. A few loose lines are enough. The agent plans, builds, and merges features towards it without a human gate. The agent stops only for a real risk or a north-star conflict.
 
 ## Current priority
+
+> The human set this priority on 2026-12-31. The agent offered four options: a JavaScript behaviour analyser, campaign detection, cross-ecosystem malware parity, and a malware benchmark in CI. The human's words: "All the above." Then: "build fast".
+
+Detect malicious package code by what it does, measure every rule, and reach past npm. The goal closes when each item below ships or closes with a recorded reason.
+
+1. Malware benchmark: a labelled corpus of malicious patterns and benign packages, with precision and recall for each rule in CI.
+2. Behaviour analyser: a JavaScript analyser that follows constants, string joins, and basic decoding. It never runs package code.
+3. Run-time redirect: the redirect rule catches a URL that the code builds at run time.
+4. Obfuscated install scripts: the analyser decodes install script payloads and blocks the malicious ones.
+5. Exfiltration: the analyser flags code that sends environment data or command output to the network.
+6. PyPI and RubyGems content: the young package signals read `setup.py`, `.pth`, and `extconf.rb` files.
+7. Campaign detection: a package that shares a fingerprint with a known campaign blocks on day 0.
+
+## Earlier priority (literal redirect URL)
 
 > The human set this priority on 2026-12-27, after the wider redirect gate goal ended. The agent asked whether to take backlog 0000116 next. The human's words: "Yes".
 

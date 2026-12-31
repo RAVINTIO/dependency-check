@@ -46,10 +46,12 @@ describe('redirectsPage', () => {
     assert.equal(redirectsPage("const d = '/home'; location.replace(d); fetch('https://a.io')"), false);
     assert.equal(redirectsPage("const dd = 'https://a.io'; location.replace(d)"), false);
     assert.equal(redirectsPage("const url = 'https://a.io'; location.href = I.url"), false);
-    // The check looks up the first 50 distinct names only, which bounds its work on a large bundle.
+    // The name lookup reads the first 50 distinct names. The folder then finds the 51st (REQ-183).
     const calls = (n) => Array.from({ length: n }, (_, i) => `location.replace(n${i});`).join('\n');
     assert.equal(redirectsPage(`${calls(50)}\nconst n49 = 'https://a.io';`), true);
-    assert.equal(redirectsPage(`${calls(51)}\nconst n50 = 'https://a.io';`), false);
+    assert.equal(redirectsPage(`${calls(51)}\nconst n50 = 'https://a.io';`), true);
+    assert.equal(redirectsPage(`${calls(51)}\nconst n50 = 'https://a.io' + q;`), false);
+    assert.equal(redirectsPage(`${calls(50)}\nconst n49 = 'https://a.io' + q;`), true);
   });
   it('needs navigation', () => {
     assert.equal(redirectsPage("if (location.href == 'https://a.io') go()"), false);
@@ -241,5 +243,79 @@ describe('young redirect edge cases', () => {
     const check = createRegistryIdentityCheck({ client: { packument: async () => packument() }, now: () => NOW, tarballs });
     const findings = await check.run(pkg);
     assert.equal(findings.at(-1).reason, 'tarball read failed: undefined');
+  });
+});
+
+describe('redirectsPage folds the target (REQ-183)', () => {
+  const b64 = Buffer.from('https://hi.campaign.test/zo').toString('base64');
+  it('counts a joined, decoded, or templated outside URL', () => {
+    for (const src of [
+      "var parts = ['https://', 'hi.', 'campaign', '.test']; var target = parts.join('') + '/zo'; window.location.replace(target);",
+      `window.location.assign(atob('${b64}'));`,
+      `location.href = Buffer.from('${b64}', 'base64').toString();`,
+      "const h = 'hi.campaign.test'; window.location = `https://${h}/zo`;",
+      "self.location.href = 'https://' + 'hi.campaign.test';",
+      'location.replace(String.fromCharCode(104,116,116,112,115,58,47,47,104,105,46,116,101,115,116));',
+    ]) assert.equal(redirectsPage(src), true, src);
+  });
+  it('ignores a relative path, a namespace URL, a fetched URL, and a comparison', () => {
+    for (const src of [
+      "location.assign('/' + 'login');",
+      "const ns = 'http://' + 'www.w3.org/2000/svg'; location.href = ns;",
+      'location.replace(await getTarget());',
+      "if (location.href == 'https://' + 'a.test') go();",
+      "if (window.location === 'https://' + 'a.test') go();",
+      "body.location = 'https://' + 'a.test';",
+      "x.location.assign('https://' + 'a.test');",
+      "const x = 'https://' + 'a.test';",
+      "location.assign('https:' + '//');",
+    ]) assert.equal(redirectsPage(src), false, src);
+  });
+  it('reads each navigation shape in a file that also navigates to a relative path', () => {
+    const decoy = "location.assign('/x');\n";
+    const url = "'https://' + 'a.test'";
+    for (const [src, want] of [
+      [`x.location.assign(${url});`, false],
+      [`x.window.location = ${url};`, false],
+      [`location.foo(${url});`, false],
+      [`location.assign ${url};`, false],
+      [`location.href(${url});`, false],
+      [`location.href == ${url};`, false],
+      [`location.hash = ${url};`, false],
+      [`location = ${url};`, false],
+      [`win.location = ${url};`, false],
+      [`window.location == ${url};`, false],
+      [`location.replace(${url});`, true],
+      [`location.assign(${url});`, true],
+      [`location.href = ${url};`, true],
+      [`window.location.href = ${url};`, true],
+      [`top.location = ${url};`, true],
+      [`parent.location = ${url};`, true],
+      [`document.location = ${url};`, true],
+      [`globalThis.location = ${url};`, true],
+      [`mywindow.location = ${url};`, false],
+      [`location.assign('ftp://' + 'a.test');`, false],
+      [`location.assign('see https://' + 'a.test');`, false],
+      [`location.assign('http://' + 'a.test');`, true],
+      [`location.assign('http://' + 'www.w3.org');`, false],
+      [`location.assign('http://' + 'www.w3.org.evil.test');`, true],
+      [`location.assign('https://' + 'localhost');`, false],
+      [`location.assign(f() + ${url});`, false],
+      [`location.replace('$' + 'a', ${url});`, false],
+      [`'location'.replace(${url});`, false],
+      ['`location`.replace(' + url + ');', false],
+      [`location, assign(${url});`, false],
+      [`windows.location = ${url};`, false],
+      [`location.assign('https://' + 'a.test/x');`, true],
+      [`location.assign('https://' + 'a.b-c.test');`, true],
+      [`location.assign('https://' + 'www.w3.org/2000');`, false],
+      [`location['href'] = ${url};`, false],
+      [`location.replace = ${url};`, false],
+      [`window . location . href = ${url};`, true],
+    ]) assert.equal(redirectsPage(decoy + src), want, src);
+  });
+  it('escapes a dollar sign in a named target', () => {
+    assert.equal(redirectsPage("location.replace($a);\nconst $a = 'https://a.io' + q;"), true);
+    assert.equal(redirectsPage("location.replace(xa);\nconst a = 'https://a.io' + q;"), false);
   });
 });
