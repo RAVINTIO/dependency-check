@@ -182,9 +182,10 @@ export function listTar(tar) {
  * The path has its top folder removed. An entry with no path past the top folder is skipped.
  * @param {Uint8Array} tar
  * @param {(path: string, body: Uint8Array) => void} visit
+ * @param {{ keepTop?: boolean }} [options] `keepTop` keeps the top folder, for an archive with none such as a `.gem`.
  * @throws {TarballError} With kind `format` for an entry past the end or a corrupt pax record.
  */
-export function walkTar(tar, visit) {
+export function walkTar(tar, visit, { keepTop = false } = {}) {
   /** @type {string | null} */
   let nextName = null;
   let offset = 0;
@@ -226,7 +227,7 @@ export function walkTar(tar, visit) {
     nextName = null;
 
     if (type !== '0' && type !== '\0' && type !== '7') continue;
-    const path = stripTop(name);
+    const path = keepTop ? name.split('/').filter((segment) => segment !== '' && segment !== '.').join('/') : stripTop(name);
     if (path !== '') visit(path, body);
   }
 }

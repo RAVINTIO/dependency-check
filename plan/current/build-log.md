@@ -26,9 +26,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T07:42:18Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T07:43:26Z` |
+| Wall clock | `1` |
+| Wall clock (s) | `68` |
 | Model tier | primary |
 | Skills loaded | ravintio-north-star, ravintio-orchestrator |
 | Agents spawned | `0` |
@@ -44,3 +44,39 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 - Scope Lock complete. All four scenario paths captured.
 - Design confirmed: agent (2026-12-31T07:43:26Z)
 - Run speed: fast (2026-12-31T07:43:26Z)
+- Complete: P0 (2026-12-31T07:43:26Z)
+
+### P1: Plan
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T07:43:26Z` |
+| End | `2026-12-31T07:43:49Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `23` |
+| Model tier | primary |
+| Skills loaded | ravintio-plan |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Complete: P1 (2026-12-31T07:43:49Z)
+
+### P2: Implement
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T07:43:49Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-implement |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- RED: U1 (2026-12-31T07:44:16Z)
+- GREEN: U1 (2026-12-31T07:45:04Z)
+- Tests run: REQ-187: rubygems-content, tarball, crates-gems-registry, benchmark, corpus-audit, registry-identity (2026-12-31T07:45:04Z)
+- Done: U1 (code, inline, medium, 2026-12-31T07:45:04Z)

@@ -7,16 +7,20 @@ const PIPED_DOWNLOAD = /\b(?:curl|wget)\b[^|\n'"`]*\|\s*(?:sudo\s+)?(?:sh|bash|z
 /** `exec` or `eval` of a body that a URL read returns, such as `exec(urlopen(u).read())`. */
 const RUN_FETCHED = /\b(?:exec|eval)\s*\(\s*(?:[\w.]*\.)?(?:urlopen|get)\s*\([^()]*\)\s*\.\s*(?:read\s*\(|text\b|content\b)/;
 
+/** Ruby `eval` of a body from `Net::HTTP.get` or `URI.open` (ADR-0107). */
+const RUBY_RUN_FETCHED = /\b(?:eval|instance_eval)\b\s*\(?\s*(?:Net::HTTP\s*\.\s*get\b|URI\s*\.\s*open\b|open\s*\(\s*['"]https?:)/;
+
 /** A call in a `.pth` line that runs code or a shell. */
 const PTH_RUN = /\b(?:exec|eval)\s*\(|\bos\s*\.\s*(?:system|popen)\s*\(|\bsubprocess\s*\.\s*\w+\s*\(/;
 
 /**
- * Tells whether install code downloads and runs code (REQ-186): a download piped to a shell, or a fetched body run.
+ * Tells whether install code downloads and runs code (REQ-186, REQ-187): a download piped to a shell, or a fetched
+ * body run with Python `exec` or Ruby `eval`.
  * @param {string} text
  * @returns {boolean}
  */
 export function downloadsAndRuns(text) {
-  return PIPED_DOWNLOAD.test(text) || RUN_FETCHED.test(text);
+  return PIPED_DOWNLOAD.test(text) || RUN_FETCHED.test(text) || RUBY_RUN_FETCHED.test(text);
 }
 
 /**

@@ -15,6 +15,7 @@ import { createSourceDiffCheck } from '../checks/source-diff.mjs';
 import { createSourceTreeClient } from '../source-tree.mjs';
 import { createTarballClient } from '../tarball.mjs';
 import { createPypiArchiveClient } from '../pypi-archive.mjs';
+import { createGemArchiveClient } from '../gem-archive.mjs';
 import { createDepsDevClient } from '../depsdev.mjs';
 import { createSwiftInfoClient } from '../swift-info.mjs';
 import { createActionsInfoClient } from '../actions-info.mjs';
@@ -84,7 +85,7 @@ export function defaultChecks({ fetch, osvApiBase, epssApiBase, kevUrl, registry
   return [
     ...DEFAULT_CHECKS,
     createKnownVulnerabilityCheck({ client, epss, kev }),
-    createRegistryIdentityCheck({ client: registry, now, hashes: identityDataClients({ fetch, data: registryData }), pypi: createPypiProjectClient({ fetch }), publicLookup, tarballs, pypiArchives: createPypiArchiveClient({ fetch }) }),
+    createRegistryIdentityCheck({ client: registry, now, hashes: identityDataClients({ fetch, data: registryData }), pypi: createPypiProjectClient({ fetch }), publicLookup, tarballs, pypiArchives: createPypiArchiveClient({ fetch }), gemArchives: createGemArchiveClient({ fetch, now }) }),
     createNameTrapsCheck({ popular, registry: publicNames, publicLookup }),
     createBuildProvenanceCheck({ registry, attestations }),
     createSourceDiffCheck({

@@ -49,6 +49,8 @@ export const OTHER_HOST_REASON = 'resolved from another registry host: identity 
 const NO_URL_REASON = 'no resolved URL: identity not checked, as the registry is unknown';
 /** The reason of the hidden install payload block (ADR-0104). */
 export const HIDDEN_INSTALL_REASON = 'install script decodes and runs hidden code that loads child_process or the network';
+/** The reason of the young gem content block (ADR-0107). */
+export const GEM_CONTENT_REASON = `gem under ${NEW_PACKAGE_DAYS} days old downloads and runs code from extconf.rb or rubygems_plugin.rb`;
 /** The reason of the young PyPI content block (ADR-0106). */
 export const PYPI_CONTENT_REASON = `package under ${NEW_PACKAGE_DAYS} days old downloads and runs code from setup.py or runs code from a .pth file`;
 /** The reason of the install exfiltration block (ADR-0105). */
@@ -495,10 +497,27 @@ async function registryHashFindings(pkg, data) {
 /**
  * Creates the check. Its prepare step warms the client cache with one call per name.
  * A PyPI record reads the `pypi` project client when one is given (ADR-0087).
- * @param {{ client: RegistryClient, now?: () => Date, hashes?: Map<string, any>, pypi?: { project(name: string): Promise<any> } | null, publicLookup?: boolean, tarballs?: { summary(name: string, version: string, sha512Hex: string): Promise<{ redirectFiles: string[], hiddenInstallFiles?: string[], exfiltratingInstallFiles?: string[] }> } | null, pypiArchives?: { summary(file: { url: string, filename: string, sha256: string }): Promise<{ installDownloadFiles: string[], hiddenPthFiles: string[] }> } | null }} options
+ * @param {{ client: RegistryClient, now?: () => Date, hashes?: Map<string, any>, pypi?: { project(name: string): Promise<any> } | null, publicLookup?: boolean, tarballs?: { summary(name: string, version: string, sha512Hex: string): Promise<{ redirectFiles: string[], hiddenInstallFiles?: string[], exfiltratingInstallFiles?: string[] }> } | null, pypiArchives?: { summary(file: { url: string, filename: string, sha256: string }): Promise<{ installDownloadFiles: string[], hiddenPthFiles: string[] }> } | null, gemArchives?: { content(name: string, version: string): Promise<{ installDownloadFiles: string[] } | null> } | null }} options
  * @returns {Check}
  */
-export function createRegistryIdentityCheck({ client, now = () => new Date(), hashes = new Map(), pypi = null, publicLookup = true, tarballs = null, pypiArchives = null }) {
+export function createRegistryIdentityCheck({ client, now = () => new Date(), hashes = new Map(), pypi = null, publicLookup = true, tarballs = null, pypiArchives = null, gemArchives = null }) {
+  /**
+   * Blocks a gem version under 30 days old whose `.gem` downloads and runs code at install (ADR-0107).
+   * The client gives null for an older gem, and a failed read gives an info finding.
+   * @param {PackageVersion} pkg
+   * @returns {Promise<Finding[]>}
+   */
+  async function gemContentFindings(pkg) {
+    if (!gemArchives || ecosystemOf(pkg) !== 'gem') return [];
+    try {
+      const summary = await gemArchives.content(pkg.name, pkg.version);
+      return summary && summary.installDownloadFiles.length > 0 ? [finding('block', 100, GEM_CONTENT_REASON)] : [];
+    } catch (error) {
+      const message = String(/** @type {any} */ (error)?.message ?? error).slice(0, MAX_ERROR_LENGTH);
+      return [finding('info', 0, `RubyGems file read failed: ${message}`)];
+    }
+  }
+
   /**
    * Blocks a PyPI version of a package under 30 days old whose sdist or first wheel holds an install signal (ADR-0106).
    * An older package reads no file, and a failed read gives an info finding.
@@ -635,7 +654,10 @@ export function createRegistryIdentityCheck({ client, now = () => new Date(), ha
       const copies = pkg.copiesDiffer === true ? [finding('block', 100, COPIES_DIFFER_REASON)] : [];
       if (ecosystemOf(pkg) === 'pypi') return [...copies, ...(await pypiFindings(pkg))];
       const data = hashes.get(ecosystemOf(pkg));
-      if (data) return [...copies, ...(await registryHashFindings(pkg, data))];
+      if (data) {
+        const found = await registryHashFindings(pkg, data);
+        return [...copies, ...found, ...(data.covers(pkg) ? await gemContentFindings(pkg) : [])];
+      }
       const skip = skipReason(pkg);
       if (skip) return [...copies, finding('info', 0, skip)];
       /** @type {Packument} */
