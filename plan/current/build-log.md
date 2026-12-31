@@ -91,14 +91,30 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T07:57:09Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T08:00:08Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `179` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Rework: REQ-188 (U1): a live sweep matched 41 of 50 siblings, so the seed list gains a third live shape (2026-12-31T07:58:18Z)
 - Docs edit pass: subagent (51 added lines), 2 cycles, 1 edit, prose-check exit 0 (2026-12-31T08:00:08Z)
+- Complete: P3 (2026-12-31T08:00:08Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T08:00:09Z` |
+| End | `pending` |
+| Wall clock | `pending` |
+| Wall clock (s) | `pending` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
