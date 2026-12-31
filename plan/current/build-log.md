@@ -36,3 +36,9 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Baseline: clean-clone npm test at the 0000123 archive code, 2330 passed, 0 failed. (2026-12-31T07:42:18Z)
+
+- Scope Lock (happy): a 3-day-old gem whose `extconf.rb` pipes `curl` to `bash` blocks [source: agent]
+- Scope Lock (first-run): no setup changes, the check reads the `.gem` on the first scan [source: agent]
+- Scope Lock (error): a failed download or a hash mismatch gives an info finding and no block [source: agent]
+- Scope Lock (continuity): the docs and ADR-0107 record the rule and its score [source: agent]
+- Scope Lock complete. All four scenario paths captured.
