@@ -101,3 +101,4 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Rework: REQ-186 (U1): the setuptools .pth shim matched the __import__ pattern in a live run (2026-12-31T07:41:02Z)
+- Docs edit pass: inline (23 added lines), 1 cycle, 0 edits, prose-check exit 0 (2026-12-31T07:41:40Z)
