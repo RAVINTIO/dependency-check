@@ -92,15 +92,50 @@ summary: "Working record of the pipeline run, maintained by the orchestrator."
 | Field | Value |
 |-------|-------|
 | Start | `2026-12-31T07:23:33Z` |
-| End | `pending` |
-| Wall clock | `pending` |
-| Wall clock (s) | `pending` |
+| End | `2026-12-31T07:26:13Z` |
+| Wall clock | `2` |
+| Wall clock (s) | `160` |
 | Model tier | primary |
 | Skills loaded | ravintio-validate-and-accept |
-| Agents spawned | `0` |
+| Agents spawned | `1` |
 | MCP calls | `0` |
 | Parallel task batches | `0` |
 | Notes | `none` |
 - Rework: REQ-184 (U1): the security review found unbounded decode work over many run calls (2026-12-31T07:25:01Z)
 - Docs edit pass: subagent, 1 cycle, 2 edits in capability-checks.md, prose-check exit 0 (2026-12-31T07:25:51Z)
 - Tests run: full suite: 2309 passed, 0 failed (2026-12-31T07:26:10Z)
+- Complete: P3 (2026-12-31T07:26:13Z)
+
+### P4: Ship
+
+| Field | Value |
+|-------|-------|
+| Start | `2026-12-31T07:26:13Z` |
+| End | `2026-12-31T07:26:25Z` |
+| Wall clock | `0` |
+| Wall clock (s) | `12` |
+| Model tier | primary |
+| Skills loaded | ravintio-ship |
+| Agents spawned | `0` |
+| MCP calls | `0` |
+| Parallel task batches | `0` |
+| Notes | `none` |
+- Self-corrections: 2 (2026-12-31T07:26:25Z)
+- Complete: P4 (2026-12-31T07:26:25Z)
+
+---
+
+## Summary
+
+| Metric | Value |
+|--------|-------|
+| Total phases completed | `5` |
+| Total wall clock | `11` |
+| Total wall clock (s) | `660` |
+| Total agents spawned | `1` |
+| Total MCP calls | `0` |
+| Phases using parallelism | `0` |
+| Primary tier agent calls | `1` |
+| Cheaper tier agent calls | `0` |
+| Self-corrections | `2` |
+| Phases skipped | `none` |
